@@ -1,5 +1,8 @@
 # US-04-22: Transfer receipt with short, over, and rejected quantities
 
+> **Status: Deferred (single-branch decision, 2026-11-11)** — the pharmacy has one branch. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-17. The story content below is unchanged and will be implemented if branches are added back.
+
+
 
 
 
@@ -7,7 +10,7 @@
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-04-157: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
-> - **D-17 Single branch or several? (open question)** — if the pharmacy has a single branch, stock transfers between branches and the branch assignment/policy screens are removed from the plan; branch authorization stays but with one branch.
+> - **D-17 Single branch (decided 2026-11-11)** — the pharmacy has ONE branch: stock transfers between branches, multi-branch stock visibility and rebalancing, branch deactivation, transfer policy and organization-level (cross-branch) reporting are deferred. `branch_id` stays on every branch-scoped table and branch authorization stays in the code (one branch), so several branches can be added back later.
 <!-- scope-note:end -->
 
 | Field | Value |

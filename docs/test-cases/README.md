@@ -13,13 +13,13 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 | Priority T1 | 624 |
 | Priority T2 | 297 |
 | Priority T3 | 138 |
-| Release Future | 155 |
-| Release MVP | 788 |
-| Release V1 | 288 |
+| Release Future | 201 |
+| Release MVP | 785 |
+| Release V1 | 245 |
 
 ## Test cases touching deferred items
 
-498 cases touch at least one deferred item. They stay as written; items marked with ? are open scope questions. Details: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+500 cases touch at least one deferred item. They stay as written; items marked with ? are open scope questions. Details: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
 
 | Item | Cases |
 |---|---|
@@ -31,7 +31,7 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 | D-11 | 5 |
 | D-13 | 14 |
 | D-15 | 1 |
-| D-17? | 58 |
+| D-17 | 61 |
 | D-18? | 254 |
 
 ## By epic

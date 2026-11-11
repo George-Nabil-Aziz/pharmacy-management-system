@@ -58,6 +58,7 @@ Platform administrators (the SaaS operator) manage organizations but have no acc
 
 
 
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -73,7 +74,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | D-09 | SignalR real-time delivery | FR-02-005 | no real-time channel in the first release; the client refreshes on page load and by polling (D-09). |
 | D-13 | Transactional outbox / asynchronous integration events | FR-02-005 | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
 | D-15 | Hangfire job server | — (rules, data or notes only) | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. Job behavior (schedule, idempotency) is unchanged. |
-| D-17 | Single branch or several? (**open question**) | see affected stories | if the pharmacy has a single branch, stock transfers between branches and the branch assignment/policy screens are removed from the plan; branch authorization stays but with one branch. |
+| D-17 | Single branch (decided 2026-11-11) | see affected stories | the pharmacy has ONE branch: stock transfers between branches, multi-branch stock visibility and rebalancing, branch deactivation, transfer policy and organization-level (cross-branch) reporting are deferred. `branch_id` stays on every branch-scoped table and branch authorization stays in the code (one branch), so several branches can be added back later. |
 <!-- scope-note:end -->
 
 ## 5. Actors and Permissions

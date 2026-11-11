@@ -41,7 +41,7 @@ for (const epic of fs.readdirSync(path.join(docs, 'stories')).filter((d) => d.st
     }
     for (const o of OPEN) {
       if ((o.storyIds || []).includes(id) || (o.epics || []).includes(ss)) {
-        bullets.push(`> - **${o.id} ${o.name} (open question)** — ${o.note}`);
+        bullets.push(`> - **${o.id} ${o.name}${o.decided ? '' : ' (open question)'}** — ${o.note}`);
         (perItem[o.id] ||= new Set()).add(id);
       }
     }
@@ -85,7 +85,7 @@ for (const f of fs.readdirSync(specsDir).filter((x) => /^SPEC-\d\d-.*\.md$/.test
     if (!frs.length && !inSpec) continue;
     lines.push(`| ${item.id} | ${item.name} | ${frs.length ? cap(frs) : '— (rules, data or notes only)'} | ${item.note.replaceAll('|', '/')} |`);
   }
-  for (const o of OPEN) if ((o.specs || []).includes(ss)) lines.push(`| ${o.id} | ${o.name} (**open question**) | see affected stories | ${o.note.replaceAll('|', '/')} |`);
+  for (const o of OPEN) if ((o.specs || []).includes(ss)) lines.push(`| ${o.id} | ${o.name}${o.decided ? '' : ' (**open question**)'} | see affected stories | ${o.note.replaceAll('|', '/')} |`);
   let block = '';
   if (lines.length) {
     block = `${S0}\n### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)\n\nThe first release serves one pharmacy on a server without containers ([ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)). Nothing below is removed from this specification: the requirements stay as written and are implemented when the item is added back, following the procedure in [DEFERRED-SCOPE.md](${dsLink(p)}).\n\n| Item | Name | Requirements in this spec that mention it | First-release behavior |\n|---|---|---|---|\n${lines.join('\n')}\n${S1}\n\n`;

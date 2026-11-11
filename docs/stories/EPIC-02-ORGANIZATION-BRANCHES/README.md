@@ -29,9 +29,9 @@ Out of scope: see SPEC-02 §4.
 | [US-02-08](US-02-08-document-numbering-sequences.md) | Gapless document numbering sequences | P0 | M | FR-02-014, FR-02-022, FR-02-023, FR-02-024, FR-02-025 | Yes |
 | [US-02-09](US-02-09-user-branch-assignments.md) | Manage user branch scope and assignments | P0 | M | FR-02-016, FR-02-026, FR-02-027, FR-02-028 | Yes |
 | [US-02-10](US-02-10-branch-scoped-authorization.md) | Enforce branch-scoped authorization and branch inventory ownership | P0 | S | FR-02-029, FR-02-030 | Yes |
-| [US-02-11](US-02-11-deactivate-and-reactivate-branch.md) | Deactivate and reactivate a branch | P1 | M | FR-02-017, FR-02-018, FR-02-019 | No |
-| [US-02-12](US-02-12-stock-transfer-policy.md) | Stock transfer route and approval policy | P1 | S | FR-02-012, FR-02-031, FR-02-032 | No |
-| [US-02-13](US-02-13-organization-reporting-scope.md) | Organization-level reporting scope | P1 | S | FR-02-033 | Yes |
+| [US-02-11](US-02-11-deactivate-and-reactivate-branch.md) | Deactivate and reactivate a branch | P1 | M | FR-02-017, FR-02-018, FR-02-019 | No (Deferred D-17) |
+| [US-02-12](US-02-12-stock-transfer-policy.md) | Stock transfer route and approval policy | P1 | S | FR-02-012, FR-02-031, FR-02-032 | No (Deferred D-17) |
+| [US-02-13](US-02-13-organization-reporting-scope.md) | Organization-level reporting scope | P1 | S | FR-02-033 | No (Deferred D-17) |
 | [US-02-14](US-02-14-platform-organization-administration.md) | Platform administration of organizations | P1 | M | FR-02-034, FR-02-035 | No (Deferred D-01) |
 | [US-02-15](US-02-15-manage-support-access-grants.md) | Owner manages support access grants | P1 | S | FR-02-036, FR-02-037 | No (Deferred D-01) |
 | [US-02-16](US-02-16-support-session-read-only-access.md) | Platform administrator read-only support session | P1 | M | FR-02-037, FR-02-038, FR-02-039, FR-02-040 | No (Deferred D-01) |

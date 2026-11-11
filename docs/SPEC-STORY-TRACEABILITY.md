@@ -11,7 +11,7 @@ Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specific
 | Specifications | 10 |
 | Epics | 10 |
 | User stories | 223 |
-| MVP stories | 131 |
+| MVP stories | 130 |
 | Functional requirements | 509 |
 | Module business rules | 243 |
 | Module NFRs | 114 |
@@ -678,7 +678,7 @@ Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specific
 | [US-02-10](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-10-branch-scoped-authorization.md) | P0 | Yes | FR-02-029, FR-02-030 | AC1→053; AC2→054; AC3→054; AC4→055; AC5→056; AC6→057 |
 | [US-02-11](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-11-deactivate-and-reactivate-branch.md) | P1 |  | FR-02-017, FR-02-018, FR-02-019 | AC1→058; AC2→059/064; AC3→060; AC4→061; AC5→059; AC6→062; AC7→063 |
 | [US-02-12](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-12-stock-transfer-policy.md) | P1 |  | FR-02-012, FR-02-031, FR-02-032 | AC1→065/068; AC2→065; AC3→066; AC4→066; AC5→067; AC6→067 |
-| [US-02-13](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-13-organization-reporting-scope.md) | P1 | Yes | FR-02-033 | AC1→069; AC2→069; AC3→070; AC4→071; AC5→069 |
+| [US-02-13](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-13-organization-reporting-scope.md) | P1 |  | FR-02-033 | AC1→069; AC2→069; AC3→070; AC4→071; AC5→069 |
 | [US-02-14](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-14-platform-organization-administration.md) | P1 |  | FR-02-034, FR-02-035 | AC1→072; AC2→073; AC3→074; AC4→074; AC5→075; AC6→076; AC7→076 |
 | [US-02-15](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-15-manage-support-access-grants.md) | P1 |  | FR-02-036, FR-02-037 | AC1→077; AC2→078; AC3→078; AC4→079; AC5→080; AC6→081 |
 | [US-02-16](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-16-support-session-read-only-access.md) | P1 |  | FR-02-037, FR-02-038, FR-02-039, FR-02-040 | AC1→082; AC2→082; AC3→083; AC4→084; AC5→085; AC6→086; AC7→087; AC8→088 |

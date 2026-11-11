@@ -65,20 +65,20 @@
 | TS-02-055 | Stock read for B and org aggregate → 403; AllBranches Accountant → 200 | Integration | T1 | MVP | US-02-10-AC4 |
 | TS-02-056 | Composite FK rejects foreign branch on inventory tables | Database | T0 | MVP | US-02-10-AC5 |
 | TS-02-057 | Generated cross-branch suite over all branch-scoped routes → 403 | Integration (CS-07) | T1 | MVP | US-02-10-AC6 |
-| TS-02-058 | Check returns pass/fail and counts per precondition, no state change | Integration | T2 | V1 | US-02-11-AC1 |
-| TS-02-059 | Each precondition alone blocks deactivation (5 table-driven cases) | Integration | T2 | V1 | US-02-11-AC2, US-02-11-AC5 |
-| TS-02-060 | Successful deactivation lists affected users and audits | Integration | T2 | V1 | US-02-11-AC3 |
-| TS-02-061 | Inactive branch rejects postings, allows history reads | Integration | T2 | V1 | US-02-11-AC4 |
-| TS-02-062 | Reactivation and invalid transition | API | T2 | V1 | US-02-11-AC6 |
-| TS-02-063 | Manager → 403 on all three endpoints | API | T2 | V1 | US-02-11-AC7 |
-| TS-02-064 | Transfer received between check and deactivate → 409 | Concurrency | T1 | V1 | US-02-11-AC2 |
-| TS-02-065 | Route policy truth table (flags, status, same branch, other org) | Unit | T2 | V1 | US-02-12-AC1, US-02-12-AC2 |
-| TS-02-066 | Approver policy: self-approval and scope modes Source/Destination/Either | Unit | T2 | V1 | US-02-12-AC3, US-02-12-AC4 |
-| TS-02-067 | Organization setting update, invalid value, Manager 403 | API | T2 | V1 | US-02-12-AC5, US-02-12-AC6 |
-| TS-02-068 | In-transit transfer receivable after destination flag disabled | Integration | T2 | V1 | US-02-12-AC1 |
-| TS-02-069 | Reporting scope policy truth table (permission × scope) | Unit | T2 | MVP | US-02-13-AC1, US-02-13-AC2, US-02-13-AC5 |
-| TS-02-070 | Unfiltered report limited to assigned branches | Integration | T2 | MVP | US-02-13-AC3 |
-| TS-02-071 | Out-of-scope branch filter → 403; Org B branch filter → 404 | Integration (CS-07, CS-08) | T2 | MVP | US-02-13-AC4 |
+| TS-02-058 | Check returns pass/fail and counts per precondition, no state change | Integration | T2 | Future | US-02-11-AC1 |
+| TS-02-059 | Each precondition alone blocks deactivation (5 table-driven cases) | Integration | T2 | Future | US-02-11-AC2, US-02-11-AC5 |
+| TS-02-060 | Successful deactivation lists affected users and audits | Integration | T2 | Future | US-02-11-AC3 |
+| TS-02-061 | Inactive branch rejects postings, allows history reads | Integration | T2 | Future | US-02-11-AC4 |
+| TS-02-062 | Reactivation and invalid transition | API | T2 | Future | US-02-11-AC6 |
+| TS-02-063 | Manager → 403 on all three endpoints | API | T2 | Future | US-02-11-AC7 |
+| TS-02-064 | Transfer received between check and deactivate → 409 | Concurrency | T1 | Future | US-02-11-AC2 |
+| TS-02-065 | Route policy truth table (flags, status, same branch, other org) | Unit | T2 | Future | US-02-12-AC1, US-02-12-AC2 |
+| TS-02-066 | Approver policy: self-approval and scope modes Source/Destination/Either | Unit | T2 | Future | US-02-12-AC3, US-02-12-AC4 |
+| TS-02-067 | Organization setting update, invalid value, Manager 403 | API | T2 | Future | US-02-12-AC5, US-02-12-AC6 |
+| TS-02-068 | In-transit transfer receivable after destination flag disabled | Integration | T2 | Future | US-02-12-AC1 |
+| TS-02-069 | Reporting scope policy truth table (permission × scope) | Unit | T2 | Future | US-02-13-AC1, US-02-13-AC2, US-02-13-AC5 |
+| TS-02-070 | Unfiltered report limited to assigned branches | Integration | T2 | Future | US-02-13-AC3 |
+| TS-02-071 | Out-of-scope branch filter → 403; Org B branch filter → 404 | Integration (CS-07, CS-08) | T2 | Future | US-02-13-AC4 |
 | TS-02-072 | Listing returns metadata fields only (schema assertion) | API | T2 | Future | US-02-14-AC1 |
 | TS-02-073 | Suspension: tokens revoked, 403 ≤ 60 s, login refused, audit | Integration | T2 | Future | US-02-14-AC2 |
 | TS-02-074 | Data checksums unchanged across suspend/reactivate | Integration | T2 | Future | US-02-14-AC3, US-02-14-AC4 |
@@ -1510,7 +1510,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-02-09-AC1 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-016, FR-02-026, FR-02-027, FR-02-028 |
 
 **Story preconditions**
@@ -1538,7 +1538,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-02-09-AC2 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-016, FR-02-026, FR-02-027, FR-02-028 |
 
 **Story preconditions**
@@ -1567,7 +1567,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-02-09-AC3 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-016, FR-02-026, FR-02-027, FR-02-028 |
 
 **Story preconditions**
@@ -1596,7 +1596,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-02-09-AC4 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-016, FR-02-026, FR-02-027, FR-02-028 |
 
 **Story preconditions**
@@ -1624,7 +1624,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-02-09-AC5, US-02-09-AC6 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-016, FR-02-026, FR-02-027, FR-02-028 |
 
 **Story preconditions**
@@ -1663,7 +1663,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-02-09-AC7 |
-| Deferred scope | D-03, D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-03, D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-016, FR-02-026, FR-02-027, FR-02-028 |
 
 **Story preconditions**
@@ -1695,7 +1695,7 @@
 | Release | MVP |
 | Covers | US-02-10-AC1 |
 | Critical scenario | CS-07 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-029, FR-02-030 |
 
 **Story preconditions**
@@ -1723,7 +1723,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-02-10-AC2, US-02-10-AC3 |
-| Deferred scope | D-03, D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-03, D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-029, FR-02-030 |
 
 **Story preconditions**
@@ -1762,7 +1762,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-02-10-AC4 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-029, FR-02-030 |
 
 **Story preconditions**
@@ -1791,7 +1791,7 @@
 | Priority | T0 (story P0) |
 | Release | MVP |
 | Covers | US-02-10-AC5 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-029, FR-02-030 |
 
 **Story preconditions**
@@ -1819,7 +1819,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-02-10-AC6 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-029, FR-02-030 |
 
 **Story preconditions**
@@ -1848,9 +1848,9 @@
 | Story | [US-02-11](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-11-deactivate-and-reactivate-branch.md) — Deactivate and Reactivate a Branch |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-11-AC1 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-017, FR-02-018, FR-02-019 |
 
 **Story preconditions**
@@ -1877,9 +1877,9 @@
 | Story | [US-02-11](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-11-deactivate-and-reactivate-branch.md) — Deactivate and Reactivate a Branch |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-11-AC2, US-02-11-AC5 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-017, FR-02-018, FR-02-019 |
 
 **Story preconditions**
@@ -1916,9 +1916,9 @@
 | Story | [US-02-11](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-11-deactivate-and-reactivate-branch.md) — Deactivate and Reactivate a Branch |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-11-AC3 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-017, FR-02-018, FR-02-019 |
 
 **Story preconditions**
@@ -1944,9 +1944,9 @@
 | Story | [US-02-11](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-11-deactivate-and-reactivate-branch.md) — Deactivate and Reactivate a Branch |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-11-AC4 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-017, FR-02-018, FR-02-019 |
 
 **Story preconditions**
@@ -1972,9 +1972,9 @@
 | Story | [US-02-11](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-11-deactivate-and-reactivate-branch.md) — Deactivate and Reactivate a Branch |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-11-AC6 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-017, FR-02-018, FR-02-019 |
 
 **Story preconditions**
@@ -2001,9 +2001,9 @@
 | Story | [US-02-11](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-11-deactivate-and-reactivate-branch.md) — Deactivate and Reactivate a Branch |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-11-AC7 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-017, FR-02-018, FR-02-019 |
 
 **Story preconditions**
@@ -2029,9 +2029,9 @@
 | Story | [US-02-11](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-11-deactivate-and-reactivate-branch.md) — Deactivate and Reactivate a Branch |
 | Type / Execution | Concurrency / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-11-AC2 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-017, FR-02-018, FR-02-019 |
 
 **Story preconditions**
@@ -2060,9 +2060,9 @@
 | Story | [US-02-12](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-12-stock-transfer-policy.md) — Stock Transfer Route and Approval Policy |
 | Type / Execution | Unit / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-12-AC1, US-02-12-AC2 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-012, FR-02-031, FR-02-032 |
 
 **Story preconditions**
@@ -2099,9 +2099,9 @@
 | Story | [US-02-12](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-12-stock-transfer-policy.md) — Stock Transfer Route and Approval Policy |
 | Type / Execution | Unit / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-12-AC3, US-02-12-AC4 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-012, FR-02-031, FR-02-032 |
 
 **Story preconditions**
@@ -2140,9 +2140,9 @@
 | Story | [US-02-12](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-12-stock-transfer-policy.md) — Stock Transfer Route and Approval Policy |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-12-AC5, US-02-12-AC6 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-012, FR-02-031, FR-02-032 |
 
 **Story preconditions**
@@ -2180,9 +2180,9 @@
 | Story | [US-02-12](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-12-stock-transfer-policy.md) — Stock Transfer Route and Approval Policy |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-12-AC1 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-012, FR-02-031, FR-02-032 |
 
 **Story preconditions**
@@ -2211,8 +2211,9 @@
 | Story | [US-02-13](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-13-organization-reporting-scope.md) — Organization-Level Reporting Scope |
 | Type / Execution | Unit / Automated |
 | Priority | T2 (story P1) |
-| Release | MVP |
+| Release | Future |
 | Covers | US-02-13-AC1, US-02-13-AC2, US-02-13-AC5 |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-033 |
 
 **Story preconditions**
@@ -2260,8 +2261,9 @@
 | Story | [US-02-13](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-13-organization-reporting-scope.md) — Organization-Level Reporting Scope |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | MVP |
+| Release | Future |
 | Covers | US-02-13-AC3 |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-033 |
 
 **Story preconditions**
@@ -2287,9 +2289,9 @@
 | Story | [US-02-13](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-13-organization-reporting-scope.md) — Organization-Level Reporting Scope |
 | Type / Execution | Integration (CS-07, CS-08) / Automated |
 | Priority | T2 (story P1) |
-| Release | MVP |
+| Release | Future |
 | Covers | US-02-13-AC4 |
-| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-03, D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-02-033 |
 
 **Story preconditions**

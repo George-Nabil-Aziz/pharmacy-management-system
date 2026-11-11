@@ -139,34 +139,34 @@
 | TS-04-129 | Persisting drift deduplicated; on-demand run; concurrent run → 409 | Integration | T1 | MVP | US-04-18-AC6 |
 | TS-04-130 | 403 permission; CS-08 other-org run → 404 | API | T0 | MVP | US-04-18-AC7 |
 | TS-04-131 | NFR-04-006: 500,000 batches / 20 million movements ≤ 30 min, sale p95 impact ≤ 10% | Performance | T1 | MVP | US-04-18-AC1 |
-| TS-04-132 | Destination user creates draft readable from both branches | API | T2 | V1 | US-04-19-AC1 |
-| TS-04-133 | Same branch / inactive branch → 422 | API | T2 | V1 | US-04-19-AC2 |
-| TS-04-134 | Submit assigns source-branch number, audit, status event | Integration | T2 | V1 | US-04-19-AC3 |
-| TS-04-135 | Cancel from Draft/Requested; cancel InTransit → 409; edit after submit → 409 | API | T2 | V1 | US-04-19-AC4, US-04-19-AC5 |
-| TS-04-136 | CS-07 unrelated branch → 403; permission → 403; CS-08 other org → 404 | API | T1 | V1 | US-04-19-AC6 |
-| TS-04-137 | Approval allocates FEFO and reserves without movements | Integration | T2 | V1 | US-04-20-AC1 |
-| TS-04-138 | Insufficient stock at approval → 409, no reservation | Integration | T2 | V1 | US-04-20-AC2 |
-| TS-04-139 | Sales skip reserved quantity | Integration | T2 | V1 | US-04-20-AC3 |
-| TS-04-140 | Reject with reason | API | T2 | V1 | US-04-20-AC4 |
-| TS-04-141 | Cancel Approved releases reservations atomically | Integration | T2 | V1 | US-04-20-AC5 |
-| TS-04-142 | Self-approval → 403; destination-only manager → 403 (CS-07) | API | T1 | V1 | US-04-20-AC6 |
-| TS-04-143 | Missing permission → 403; CS-08 other org → 404 | API | T1 | V1 | US-04-20-AC7 |
-| TS-04-144 | CS-11: approve retried with same key → one reservation set | API | T1 | V1 | US-04-20-AC1 |
-| TS-04-145 | Dispatch posts TransferOut, consumes reservation, status InTransit, event | Integration | T2 | V1 | US-04-21-AC1 |
-| TS-04-146 | Partial dispatch releases remainder; over-dispatch → 422 | Integration | T2 | V1 | US-04-21-AC2 |
-| TS-04-147 | Quarantined/expired allocated batch blocks dispatch with no writes | Integration | T2 | V1 | US-04-21-AC3 |
-| TS-04-148 | CS-06: in-transit quantities visible to source and destination, excluded from OnHand | E2E | T1 | V1 | US-04-21-AC4 |
-| TS-04-149 | CS-07 destination-only user → 403; permission → 403; CS-08 → 404 | API | T1 | V1 | US-04-21-AC5 |
-| TS-04-150 | CS-11: dispatch retried with same key → one set of TransferOut movements | API | T1 | V1 | US-04-21-AC6 |
-| TS-04-151 | CS-10: fault after first TransferOut insert → full rollback, reservations intact | Integration | T1 | V1 | US-04-21-AC6 |
-| TS-04-152 | Full receipt creates linked destination batch with inherited fields; status Received | Integration | T2 | V1 | US-04-22-AC1 |
-| TS-04-153 | CS-06: partial receipt then final short → TransferReturn + TransitLoss draft; statuses PartiallyReceived → Received | E2E | T1 | V1 | US-04-22-AC2 |
-| TS-04-154 | Rejected damaged → TransferReturn + draft Damaged write-off in source | Integration | T2 | V1 | US-04-22-AC3 |
-| TS-04-155 | Over-receipt → 422, no writes | API | T2 | V1 | US-04-22-AC4 |
-| TS-04-156 | Second transfer increments same destination batch; direct batch stays separate | Integration | T2 | V1 | US-04-22-AC5 |
-| TS-04-157 | CS-07 source-side user → 403; permission → 403; CS-08 → 404 | API | T1 | V1 | US-04-22-AC7 |
-| TS-04-158 | CS-06: property-based conservation over random receipt/reject/short sequences | Unit | T1 | V1 | US-04-22-AC6 |
-| TS-04-159 | CS-11: receipt retried with same key increments once | API | T1 | V1 | US-04-22-AC8 |
+| TS-04-132 | Destination user creates draft readable from both branches | API | T2 | Future | US-04-19-AC1 |
+| TS-04-133 | Same branch / inactive branch → 422 | API | T2 | Future | US-04-19-AC2 |
+| TS-04-134 | Submit assigns source-branch number, audit, status event | Integration | T2 | Future | US-04-19-AC3 |
+| TS-04-135 | Cancel from Draft/Requested; cancel InTransit → 409; edit after submit → 409 | API | T2 | Future | US-04-19-AC4, US-04-19-AC5 |
+| TS-04-136 | CS-07 unrelated branch → 403; permission → 403; CS-08 other org → 404 | API | T1 | Future | US-04-19-AC6 |
+| TS-04-137 | Approval allocates FEFO and reserves without movements | Integration | T2 | Future | US-04-20-AC1 |
+| TS-04-138 | Insufficient stock at approval → 409, no reservation | Integration | T2 | Future | US-04-20-AC2 |
+| TS-04-139 | Sales skip reserved quantity | Integration | T2 | Future | US-04-20-AC3 |
+| TS-04-140 | Reject with reason | API | T2 | Future | US-04-20-AC4 |
+| TS-04-141 | Cancel Approved releases reservations atomically | Integration | T2 | Future | US-04-20-AC5 |
+| TS-04-142 | Self-approval → 403; destination-only manager → 403 (CS-07) | API | T1 | Future | US-04-20-AC6 |
+| TS-04-143 | Missing permission → 403; CS-08 other org → 404 | API | T1 | Future | US-04-20-AC7 |
+| TS-04-144 | CS-11: approve retried with same key → one reservation set | API | T1 | Future | US-04-20-AC1 |
+| TS-04-145 | Dispatch posts TransferOut, consumes reservation, status InTransit, event | Integration | T2 | Future | US-04-21-AC1 |
+| TS-04-146 | Partial dispatch releases remainder; over-dispatch → 422 | Integration | T2 | Future | US-04-21-AC2 |
+| TS-04-147 | Quarantined/expired allocated batch blocks dispatch with no writes | Integration | T2 | Future | US-04-21-AC3 |
+| TS-04-148 | CS-06: in-transit quantities visible to source and destination, excluded from OnHand | E2E | T1 | Future | US-04-21-AC4 |
+| TS-04-149 | CS-07 destination-only user → 403; permission → 403; CS-08 → 404 | API | T1 | Future | US-04-21-AC5 |
+| TS-04-150 | CS-11: dispatch retried with same key → one set of TransferOut movements | API | T1 | Future | US-04-21-AC6 |
+| TS-04-151 | CS-10: fault after first TransferOut insert → full rollback, reservations intact | Integration | T1 | Future | US-04-21-AC6 |
+| TS-04-152 | Full receipt creates linked destination batch with inherited fields; status Received | Integration | T2 | Future | US-04-22-AC1 |
+| TS-04-153 | CS-06: partial receipt then final short → TransferReturn + TransitLoss draft; statuses PartiallyReceived → Received | E2E | T1 | Future | US-04-22-AC2 |
+| TS-04-154 | Rejected damaged → TransferReturn + draft Damaged write-off in source | Integration | T2 | Future | US-04-22-AC3 |
+| TS-04-155 | Over-receipt → 422, no writes | API | T2 | Future | US-04-22-AC4 |
+| TS-04-156 | Second transfer increments same destination batch; direct batch stays separate | Integration | T2 | Future | US-04-22-AC5 |
+| TS-04-157 | CS-07 source-side user → 403; permission → 403; CS-08 → 404 | API | T1 | Future | US-04-22-AC7 |
+| TS-04-158 | CS-06: property-based conservation over random receipt/reject/short sequences | Unit | T1 | Future | US-04-22-AC6 |
+| TS-04-159 | CS-11: receipt retried with same key increments once | API | T1 | Future | US-04-22-AC8 |
 | TS-04-160 | Create cycle draft; empty scope → 422 | API | T2 | V1 | US-04-23-AC1 |
 | TS-04-161 | Start snapshot lines with sequence, number, audit | Integration | T2 | V1 | US-04-23-AC2 |
 | TS-04-162 | Overlapping start → 409 with batch list | Integration | T2 | V1 | US-04-23-AC3 |
@@ -193,10 +193,10 @@
 | TS-04-183 | As-of valuation equals ledger sums; NFR-04-012 p95 ≤ 5 s | Integration | T2 | MVP | US-04-26-AC3 |
 | TS-04-184 | Rerun upserts without duplicates | Integration | T2 | MVP | US-04-26-AC4 |
 | TS-04-185 | 403 permission, 403 branch (CS-07), 404 other org (CS-08) | API | T1 | MVP | US-04-26-AC5 |
-| TS-04-186 | Availability across active branches, no cost fields, inactive excluded | API | T2 | V1 | US-04-27-AC1 |
-| TS-04-187 | Missing permission → 403 | API | T2 | V1 | US-04-27-AC2 |
-| TS-04-188 | CS-08: other-org medicine → 404 | API | T1 | V1 | US-04-27-AC3 |
-| TS-04-189 | CS-07: branch detail of unassigned branch still 403 | API | T1 | V1 | US-04-27-AC4 |
+| TS-04-186 | Availability across active branches, no cost fields, inactive excluded | API | T2 | Future | US-04-27-AC1 |
+| TS-04-187 | Missing permission → 403 | API | T2 | Future | US-04-27-AC2 |
+| TS-04-188 | CS-08: other-org medicine → 404 | API | T1 | Future | US-04-27-AC3 |
+| TS-04-189 | CS-07: branch detail of unassigned branch still 403 | API | T1 | Future | US-04-27-AC4 |
 | TS-04-190 | SourceAboveMax suggestion quantity formula | Integration | T3 | Future | US-04-28-AC1 |
 | TS-04-191 | NearExpirySurplus suggestion bounded by sales and source minimum | Integration | T3 | Future | US-04-28-AC2 |
 | TS-04-192 | Accept suggestion creates draft transfer; expired suggestion → 409 | API | T3 | Future | US-04-28-AC3 |
@@ -4010,9 +4010,9 @@
 | Story | [US-04-19](../stories/EPIC-04-BATCH-INVENTORY/US-04-19-transfer-drafting-and-submission.md) — Transfer drafting, submission, and cancellation |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-19-AC1 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-051 |
 
 **Story preconditions**
@@ -4038,9 +4038,9 @@
 | Story | [US-04-19](../stories/EPIC-04-BATCH-INVENTORY/US-04-19-transfer-drafting-and-submission.md) — Transfer drafting, submission, and cancellation |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-19-AC2 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-051 |
 
 **Story preconditions**
@@ -4066,9 +4066,9 @@
 | Story | [US-04-19](../stories/EPIC-04-BATCH-INVENTORY/US-04-19-transfer-drafting-and-submission.md) — Transfer drafting, submission, and cancellation |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-19-AC3 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-051 |
 
 **Story preconditions**
@@ -4094,9 +4094,9 @@
 | Story | [US-04-19](../stories/EPIC-04-BATCH-INVENTORY/US-04-19-transfer-drafting-and-submission.md) — Transfer drafting, submission, and cancellation |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-19-AC4, US-04-19-AC5 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-051 |
 
 **Story preconditions**
@@ -4133,10 +4133,10 @@
 | Story | [US-04-19](../stories/EPIC-04-BATCH-INVENTORY/US-04-19-transfer-drafting-and-submission.md) — Transfer drafting, submission, and cancellation |
 | Type / Execution | API / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-19-AC6 |
 | Critical scenario | CS-07, CS-08 |
-| Deferred scope | D-03, D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-03, D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-051 |
 
 **Story preconditions**
@@ -4165,9 +4165,9 @@
 | Story | [US-04-20](../stories/EPIC-04-BATCH-INVENTORY/US-04-20-transfer-approval-and-reservation.md) — Transfer approval with reservation, rejection |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-20-AC1 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-052 |
 
 **Story preconditions**
@@ -4194,9 +4194,9 @@
 | Story | [US-04-20](../stories/EPIC-04-BATCH-INVENTORY/US-04-20-transfer-approval-and-reservation.md) — Transfer approval with reservation, rejection |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-20-AC2 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-052 |
 
 **Story preconditions**
@@ -4222,9 +4222,9 @@
 | Story | [US-04-20](../stories/EPIC-04-BATCH-INVENTORY/US-04-20-transfer-approval-and-reservation.md) — Transfer approval with reservation, rejection |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-20-AC3 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-052 |
 
 **Story preconditions**
@@ -4251,9 +4251,9 @@
 | Story | [US-04-20](../stories/EPIC-04-BATCH-INVENTORY/US-04-20-transfer-approval-and-reservation.md) — Transfer approval with reservation, rejection |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-20-AC4 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-052 |
 
 **Story preconditions**
@@ -4279,9 +4279,9 @@
 | Story | [US-04-20](../stories/EPIC-04-BATCH-INVENTORY/US-04-20-transfer-approval-and-reservation.md) — Transfer approval with reservation, rejection |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-20-AC5 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-052 |
 
 **Story preconditions**
@@ -4307,10 +4307,10 @@
 | Story | [US-04-20](../stories/EPIC-04-BATCH-INVENTORY/US-04-20-transfer-approval-and-reservation.md) — Transfer approval with reservation, rejection |
 | Type / Execution | API / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-20-AC6 |
 | Critical scenario | CS-07 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-052 |
 
 **Story preconditions**
@@ -4336,10 +4336,10 @@
 | Story | [US-04-20](../stories/EPIC-04-BATCH-INVENTORY/US-04-20-transfer-approval-and-reservation.md) — Transfer approval with reservation, rejection |
 | Type / Execution | API / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-20-AC7 |
 | Critical scenario | CS-08 |
-| Deferred scope | D-03, D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-03, D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-052 |
 
 **Story preconditions**
@@ -4365,10 +4365,10 @@
 | Story | [US-04-20](../stories/EPIC-04-BATCH-INVENTORY/US-04-20-transfer-approval-and-reservation.md) — Transfer approval with reservation, rejection |
 | Type / Execution | API / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-20-AC1 |
 | Critical scenario | CS-11 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-052 |
 
 **Story preconditions**
@@ -4398,9 +4398,9 @@
 | Story | [US-04-21](../stories/EPIC-04-BATCH-INVENTORY/US-04-21-transfer-dispatch-and-in-transit.md) — Transfer dispatch and in-transit visibility |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-21-AC1 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-053, FR-04-054 |
 
 **Story preconditions**
@@ -4426,9 +4426,9 @@
 | Story | [US-04-21](../stories/EPIC-04-BATCH-INVENTORY/US-04-21-transfer-dispatch-and-in-transit.md) — Transfer dispatch and in-transit visibility |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-21-AC2 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-053, FR-04-054 |
 
 **Story preconditions**
@@ -4454,9 +4454,9 @@
 | Story | [US-04-21](../stories/EPIC-04-BATCH-INVENTORY/US-04-21-transfer-dispatch-and-in-transit.md) — Transfer dispatch and in-transit visibility |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-21-AC3 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-053, FR-04-054 |
 
 **Story preconditions**
@@ -4482,10 +4482,10 @@
 | Story | [US-04-21](../stories/EPIC-04-BATCH-INVENTORY/US-04-21-transfer-dispatch-and-in-transit.md) — Transfer dispatch and in-transit visibility |
 | Type / Execution | E2E / Manual |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-21-AC4 |
 | Critical scenario | CS-06 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-053, FR-04-054 |
 
 **Story preconditions**
@@ -4512,10 +4512,10 @@
 | Story | [US-04-21](../stories/EPIC-04-BATCH-INVENTORY/US-04-21-transfer-dispatch-and-in-transit.md) — Transfer dispatch and in-transit visibility |
 | Type / Execution | API / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-21-AC5 |
 | Critical scenario | CS-07, CS-08 |
-| Deferred scope | D-03, D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-03, D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-053, FR-04-054 |
 
 **Story preconditions**
@@ -4542,10 +4542,10 @@
 | Story | [US-04-21](../stories/EPIC-04-BATCH-INVENTORY/US-04-21-transfer-dispatch-and-in-transit.md) — Transfer dispatch and in-transit visibility |
 | Type / Execution | API / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-21-AC6 |
 | Critical scenario | CS-11, CS-10 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-053, FR-04-054 |
 
 **Story preconditions**
@@ -4572,10 +4572,10 @@
 | Story | [US-04-21](../stories/EPIC-04-BATCH-INVENTORY/US-04-21-transfer-dispatch-and-in-transit.md) — Transfer dispatch and in-transit visibility |
 | Type / Execution | Integration / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-21-AC6 |
 | Critical scenario | CS-10, CS-11 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-053, FR-04-054 |
 
 **Story preconditions**
@@ -4605,9 +4605,9 @@
 | Story | [US-04-22](../stories/EPIC-04-BATCH-INVENTORY/US-04-22-transfer-receipt.md) — Transfer receipt with short, over, and rejected quantities |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-22-AC1 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-055, FR-04-056, FR-04-057 |
 
 **Story preconditions**
@@ -4635,10 +4635,10 @@
 | Story | [US-04-22](../stories/EPIC-04-BATCH-INVENTORY/US-04-22-transfer-receipt.md) — Transfer receipt with short, over, and rejected quantities |
 | Type / Execution | E2E / Manual |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-22-AC2 |
 | Critical scenario | CS-06 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-055, FR-04-056, FR-04-057 |
 
 **Story preconditions**
@@ -4665,9 +4665,9 @@
 | Story | [US-04-22](../stories/EPIC-04-BATCH-INVENTORY/US-04-22-transfer-receipt.md) — Transfer receipt with short, over, and rejected quantities |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-22-AC3 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-055, FR-04-056, FR-04-057 |
 
 **Story preconditions**
@@ -4693,9 +4693,9 @@
 | Story | [US-04-22](../stories/EPIC-04-BATCH-INVENTORY/US-04-22-transfer-receipt.md) — Transfer receipt with short, over, and rejected quantities |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-22-AC4 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-055, FR-04-056, FR-04-057 |
 
 **Story preconditions**
@@ -4721,9 +4721,9 @@
 | Story | [US-04-22](../stories/EPIC-04-BATCH-INVENTORY/US-04-22-transfer-receipt.md) — Transfer receipt with short, over, and rejected quantities |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-22-AC5 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-055, FR-04-056, FR-04-057 |
 
 **Story preconditions**
@@ -4749,10 +4749,10 @@
 | Story | [US-04-22](../stories/EPIC-04-BATCH-INVENTORY/US-04-22-transfer-receipt.md) — Transfer receipt with short, over, and rejected quantities |
 | Type / Execution | API / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-22-AC7 |
 | Critical scenario | CS-07, CS-08 |
-| Deferred scope | D-03, D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-03, D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-055, FR-04-056, FR-04-057 |
 
 **Story preconditions**
@@ -4779,10 +4779,10 @@
 | Story | [US-04-22](../stories/EPIC-04-BATCH-INVENTORY/US-04-22-transfer-receipt.md) — Transfer receipt with short, over, and rejected quantities |
 | Type / Execution | Unit / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-22-AC6 |
 | Critical scenario | CS-06 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-055, FR-04-056, FR-04-057 |
 
 **Story preconditions**
@@ -4808,10 +4808,10 @@
 | Story | [US-04-22](../stories/EPIC-04-BATCH-INVENTORY/US-04-22-transfer-receipt.md) — Transfer receipt with short, over, and rejected quantities |
 | Type / Execution | API / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-22-AC8 |
 | Critical scenario | CS-11 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-055, FR-04-056, FR-04-057 |
 
 **Story preconditions**
@@ -5576,9 +5576,9 @@
 | Story | [US-04-27](../stories/EPIC-04-BATCH-INVENTORY/US-04-27-multi-branch-stock-visibility.md) — Multi-branch stock visibility |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-27-AC1 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-063 |
 
 **Story preconditions**
@@ -5606,9 +5606,9 @@
 | Story | [US-04-27](../stories/EPIC-04-BATCH-INVENTORY/US-04-27-multi-branch-stock-visibility.md) — Multi-branch stock visibility |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-27-AC2 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-063 |
 
 **Story preconditions**
@@ -5634,10 +5634,10 @@
 | Story | [US-04-27](../stories/EPIC-04-BATCH-INVENTORY/US-04-27-multi-branch-stock-visibility.md) — Multi-branch stock visibility |
 | Type / Execution | API / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-27-AC3 |
 | Critical scenario | CS-08 |
-| Deferred scope | D-03, D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-03, D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-063 |
 
 **Story preconditions**
@@ -5663,10 +5663,10 @@
 | Story | [US-04-27](../stories/EPIC-04-BATCH-INVENTORY/US-04-27-multi-branch-stock-visibility.md) — Multi-branch stock visibility |
 | Type / Execution | API / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-04-27-AC4 |
 | Critical scenario | CS-07 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-063 |
 
 **Story preconditions**
@@ -5697,7 +5697,7 @@
 | Priority | T3 (story P3) |
 | Release | Future |
 | Covers | US-04-28-AC1 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-064 |
 
 **Story preconditions**
@@ -5725,7 +5725,7 @@
 | Priority | T3 (story P3) |
 | Release | Future |
 | Covers | US-04-28-AC2 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-064 |
 
 **Story preconditions**
@@ -5753,7 +5753,7 @@
 | Priority | T3 (story P3) |
 | Release | Future |
 | Covers | US-04-28-AC3 |
-| Deferred scope | D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-064 |
 
 **Story preconditions**
@@ -5782,7 +5782,7 @@
 | Release | Future |
 | Covers | US-04-28-AC4 |
 | Critical scenario | CS-07, CS-08 |
-| Deferred scope | D-03, D-17? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-03, D-17 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-04-064 |
 
 **Story preconditions**

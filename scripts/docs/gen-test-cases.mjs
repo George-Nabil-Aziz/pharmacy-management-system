@@ -89,7 +89,7 @@ for (const epic of epics) {
       body += `| Covers | ${covers.join(', ') || '—'} |\n`;
       const acText = covers.map((a) => (acs[a] ? `${acs[a].name} ${acs[a].given} ${acs[a].when} ${acs[a].then}` : '')).join(' ');
       const hit = itemsIn(`${scenario} ${acText}`).map((x) => x.id);
-      for (const o of OPEN) if ((o.storyIds || []).includes(id) || (o.epics || []).includes(ss)) hit.push(`${o.id}?`);
+      for (const o of OPEN) if ((o.storyIds || []).includes(id) || (o.epics || []).includes(ss)) hit.push(o.decided ? o.id : `${o.id}?`);
       if (hit.length) { totals.scopeCases++; for (const h of hit) totals.scope[h] = (totals.scope[h] || 0) + 1; }
       if (cs.length) body += `| Critical scenario | ${cs.join(', ')} |\n`;
       if (hit.length) body += `| Deferred scope | ${hit.join(', ')} (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |\n`;

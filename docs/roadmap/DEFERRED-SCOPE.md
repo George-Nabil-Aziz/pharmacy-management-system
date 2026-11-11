@@ -52,14 +52,19 @@ Status values: **Deferred** (will be added when the trigger happens) · **Simpli
 
 These stay in the specs and stories and are scheduled in [RELEASE-PLAN.md](RELEASE-PLAN.md) §5 (V1) and §6 (Future): purchase orders, supplier invoices, supplier returns and payments, supplier ledger and aging (US-05-09…24); stock transfers, stocktakes, recalls (US-04-17, US-04-19…25, US-04-27, US-04-28, US-02-12); catalog import/export, alternatives, internal barcodes, labels (US-03-13…18); patient history, privacy tools, export, anonymize, merge (US-07-08…17); prescription refills, substitution, labels, OCR, interaction checks (US-08-16…22); loyalty and e-invoice readiness (US-06-28…30); expense workflow, advanced reports, dashboards, analytics, background exports (US-09-02, 04, 06, 09, 11…17, 19…22); notification rules, e-mail/SMS, platform health (US-10-10, 11, 14…16, 24).
 
-### E. Not yet decided
+### E. Branches and clinical scope
+
+| ID | Item | Status | Ships now instead | Affected stories | Add it back when | How to add it back |
+|---|---|---|---|---|---|---|
+| D-17 | Several branches (stock transfers, multi-branch visibility and rebalancing, branch deactivation, transfer policy, cross-branch reporting) | **Deferred — decided 2026-11-11: the pharmacy has one branch** | One branch created by the bootstrap command; `branch_id` kept on every branch-scoped table; branch authorization stays in the code (one branch); US-02-09 stays but all users belong to the single branch | US-02-11, US-02-12, US-02-13, US-04-19…22, US-04-27, US-04-28 (moved to Future); SPEC-02, SPEC-04 | A second branch opens | Implement the listed stories in order: US-02-06 (create branches), US-02-12 (transfer policy), US-04-19…22 (transfer workflow, CS-06), US-04-27/28, US-02-13; add the cross-branch tests of SECURITY-TEST-PLAN §5 with real second-branch data. |
+
+### E2. Not yet decided
 
 | ID | Question | Default until decided |
 |---|---|---|
-| D-17 | Is the pharmacy a **single branch** (no stock transfers between branches, no branch assignment screens) or can it have several branches? | Several branches remain supported (no change to the plan) |
 | D-18 | Are **patients and prescriptions** required from the first day, or does the pharmacy only sell at first? | Included in the MVP (Phase 6) |
 
-Answering D-17 and D-18 removes or keeps a further group of stories (stock transfers and branch screens for D-17; most of EPIC-07 and EPIC-08 for D-18); the owner answers them before Phase 1 starts.
+D-17 was decided on 2026-11-11 (single branch). Answering D-18 removes or keeps most of EPIC-07 and EPIC-08 (42 stories); the owner answers it before Phase 6 starts.
 
 ### F. Process decisions
 

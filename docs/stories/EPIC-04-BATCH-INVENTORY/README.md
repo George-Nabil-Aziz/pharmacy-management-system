@@ -46,16 +46,16 @@ MVP (single organization, 1–2 branches) = batch inventory with FEFO, adjustmen
 | [US-04-16](US-04-16-reorder-settings-and-low-stock-detection.md) | Reorder settings and low-stock detection | P1 | M | FR-04-045, FR-04-046 | Yes (RELEASE-PLAN §3 override) |
 | [US-04-17](US-04-17-batch-quarantine-and-recall.md) | Batch quarantine, release, and recall | P1 | M | FR-04-028, FR-04-047, FR-04-048 | No |
 | [US-04-18](US-04-18-ledger-balance-reconciliation.md) | Ledger ↔ balance reconciliation job | P0 | M | FR-04-049, FR-04-050, FR-04-057 | Yes |
-| [US-04-19](US-04-19-transfer-drafting-and-submission.md) | Transfer drafting, submission, and cancellation | P1 | M | FR-04-051 | No |
-| [US-04-20](US-04-20-transfer-approval-and-reservation.md) | Transfer approval with reservation, rejection | P1 | M | FR-04-052 | No |
-| [US-04-21](US-04-21-transfer-dispatch-and-in-transit.md) | Transfer dispatch and in-transit visibility | P1 | M | FR-04-053, FR-04-054 | No |
-| [US-04-22](US-04-22-transfer-receipt.md) | Transfer receipt with short, over, and rejected quantities | P1 | L | FR-04-055, FR-04-056, FR-04-057 | No |
+| [US-04-19](US-04-19-transfer-drafting-and-submission.md) | Transfer drafting, submission, and cancellation | P1 | M | FR-04-051 | No (Deferred D-17) |
+| [US-04-20](US-04-20-transfer-approval-and-reservation.md) | Transfer approval with reservation, rejection | P1 | M | FR-04-052 | No (Deferred D-17) |
+| [US-04-21](US-04-21-transfer-dispatch-and-in-transit.md) | Transfer dispatch and in-transit visibility | P1 | M | FR-04-053, FR-04-054 | No (Deferred D-17) |
+| [US-04-22](US-04-22-transfer-receipt.md) | Transfer receipt with short, over, and rejected quantities | P1 | L | FR-04-055, FR-04-056, FR-04-057 | No (Deferred D-17) |
 | [US-04-23](US-04-23-stocktake-creation-and-start.md) | Stocktake creation and start with snapshot | P1 | M | FR-04-058, FR-04-059 | No |
 | [US-04-24](US-04-24-stocktake-blind-counting-and-submission.md) | Stocktake blind counting and submission | P1 | M | FR-04-060 | No |
 | [US-04-25](US-04-25-stocktake-approval-and-variance-posting.md) | Stocktake review, recount, approval, and variance posting | P1 | L | FR-04-061 | No |
 | [US-04-26](US-04-26-inventory-valuation-data.md) | Inventory valuation snapshot and as-of valuation | P1 | M | FR-04-062 | Yes |
-| [US-04-27](US-04-27-multi-branch-stock-visibility.md) | Multi-branch stock visibility | P1 | S | FR-04-063 | No |
-| [US-04-28](US-04-28-rebalancing-suggestions.md) | Multi-branch rebalancing suggestions | P3 | M | FR-04-064 | No |
+| [US-04-27](US-04-27-multi-branch-stock-visibility.md) | Multi-branch stock visibility | P1 | S | FR-04-063 | No (Deferred D-17) |
+| [US-04-28](US-04-28-rebalancing-suggestions.md) | Multi-branch rebalancing suggestions | P3 | M | FR-04-064 | No (Deferred D-17) |
 
 MVP stories: 18 of 28.
 

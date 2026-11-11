@@ -15,9 +15,9 @@
 <!-- BEGIN:SUMMARY -->
 | Release | Stories | P0 | P1 | P2 | P3 | Estimated effort (ideal dev-days) |
 |---|---|---|---|---|---|---|
-| MVP | 131 | 103 | 28 | 0 | 0 | 295.5 |
-| V1 | 58 | 1 | 53 | 4 | 0 | 152 |
-| Future | 34 | 2 | 5 | 17 | 10 | 88 |
+| MVP | 130 | 103 | 27 | 0 | 0 | 294.5 |
+| V1 | 51 | 1 | 46 | 4 | 0 | 135.5 |
+| Future | 42 | 2 | 13 | 17 | 10 | 105.5 |
 
 <!-- END:SUMMARY -->
 
@@ -85,7 +85,7 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 | US-01-18, US-01-19 MFA | Future (P2) | V1 | Security control for Owner/Manager accounts before multi-tenant SaaS onboarding |
 | US-07-16, US-07-17 Patient export / anonymize | Future (P2) | V1 | Data-subject rights likely required (REG-04); also needed to honor deletion requests without hard deletes |
 
-> **Scope decision 2026-11-11:** the first release serves **one pharmacy** on a server without containers. Items removed or simplified are recorded, with the steps to add them back, in [DEFERRED-SCOPE.md](DEFERRED-SCOPE.md) and [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md). Questions D-17 (single branch?) and D-18 (patients and prescriptions from day one?) are still open.
+> **Scope decision 2026-11-11:** the first release serves **one pharmacy** on a server without containers. Items removed or simplified are recorded, with the steps to add them back, in [DEFERRED-SCOPE.md](DEFERRED-SCOPE.md) and [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md). D-17 is decided (single branch: transfers, branch deactivation, transfer policy and cross-branch reporting moved to Future). D-18 (patients and prescriptions from day one?) is still open. The V1.2 "multi-branch" increment below is therefore Future work.
 
 ## 4. MVP scope (R1)
 
@@ -115,7 +115,6 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 | EPIC-02 | [US-02-08](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-08-document-numbering-sequences.md) | Gapless Document Numbering Sequences | P0 | M |
 | EPIC-02 | [US-02-09](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-09-user-branch-assignments.md) | Manage User Branch Scope and Assignments | P0 | M |
 | EPIC-02 | [US-02-10](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-10-branch-scoped-authorization.md) | Enforce Branch-Scoped Authorization and Branch Inventory Ownership | P0 | S |
-| EPIC-02 | [US-02-13](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-13-organization-reporting-scope.md) | Organization-Level Reporting Scope | P1 | S |
 | EPIC-03 | [US-03-01](../stories/EPIC-03-MEDICINE-CATALOG/US-03-01-manage-manufacturers-ingredients-dosage-forms.md) | Manage manufacturers, active ingredients, and dosage forms | P0 | M |
 | EPIC-03 | [US-03-02](../stories/EPIC-03-MEDICINE-CATALOG/US-03-02-manage-hierarchical-categories.md) | Manage hierarchical medicine categories | P0 | S |
 | EPIC-03 | [US-03-03](../stories/EPIC-03-MEDICINE-CATALOG/US-03-03-manage-tax-categories.md) | Manage tax categories | P0 | S |
@@ -234,21 +233,14 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 | EPIC-01 | [US-01-09](../stories/EPIC-01-IDENTITY-ACCESS/US-01-09-manage-custom-roles.md) | Manage Custom Roles | P1 | M |
 | EPIC-01 | [US-01-18](../stories/EPIC-01-IDENTITY-ACCESS/US-01-18-enroll-and-authenticate-with-totp.md) | Enroll and authenticate with TOTP | P2 | L |
 | EPIC-01 | [US-01-19](../stories/EPIC-01-IDENTITY-ACCESS/US-01-19-enforce-and-administer-mfa.md) | Enforce and administer MFA | P2 | M |
-| EPIC-02 | [US-02-11](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-11-deactivate-and-reactivate-branch.md) | Deactivate and Reactivate a Branch | P1 | M |
-| EPIC-02 | [US-02-12](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-12-stock-transfer-policy.md) | Stock Transfer Route and Approval Policy | P1 | S |
 | EPIC-03 | [US-03-13](../stories/EPIC-03-MEDICINE-CATALOG/US-03-13-manage-alternative-medicines.md) | Manage alternative medicines and suggestions | P1 | M |
 | EPIC-03 | [US-03-14](../stories/EPIC-03-MEDICINE-CATALOG/US-03-14-import-medicines-dry-run.md) | Import medicines: template and dry-run validation | P1 | L |
 | EPIC-03 | [US-03-15](../stories/EPIC-03-MEDICINE-CATALOG/US-03-15-import-medicines-commit.md) | Import medicines: idempotent commit | P1 | M |
 | EPIC-03 | [US-03-16](../stories/EPIC-03-MEDICINE-CATALOG/US-03-16-export-medicines.md) | Export medicines | P1 | S |
 | EPIC-04 | [US-04-17](../stories/EPIC-04-BATCH-INVENTORY/US-04-17-batch-quarantine-and-recall.md) | Batch quarantine, release, and recall | P1 | M |
-| EPIC-04 | [US-04-19](../stories/EPIC-04-BATCH-INVENTORY/US-04-19-transfer-drafting-and-submission.md) | Transfer drafting, submission, and cancellation | P1 | M |
-| EPIC-04 | [US-04-20](../stories/EPIC-04-BATCH-INVENTORY/US-04-20-transfer-approval-and-reservation.md) | Transfer approval with reservation, rejection | P1 | M |
-| EPIC-04 | [US-04-21](../stories/EPIC-04-BATCH-INVENTORY/US-04-21-transfer-dispatch-and-in-transit.md) | Transfer dispatch and in-transit visibility | P1 | M |
-| EPIC-04 | [US-04-22](../stories/EPIC-04-BATCH-INVENTORY/US-04-22-transfer-receipt.md) | Transfer receipt with short, over, and rejected quantities | P1 | L |
 | EPIC-04 | [US-04-23](../stories/EPIC-04-BATCH-INVENTORY/US-04-23-stocktake-creation-and-start.md) | Stocktake creation and start with snapshot | P1 | M |
 | EPIC-04 | [US-04-24](../stories/EPIC-04-BATCH-INVENTORY/US-04-24-stocktake-blind-counting-and-submission.md) | Stocktake blind counting and submission | P1 | M |
 | EPIC-04 | [US-04-25](../stories/EPIC-04-BATCH-INVENTORY/US-04-25-stocktake-approval-and-variance-posting.md) | Stocktake review, recount, approval, and variance posting | P1 | L |
-| EPIC-04 | [US-04-27](../stories/EPIC-04-BATCH-INVENTORY/US-04-27-multi-branch-stock-visibility.md) | Multi-branch stock visibility | P1 | S |
 | EPIC-05 | [US-05-09](../stories/EPIC-05-SUPPLIERS-PROCUREMENT/US-05-09-create-draft-purchase-order.md) | Create and Edit a Draft Purchase Order | P1 | M |
 | EPIC-05 | [US-05-10](../stories/EPIC-05-SUPPLIERS-PROCUREMENT/US-05-10-submit-and-approve-purchase-order.md) | Submit, Approve, and Reject a Purchase Order | P1 | M |
 | EPIC-05 | [US-05-11](../stories/EPIC-05-SUPPLIERS-PROCUREMENT/US-05-11-cancel-and-close-purchase-order.md) | Cancel and Close a Purchase Order | P1 | S |
@@ -310,11 +302,19 @@ V1 is delivered in four increments so value reaches pilot customers early:
 | EPIC-01 | [US-01-20](../stories/EPIC-01-IDENTITY-ACCESS/US-01-20-platform-administrator-authentication.md) | Authenticate platform administrators separately | P1 | M |
 | EPIC-02 | [US-02-02](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-02-cross-organization-isolation-test-suite.md) | Cross-Organization Isolation Test Suite | P0 | M |
 | EPIC-02 | [US-02-03](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-03-postgresql-row-level-security.md) | PostgreSQL Row-Level Security Defense in Depth | P0 | M |
+| EPIC-02 | [US-02-11](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-11-deactivate-and-reactivate-branch.md) | Deactivate and Reactivate a Branch | P1 | M |
+| EPIC-02 | [US-02-12](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-12-stock-transfer-policy.md) | Stock Transfer Route and Approval Policy | P1 | S |
+| EPIC-02 | [US-02-13](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-13-organization-reporting-scope.md) | Organization-Level Reporting Scope | P1 | S |
 | EPIC-02 | [US-02-14](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-14-platform-organization-administration.md) | Platform Administration of Organizations (List, Suspend, Reactivate) | P1 | M |
 | EPIC-02 | [US-02-15](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-15-manage-support-access-grants.md) | Owner Manages Support Access Grants | P1 | S |
 | EPIC-02 | [US-02-16](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-16-support-session-read-only-access.md) | Platform Administrator Read-Only Support Session | P1 | M |
 | EPIC-03 | [US-03-17](../stories/EPIC-03-MEDICINE-CATALOG/US-03-17-generate-internal-barcode.md) | Generate an internal barcode | P2 | S |
 | EPIC-03 | [US-03-18](../stories/EPIC-03-MEDICINE-CATALOG/US-03-18-print-shelf-labels.md) | Print shelf labels | P2 | M |
+| EPIC-04 | [US-04-19](../stories/EPIC-04-BATCH-INVENTORY/US-04-19-transfer-drafting-and-submission.md) | Transfer drafting, submission, and cancellation | P1 | M |
+| EPIC-04 | [US-04-20](../stories/EPIC-04-BATCH-INVENTORY/US-04-20-transfer-approval-and-reservation.md) | Transfer approval with reservation, rejection | P1 | M |
+| EPIC-04 | [US-04-21](../stories/EPIC-04-BATCH-INVENTORY/US-04-21-transfer-dispatch-and-in-transit.md) | Transfer dispatch and in-transit visibility | P1 | M |
+| EPIC-04 | [US-04-22](../stories/EPIC-04-BATCH-INVENTORY/US-04-22-transfer-receipt.md) | Transfer receipt with short, over, and rejected quantities | P1 | L |
+| EPIC-04 | [US-04-27](../stories/EPIC-04-BATCH-INVENTORY/US-04-27-multi-branch-stock-visibility.md) | Multi-branch stock visibility | P1 | S |
 | EPIC-04 | [US-04-28](../stories/EPIC-04-BATCH-INVENTORY/US-04-28-rebalancing-suggestions.md) | Multi-branch rebalancing suggestions | P3 | M |
 | EPIC-05 | [US-05-22](../stories/EPIC-05-SUPPLIERS-PROCUREMENT/US-05-22-purchasing-suggestions.md) | Purchasing Suggestions from Reorder Levels | P2 | M |
 | EPIC-05 | [US-05-23](../stories/EPIC-05-SUPPLIERS-PROCUREMENT/US-05-23-supplier-performance-metrics.md) | Supplier Performance Metrics | P2 | M |
