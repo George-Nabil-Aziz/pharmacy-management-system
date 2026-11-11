@@ -1,5 +1,7 @@
 # ADR-006: File Storage — S3-Compatible Object Storage Abstraction with Private Buckets and Pre-Signed URLs
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** files are stored in a private server folder behind `IFileStorage` and are served only through authorized API endpoints; MinIO/S3 is deferred (D-06). Full add-back procedure: [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md).
+
 | Field | Value |
 |---|---|
 | Status | Accepted |

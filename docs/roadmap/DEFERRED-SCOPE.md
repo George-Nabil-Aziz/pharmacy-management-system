@@ -1,0 +1,68 @@
+# Deferred Scope — what is removed from the first release and how to add it back
+
+**Version:** 1.0 (2026-11-11) · **Decision owner:** product owner · **Related:** [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md) · [RELEASE-PLAN.md](RELEASE-PLAN.md) · [IMPLEMENTATION-ROADMAP.md](IMPLEMENTATION-ROADMAP.md) · [ASSUMPTIONS-AND-OPEN-DECISIONS.md](../ASSUMPTIONS-AND-OPEN-DECISIONS.md)
+
+## 1. Purpose and principle
+
+On 2026-11-11 the product owner reduced the first release to **one pharmacy running on its own server without containers**. Nothing below was deleted from the specifications or stories. Each item is **kept in its spec/story, marked Deferred, and listed here with the exact steps to add it back later**. The first release is built so that every deferred item can be added without rewriting existing code.
+
+**Design rules that keep the door open (apply from the first line of code):**
+
+1. Every table that belonged to a pharmacy keeps `organization_id uuid NOT NULL`, filled with the single configured organization. Do not remove the column and do not hard-code the value in business logic.
+2. Stock, sales, and other branch-scoped data keep `branch_id`. Branch authorization remains in the code.
+3. File access goes through the `IFileStorage` abstraction; background work goes through small job classes; events go through an in-process publisher interface. Replacing the implementation later must not change callers.
+4. No code may depend on Docker. Anything that needs a database uses a configured PostgreSQL connection string.
+
+## 2. Register
+
+Status values: **Deferred** (will be added when the trigger happens) · **Simplified** (a lighter version ships now; the full version is added later).
+
+### A. Multi-pharmacy (SaaS) support
+
+| ID | Item | Status | Ships now instead | Affected stories / docs | Add it back when | How to add it back |
+|---|---|---|---|---|---|---|
+| D-01 | Multiple organizations (several pharmacy businesses in one system) | Deferred | One organization row created by the bootstrap command (US-02-04); `organization_id` stays on every table | US-02-02, US-02-14, US-02-15, US-02-16, US-01-01 (self-signup), US-01-20 (platform administrator authentication), US-10-25 (organization data export); SPEC-02 OD-02-12; ADR-002 | A second pharmacy business wants to use the system | 1. Resolve `OrganizationId` from the token instead of configuration. 2. Add platform administrator login and organization provisioning screens (US-01-20, US-02-14). 3. Add support access grants (US-02-15, US-02-16). 4. Add D-02 (RLS) and D-03 (isolation tests) **before** onboarding the second business. |
+| D-02 | PostgreSQL row-level security (RLS) | Deferred | EF Core global query filter on `OrganizationId` only | US-02-03; ADR-002 (amended 2026-11-11, supersedes the 2026-11-10 RLS-from-MVP amendment); DATABASE-DESIGN §12 | Together with D-01, never later than the second organization | Follow DATABASE-DESIGN §12: add one migration that enables and forces RLS with a policy per table, create the non-owner application role, add the connection interceptor that sets `app.organization_id`, then run the full test suite with RLS on. |
+| D-03 | Cross-organization isolation test suite (CS-08, SEC-T-01…08) | Deferred | Not applicable with one organization; CS-07 (cross-branch access) stays | US-02-02; SECURITY-TEST-PLAN §4; INTEGRATION-TEST-PLAN §4 | With D-01 | Implement US-02-02 and the SEC-T tests; generate them from the endpoint table as described in SECURITY-TEST-PLAN §4. |
+| D-04 | Subscriptions, plans, billing | Deferred (was P3) | Nothing | SPEC-02 (`Subscription` entity), OD-G-08 | A commercial SaaS offer exists | Define pricing, add the `Subscription` entity and platform screens. |
+
+### B. Infrastructure without Docker
+
+| ID | Item | Status | Ships now instead | Affected stories / docs | Add it back when | How to add it back |
+|---|---|---|---|---|---|---|
+| D-05 | Docker, Docker Compose, Dockerfiles, Testcontainers | Deferred | PostgreSQL 17 installed directly on the developer machine and on the pharmacy server; tests run against a configured connection string using a throw-away test database created by the test fixture | Execution plan T-0.9; Phase 0 plan Tasks 0.4–0.9; DEPLOYMENT-ARCHITECTURE; MASTER-TEST-STRATEGY §2/§8; INTEGRATION-TEST-PLAN §2 | More than one server, or a need for repeatable environments | Add Dockerfiles for API and web, a compose file, and replace the connection-string test fixture with Testcontainers (the fixture is the only place that changes). |
+| D-06 | MinIO / S3-compatible object storage | Simplified | A private folder on the server behind `IFileStorage`; files are served only through authorized API endpoints (no public URLs) | ADR-006; execution plan T-0.13; US-08-05, US-08-06 | Server disk becomes a concern, or files must be shared across servers | Add an S3 implementation of `IFileStorage` and a one-off copy job; switch by configuration. |
+| D-07 | Redis backplane, multiple API instances, load balancer | Deferred | One API instance | DEPLOYMENT-ARCHITECTURE §10 | Load needs more than one server | Follow DEPLOYMENT-ARCHITECTURE §10. |
+| D-08 | CI pipeline with container jobs, image publishing, automated deployment | Simplified | A publish script and a manual deployment checklist; CI builds and tests without containers if a hosted runner with PostgreSQL is available | Execution plan T-0.9; DEPLOYMENT-ARCHITECTURE §6 | A team or several environments exist | Add the container stages described in DEPLOYMENT-ARCHITECTURE §6. |
+
+### C. Lighter technical choices
+
+| ID | Item | Status | Ships now instead | Affected stories / docs | Add it back when | How to add it back |
+|---|---|---|---|---|---|---|
+| D-09 | SignalR real-time notifications | Deferred (already V1) | Notification list refreshed on page load and on a 60-second poll | US-10-12; API-DESIGN §14 | Users need instant alerts | Implement US-10-12 on top of the existing notification store. |
+| D-10 | Multi-factor authentication (TOTP) | Deferred (already V1) | Password login with lockout | US-01-18, US-01-19 | Before exposing the system outside the pharmacy network | Implement the two stories. |
+| D-11 | Audit hash chain and verification job | Deferred (moved from MVP back to V1) | Append-only audit log (database privileges prevent update/delete) | US-10-03; ADR-008; SECURITY-TEST-PLAN SEC-L-04 | Tamper evidence is required by the owner or an auditor | Add `sealed_hash` columns, the sealer job, and the verification endpoint per ADR-008. |
+| D-12 | Signing-key rotation schedule (90 days, publish-ahead) | Simplified | One signing key in configuration, rotated manually | ADR-005 amendment; SECURITY-ARCHITECTURE | Several clients or compliance demand | Add the key ring and rotation job per ADR-005. |
+| D-13 | Transactional outbox and asynchronous integration events | Simplified | Synchronous in-process events (same transaction) through an `IDomainEventPublisher` interface | SYSTEM-ARCHITECTURE §5; execution plan T-0.7 | A module is split out or work must be retried after failure | Add the outbox table and dispatcher behind the same interface. |
+| D-14 | OpenTelemetry traces and metrics | Deferred | Structured Serilog logs with correlation id | Execution plan T-0.11; DEPLOYMENT-ARCHITECTURE §8 | Performance investigation needs tracing | Add OpenTelemetry packages and an exporter. |
+| D-15 | Hangfire (persistent job server) | Simplified | ASP.NET Core `BackgroundService` jobs (nightly expiry flagging, low-stock scan, reconciliation) that are idempotent and record their last run | ADR-007 (amended 2026-11-11); US-04-15, US-04-16, US-04-18 | Jobs need a dashboard, retries, or several workers | Replace the job host with Hangfire; the job classes stay. |
+| D-16 | Load testing (k6), external penetration test, multi-browser E2E, restore drills automation | Simplified | Unit, integration and API tests; one browser (Chromium) E2E for the core journeys; manual UAT; a manual backup-restore test before go-live | PERFORMANCE-TEST-PLAN; SECURITY-TEST-PLAN S9; E2E-TEST-PLAN | Before growth or when the pharmacy handles larger volume | Run the plans as written. **Risk R-26:** go-live without an external penetration test; keep the system on the pharmacy network until one is done. |
+
+### D. Features already planned after the MVP (unchanged, listed for completeness)
+
+These stay in the specs and stories and are scheduled in [RELEASE-PLAN.md](RELEASE-PLAN.md) §5 (V1) and §6 (Future): purchase orders, supplier invoices, supplier returns and payments, supplier ledger and aging (US-05-09…24); stock transfers, stocktakes, recalls (US-04-17, US-04-19…25, US-04-27, US-04-28, US-02-12); catalog import/export, alternatives, internal barcodes, labels (US-03-13…18); patient history, privacy tools, export, anonymize, merge (US-07-08…17); prescription refills, substitution, labels, OCR, interaction checks (US-08-16…22); loyalty and e-invoice readiness (US-06-28…30); expense workflow, advanced reports, dashboards, analytics, background exports (US-09-02, 04, 06, 09, 11…17, 19…22); notification rules, e-mail/SMS, platform health (US-10-10, 11, 14…16, 24).
+
+### E. Not yet decided
+
+| ID | Question | Default until decided |
+|---|---|---|
+| D-17 | Is the pharmacy a **single branch** (no stock transfers between branches, no branch assignment screens) or can it have several branches? | Several branches remain supported (no change to the plan) |
+| D-18 | Are **patients and prescriptions** required from the first day, or does the pharmacy only sell at first? | Included in the MVP (Phase 6) |
+
+Answering D-17 and D-18 removes or keeps a further group of stories (stock transfers and branch screens for D-17; most of EPIC-07 and EPIC-08 for D-18); the owner answers them before Phase 1 starts.
+
+## 3. Marking convention
+
+- A deferred story file starts with a banner line directly under its title: `> **Status: Deferred (single-pharmacy scope, 2026-11-11)** — … See DEFERRED-SCOPE.md D-xx.` (with a relative link to this file) The story content is unchanged.
+- The epic README MVP column shows `No (Deferred D-xx)`.
+- Deferred items never reuse IDs; when an item is added back, remove the banner, set its release, regenerate the release plan and test cases (`node scripts/docs/gen-release-plan.mjs`, `node scripts/docs/gen-test-cases.mjs`), and update this register's status to **Added** with the date.

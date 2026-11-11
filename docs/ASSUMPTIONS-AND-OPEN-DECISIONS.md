@@ -14,7 +14,7 @@ Every open decision has a default that the documentation and stories already fol
 
 | ID | Assumption | Basis / impact if wrong | Owner to validate |
 |---|---|---|---|
-| A-01 | The first deployment is one organization with 1–2 branches in Egypt; architecture is still multi-organization from day one | Product brief; if wrong, nothing changes architecturally | Product owner |
+| A-01 | The first deployment is **one pharmacy** (one organization) in Egypt; since 2026-11-11 the multi-organization capabilities are deferred (DEFERRED-SCOPE D-01…D-04) but `organization_id` is kept on every table so they can be added back | Product brief; if wrong, nothing changes architecturally | Product owner |
 | A-02 | Single currency per organization, EGP by default; no multi-currency documents | Egyptian market; multi-currency would affect SPEC-05/06/09 data models | Product owner |
 | A-03 | Stock is tracked in integer base units; packs are `PackSize` base units; fractional base units (e.g., ml from a bottle) are not sold | Typical pharmacy practice; if wrong, quantity types change to decimal | Pharmacist SME |
 | A-04 | POS requires a network connection to the server; no offline sales in MVP/V1 (OD-06-01) | Simplifies consistency; if wrong, a major offline-sync design is needed | Product owner |
@@ -33,7 +33,7 @@ Every open decision has a default that the documentation and stories already fol
 | A-17 | A branch normally has at least two users able to approve (Owner counts), so segregation of duties (BR-G-28) does not block single-manager branches | If wrong, a configurable SoD exemption is required (R-11) | Product owner |
 | A-18 | Organization default UI language is Arabic; digits default to Latin (`DigitStyle` = Latn) | Egyptian business practice; configurable | Product owner |
 | A-19 | Business day boundaries follow the branch time zone `Africa/Cairo`; branches do not operate across midnight in a way that requires a different business-day cutoff | If wrong, add a configurable day cutoff hour | Operations manager |
-| A-20 | Single-region hosting; the operator can choose the region per deployment (REG-04 may require in-country hosting) | Deployment flexibility | Privacy counsel |
+| A-20 | The system runs on one pharmacy-owned or rented server without containers (ADR-011); single-region hosting; the operator can choose the region per deployment (REG-04 may require in-country hosting) | Deployment flexibility | Privacy counsel |
 | A-21 | Single-organization restore from shared-database backups is not supported in v1; logical per-organization export is the mechanism (OD-10-01) | ADR-002 consequence | Product owner |
 | A-22 | Team for implementation: 4 full-stack developers, 1 QA, part-time DevOps and SME (roadmap estimates depend on it) | Planning | Product owner |
 | A-23 | Default tax rate is 0% until the organization configures tax categories; tax-inclusive pricing is configurable (`PricesIncludeTax`) | REG-06 unconfirmed | Tax advisor |
@@ -52,6 +52,7 @@ Every open decision has a default that the documentation and stories already fol
 | 2026-11-09 | Modular monolith + Clean Architecture per module | ADR-001 |
 | 2026-11-09 | Shared database, shared schema, `OrganizationId` discriminator | ADR-002 |
 | **2026-11-10** | **PostgreSQL RLS enabled and forced from Phase 0 / MVP** (product-owner decision; originally Phase 9) | ADR-002 (amended), SPEC-02 OD-02-08, US-02-03, DATABASE-DESIGN §12 |
+| **2026-11-11** | **Single-pharmacy scope: one organization (`organization_id` kept, EF filter kept), PostgreSQL RLS deferred (supersedes the 2026-11-10 RLS-from-MVP decision), no Docker/containers, local file storage, hosted background services, in-process events, plain append-only audit; everything removed is recorded with add-back steps** | ADR-011, DEFERRED-SCOPE |
 | 2026-11-09 | Append-only stock movement ledger + transactional batch balance; pessimistic row locks in BatchId order; `lock_timeout` 3 s → 503 `COMMON.LOCK_TIMEOUT` | ADR-003, ADR-004, SPEC-04 |
 | 2026-11-09 | ASP.NET Core Identity + JWT (15 min) + rotating refresh tokens with family reuse detection; separate platform-user store and audience | ADR-005, SPEC-01 |
 | 2026-11-09 | S3-compatible object storage (MinIO locally) with pre-signed URLs | ADR-006 |
@@ -108,6 +109,7 @@ Every open decision has a default that the documentation and stories already fol
 | OD-02-09 | [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | Allow users to view sellable quantities in branches outside their scope (e.g., "available at other branches" at POS). | Not allowed. |
 | OD-02-10 | [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | Calendar year vs fiscal year for document numbering. | Calendar year of branch business date. |
 | OD-02-11 | [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | Default `PricesIncludeTax`. | true; pending REG-06. Scope resolved 2026-11-10: organization-level (SPEC-06), not per branch. |
+| OD-02-12 | [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | Multi-organization (SaaS) support and PostgreSQL RLS in the first release. | **Resolved 2026-11-11: deferred.** One organization; `organization_id` kept; RLS (FR-02-007, US-02-03), isolation suite (US-02-02), platform administration (US-02-14…16) deferred. See DEFERRED-SCOPE D-01…D-03 and ADR-011. |
 | OD-03-01 | [SPEC-03](specs/SPEC-03-MEDICINE-CATALOG.md) | Is the Arabic trade name mandatory? | Optional; UI falls back to English |
 | OD-03-02 | [SPEC-03](specs/SPEC-03-MEDICINE-CATALOG.md) | Should the catalog store a regulated public price and block selling above it (REG-08)? | Not stored; no ceiling enforced |
 | OD-03-03 | [SPEC-03](specs/SPEC-03-MEDICINE-CATALOG.md) | External catalog source for initial load/updates and its licensing (REG-09) | None; manual entry and organization-owned files only |
@@ -198,6 +200,7 @@ Every open decision has a default that the documentation and stories already fol
 | OD-10-10 | [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | Notification retention configurable per organization | Fixed |
 | OD-10-11 | [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | Medicine names in refill reminder messages | Excluded pending REG-04 |
 | OD-10-12 | [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | Whether per-organization export serves data portability obligations | Operational feature only |
+| OD-10-13 | [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | Audit hash chain, real-time delivery, and per-organization export in the first release | **Deferred 2026-11-11:** plain append-only audit log, polling notifications, no per-organization export (DEFERRED-SCOPE D-11, D-09, D-01; ADR-011) |
 
 <!-- END:MODULE-OD -->
 

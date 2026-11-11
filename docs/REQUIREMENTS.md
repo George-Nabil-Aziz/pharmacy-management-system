@@ -1,6 +1,6 @@
 # Requirements Catalog
 
-> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-11-10 from the specification files. The specifications are the source of truth; edit them and regenerate.
+> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-11-11 from the specification files. The specifications are the source of truth; edit them and regenerate.
 
 This catalog consolidates the business requirements (BRQ), global business rules (BR-G), global non-functional requirements (NFR-G) and every functional requirement (FR) of SPEC-01 … SPEC-10. Definitions of BRQ, BR-G and NFR-G live in [DOCUMENTATION-CONVENTIONS.md](DOCUMENTATION-CONVENTIONS.md) §3, §4 and §7.1.
 
@@ -8,9 +8,9 @@ This catalog consolidates the business requirements (BRQ), global business rules
 
 | Spec | Functional reqs | P0 | P1 | P2 | P3 | Module rules | Module NFRs | Open decisions |
 |---|---|---|---|---|---|---|---|---|
-| [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | 55 | 38 | 11 | 4 | 2 | 25 | 15 | 12 |
+| [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | 55 | 38 | 11 | 4 | 2 | 25 | 15 | 13 |
 | [SPEC-01](specs/SPEC-01-IDENTITY-ACCESS.md) | 45 | 31 | 10 | 4 | 0 | 23 | 14 | 11 |
-| [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | 40 | 24 | 16 | 0 | 0 | 22 | 8 | 11 |
+| [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | 40 | 24 | 16 | 0 | 0 | 22 | 8 | 12 |
 | [SPEC-03](specs/SPEC-03-MEDICINE-CATALOG.md) | 45 | 28 | 14 | 3 | 0 | 24 | 9 | 10 |
 | [SPEC-04](specs/SPEC-04-BATCH-INVENTORY.md) | 64 | 41 | 22 | 0 | 1 | 33 | 12 | 10 |
 | [SPEC-05](specs/SPEC-05-SUPPLIERS-PROCUREMENT.md) | 55 | 19 | 33 | 3 | 0 | 25 | 9 | 12 |
@@ -18,7 +18,7 @@ This catalog consolidates the business requirements (BRQ), global business rules
 | [SPEC-07](specs/SPEC-07-PATIENT-RECORDS.md) | 40 | 21 | 11 | 8 | 0 | 16 | 10 | 11 |
 | [SPEC-08](specs/SPEC-08-PRESCRIPTIONS.md) | 50 | 23 | 17 | 5 | 5 | 22 | 12 | 12 |
 | [SPEC-09](specs/SPEC-09-FINANCE-REPORTING.md) | 50 | 16 | 30 | 2 | 2 | 20 | 10 | 11 |
-| **Total** | **509** | **287** | **177** | **32** | **13** | **243** | **114** | **112** |
+| **Total** | **509** | **287** | **177** | **32** | **13** | **243** | **114** | **114** |
 
 ## 2. Business requirements
 

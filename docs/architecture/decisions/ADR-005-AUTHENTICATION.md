@@ -1,5 +1,7 @@
 # ADR-005: Authentication — ASP.NET Core Identity Core + JWT Access Tokens + Rotating Opaque Refresh Tokens
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** a single signing key held in configuration is used; the ES256 90-day rotation schedule is deferred (D-12). MFA stays V1 (D-10). Full add-back procedure: [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md).
+
 | Field | Value |
 |---|---|
 | Status | Accepted — amended 2026-11-10 (claims per SPEC-01, ES256 and key rotation, CSRF controls, `ManagerOverride`, platform principals; see §8) |

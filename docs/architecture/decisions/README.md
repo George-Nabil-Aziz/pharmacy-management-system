@@ -16,6 +16,7 @@ This folder records significant architecture decisions for the Pharmacy Manageme
 | [ADR-008](ADR-008-AUDIT-LOGGING.md) | Audit Logging | Accepted | 2026-11-09 | Same-transaction append-only `AuditLog` via SaveChanges interceptor + explicit audit events; per-organization hash chain | SPEC-10, all |
 | [ADR-009](ADR-009-LOCALIZATION.md) | Localization | Accepted | 2026-11-09 | i18next/react-i18next; backend resource files with stable error codes; `ar`/`en`; RTL via `dir` + Tailwind logical properties | All (UI), SPEC-10 |
 | [ADR-010](ADR-010-FRONTEND-STATE-MANAGEMENT.md) | Frontend State Management | Accepted | 2026-11-09 | TanStack Query for server state; Zustand for client state (POS cart, auth session, UI prefs) | SPEC-06, all (UI) |
+| [ADR-011](ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md) | Single-Pharmacy Deployment Without Containers | Accepted | 2026-11-11 | One organization (`organization_id` kept), RLS deferred, no Docker, local file storage, hosted background services; amends ADR-002/005/006/007/008 | SPEC-02, all |
 
 ## Status lifecycle
 

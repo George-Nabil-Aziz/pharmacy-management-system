@@ -1,5 +1,7 @@
 # US-10-25: Organization Data Export
 
+> **Status: Deferred (single-pharmacy scope, 2026-11-11)** — Per-organization data export is needed only with more than one organization. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-01. The story content below is unchanged and will be implemented when the item is added back.
+
 | Field | Value |
 |---|---|
 | Story ID | US-10-25 |

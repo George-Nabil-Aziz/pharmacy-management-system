@@ -1,6 +1,6 @@
 # Test Cases — EPIC-10 Notifications, Audit, and Settings
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-10 from the story files in `docs/stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-11 from the story files in `docs/stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -21,13 +21,13 @@
 | TS-10-011 | Medical read writes `PATIENTS.MEDICAL_DATA_READ`; audit outage returns 503 without data | Integration | T1 | MVP | US-10-02-AC4, US-10-02-AC5 |
 | TS-10-012 | Support grant request audited with grant id and status | Integration | T1 | MVP | US-10-02-AC6 |
 | TS-10-013 | Cashier receives 403 on event types | API | T1 | MVP | US-10-02-AC7 |
-| TS-10-014 | Sealer assigns sequences 1..3, genesis hash, correct SHA-256 values | Integration | T1 | MVP | US-10-03-AC1 |
-| TS-10-015 | 50 ops/s for 10 min; p95 sealing lag ≤ 60 s | Performance | T1 | MVP | US-10-03-AC2 |
-| TS-10-016 | Sealer role cannot modify sealed or non-seal columns | Integration | T1 | MVP | US-10-03-AC3 |
-| TS-10-017 | Intact chain verification records `Passed` and `AUDIT.CHAIN_VERIFIED` | Integration | T1 | MVP | US-10-03-AC4 |
-| TS-10-018 | Modify, delete, and insert rows via superuser → `Failed` with correct first failing sequence; Owner notification and alert | Security | T0 | MVP | US-10-03-AC5 |
-| TS-10-019 | Sealer stopped 16 min → `UnsealedBacklog` failure | Integration | T1 | MVP | US-10-03-AC6 |
-| TS-10-020 | On-demand 202 then 409; Manager 403; cross-org id 404 | API | T1 | MVP | US-10-03-AC7, US-10-03-AC8 |
+| TS-10-014 | Sealer assigns sequences 1..3, genesis hash, correct SHA-256 values | Integration | T1 | V1 | US-10-03-AC1 |
+| TS-10-015 | 50 ops/s for 10 min; p95 sealing lag ≤ 60 s | Performance | T1 | V1 | US-10-03-AC2 |
+| TS-10-016 | Sealer role cannot modify sealed or non-seal columns | Integration | T1 | V1 | US-10-03-AC3 |
+| TS-10-017 | Intact chain verification records `Passed` and `AUDIT.CHAIN_VERIFIED` | Integration | T1 | V1 | US-10-03-AC4 |
+| TS-10-018 | Modify, delete, and insert rows via superuser → `Failed` with correct first failing sequence; Owner notification and alert | Security | T0 | V1 | US-10-03-AC5 |
+| TS-10-019 | Sealer stopped 16 min → `UnsealedBacklog` failure | Integration | T1 | V1 | US-10-03-AC6 |
+| TS-10-020 | On-demand 202 then 409; Manager 403; cross-org id 404 | API | T1 | V1 | US-10-03-AC7, US-10-03-AC8 |
 | TS-10-021 | Cursor pagination over 500 entries, no duplicates or gaps | API | T1 | MVP | US-10-04-AC1 |
 | TS-10-022 | Combined filters return intersection only | API | T1 | MVP | US-10-04-AC2 |
 | TS-10-023 | Detail returns diff, metadata, seal status | API | T1 | MVP | US-10-04-AC3 |
@@ -540,7 +540,7 @@
 | Story | [US-10-03](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-03-audit-hash-chain-and-verification.md) — Per-Organization Audit Hash Chain and Verification |
 | Type / Execution | Integration / Automated |
 | Priority | T1 (story P0) |
-| Release | MVP |
+| Release | V1 |
 | Covers | US-10-03-AC1 |
 | Requirements | FR-10-004, FR-10-009, FR-10-010, FR-10-011 |
 
@@ -571,7 +571,7 @@
 | Story | [US-10-03](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-03-audit-hash-chain-and-verification.md) — Per-Organization Audit Hash Chain and Verification |
 | Type / Execution | Performance / Automated |
 | Priority | T1 (story P0) |
-| Release | MVP |
+| Release | V1 |
 | Covers | US-10-03-AC2 |
 | Requirements | FR-10-004, FR-10-009, FR-10-010, FR-10-011 |
 
@@ -599,7 +599,7 @@
 | Story | [US-10-03](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-03-audit-hash-chain-and-verification.md) — Per-Organization Audit Hash Chain and Verification |
 | Type / Execution | Integration / Automated |
 | Priority | T1 (story P0) |
-| Release | MVP |
+| Release | V1 |
 | Covers | US-10-03-AC3 |
 | Requirements | FR-10-004, FR-10-009, FR-10-010, FR-10-011 |
 
@@ -627,7 +627,7 @@
 | Story | [US-10-03](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-03-audit-hash-chain-and-verification.md) — Per-Organization Audit Hash Chain and Verification |
 | Type / Execution | Integration / Automated |
 | Priority | T1 (story P0) |
-| Release | MVP |
+| Release | V1 |
 | Covers | US-10-03-AC4 |
 | Requirements | FR-10-004, FR-10-009, FR-10-010, FR-10-011 |
 
@@ -655,7 +655,7 @@
 | Story | [US-10-03](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-03-audit-hash-chain-and-verification.md) — Per-Organization Audit Hash Chain and Verification |
 | Type / Execution | Security / Automated |
 | Priority | T0 (story P0) |
-| Release | MVP |
+| Release | V1 |
 | Covers | US-10-03-AC5 |
 | Requirements | FR-10-004, FR-10-009, FR-10-010, FR-10-011 |
 
@@ -683,7 +683,7 @@
 | Story | [US-10-03](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-03-audit-hash-chain-and-verification.md) — Per-Organization Audit Hash Chain and Verification |
 | Type / Execution | Integration / Automated |
 | Priority | T1 (story P0) |
-| Release | MVP |
+| Release | V1 |
 | Covers | US-10-03-AC6 |
 | Requirements | FR-10-004, FR-10-009, FR-10-010, FR-10-011 |
 
@@ -711,7 +711,7 @@
 | Story | [US-10-03](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-03-audit-hash-chain-and-verification.md) — Per-Organization Audit Hash Chain and Verification |
 | Type / Execution | API / Automated |
 | Priority | T1 (story P0) |
-| Release | MVP |
+| Release | V1 |
 | Covers | US-10-03-AC7, US-10-03-AC8 |
 | Requirements | FR-10-004, FR-10-009, FR-10-010, FR-10-011 |
 

@@ -1,5 +1,7 @@
 # Security Test Plan
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** §4 tenant-isolation suite (SEC-T-01…08, CS-08) is deferred with multi-organization (D-01…D-03); the external penetration test (S9), MFA tests (SEC-A-12) and hash-chain test SEC-L-04 are deferred (D-10, D-11, D-16). All other suites apply. Full add-back procedure: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
 **Version:** 1.0 (2026-11-10) · **Parent:** [MASTER-TEST-STRATEGY.md](MASTER-TEST-STRATEGY.md) · **Architecture:** [SECURITY-ARCHITECTURE.md](../architecture/SECURITY-ARCHITECTURE.md), [ADR-002](../architecture/decisions/ADR-002-MULTI-TENANCY.md), [ADR-005](../architecture/decisions/ADR-005-AUTHENTICATION.md), [ADR-008](../architecture/decisions/ADR-008-AUDIT-LOGGING.md)
 
 ## 1. Objectives

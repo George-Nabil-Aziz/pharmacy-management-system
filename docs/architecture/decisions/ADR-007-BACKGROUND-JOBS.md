@@ -1,5 +1,7 @@
 # ADR-007: Background Jobs — Hangfire with PostgreSQL Storage
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** jobs run as hosted `BackgroundService` classes; Hangfire is deferred (D-15). Job classes stay small and idempotent so the host can be swapped. Full add-back procedure: [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md).
+
 | Field | Value |
 |---|---|
 | Status | Accepted |

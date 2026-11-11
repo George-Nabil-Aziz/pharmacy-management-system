@@ -1,5 +1,7 @@
 # System Architecture
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** single organization, no RLS (D-01/D-02), in-process events instead of the outbox (D-13), hosted background services instead of Hangfire (D-15), local file storage (D-06), no SignalR in the first release (D-09). The module structure, request pipeline and FEFO/ledger design are unchanged. Full add-back procedure: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
 | Field | Value |
 |---|---|
 | Version | 1.0 |

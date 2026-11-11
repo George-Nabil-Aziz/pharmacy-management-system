@@ -1,6 +1,6 @@
 # Specification ↔ Story Traceability Matrix
 
-> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-11-10. Do not edit by hand — edit the specs/stories and regenerate.
+> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-11-11. Do not edit by hand — edit the specs/stories and regenerate.
 
 Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specification → User Story → Acceptance Criteria → Test Scenario (TS)**.
 
@@ -11,7 +11,7 @@ Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specific
 | Specifications | 10 |
 | Epics | 10 |
 | User stories | 223 |
-| MVP stories | 134 |
+| MVP stories | 131 |
 | Functional requirements | 509 |
 | Module business rules | 243 |
 | Module NFRs | 114 |
@@ -623,7 +623,7 @@ Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specific
 |---|---|---|---|---|
 | [US-10-01](stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-01-audit-log-write-pipeline.md) | P0 | Yes | FR-10-001, FR-10-002, FR-10-003, FR-10-004, FR-10-005 | AC1→001; AC2→002; AC3→003; AC4→004; AC5→004; AC6→005; AC7→006; AC8→007 |
 | [US-10-02](stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-02-sensitive-operation-catalog-registry.md) | P0 | Yes | FR-10-006, FR-10-007, FR-10-008 | AC1→008; AC2→009; AC3→010; AC4→011; AC5→011; AC6→012; AC7→013 |
-| [US-10-03](stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-03-audit-hash-chain-and-verification.md) | P0 | Yes | FR-10-004, FR-10-009, FR-10-010, FR-10-011 | AC1→014; AC2→015; AC3→016; AC4→017; AC5→018; AC6→019; AC7→020; AC8→020 |
+| [US-10-03](stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-03-audit-hash-chain-and-verification.md) | P0 |  | FR-10-004, FR-10-009, FR-10-010, FR-10-011 | AC1→014; AC2→015; AC3→016; AC4→017; AC5→018; AC6→019; AC7→020; AC8→020 |
 | [US-10-04](stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-04-audit-log-search-and-filter.md) | P0 | Yes | FR-10-012, FR-10-013 | AC1→021/028; AC2→022; AC3→023; AC4→024; AC5→024; AC6→025; AC7→026; AC8→027 |
 | [US-10-05](stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-05-audit-log-export.md) | P1 |  | FR-10-014 | AC1→029/034; AC2→030; AC3→031; AC4→032; AC5→033 |
 | [US-10-06](stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-06-api-action-log.md) | P1 |  | FR-10-015, FR-10-016 | AC1→035; AC2→036; AC3→037; AC4→038; AC5→038; AC6→039 |
@@ -667,8 +667,8 @@ Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specific
 | [US-01-19](stories/EPIC-01-IDENTITY-ACCESS/US-01-19-enforce-and-administer-mfa.md) | P2 |  | FR-01-040, FR-01-043, FR-01-044 | AC1→088; AC2→089; AC3→090; AC4→091 |
 | [US-01-20](stories/EPIC-01-IDENTITY-ACCESS/US-01-20-platform-administrator-authentication.md) | P1 |  | FR-01-045 | AC1→092/095; AC2→093; AC3→094/095 |
 | [US-02-01](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-01-tenant-context-and-query-filters.md) | P0 | Yes | FR-02-001, FR-02-002, FR-02-003, FR-02-004, FR-02-005 | AC1→001; AC2→002; AC3→003; AC4→004; AC5→005; AC6→006; AC7→003; AC8→007 |
-| [US-02-02](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-02-cross-organization-isolation-test-suite.md) | P0 | Yes | FR-02-004, FR-02-006 | AC1→008; AC2→009; AC3→010; AC4→011; AC5→012 |
-| [US-02-03](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-03-postgresql-row-level-security.md) | P0 | Yes | FR-02-007 | AC1→013; AC2→014; AC3→015; AC4→015; AC5→016; AC6→017 |
+| [US-02-02](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-02-cross-organization-isolation-test-suite.md) | P0 |  | FR-02-004, FR-02-006 | AC1→008; AC2→009; AC3→010; AC4→011; AC5→012 |
+| [US-02-03](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-03-postgresql-row-level-security.md) | P0 |  | FR-02-007 | AC1→013; AC2→014; AC3→015; AC4→015; AC5→016; AC6→017 |
 | [US-02-04](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-04-provision-organization.md) | P0 | Yes | FR-02-008, FR-02-009, FR-02-010 | AC1→018; AC2→018; AC3→019; AC4→020; AC5→021; AC6→022; AC7→023; AC8→024 |
 | [US-02-05](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-05-organization-profile-and-settings.md) | P1 | Yes | FR-02-011, FR-02-012 | AC1→025; AC2→026; AC3→026; AC4→027; AC5→028; AC6→029 |
 | [US-02-06](stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-06-create-and-update-branches.md) | P0 | Yes | FR-02-013, FR-02-014, FR-02-015, FR-02-016 | AC1→030; AC2→031; AC3→032; AC4→033; AC5→034; AC6→035; AC7→035; AC8→036 |

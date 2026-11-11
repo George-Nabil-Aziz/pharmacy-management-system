@@ -1,5 +1,7 @@
 # End-to-End Test Plan
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** Chromium only in the first release; the multi-browser matrix and V1 journeys are deferred (D-16). Full add-back procedure: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
 **Version:** 1.0 (2026-11-10) · **Parent:** [MASTER-TEST-STRATEGY.md](MASTER-TEST-STRATEGY.md)
 **Tool:** Playwright (TypeScript) against the full Docker Compose stack seeded with the demo dataset ([TEST-DATA-STRATEGY §4](TEST-DATA-STRATEGY.md)).
 

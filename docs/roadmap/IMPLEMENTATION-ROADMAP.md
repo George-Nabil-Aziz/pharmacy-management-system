@@ -1,5 +1,7 @@
 # Implementation Roadmap
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** Phase 0 has no container tasks (Docker Compose, Testcontainers) and no RLS tasks; the MVP target is one pharmacy. Estimates in this document were made for the original scope and are reduced accordingly. Full add-back procedure: [DEFERRED-SCOPE.md](DEFERRED-SCOPE.md).
+
 **Version:** 1.0 (2026-11-10) · **Related:** [RELEASE-PLAN.md](RELEASE-PLAN.md) · [DEFINITION-OF-DONE.md](DEFINITION-OF-DONE.md) · [MASTER-TEST-STRATEGY.md](../test-plans/MASTER-TEST-STRATEGY.md) · [SPEC-STORY-TRACEABILITY.md](../SPEC-STORY-TRACEABILITY.md)
 
 ## 1. Planning assumptions

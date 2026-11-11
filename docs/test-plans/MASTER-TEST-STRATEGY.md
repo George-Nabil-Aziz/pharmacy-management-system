@@ -1,5 +1,7 @@
 # Master Test Strategy
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** integration tests run against a **locally installed PostgreSQL 17** using a configured connection string and a per-run test database (no Testcontainers, D-05). Gates and scenarios that exist only for RLS or cross-organization isolation (CS-08, INV-07 across tenants, G-isolation) are deferred with D-01…D-03; CS-07 (cross-branch) stays. Performance (k6), external penetration test and multi-browser E2E are simplified (D-16). Full add-back procedure: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
 **Version:** 1.0 (2026-11-10) · **Owner:** QA / Test Architect
 **Related:** [Test-case catalog](../test-cases/README.md) (1 detailed case per TS scenario, generated) · [TEST-DATA-STRATEGY](TEST-DATA-STRATEGY.md) · [INTEGRATION-TEST-PLAN](INTEGRATION-TEST-PLAN.md) · [SECURITY-TEST-PLAN](SECURITY-TEST-PLAN.md) · [PERFORMANCE-TEST-PLAN](PERFORMANCE-TEST-PLAN.md) · [E2E-TEST-PLAN](E2E-TEST-PLAN.md) · [DEFINITION-OF-DONE](../roadmap/DEFINITION-OF-DONE.md) · [SPEC-STORY-TRACEABILITY](../SPEC-STORY-TRACEABILITY.md)
 

@@ -14,7 +14,7 @@ In scope: self-signup/bootstrap, email/password login, token rotation and reuse 
 
 | Story | Title | Priority | Complexity | Requirements | MVP |
 |---|---|---|---|---|---|
-| [US-01-01](US-01-01-organization-self-signup.md) | Organization self-signup and Owner verification | P1 | M | FR-01-001, FR-01-002, FR-01-012, FR-01-018, FR-01-040 | No (RELEASE-PLAN §3 override) |
+| [US-01-01](US-01-01-organization-self-signup.md) | Organization self-signup and Owner verification | P1 | M | FR-01-001, FR-01-002, FR-01-012, FR-01-018, FR-01-040 | No (Deferred D-01) |
 | [US-01-02](US-01-02-login-with-email-and-password.md) | Login with email and password | P0 | M | FR-01-003, FR-01-004, FR-01-005, FR-01-006 | Yes |
 | [US-01-03](US-01-03-refresh-token-rotation-and-reuse-detection.md) | Refresh-token rotation and reuse detection | P0 | M | FR-01-007, FR-01-008, FR-01-009, FR-01-040 | Yes |
 | [US-01-04](US-01-04-logout-and-logout-all-devices.md) | Logout and logout all devices | P0 | S | FR-01-010, FR-01-011 | Yes |
@@ -31,9 +31,9 @@ In scope: self-signup/bootstrap, email/password login, token rotation and reuse 
 | [US-01-15](US-01-15-activate-and-deactivate-users.md) | Activate and deactivate users | P0 | M | FR-01-011, FR-01-032, FR-01-033, FR-01-034, FR-01-040 | Yes |
 | [US-01-16](US-01-16-manage-user-sessions.md) | Manage own and in-scope user sessions | P1 | M | FR-01-006, FR-01-011, FR-01-035, FR-01-036, FR-01-040 | Yes |
 | [US-01-17](US-01-17-pos-manager-override-reauthentication.md) | Re-authenticate a manager for a POS override | P0 | M | FR-01-037, FR-01-038, FR-01-039, FR-01-040 | Yes |
-| [US-01-18](US-01-18-enroll-and-authenticate-with-totp.md) | Enroll and authenticate with TOTP | P2 | L | FR-01-041, FR-01-042 | No |
-| [US-01-19](US-01-19-enforce-and-administer-mfa.md) | Enforce and administer MFA | P2 | M | FR-01-040, FR-01-043, FR-01-044 | No |
-| [US-01-20](US-01-20-platform-administrator-authentication.md) | Authenticate platform administrators separately | P1 | M | FR-01-045 | No |
+| [US-01-18](US-01-18-enroll-and-authenticate-with-totp.md) | Enroll and authenticate with TOTP | P2 | L | FR-01-041, FR-01-042 | No (Deferred D-10) |
+| [US-01-19](US-01-19-enforce-and-administer-mfa.md) | Enforce and administer MFA | P2 | M | FR-01-040, FR-01-043, FR-01-044 | No (Deferred D-10) |
+| [US-01-20](US-01-20-platform-administrator-authentication.md) | Authenticate platform administrators separately | P1 | M | FR-01-045 | No (Deferred D-01) |
 
 ## MVP Marking
 

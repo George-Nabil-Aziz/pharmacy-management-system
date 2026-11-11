@@ -2,7 +2,9 @@
 
 Documentation-phase deliverables for a multi-organization, multi-branch Pharmacy Management System (ASP.NET Core .NET 10 modular monolith + React/TypeScript + PostgreSQL 17). Nothing in this folder is application code.
 
-**Status (2026-11-10): documentation phase complete; validation clean; ready to start Phase 0 implementation.**
+**Status (2026-11-11): documentation phase complete; validation clean; Phase 0 implementation in progress.**
+
+**Scope decision 2026-11-11:** the first release serves **one pharmacy** on a server **without Docker**. Everything removed or simplified is recorded, with add-back steps, in [roadmap/DEFERRED-SCOPE.md](roadmap/DEFERRED-SCOPE.md) and [ADR-011](architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md). Open questions: single branch? patients and prescriptions from day one?
 
 ## Start here
 
@@ -29,7 +31,7 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 |---|---|
 | Specifications | 10 |
 | Epics | 10 |
-| User stories | 223 (MVP 134 · V1 62 · Future 27) |
+| User stories | 223 (MVP 131 · V1 58 · Future 34) |
 | Functional requirements | 509 |
 | Business rules | 35 global + 243 module |
 | Non-functional requirements | 10 global + 114 module |
@@ -45,7 +47,7 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 - Never recreate completed files. Run the validation script before and after changes.
 - Specifications are authoritative for module behavior. Architecture documents and ADRs must follow them, and any change is recorded as an amendment.
 - Product-owner decisions recorded 2026-11-10:
-  - PostgreSQL RLS is enabled from the MVP (ADR-002 amended);
+  - 2026-11-10: PostgreSQL RLS enabled from the MVP — **superseded 2026-11-11** by the single-pharmacy decision (RLS deferred, `organization_id` kept; ADR-011);
   - no git repository yet; commit steps in the plans start when the owner approves.
 
 ## Progress checklist
@@ -99,10 +101,12 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 - [x] T-0.2 Money value object (BR-G-18)
 - [x] T-0.3 Result/Error + RFC 9457 Problem Details
 - [x] T-0.8 frontend shell (i18next ar/en, RTL/LTR, themes, Tailwind)
-- [ ] T-0.4 … T-0.7 tenant context + RLS, gapless numbering, idempotency, outbox/audit: **blocked — need Docker (Testcontainers PostgreSQL 17); Docker is not installed on the dev machine**
-- [ ] T-0.9 Docker Compose + CI (also needs Docker to verify locally)
+- [ ] T-0.10 business calendar (Cairo time zone): test written, implementation pending
+- [ ] T-0.4 … T-0.7 single-organization context, gapless numbering, idempotency, in-process events + audit: need a locally installed PostgreSQL 17 (no Docker needed any more)
+- [ ] T-0.9 local run scripts + optional CI (no Docker, DEFERRED-SCOPE D-05/D-08)
 - [ ] T-0.10 … T-0.15
 
 ### Open items
-- [ ] Docker Desktop (or another way to run PostgreSQL 17) on the dev machine
+- [ ] PostgreSQL 17 installed on the dev machine (replaces the Docker requirement)
+- [ ] Owner answers D-17 (single branch?) and D-18 (patients/prescriptions from day one?)
 - [ ] Regulatory questions pack (REGULATORY-CONSIDERATIONS-EGYPT §4): owner decided not to send for now

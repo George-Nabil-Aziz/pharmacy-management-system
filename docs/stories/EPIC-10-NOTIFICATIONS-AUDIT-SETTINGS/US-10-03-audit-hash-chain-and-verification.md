@@ -1,5 +1,7 @@
 # US-10-03: Per-Organization Audit Hash Chain and Verification
 
+> **Status: Deferred (single-pharmacy scope, 2026-11-11)** — The first release keeps a plain append-only audit log without the hash chain. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-11. The story content below is unchanged and will be implemented when the item is added back.
+
 | Field | Value |
 |---|---|
 | Story ID | US-10-03 |

@@ -522,6 +522,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors` and loc
 | OD-02-09 | Allow users to view sellable quantities in branches outside their scope (e.g., "available at other branches" at POS). | Not allowed. |
 | OD-02-10 | Calendar year vs fiscal year for document numbering. | Calendar year of branch business date. |
 | OD-02-11 | Default `PricesIncludeTax`. | true; pending REG-06. Scope resolved 2026-11-10: organization-level (SPEC-06), not per branch. |
+| OD-02-12 | Multi-organization (SaaS) support and PostgreSQL RLS in the first release. | **Resolved 2026-11-11: deferred.** One organization; `organization_id` kept; RLS (FR-02-007, US-02-03), isolation suite (US-02-02), platform administration (US-02-14…16) deferred. See DEFERRED-SCOPE D-01…D-03 and ADR-011. |
 
 ## 20. Regulatory Review Items
 

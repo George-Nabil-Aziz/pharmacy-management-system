@@ -1,5 +1,7 @@
 # ADR-008: Audit Logging — Same-Transaction Append-Only AuditLog with Per-Organization Hash Chain
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** the audit log is append-only without the hash chain and sealer; the chain, verification job and external anchoring are deferred (D-11). Full add-back procedure: [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md).
+
 | Field | Value |
 |---|---|
 | Status | Accepted — amended 2026-11-10 (asynchronous sealer, external anchoring, sealer role; see §9) |

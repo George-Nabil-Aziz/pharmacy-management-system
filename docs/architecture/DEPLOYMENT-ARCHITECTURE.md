@@ -1,5 +1,7 @@
 # Deployment Architecture
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** there is **no Docker, Compose, Dockerfile or container registry** in the first release (D-05). PostgreSQL 17 is installed directly; the API runs as a Windows service or Linux systemd service; the web build is served by the same host or any static web server. MinIO (D-06), Redis/multi-instance (D-07), container CI stages (D-08) and OpenTelemetry (D-14) are deferred. Backup/restore, monitoring-by-logs and release/rollback sections still apply with the container-specific parts omitted. Full add-back procedure: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
 ## 1. Purpose and deployment principles
 
 This document defines environment topology and the operational lifecycle for the Pharmacy Management System (PMS). The product is a .NET 10 modular monolith with a React SPA, PostgreSQL 17, private S3-compatible file storage, and Hangfire background processing. The same application image supports combined, API-only, and worker-only roles.

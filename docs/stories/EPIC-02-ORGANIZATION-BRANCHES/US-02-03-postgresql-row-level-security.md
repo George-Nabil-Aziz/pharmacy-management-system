@@ -1,5 +1,7 @@
 # US-02-03: PostgreSQL Row-Level Security Defense in Depth
 
+> **Status: Deferred (single-pharmacy scope, 2026-11-11)** — Row-level security is needed only with more than one organization. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-02. The story content below is unchanged and will be implemented when the item is added back.
+
 | Field | Value |
 |---|---|
 | Story ID | US-02-03 |

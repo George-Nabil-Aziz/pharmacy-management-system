@@ -1,5 +1,7 @@
 # Integration Test Plan
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** the harness uses a configured local PostgreSQL 17 connection and a per-run database instead of Testcontainers (D-05); MinIO tests become local-folder tests (D-06); the RLS database tests in §4 and the outbox tests in §11 are deferred (D-02, D-13). Full add-back procedure: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
 **Version:** 1.0 (2026-11-10) · **Parent:** [MASTER-TEST-STRATEGY.md](MASTER-TEST-STRATEGY.md)
 **Scope:** backend integration, API, database, concurrency, fault-injection, and idempotency tests for all ten modules. UI-driven journeys are in [E2E-TEST-PLAN.md](E2E-TEST-PLAN.md).
 

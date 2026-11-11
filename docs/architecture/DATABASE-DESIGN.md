@@ -1,5 +1,7 @@
 # Database Design
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** `organization_id` columns are kept; **§12 (RLS) is deferred** (D-02); outbox tables are deferred (D-13); audit hash columns are deferred (D-11). Everything else is unchanged. Full add-back procedure: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
 | Field | Value |
 |---|---|
 | Version | 1.1 |

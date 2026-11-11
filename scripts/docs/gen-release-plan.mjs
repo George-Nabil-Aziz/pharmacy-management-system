@@ -5,7 +5,8 @@ import path from 'node:path';
 const root = process.argv[2] || process.cwd();
 const sdir = path.join(root, 'docs', 'stories');
 const OVERRIDE = { // release decisions recorded in RELEASE-PLAN §3
-  'US-01-01': 'V1', 'US-01-09': 'V1', 'US-04-16': 'MVP', 'US-08-15': 'MVP', 'US-10-03': 'MVP',
+  'US-01-01': 'Future', 'US-01-09': 'V1', 'US-04-16': 'MVP', 'US-08-15': 'MVP', 'US-10-03': 'V1',
+  'US-02-02': 'Future', 'US-02-03': 'Future', 'US-02-14': 'Future', 'US-02-15': 'Future', 'US-02-16': 'Future', 'US-01-20': 'Future',
   'US-01-18': 'V1', 'US-01-19': 'V1', 'US-07-16': 'V1', 'US-07-17': 'V1',
 };
 const pts = { XS: 0.5, S: 1, M: 2.5, L: 4.5 };

@@ -1,5 +1,7 @@
 # US-10-12: Real-Time Notification Delivery and Recovery
 
+> **Status: Deferred (single-pharmacy scope, 2026-11-11)** — The first release refreshes notifications on page load and polling. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-09. The story content below is unchanged and will be implemented when the item is added back.
+
 | Field | Value |
 |---|---|
 | Story ID | US-10-12 |

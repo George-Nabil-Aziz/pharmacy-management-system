@@ -15,9 +15,9 @@
 <!-- BEGIN:SUMMARY -->
 | Release | Stories | P0 | P1 | P2 | P3 | Estimated effort (ideal dev-days) |
 |---|---|---|---|---|---|---|
-| MVP | 134 | 106 | 28 | 0 | 0 | 305 |
-| V1 | 62 | 0 | 58 | 4 | 0 | 158.5 |
-| Future | 27 | 0 | 0 | 17 | 10 | 72 |
+| MVP | 131 | 103 | 28 | 0 | 0 | 295.5 |
+| V1 | 58 | 1 | 53 | 4 | 0 | 152 |
+| Future | 34 | 2 | 5 | 17 | 10 | 88 |
 
 <!-- END:SUMMARY -->
 
@@ -75,13 +75,17 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 
 | Story | From | To | Reason |
 |---|---|---|---|
-| US-01-01 Organization self-signup | MVP | V1 | MVP has one organization provisioned with the bootstrap command (US-02-04); self-signup is a SaaS onboarding feature |
+| US-01-01 Organization self-signup | MVP | Future (2026-11-11) | One pharmacy provisioned with the bootstrap command (US-02-04); self-signup is a SaaS onboarding feature (DEFERRED-SCOPE D-01) |
 | US-01-09 Manage custom roles | MVP | V1 | Six system roles cover a pilot pharmacy; reduces MVP scope |
 | US-04-16 Reorder settings & low-stock detection | V1 | MVP | US-10-09 (MVP) low-stock notifications depend on it; low-stock alerts are in the owner's MVP expectations |
 | US-08-15 Controlled medicine register | V1 | MVP | BR-G-22 requires a register entry for every controlled dispensing; without it, controlled medicines could not be sold in MVP |
-| US-10-03 Audit hash chain & verification | V1 | MVP | P0; tamper evidence (BRQ-12) is a critical control and must not be deferred |
+| US-10-03 Audit hash chain & verification | V1 | V1 (2026-11-11) | Briefly moved to MVP on 2026-11-10; deferred again for the single-pharmacy scope — the first release keeps a plain append-only audit log (DEFERRED-SCOPE D-11) |
+| US-02-02, US-02-03 Isolation suite, RLS | MVP | Future (2026-11-11) | Needed only with more than one organization (D-02, D-03; ADR-011) |
+| US-02-14, US-02-15, US-02-16, US-01-20 Platform administration, support access | V1 | Future (2026-11-11) | Needed only with more than one organization (D-01) |
 | US-01-18, US-01-19 MFA | Future (P2) | V1 | Security control for Owner/Manager accounts before multi-tenant SaaS onboarding |
 | US-07-16, US-07-17 Patient export / anonymize | Future (P2) | V1 | Data-subject rights likely required (REG-04); also needed to honor deletion requests without hard deletes |
+
+> **Scope decision 2026-11-11:** the first release serves **one pharmacy** on a server without containers. Items removed or simplified are recorded, with the steps to add them back, in [DEFERRED-SCOPE.md](DEFERRED-SCOPE.md) and [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md). Questions D-17 (single branch?) and D-18 (patients and prescriptions from day one?) are still open.
 
 ## 4. MVP scope (R1)
 
@@ -104,8 +108,6 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 | EPIC-01 | [US-01-16](../stories/EPIC-01-IDENTITY-ACCESS/US-01-16-manage-user-sessions.md) | Manage own and in-scope user sessions | P1 | M |
 | EPIC-01 | [US-01-17](../stories/EPIC-01-IDENTITY-ACCESS/US-01-17-pos-manager-override-reauthentication.md) | Re-authenticate a manager for a POS override | P0 | M |
 | EPIC-02 | [US-02-01](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-01-tenant-context-and-query-filters.md) | Tenant Context Resolution and Global Query Filters | P0 | M |
-| EPIC-02 | [US-02-02](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-02-cross-organization-isolation-test-suite.md) | Cross-Organization Isolation Test Suite | P0 | M |
-| EPIC-02 | [US-02-03](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-03-postgresql-row-level-security.md) | PostgreSQL Row-Level Security Defense in Depth | P0 | M |
 | EPIC-02 | [US-02-04](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-04-provision-organization.md) | Provision an Organization | P0 | M |
 | EPIC-02 | [US-02-05](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-05-organization-profile-and-settings.md) | View and Update Organization Profile and Settings | P1 | S |
 | EPIC-02 | [US-02-06](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-06-create-and-update-branches.md) | Create and Update Branches | P0 | M |
@@ -210,7 +212,6 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 | EPIC-09 | [US-09-18](../stories/EPIC-09-FINANCE-REPORTING/US-09-18-synchronous-csv-report-export.md) | Synchronous CSV Report Export | P0 | M |
 | EPIC-10 | [US-10-01](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-01-audit-log-write-pipeline.md) | Audit Log Write Pipeline | P0 | M |
 | EPIC-10 | [US-10-02](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-02-sensitive-operation-catalog-registry.md) | Sensitive-Operation Catalog Registry and Conformance | P0 | M |
-| EPIC-10 | [US-10-03](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-03-audit-hash-chain-and-verification.md) | Per-Organization Audit Hash Chain and Verification | P0 | L |
 | EPIC-10 | [US-10-04](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-04-audit-log-search-and-filter.md) | Audit Log Search and Filter | P0 | M |
 | EPIC-10 | [US-10-08](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-08-notification-store-and-center-api.md) | Notification Store, Default Routing, and Notification Center API | P0 | M |
 | EPIC-10 | [US-10-09](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-09-low-stock-and-expiry-notifications.md) | Low-Stock and Expiry Notifications | P0 | M |
@@ -230,16 +231,11 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 <!-- BEGIN:V1 -->
 | Epic | Story | Title | Priority | Complexity |
 |---|---|---|---|---|
-| EPIC-01 | [US-01-01](../stories/EPIC-01-IDENTITY-ACCESS/US-01-01-organization-self-signup.md) | Organization Self-Signup with Owner Email Verification | P1 | M |
 | EPIC-01 | [US-01-09](../stories/EPIC-01-IDENTITY-ACCESS/US-01-09-manage-custom-roles.md) | Manage Custom Roles | P1 | M |
 | EPIC-01 | [US-01-18](../stories/EPIC-01-IDENTITY-ACCESS/US-01-18-enroll-and-authenticate-with-totp.md) | Enroll and authenticate with TOTP | P2 | L |
 | EPIC-01 | [US-01-19](../stories/EPIC-01-IDENTITY-ACCESS/US-01-19-enforce-and-administer-mfa.md) | Enforce and administer MFA | P2 | M |
-| EPIC-01 | [US-01-20](../stories/EPIC-01-IDENTITY-ACCESS/US-01-20-platform-administrator-authentication.md) | Authenticate platform administrators separately | P1 | M |
 | EPIC-02 | [US-02-11](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-11-deactivate-and-reactivate-branch.md) | Deactivate and Reactivate a Branch | P1 | M |
 | EPIC-02 | [US-02-12](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-12-stock-transfer-policy.md) | Stock Transfer Route and Approval Policy | P1 | S |
-| EPIC-02 | [US-02-14](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-14-platform-organization-administration.md) | Platform Administration of Organizations (List, Suspend, Reactivate) | P1 | M |
-| EPIC-02 | [US-02-15](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-15-manage-support-access-grants.md) | Owner Manages Support Access Grants | P1 | S |
-| EPIC-02 | [US-02-16](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-16-support-session-read-only-access.md) | Platform Administrator Read-Only Support Session | P1 | M |
 | EPIC-03 | [US-03-13](../stories/EPIC-03-MEDICINE-CATALOG/US-03-13-manage-alternative-medicines.md) | Manage alternative medicines and suggestions | P1 | M |
 | EPIC-03 | [US-03-14](../stories/EPIC-03-MEDICINE-CATALOG/US-03-14-import-medicines-dry-run.md) | Import medicines: template and dry-run validation | P1 | L |
 | EPIC-03 | [US-03-15](../stories/EPIC-03-MEDICINE-CATALOG/US-03-15-import-medicines-commit.md) | Import medicines: idempotent commit | P1 | M |
@@ -286,6 +282,7 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 | EPIC-09 | [US-09-19](../stories/EPIC-09-FINANCE-REPORTING/US-09-19-background-report-exports.md) | Background Report Exports | P1 | L |
 | EPIC-09 | [US-09-20](../stories/EPIC-09-FINANCE-REPORTING/US-09-20-branch-dashboard.md) | Branch and Organization Dashboard | P1 | M |
 | EPIC-09 | [US-09-21](../stories/EPIC-09-FINANCE-REPORTING/US-09-21-branch-comparison-and-operating-summary.md) | Branch Comparison and Operating Summary | P1 | L |
+| EPIC-10 | [US-10-03](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-03-audit-hash-chain-and-verification.md) | Per-Organization Audit Hash Chain and Verification | P0 | L |
 | EPIC-10 | [US-10-05](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-05-audit-log-export.md) | Audit Log Export | P1 | S |
 | EPIC-10 | [US-10-06](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-06-api-action-log.md) | API Action Log | P1 | M |
 | EPIC-10 | [US-10-10](../stories/EPIC-10-NOTIFICATIONS-AUDIT-SETTINGS/US-10-10-operational-event-notifications.md) | Operational Event Notifications | P1 | M |
@@ -309,6 +306,13 @@ V1 is delivered in four increments so value reaches pilot customers early:
 <!-- BEGIN:FUTURE -->
 | Epic | Story | Title | Priority | Complexity |
 |---|---|---|---|---|
+| EPIC-01 | [US-01-01](../stories/EPIC-01-IDENTITY-ACCESS/US-01-01-organization-self-signup.md) | Organization Self-Signup with Owner Email Verification | P1 | M |
+| EPIC-01 | [US-01-20](../stories/EPIC-01-IDENTITY-ACCESS/US-01-20-platform-administrator-authentication.md) | Authenticate platform administrators separately | P1 | M |
+| EPIC-02 | [US-02-02](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-02-cross-organization-isolation-test-suite.md) | Cross-Organization Isolation Test Suite | P0 | M |
+| EPIC-02 | [US-02-03](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-03-postgresql-row-level-security.md) | PostgreSQL Row-Level Security Defense in Depth | P0 | M |
+| EPIC-02 | [US-02-14](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-14-platform-organization-administration.md) | Platform Administration of Organizations (List, Suspend, Reactivate) | P1 | M |
+| EPIC-02 | [US-02-15](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-15-manage-support-access-grants.md) | Owner Manages Support Access Grants | P1 | S |
+| EPIC-02 | [US-02-16](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-16-support-session-read-only-access.md) | Platform Administrator Read-Only Support Session | P1 | M |
 | EPIC-03 | [US-03-17](../stories/EPIC-03-MEDICINE-CATALOG/US-03-17-generate-internal-barcode.md) | Generate an internal barcode | P2 | S |
 | EPIC-03 | [US-03-18](../stories/EPIC-03-MEDICINE-CATALOG/US-03-18-print-shelf-labels.md) | Print shelf labels | P2 | M |
 | EPIC-04 | [US-04-28](../stories/EPIC-04-BATCH-INVENTORY/US-04-28-rebalancing-suggestions.md) | Multi-branch rebalancing suggestions | P3 | M |

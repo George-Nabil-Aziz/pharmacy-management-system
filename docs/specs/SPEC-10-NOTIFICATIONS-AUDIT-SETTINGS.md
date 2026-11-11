@@ -632,6 +632,7 @@ Integration event names above are proposals; the owning specs are authoritative 
 | OD-10-10 | Notification retention configurable per organization | Fixed 90 days (chosen) vs 30–365 configurable | Fixed |
 | OD-10-11 | Medicine names in refill reminder messages | Excluded by default (chosen) vs included | Excluded pending REG-04 |
 | OD-10-12 | Whether per-organization export serves data portability obligations | Pending REG-04 | Operational feature only |
+| OD-10-13 | Audit hash chain, real-time delivery, and per-organization export in the first release | Deferred (chosen for single-pharmacy scope) vs included | **Deferred 2026-11-11:** plain append-only audit log, polling notifications, no per-organization export (DEFERRED-SCOPE D-11, D-09, D-01; ADR-011) |
 
 ## 20. Regulatory Review Items
 

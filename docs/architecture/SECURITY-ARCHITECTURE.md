@@ -1,5 +1,7 @@
 # Security Architecture
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** tenant-isolation layers L6/L7 (RLS and isolation test suite) are deferred (D-02/D-03) while the system serves one organization; MFA (D-10), key rotation (D-12) and the hash-chained audit (D-11) are deferred. Full add-back procedure: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
 | Field | Value |
 |---|---|
 | Version | 1.1 |

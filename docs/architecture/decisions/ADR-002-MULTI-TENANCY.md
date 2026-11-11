@@ -1,5 +1,7 @@
 # ADR-002: Multi-Tenancy — Shared Schema with OrganizationId Discriminator, Global Query Filters, and Row-Level Security
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** the first release serves **one organization**. `organization_id` stays on every table and the EF Core global filter stays, but **PostgreSQL RLS is deferred** (D-02) and the cross-organization test suite is deferred (D-03). This supersedes the 2026-11-10 amendment that enabled RLS from the MVP. RLS and the isolation suite must be added before a second organization is onboarded (D-01). Full add-back procedure: [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md).
+
 | Field | Value |
 |---|---|
 | Status | Accepted — amended 2026-11-10 (RLS from Phase 0; decisions 9–11) |

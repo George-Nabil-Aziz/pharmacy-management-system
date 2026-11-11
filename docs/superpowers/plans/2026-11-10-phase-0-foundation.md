@@ -1,5 +1,7 @@
 # Phase 0 — Foundation Implementation Plan
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](../../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** Tasks 0.4–0.9 were written for Testcontainers and RLS. Under the new scope: replace the Testcontainers fixture with a fixture that reads a PostgreSQL connection string from configuration and creates/drops a per-run database; skip the RLS steps and keep `organization_id` plus the EF filter; skip Docker Compose. The task order and the remaining steps are unchanged. Full add-back procedure: [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build the walking skeleton. It has the .NET 10 modular-monolith solution, the cross-cutting building blocks (money, errors, tenant context with PostgreSQL RLS enabled from the first migration, idempotency, outbox + same-transaction audit, gapless document numbers), the React/TypeScript shell with Arabic/English and themes, and CI.

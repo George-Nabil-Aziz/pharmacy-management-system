@@ -1,6 +1,6 @@
 # Test Cases — EPIC-01 Identity & Access
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-10 from the story files in `docs/stories/EPIC-01-IDENTITY-ACCESS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-11 from the story files in `docs/stories/EPIC-01-IDENTITY-ACCESS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -8,13 +8,13 @@
 
 | TC | Scenario | Type | Priority | Release | Covers |
 |---|---|---|---|---|---|
-| TS-01-001 | Signup creates org, branch, 6 roles, Invited Owner, invitation row, outbox email | Integration | T2 | V1 | US-01-01-AC1 |
-| TS-01-002 | Verify token activates Owner and writes audit event | Integration | T2 | V1 | US-01-01-AC2 |
-| TS-01-003 | Login before verification → 403; wrong password → 401 | Integration | T2 | V1 | US-01-01-AC3 |
-| TS-01-004 | Duplicate email → 409, row counts unchanged | Integration | T2 | V1 | US-01-01-AC4 |
-| TS-01-005 | Setting disabled → 404 | Integration | T2 | V1 | US-01-01-AC5 |
-| TS-01-006 | Injected provisioning failure → full rollback | Integration | T2 | V1 | US-01-01-AC6 |
-| TS-01-007 | Expired (clock +72h 1s) and consumed tokens → 400; rate limit 429 | Integration | T2 | V1 | US-01-01-AC7 |
+| TS-01-001 | Signup creates org, branch, 6 roles, Invited Owner, invitation row, outbox email | Integration | T2 | Future | US-01-01-AC1 |
+| TS-01-002 | Verify token activates Owner and writes audit event | Integration | T2 | Future | US-01-01-AC2 |
+| TS-01-003 | Login before verification → 403; wrong password → 401 | Integration | T2 | Future | US-01-01-AC3 |
+| TS-01-004 | Duplicate email → 409, row counts unchanged | Integration | T2 | Future | US-01-01-AC4 |
+| TS-01-005 | Setting disabled → 404 | Integration | T2 | Future | US-01-01-AC5 |
+| TS-01-006 | Injected provisioning failure → full rollback | Integration | T2 | Future | US-01-01-AC6 |
+| TS-01-007 | Expired (clock +72h 1s) and consumed tokens → 400; rate limit 429 | Integration | T2 | Future | US-01-01-AC7 |
 | TS-01-008 | Successful login: tokens, claims, cookie attributes, session/token rows, LoginAttempt | Integration | T1 | MVP | US-01-02-AC1 |
 | TS-01-009 | Three failure kinds return identical 401 bodies | Integration | T1 | MVP | US-01-02-AC2 |
 | TS-01-010 | Known vs unknown email p95 timing difference ≤ 50 ms over 1,000 attempts | Performance | T1 | MVP | US-01-02-AC2 |
@@ -99,10 +99,10 @@
 | TS-01-089 | Recovery-code rotation, own-factor disable, and policy block | Integration | T3 | V1 | US-01-19-AC2 |
 | TS-01-090 | In-scope admin reset revokes sessions and audits without secrets | Integration | T3 | V1 | US-01-19-AC3 |
 | TS-01-091 | Missing permission/scope return 403 and foreign user returns 404 (CS-08) | Integration | T3 | V1 | US-01-19-AC4 |
-| TS-01-092 | Platform login returns platform audience, no org claim, scoped cookie | Integration | T2 | V1 | US-01-20-AC1 |
-| TS-01-093 | Platform refresh rotates once; logout revokes the session | Integration | T2 | V1 | US-01-20-AC2 |
-| TS-01-094 | Wrong audience tokens rejected on both platform and Organization APIs | Integration | T2 | V1 | US-01-20-AC3 |
-| TS-01-095 | Platform authentication requires 14-character minimum and public provisioning is absent | Security | T1 | V1 | US-01-20-AC1, US-01-20-AC3 |
+| TS-01-092 | Platform login returns platform audience, no org claim, scoped cookie | Integration | T2 | Future | US-01-20-AC1 |
+| TS-01-093 | Platform refresh rotates once; logout revokes the session | Integration | T2 | Future | US-01-20-AC2 |
+| TS-01-094 | Wrong audience tokens rejected on both platform and Organization APIs | Integration | T2 | Future | US-01-20-AC3 |
+| TS-01-095 | Platform authentication requires 14-character minimum and public provisioning is absent | Security | T1 | Future | US-01-20-AC1, US-01-20-AC3 |
 
 ---
 
@@ -115,7 +115,7 @@
 | Story | [US-01-01](../stories/EPIC-01-IDENTITY-ACCESS/US-01-01-organization-self-signup.md) — Organization Self-Signup with Owner Email Verification |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-01-01-AC1 |
 | Requirements | FR-01-001, FR-01-002, FR-01-012, FR-01-018, FR-01-040 |
 
@@ -144,7 +144,7 @@
 | Story | [US-01-01](../stories/EPIC-01-IDENTITY-ACCESS/US-01-01-organization-self-signup.md) — Organization Self-Signup with Owner Email Verification |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-01-01-AC2 |
 | Requirements | FR-01-001, FR-01-002, FR-01-012, FR-01-018, FR-01-040 |
 
@@ -173,7 +173,7 @@
 | Story | [US-01-01](../stories/EPIC-01-IDENTITY-ACCESS/US-01-01-organization-self-signup.md) — Organization Self-Signup with Owner Email Verification |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-01-01-AC3 |
 | Requirements | FR-01-001, FR-01-002, FR-01-012, FR-01-018, FR-01-040 |
 
@@ -202,7 +202,7 @@
 | Story | [US-01-01](../stories/EPIC-01-IDENTITY-ACCESS/US-01-01-organization-self-signup.md) — Organization Self-Signup with Owner Email Verification |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-01-01-AC4 |
 | Requirements | FR-01-001, FR-01-002, FR-01-012, FR-01-018, FR-01-040 |
 
@@ -231,7 +231,7 @@
 | Story | [US-01-01](../stories/EPIC-01-IDENTITY-ACCESS/US-01-01-organization-self-signup.md) — Organization Self-Signup with Owner Email Verification |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-01-01-AC5 |
 | Requirements | FR-01-001, FR-01-002, FR-01-012, FR-01-018, FR-01-040 |
 
@@ -260,7 +260,7 @@
 | Story | [US-01-01](../stories/EPIC-01-IDENTITY-ACCESS/US-01-01-organization-self-signup.md) — Organization Self-Signup with Owner Email Verification |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-01-01-AC6 |
 | Requirements | FR-01-001, FR-01-002, FR-01-012, FR-01-018, FR-01-040 |
 
@@ -289,7 +289,7 @@
 | Story | [US-01-01](../stories/EPIC-01-IDENTITY-ACCESS/US-01-01-organization-self-signup.md) — Organization Self-Signup with Owner Email Verification |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-01-01-AC7 |
 | Requirements | FR-01-001, FR-01-002, FR-01-012, FR-01-018, FR-01-040 |
 
@@ -2945,7 +2945,7 @@
 | Story | [US-01-20](../stories/EPIC-01-IDENTITY-ACCESS/US-01-20-platform-administrator-authentication.md) — Authenticate platform administrators separately |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-01-20-AC1 |
 | Requirements | FR-01-045 |
 
@@ -2973,7 +2973,7 @@
 | Story | [US-01-20](../stories/EPIC-01-IDENTITY-ACCESS/US-01-20-platform-administrator-authentication.md) — Authenticate platform administrators separately |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-01-20-AC2 |
 | Requirements | FR-01-045 |
 
@@ -3001,7 +3001,7 @@
 | Story | [US-01-20](../stories/EPIC-01-IDENTITY-ACCESS/US-01-20-platform-administrator-authentication.md) — Authenticate platform administrators separately |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-01-20-AC3 |
 | Requirements | FR-01-045 |
 
@@ -3029,7 +3029,7 @@
 | Story | [US-01-20](../stories/EPIC-01-IDENTITY-ACCESS/US-01-20-platform-administrator-authentication.md) — Authenticate platform administrators separately |
 | Type / Execution | Security / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-01-20-AC1, US-01-20-AC3 |
 | Requirements | FR-01-045 |
 

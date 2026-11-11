@@ -1,6 +1,6 @@
 # Test Cases — EPIC-02 Organization & Branch Management
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-10 from the story files in `docs/stories/EPIC-02-ORGANIZATION-BRANCHES/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-11 from the story files in `docs/stories/EPIC-02-ORGANIZATION-BRANCHES/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -15,16 +15,16 @@
 | TS-02-005 | Fault-injected mismatched write → full rollback, security log | Integration | T1 | MVP | US-02-01-AC5 |
 | TS-02-006 | Job without organization context fails before queries | Integration | T1 | MVP | US-02-01-AC6 |
 | TS-02-007 | Missing filter / unlisted bypass fails build | Architecture | T1 | MVP | US-02-01-AC8 |
-| TS-02-008 | Unclassified route fails the suite | Architecture | T1 | MVP | US-02-02-AC1 |
-| TS-02-009 | All identifier routes with Org B ids → 404, Org B unchanged | Integration (CS-08) | T0 | MVP | US-02-02-AC2 |
-| TS-02-010 | List/report responses scanned for Org B values → none | Integration (CS-08) | T1 | MVP | US-02-02-AC3 |
-| TS-02-011 | Body references to Org B entities → 422, nothing persisted | Integration (CS-08) | T1 | MVP | US-02-02-AC4 |
-| TS-02-012 | Suite duration ≤ 10 min and merge-blocking | CI | T1 | MVP | US-02-02-AC5 |
-| TS-02-013 | Catalog check: RLS enabled+forced with 4 policies on every tenant table | Database | T0 | MVP | US-02-03-AC1 |
-| TS-02-014 | No setting → 0 rows | Database | T0 | MVP | US-02-03-AC2 |
-| TS-02-015 | Raw SQL without predicate returns own organization only; cross-org insert rejected | Database (CS-08) | T0 | MVP | US-02-03-AC3, US-02-03-AC4 |
-| TS-02-016 | Pooled alternating requests show no leakage | Integration | T1 | MVP | US-02-03-AC5 |
-| TS-02-017 | Benchmark delta ≤ 10% p95 | Performance | T1 | MVP | US-02-03-AC6 |
+| TS-02-008 | Unclassified route fails the suite | Architecture | T1 | Future | US-02-02-AC1 |
+| TS-02-009 | All identifier routes with Org B ids → 404, Org B unchanged | Integration (CS-08) | T0 | Future | US-02-02-AC2 |
+| TS-02-010 | List/report responses scanned for Org B values → none | Integration (CS-08) | T1 | Future | US-02-02-AC3 |
+| TS-02-011 | Body references to Org B entities → 422, nothing persisted | Integration (CS-08) | T1 | Future | US-02-02-AC4 |
+| TS-02-012 | Suite duration ≤ 10 min and merge-blocking | CI | T1 | Future | US-02-02-AC5 |
+| TS-02-013 | Catalog check: RLS enabled+forced with 4 policies on every tenant table | Database | T0 | Future | US-02-03-AC1 |
+| TS-02-014 | No setting → 0 rows | Database | T0 | Future | US-02-03-AC2 |
+| TS-02-015 | Raw SQL without predicate returns own organization only; cross-org insert rejected | Database (CS-08) | T0 | Future | US-02-03-AC3, US-02-03-AC4 |
+| TS-02-016 | Pooled alternating requests show no leakage | Integration | T1 | Future | US-02-03-AC5 |
+| TS-02-017 | Benchmark delta ≤ 10% p95 | Performance | T1 | Future | US-02-03-AC6 |
 | TS-02-018 | Full provisioning creates exact entity set and audit entry | Integration | T1 | MVP | US-02-04-AC1, US-02-04-AC2 |
 | TS-02-019 | Fault injection at each step → zero residual rows | Integration | T1 | MVP | US-02-04-AC3 |
 | TS-02-020 | Idempotent replay and key reuse with different body | Integration | T1 | MVP | US-02-04-AC4 |
@@ -79,23 +79,23 @@
 | TS-02-069 | Reporting scope policy truth table (permission × scope) | Unit | T2 | MVP | US-02-13-AC1, US-02-13-AC2, US-02-13-AC5 |
 | TS-02-070 | Unfiltered report limited to assigned branches | Integration | T2 | MVP | US-02-13-AC3 |
 | TS-02-071 | Out-of-scope branch filter → 403; Org B branch filter → 404 | Integration (CS-07, CS-08) | T2 | MVP | US-02-13-AC4 |
-| TS-02-072 | Listing returns metadata fields only (schema assertion) | API | T2 | V1 | US-02-14-AC1 |
-| TS-02-073 | Suspension: tokens revoked, 403 ≤ 60 s, login refused, audit | Integration | T2 | V1 | US-02-14-AC2 |
-| TS-02-074 | Data checksums unchanged across suspend/reactivate | Integration | T2 | V1 | US-02-14-AC3, US-02-14-AC4 |
-| TS-02-075 | Platform token on tenant routes → 404 | Integration (CS-08) | T2 | V1 | US-02-14-AC5 |
-| TS-02-076 | Org token on platform route 403; short reason 422 | API | T2 | V1 | US-02-14-AC6, US-02-14-AC7 |
-| TS-02-077 | Create grant with computed expiry and audit | API | T2 | V1 | US-02-15-AC1 |
-| TS-02-078 | Duration/grantee validation and duplicate active grant | API | T2 | V1 | US-02-15-AC2, US-02-15-AC3 |
-| TS-02-079 | Revoke, session rejected ≤ 60 s, double revoke 409 | Integration | T2 | V1 | US-02-15-AC4 |
-| TS-02-080 | Derived status Expired at T + 1 s (fake clock) | Unit | T2 | V1 | US-02-15-AC5 |
-| TS-02-081 | Manager → 403 on list/create/revoke | API | T2 | V1 | US-02-15-AC6 |
-| TS-02-082 | Session token claims, lifetime ≤ 15 min and ≤ grant expiry | Integration | T2 | V1 | US-02-16-AC1, US-02-16-AC2 |
-| TS-02-083 | GET allowed, PUT/POST/DELETE → 403 read-only | Integration | T2 | V1 | US-02-16-AC3 |
-| TS-02-084 | Patient, prescription, export routes → 403 | Integration | T2 | V1 | US-02-16-AC4 |
-| TS-02-085 | Expired, revoked, foreign grant → identical 403 | API | T2 | V1 | US-02-16-AC5 |
-| TS-02-086 | Request after grant expiry with valid token → 403 | Integration | T2 | V1 | US-02-16-AC6 |
-| TS-02-087 | Request count equals audit entry count; activity endpoint | Integration | T2 | V1 | US-02-16-AC7 |
-| TS-02-088 | Support session with Org B ids → 404 | Integration (CS-08) | T2 | V1 | US-02-16-AC8 |
+| TS-02-072 | Listing returns metadata fields only (schema assertion) | API | T2 | Future | US-02-14-AC1 |
+| TS-02-073 | Suspension: tokens revoked, 403 ≤ 60 s, login refused, audit | Integration | T2 | Future | US-02-14-AC2 |
+| TS-02-074 | Data checksums unchanged across suspend/reactivate | Integration | T2 | Future | US-02-14-AC3, US-02-14-AC4 |
+| TS-02-075 | Platform token on tenant routes → 404 | Integration (CS-08) | T2 | Future | US-02-14-AC5 |
+| TS-02-076 | Org token on platform route 403; short reason 422 | API | T2 | Future | US-02-14-AC6, US-02-14-AC7 |
+| TS-02-077 | Create grant with computed expiry and audit | API | T2 | Future | US-02-15-AC1 |
+| TS-02-078 | Duration/grantee validation and duplicate active grant | API | T2 | Future | US-02-15-AC2, US-02-15-AC3 |
+| TS-02-079 | Revoke, session rejected ≤ 60 s, double revoke 409 | Integration | T2 | Future | US-02-15-AC4 |
+| TS-02-080 | Derived status Expired at T + 1 s (fake clock) | Unit | T2 | Future | US-02-15-AC5 |
+| TS-02-081 | Manager → 403 on list/create/revoke | API | T2 | Future | US-02-15-AC6 |
+| TS-02-082 | Session token claims, lifetime ≤ 15 min and ≤ grant expiry | Integration | T2 | Future | US-02-16-AC1, US-02-16-AC2 |
+| TS-02-083 | GET allowed, PUT/POST/DELETE → 403 read-only | Integration | T2 | Future | US-02-16-AC3 |
+| TS-02-084 | Patient, prescription, export routes → 403 | Integration | T2 | Future | US-02-16-AC4 |
+| TS-02-085 | Expired, revoked, foreign grant → identical 403 | API | T2 | Future | US-02-16-AC5 |
+| TS-02-086 | Request after grant expiry with valid token → 403 | Integration | T2 | Future | US-02-16-AC6 |
+| TS-02-087 | Request count equals audit entry count; activity endpoint | Integration | T2 | Future | US-02-16-AC7 |
+| TS-02-088 | Support session with Org B ids → 404 | Integration (CS-08) | T2 | Future | US-02-16-AC8 |
 
 ---
 
@@ -319,7 +319,7 @@
 | Story | [US-02-02](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-02-cross-organization-isolation-test-suite.md) — Cross-Organization Isolation Test Suite |
 | Type / Execution | Architecture / Automated |
 | Priority | T1 (story P0) |
-| Release | MVP |
+| Release | Future |
 | Covers | US-02-02-AC1 |
 | Requirements | FR-02-004, FR-02-006 |
 
@@ -347,7 +347,7 @@
 | Story | [US-02-02](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-02-cross-organization-isolation-test-suite.md) — Cross-Organization Isolation Test Suite |
 | Type / Execution | Integration (CS-08) / Automated |
 | Priority | T0 (story P0) |
-| Release | MVP |
+| Release | Future |
 | Covers | US-02-02-AC2 |
 | Critical scenario | CS-08 |
 | Requirements | FR-02-004, FR-02-006 |
@@ -376,7 +376,7 @@
 | Story | [US-02-02](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-02-cross-organization-isolation-test-suite.md) — Cross-Organization Isolation Test Suite |
 | Type / Execution | Integration (CS-08) / Automated |
 | Priority | T1 (story P0) |
-| Release | MVP |
+| Release | Future |
 | Covers | US-02-02-AC3 |
 | Requirements | FR-02-004, FR-02-006 |
 
@@ -404,7 +404,7 @@
 | Story | [US-02-02](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-02-cross-organization-isolation-test-suite.md) — Cross-Organization Isolation Test Suite |
 | Type / Execution | Integration (CS-08) / Automated |
 | Priority | T1 (story P0) |
-| Release | MVP |
+| Release | Future |
 | Covers | US-02-02-AC4 |
 | Requirements | FR-02-004, FR-02-006 |
 
@@ -432,7 +432,7 @@
 | Story | [US-02-02](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-02-cross-organization-isolation-test-suite.md) — Cross-Organization Isolation Test Suite |
 | Type / Execution | CI / Automated |
 | Priority | T1 (story P0) |
-| Release | MVP |
+| Release | Future |
 | Covers | US-02-02-AC5 |
 | Requirements | FR-02-004, FR-02-006 |
 
@@ -463,7 +463,7 @@
 | Story | [US-02-03](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-03-postgresql-row-level-security.md) — PostgreSQL Row-Level Security Defense in Depth |
 | Type / Execution | Database / Automated |
 | Priority | T0 (story P0) |
-| Release | MVP |
+| Release | Future |
 | Covers | US-02-03-AC1 |
 | Requirements | FR-02-007 |
 
@@ -492,7 +492,7 @@
 | Story | [US-02-03](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-03-postgresql-row-level-security.md) — PostgreSQL Row-Level Security Defense in Depth |
 | Type / Execution | Database / Automated |
 | Priority | T0 (story P0) |
-| Release | MVP |
+| Release | Future |
 | Covers | US-02-03-AC2 |
 | Requirements | FR-02-007 |
 
@@ -521,7 +521,7 @@
 | Story | [US-02-03](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-03-postgresql-row-level-security.md) — PostgreSQL Row-Level Security Defense in Depth |
 | Type / Execution | Database (CS-08) / Automated |
 | Priority | T0 (story P0) |
-| Release | MVP |
+| Release | Future |
 | Covers | US-02-03-AC3, US-02-03-AC4 |
 | Requirements | FR-02-007 |
 
@@ -561,7 +561,7 @@
 | Story | [US-02-03](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-03-postgresql-row-level-security.md) — PostgreSQL Row-Level Security Defense in Depth |
 | Type / Execution | Integration / Automated |
 | Priority | T1 (story P0) |
-| Release | MVP |
+| Release | Future |
 | Covers | US-02-03-AC5 |
 | Requirements | FR-02-007 |
 
@@ -590,7 +590,7 @@
 | Story | [US-02-03](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-03-postgresql-row-level-security.md) — PostgreSQL Row-Level Security Defense in Depth |
 | Type / Execution | Performance / Automated |
 | Priority | T1 (story P0) |
-| Release | MVP |
+| Release | Future |
 | Covers | US-02-03-AC6 |
 | Requirements | FR-02-007 |
 
@@ -2283,7 +2283,7 @@
 | Story | [US-02-14](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-14-platform-organization-administration.md) — Platform Administration of Organizations (List, Suspend, Reactivate) |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-14-AC1 |
 | Requirements | FR-02-034, FR-02-035 |
 
@@ -2310,7 +2310,7 @@
 | Story | [US-02-14](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-14-platform-organization-administration.md) — Platform Administration of Organizations (List, Suspend, Reactivate) |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-14-AC2 |
 | Requirements | FR-02-034, FR-02-035 |
 
@@ -2337,7 +2337,7 @@
 | Story | [US-02-14](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-14-platform-organization-administration.md) — Platform Administration of Organizations (List, Suspend, Reactivate) |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-14-AC3, US-02-14-AC4 |
 | Requirements | FR-02-034, FR-02-035 |
 
@@ -2376,7 +2376,7 @@
 | Story | [US-02-14](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-14-platform-organization-administration.md) — Platform Administration of Organizations (List, Suspend, Reactivate) |
 | Type / Execution | Integration (CS-08) / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-14-AC5 |
 | Requirements | FR-02-034, FR-02-035 |
 
@@ -2403,7 +2403,7 @@
 | Story | [US-02-14](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-14-platform-organization-administration.md) — Platform Administration of Organizations (List, Suspend, Reactivate) |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-14-AC6, US-02-14-AC7 |
 | Requirements | FR-02-034, FR-02-035 |
 
@@ -2444,7 +2444,7 @@
 | Story | [US-02-15](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-15-manage-support-access-grants.md) — Owner Manages Support Access Grants |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-15-AC1 |
 | Requirements | FR-02-036, FR-02-037 |
 
@@ -2471,7 +2471,7 @@
 | Story | [US-02-15](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-15-manage-support-access-grants.md) — Owner Manages Support Access Grants |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-15-AC2, US-02-15-AC3 |
 | Requirements | FR-02-036, FR-02-037 |
 
@@ -2509,7 +2509,7 @@
 | Story | [US-02-15](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-15-manage-support-access-grants.md) — Owner Manages Support Access Grants |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-15-AC4 |
 | Requirements | FR-02-036, FR-02-037 |
 
@@ -2537,7 +2537,7 @@
 | Story | [US-02-15](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-15-manage-support-access-grants.md) — Owner Manages Support Access Grants |
 | Type / Execution | Unit / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-15-AC5 |
 | Requirements | FR-02-036, FR-02-037 |
 
@@ -2564,7 +2564,7 @@
 | Story | [US-02-15](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-15-manage-support-access-grants.md) — Owner Manages Support Access Grants |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-15-AC6 |
 | Requirements | FR-02-036, FR-02-037 |
 
@@ -2594,7 +2594,7 @@
 | Story | [US-02-16](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-16-support-session-read-only-access.md) — Platform Administrator Read-Only Support Session |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-16-AC1, US-02-16-AC2 |
 | Requirements | FR-02-037, FR-02-038, FR-02-039, FR-02-040 |
 
@@ -2632,7 +2632,7 @@
 | Story | [US-02-16](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-16-support-session-read-only-access.md) — Platform Administrator Read-Only Support Session |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-16-AC3 |
 | Requirements | FR-02-037, FR-02-038, FR-02-039, FR-02-040 |
 
@@ -2659,7 +2659,7 @@
 | Story | [US-02-16](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-16-support-session-read-only-access.md) — Platform Administrator Read-Only Support Session |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-16-AC4 |
 | Requirements | FR-02-037, FR-02-038, FR-02-039, FR-02-040 |
 
@@ -2686,7 +2686,7 @@
 | Story | [US-02-16](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-16-support-session-read-only-access.md) — Platform Administrator Read-Only Support Session |
 | Type / Execution | API / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-16-AC5 |
 | Requirements | FR-02-037, FR-02-038, FR-02-039, FR-02-040 |
 
@@ -2713,7 +2713,7 @@
 | Story | [US-02-16](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-16-support-session-read-only-access.md) — Platform Administrator Read-Only Support Session |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-16-AC6 |
 | Requirements | FR-02-037, FR-02-038, FR-02-039, FR-02-040 |
 
@@ -2740,7 +2740,7 @@
 | Story | [US-02-16](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-16-support-session-read-only-access.md) — Platform Administrator Read-Only Support Session |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-16-AC7 |
 | Requirements | FR-02-037, FR-02-038, FR-02-039, FR-02-040 |
 
@@ -2767,7 +2767,7 @@
 | Story | [US-02-16](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-16-support-session-read-only-access.md) — Platform Administrator Read-Only Support Session |
 | Type / Execution | Integration (CS-08) / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | Future |
 | Covers | US-02-16-AC8 |
 | Requirements | FR-02-037, FR-02-038, FR-02-039, FR-02-040 |
 

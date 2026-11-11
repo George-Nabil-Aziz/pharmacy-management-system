@@ -1,5 +1,7 @@
 # Implementation Execution Plan — MVP (R1) and V1
 
+> **Amended 2026-11-11 (scope decision, [ADR-011](../../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** tasks T-0.4 (no RLS), T-0.7 (no outbox, no hash chain), T-0.9 (no Docker Compose), T-0.12 (hosted services) and T-0.13 (local folder storage) are simplified as listed in the Phase 0 table below. Full add-back procedure: [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Each phase gets its own detailed, step-level plan (written with superpowers:writing-plans) **before** the phase starts. Phase 0 is already detailed: [2026-11-10-phase-0-foundation.md](2026-11-10-phase-0-foundation.md).
 
 **Goal:** Deliver the MVP (134 stories, RELEASE-PLAN §4) and then V1 as small, ordered, independently testable tasks.
@@ -48,16 +50,16 @@ A task is sized to 1–5 developer-days and ends with an independently testable 
 | **T-0.1** | Solution skeleton, health endpoint, first architecture rule | — | — | `Pharmacy.sln`, `Directory.*.props`, `src/Host`, `src/BuildingBlocks/*`, `src/Modules/Organization/*`, `tests/Pharmacy.ArchitectureTests` | AT-01; health 200 | `dotnet test` green; AT-01 proven to fail on forbidden reference |
 | T-0.2 | Money value object | — (BR-G-18) | T-0.1 | BuildingBlocks.Domain | Rounding theory tests | 5 tests pass |
 | T-0.3 | Error/Result + RFC 9457 Problem Details | — | T-0.1 | BuildingBlocks.Domain/Web, Host | Status mapping; `code`/`traceId`/`errors` | Unhandled exception → 500 Problem Details without stack |
-| T-0.4 | Tenant context + RLS from first migration | US-02-01, US-02-03 | T-0.3 | BuildingBlocks.Application/Infrastructure, Organization.Infrastructure, TestKit | SEC-T-01/02/03, TS-02-013 | Isolation holds with EF filters ignored |
+| T-0.4 | Single-organization context: `ITenantContext` fixed to the configured organization, EF global filter on `OrganizationId`, PostgreSQL test fixture from a configured connection string (**RLS deferred, D-02**) | US-02-01 | T-0.3 | BuildingBlocks.Application/Infrastructure, Organization.Infrastructure, TestKit | Filter applies to every `ITenantOwned` entity (architecture test) | Queries return only the configured organization's rows; fixture creates/drops a per-run database |
 | T-0.5 | Gapless document numbering | US-02-08 | T-0.4 | BuildingBlocks.Infrastructure, `org.document_sequences` | TS-02-044 pattern (20 workers, 10% rollback) | No gaps, no duplicates |
 | T-0.6 | Idempotency filter + store | — (CS-11 foundation) | T-0.4 | BuildingBlocks.Web, `platform.idempotency_records` | INT-I-01/02/04 | Replay, 422, 428 behave per API-DESIGN §9 |
-| T-0.7 | Outbox + append-only audit writer | US-10-01 (writer), US-10-02 (catalog registry skeleton) | T-0.4 | BuildingBlocks.Infrastructure, `platform.outbox_messages`, `platform.audit_logs` | Rollback leaves nothing; app role cannot UPDATE/DELETE audit | Tests pass |
+| T-0.7 | In-process domain-event publisher (**outbox deferred, D-13**) + append-only audit writer (**hash chain deferred, D-11**) | US-10-01 (writer), US-10-02 (catalog registry skeleton) | T-0.4 | BuildingBlocks.Infrastructure, `platform.audit_logs` | Rollback leaves nothing; application database user cannot UPDATE/DELETE audit rows | Tests pass |
 | T-0.8 | Frontend shell: i18n ar/en, RTL/LTR, themes | US-10-21 (infra), US-10-23 | — | `web/` | Vitest shell tests | `ar` RTL default; `en` LTR; dark class |
-| T-0.9 | Docker Compose + CI | — | T-0.1…T-0.8 | `deploy/compose`, `deploy/docker`, `.github/workflows/ci.yml` | CI jobs backend/frontend/docs | Stack healthy locally; CI green |
+| T-0.9 | Local run scripts + CI without containers (**Docker deferred, D-05/D-08**) | — | T-0.1…T-0.8 | `scripts/dev/*.ps1` (create database, run API, run web), `.github/workflows/ci.yml` (optional) | Scripts documented in README | Fresh machine with .NET, Node and PostgreSQL runs API and web by following the README |
 | T-0.10 | Clock & business calendar | — (BR-G-23) | T-0.1 | BuildingBlocks.Application (`IBusinessCalendar` using `TimeProvider` + branch time zone) | Cairo midnight boundary tests incl. DST rules from tzdb | Business date correct at 23:59/00:01 Cairo |
 | T-0.11 | Logging & telemetry | — (NFR-G-10) | T-0.3 | Host: Serilog JSON, OpenTelemetry traces/metrics, correlation id, redaction enricher | Log-redaction test (SEC-D-01 harness) | No token/password/medical pattern in logs |
-| T-0.12 | Background jobs | — (ADR-007) | T-0.4 | Hangfire + PostgreSQL storage; tenant-scoped job base class; `platform.idempotency-cleanup` | Job sets tenant context per org (SEC-T-06) | Cleanup job deletes records > 24 h |
-| T-0.13 | File storage abstraction | — (ADR-006) | T-0.4 | `IFileStorage` (MinIO/S3), `platform.file_objects`, pre-signed URLs | Upload/download authorization; other-org file → 404 | MinIO Testcontainer tests pass |
+| T-0.12 | Background jobs as hosted `BackgroundService` classes (**Hangfire deferred, D-15**) | — (ADR-007) | T-0.4 | `IJob` abstraction, job runner, `platform.idempotency-cleanup`, last-run record | Job is idempotent and records last run | Cleanup job deletes records > 24 h |
+| T-0.13 | File storage abstraction with local-folder implementation (**MinIO/S3 deferred, D-06**) | — (ADR-006) | T-0.4 | `IFileStorage`, `platform.file_objects`, authorized download endpoint | Upload/download authorization; unauthorized user gets 403/404 | Files are stored under the configured private folder and served only through the API |
 | T-0.14 | Settings registry & resolution | US-10-17 | T-0.4 | Platform module: `settings` tables, org → branch resolution, change audit | US-10-17 ACs | Effective settings API returns value + source |
 | T-0.15 | Frontend API client & app frame | — | T-0.8, T-0.3 | `openapi-typescript` generation, typed fetch wrapper, TanStack Query client, Problem Details → form errors mapper, router layout | Vitest for error mapper | Generated client compiles in CI |
 
@@ -70,12 +72,12 @@ A task is sized to 1–5 developer-days and ends with an independently testable 
 | T-1.3 | JWT + refresh rotation + reuse detection, logout | US-01-03, US-01-04 | T-1.2 | Token service (ES256), refresh cookie, families | CS-12 (TS-01-014), TS-01-017 | Reuse revokes family |
 | T-1.4 | Forgot/reset & admin temporary password | US-01-06, US-01-12 | T-1.2 | Identity | Token single use/expiry | ACs pass |
 | T-1.5 | Permission catalog, system roles, authorization enforcement | US-01-08, US-01-10, US-02-10 | T-1.3 | `RequirePermission`, branch authorization handler, AT-08/AT-09 | Authorization matrix generator (S1), CS-07/CS-08 | Every endpoint covered by matrix |
-| T-1.6 | Cross-organization isolation suite | US-02-02 | T-1.5 | `tests/Pharmacy.Api.IntegrationTests` | S2 suite | Suite runs on every PR |
+| ~~T-1.6~~ | ~~Cross-organization isolation suite~~ — **Deferred (D-03)**; the CS-07 cross-branch authorization matrix stays in T-1.5 | US-02-02 | — | — | — | — |
 | T-1.7 | Users: invite, view/update, roles & branch scope, activate/deactivate | US-01-11, US-01-13, US-01-14, US-01-15, US-02-09 | T-1.5 | Identity + Organization | BR-G-30 revocation ≤ 60 s (TS-01-073) | ACs pass |
 | T-1.8 | Sessions management | US-01-16 | T-1.3 | Identity | Multi-node invalidation tests | ACs pass |
 | T-1.9 | POS manager override re-authentication | US-01-17 | T-1.5 | `ManagerOverride` (single use, TTL) | SEC-A-11 | ACs pass |
 | T-1.10 | Organization profile/settings, branches, branch settings, reporting scope | US-02-05, US-02-06, US-02-07, US-02-13, US-10-18, US-10-19 | T-0.14, T-1.5 | Organization + Platform | Settings audit, ETag 412 | ACs pass |
-| T-1.11 | Audit hash chain sealer + audit search | US-10-03, US-10-04 | T-0.7, T-1.5 | Platform audit; sealer job (10 s) | SEC-L-01…04 | Tamper detected |
+| T-1.11 | Audit search (**hash chain sealer deferred, D-11**) | US-10-04 | T-0.7, T-1.5 | Platform audit queries | SEC-L-01…03 | Search and filter work; rows cannot be altered by the application user |
 | T-1.12 | Preferences & localized formatting | US-10-20, US-10-22 | T-0.8 | Web + Platform | RTL/LTR component tests | ACs pass |
 | T-1.13 | Identity & admin UI | (UI of above) | T-1.2…T-1.12 | `web/src/features/auth`, `admin` | Component + E2E-01, E2E-02 | Journeys pass in ar/en |
 
@@ -164,10 +166,10 @@ A task is sized to 1–5 developer-days and ends with an independently testable 
 
 | ID | Objective | Depends on | Done when |
 |---|---|---|---|
-| T-9.1 | Security test plan S1–S8 complete + external pen test (S9) | Phases 1–8 | 0 open Critical/High |
+| T-9.1 | Security test plan S1, S3–S8 (S2 tenant isolation and S9 external pen test deferred, D-03/D-16; risk R-26) | Phases 1–8 | 0 open Critical/High in the executed suites |
 | T-9.2 | Performance plan at MVP profile + V1 baseline, contention test | Phases 3–7 | Gate G9 met |
 | T-9.3 | Accessibility pass (axe + manual) | UI phases | Gate G11 met |
-| T-9.4 | Production environment, backups/PITR, monitoring/alerts (DEPLOYMENT-ARCHITECTURE) | T-0.9 | Restore drill meets RPO/RTO (G12) |
+| T-9.4 | Server setup without containers, backups (scheduled `pg_dump` plus WAL archiving if enabled), log-based monitoring | T-0.9 | A restore test on a second machine succeeds (G12) |
 | T-9.5 | Opening balance migration rehearsal & physical count reconciliation | T-3.6 | ≥ 99.5% line match |
 | T-9.6 | Regulatory confirmations recorded; settings configured | — | All *Blocking for go-live* REG items confirmed |
 | T-9.7 | UAT (pharmacist SME), training, runbooks, go-live checklist | All | RELEASE-PLAN §7 complete |

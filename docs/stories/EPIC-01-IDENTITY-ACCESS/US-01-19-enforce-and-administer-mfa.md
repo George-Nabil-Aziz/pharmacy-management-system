@@ -1,5 +1,7 @@
 # US-01-19: Enforce and administer MFA
 
+> **Status: Deferred (single-pharmacy scope, 2026-11-11)** — Multi-factor authentication is added before exposing the system outside the pharmacy network. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-10. The story content below is unchanged and will be implemented when the item is added back.
+
 | Field | Value |
 |---|---|
 | Story ID | US-01-19 |
