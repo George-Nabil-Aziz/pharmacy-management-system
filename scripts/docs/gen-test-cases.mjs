@@ -5,6 +5,7 @@
 // Usage (from repo root): node scripts/docs/gen-test-cases.mjs
 import fs from 'node:fs';
 import path from 'node:path';
+import { itemsIn, OPEN } from './scope-items.mjs';
 
 const root = process.argv[2] || process.cwd();
 const docs = path.join(root, 'docs');
@@ -35,7 +36,7 @@ const testPriority = (storyPriority, type, cs) => {
   return 'T3';
 };
 
-const totals = { cases: 0, byEpic: {}, byType: {}, byPriority: {}, byRelease: {}, cs: {} };
+const totals = { scope: {}, scopeCases: 0, cases: 0, byEpic: {}, byType: {}, byPriority: {}, byRelease: {}, cs: {} };
 const epics = fs.readdirSync(storiesDir).filter((d) => /^EPIC-\d\d-/.test(d)).sort();
 
 for (const epic of epics) {
@@ -86,7 +87,12 @@ for (const epic of epics) {
       body += `| Priority | ${tp} (story ${priority}) |\n`;
       body += `| Release | ${rel} |\n`;
       body += `| Covers | ${covers.join(', ') || '—'} |\n`;
+      const acText = covers.map((a) => (acs[a] ? `${acs[a].name} ${acs[a].given} ${acs[a].when} ${acs[a].then}` : '')).join(' ');
+      const hit = itemsIn(`${scenario} ${acText}`).map((x) => x.id);
+      for (const o of OPEN) if ((o.storyIds || []).includes(id) || (o.epics || []).includes(ss)) hit.push(`${o.id}?`);
+      if (hit.length) { totals.scopeCases++; for (const h of hit) totals.scope[h] = (totals.scope[h] || 0) + 1; }
       if (cs.length) body += `| Critical scenario | ${cs.join(', ')} |\n`;
+      if (hit.length) body += `| Deferred scope | ${hit.join(', ')} (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |\n`;
       body += `| Requirements | ${esc(frs)} |\n\n`;
       if (storyPre.length) {
         body += `**Story preconditions**\n`;
@@ -120,6 +126,8 @@ idx += `Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) �
 idx += `## Totals\n\n| Metric | Value |\n|---|---|\n| Test cases | ${totals.cases} |\n`;
 for (const [k, v] of Object.entries(totals.byPriority).sort()) idx += `| Priority ${k} | ${v} |\n`;
 for (const [k, v] of Object.entries(totals.byRelease).sort()) idx += `| Release ${k} | ${v} |\n`;
+idx += `\n## Test cases touching deferred items\n\n${totals.scopeCases} cases touch at least one deferred item. They stay as written; items marked with ? are open scope questions. Details: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).\n\n| Item | Cases |\n|---|---|\n`;
+for (const [k, v] of Object.entries(totals.scope).sort()) idx += `| ${k} | ${v} |\n`;
 idx += `\n## By epic\n\n| Epic | Test cases | File |\n|---|---|---|\n`;
 for (const [e, n] of Object.entries(totals.byEpic)) idx += `| ${e} | ${n} | [TC-${e}.md](TC-${e}.md) |\n`;
 idx += `\n## By type\n\n| Type | Count | Execution |\n|---|---|---|\n`;

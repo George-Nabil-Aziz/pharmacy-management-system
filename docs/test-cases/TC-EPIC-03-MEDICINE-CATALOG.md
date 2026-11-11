@@ -179,6 +179,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-03-01-AC3 |
+| Deferred scope | D-01 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-001, FR-03-002, FR-03-003, FR-03-004, FR-03-045 |
 
 **Story preconditions**
@@ -292,6 +293,7 @@
 | Release | MVP |
 | Covers | US-03-01-AC7 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-001, FR-03-002, FR-03-003, FR-03-004, FR-03-045 |
 
 **Story preconditions**
@@ -498,6 +500,7 @@
 | Release | MVP |
 | Covers | US-03-02-AC7 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-004, FR-03-005, FR-03-030, FR-03-045 |
 
 **Story preconditions**
@@ -665,6 +668,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-03-03-AC6, US-03-03-AC7 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-006, FR-03-044, FR-03-045 |
 
 **Story preconditions**
@@ -964,6 +968,7 @@
 | Release | MVP |
 | Covers | US-03-04-AC10 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-007, FR-03-008, FR-03-009, FR-03-010, FR-03-011, FR-03-012, FR-03-018, FR-03-024, FR-03-045 |
 
 **Story preconditions**
@@ -1215,6 +1220,7 @@
 | Release | MVP |
 | Covers | US-03-05-AC8 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-013, FR-03-045 |
 
 **Story preconditions**
@@ -1492,6 +1498,7 @@
 | Release | MVP |
 | Covers | US-03-06-AC10 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-014, FR-03-015, FR-03-016, FR-03-017, FR-03-044, FR-03-045 |
 
 **Story preconditions**
@@ -1522,6 +1529,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-03-07-AC1 |
+| Deferred scope | D-13 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-018, FR-03-019, FR-03-020, FR-03-021, FR-03-044, FR-03-045 |
 
 **Story preconditions**
@@ -1608,6 +1616,7 @@
 | Release | MVP |
 | Covers | US-03-07-AC4 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-018, FR-03-019, FR-03-020, FR-03-021, FR-03-044, FR-03-045 |
 
 **Story preconditions**
@@ -1639,6 +1648,7 @@
 | Priority | T2 (story P1) |
 | Release | MVP |
 | Covers | US-03-08-AC1 |
+| Deferred scope | D-13 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-021, FR-03-022, FR-03-023, FR-03-044, FR-03-045 |
 
 **Story preconditions**
@@ -1725,6 +1735,7 @@
 | Release | MVP |
 | Covers | US-03-08-AC4 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-021, FR-03-022, FR-03-023, FR-03-044, FR-03-045 |
 
 **Story preconditions**
@@ -1785,6 +1796,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-03-09-AC2 |
+| Deferred scope | D-13 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-024, FR-03-025, FR-03-044, FR-03-045 |
 
 **Story preconditions**
@@ -1842,6 +1854,7 @@
 | Release | MVP |
 | Covers | US-03-09-AC4 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-024, FR-03-025, FR-03-044, FR-03-045 |
 
 **Story preconditions**
@@ -1960,6 +1973,7 @@
 | Release | MVP |
 | Covers | US-03-10-AC4 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-026, FR-03-044, FR-03-045 |
 
 **Story preconditions**
@@ -2077,6 +2091,7 @@
 | Release | MVP |
 | Covers | US-03-11-AC4 |
 | Critical scenario | CS-07, CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-017, FR-03-027, FR-03-028, FR-03-029, FR-03-045 |
 
 **Story preconditions**
@@ -2193,6 +2208,7 @@
 | Release | MVP |
 | Covers | US-03-12-AC4 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-030, FR-03-031, FR-03-045 |
 
 **Story preconditions**
@@ -2309,6 +2325,7 @@
 | Release | V1 |
 | Covers | US-03-13-AC4 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-032, FR-03-033, FR-03-045 |
 
 **Story preconditions**
@@ -2428,6 +2445,7 @@
 | Release | V1 |
 | Covers | US-03-14-AC4 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-034, FR-03-035, FR-03-036, FR-03-045 |
 
 **Story preconditions**
@@ -2547,6 +2565,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-03-15-AC4 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-036, FR-03-037, FR-03-044, FR-03-045 |
 
 **Story preconditions**
@@ -2606,6 +2625,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-03-16-AC2 |
+| Deferred scope | D-06 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-038, FR-03-045 |
 
 **Story preconditions**
@@ -2663,6 +2683,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-03-16-AC4 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-038, FR-03-045 |
 
 **Story preconditions**
@@ -2782,6 +2803,7 @@
 | Release | Future |
 | Covers | US-03-17-AC4 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-039, FR-03-045 |
 
 **Story preconditions**
@@ -2900,6 +2922,7 @@
 | Release | Future |
 | Covers | US-03-18-AC4 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-040, FR-03-045 |
 
 **Story preconditions**
@@ -2988,6 +3011,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-03-19-AC3 |
+| Deferred scope | D-13 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-011, FR-03-023, FR-03-041, FR-03-042, FR-03-043, FR-03-045 |
 
 **Story preconditions**
@@ -3017,6 +3041,7 @@
 | Release | MVP |
 | Covers | US-03-19-AC4 |
 | Critical scenario | CS-07, CS-08 |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-011, FR-03-023, FR-03-041, FR-03-042, FR-03-043, FR-03-045 |
 
 **Story preconditions**

@@ -52,6 +52,25 @@ In scope:
 9. Regulatory submission/reporting of the controlled-medicine register to any authority (pending REG-02).
 10. Insurance / third-party payer claims for prescriptions.
 
+
+
+
+<!-- scope-note:start -->
+### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
+
+The first release serves one pharmacy on a server without containers ([ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)). Nothing below is removed from this specification: the requirements stay as written and are implemented when the item is added back, following the procedure in [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
+| Item | Name | Requirements in this spec that mention it | First-release behavior |
+|---|---|---|---|
+| D-01 | Multiple organizations / platform administration | — (rules, data or notes only) | only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01. |
+| D-03 | Cross-organization isolation checks (CS-08, 404) | — (rules, data or notes only) | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
+| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a locally installed PostgreSQL 17 using a configured connection string and a per-run test database (D-05). |
+| D-06 | MinIO / S3 object storage | FR-08-013 | files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06. |
+| D-11 | Audit hash chain and verification | — (rules, data or notes only) | the first release keeps an append-only audit log without the hash chain, sealer and verification endpoint (D-11). |
+| D-15 | Hangfire job server | — (rules, data or notes only) | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. Job behavior (schedule, idempotency) is unchanged. |
+| D-18 | Patients and prescriptions from day one? (**open question**) | see affected stories | if the pharmacy only sells at first, patients and prescriptions (EPIC-07/08 and the prescription links in US-06-25…27) move out of the first release; Rx-only/controlled enforcement then needs an interim rule. |
+<!-- scope-note:end -->
+
 ## 5. Actors and Permissions
 
 ### 5.1 Actors

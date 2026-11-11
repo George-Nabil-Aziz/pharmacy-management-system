@@ -48,6 +48,23 @@ No official national drug database is integrated. Any external catalog source (f
 - Scheduled (future-dated) price changes — OD-03-05.
 - Medicine images.
 
+
+
+
+<!-- scope-note:start -->
+### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
+
+The first release serves one pharmacy on a server without containers ([ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)). Nothing below is removed from this specification: the requirements stay as written and are implemented when the item is added back, following the procedure in [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
+| Item | Name | Requirements in this spec that mention it | First-release behavior |
+|---|---|---|---|
+| D-01 | Multiple organizations / platform administration | FR-03-003 | only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01. |
+| D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
+| D-03 | Cross-organization isolation checks (CS-08, 404) | FR-03-045 | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
+| D-06 | MinIO / S3 object storage | FR-03-038 | files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06. |
+| D-13 | Transactional outbox / asynchronous integration events | FR-03-019, FR-03-025, FR-03-043 | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
+<!-- scope-note:end -->
+
 ## 5. Actors and Permissions
 
 ### 5.1 Actors

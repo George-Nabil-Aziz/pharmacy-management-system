@@ -6,6 +6,8 @@
 
 > **Disclaimer.** This document does **not** state what Egyptian law requires and does **not** claim that the product is compliant with any law, regulation, standard, or authority requirement. It cites no laws, decrees, or article numbers. It lists the areas where the design depends on legal, tax, privacy, or pharmaceutical rules, the **configurable default behavior** the product adopts until those rules are confirmed, and the questions that qualified Egyptian legal counsel, tax advisors, and pharmaceutical regulatory professionals must answer **before production deployment**. Bodies are referred to generically (e.g., "the national medicines regulator", "the tax authority").
 
+> **Status 2026-11-11:** the owner decided **not to send the questions pack (§4) for now** (DEFERRED-SCOPE D-19). All items stay *Unverified*; the go-live gate in §1 point 4 is unchanged and applies when the pharmacy is about to use the system for real.
+
 ## 1. How regulatory uncertainty is handled in the design
 
 1. **Configurable, not hard-coded.** Every behavior that depends on an unconfirmed rule is controlled by an organization or branch setting (SPEC-10 settings registry) or by medicine classification data (SPEC-03), so a confirmed answer changes configuration, not code.

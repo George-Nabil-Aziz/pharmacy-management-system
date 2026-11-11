@@ -137,6 +137,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-01-AC1, US-07-01-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-002, FR-07-003, FR-07-004, FR-07-005 |
 
 **Story preconditions**
@@ -176,6 +177,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-01-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-002, FR-07-003, FR-07-004, FR-07-005 |
 
 **Story preconditions**
@@ -204,6 +206,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-01-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-002, FR-07-003, FR-07-004, FR-07-005 |
 
 **Story preconditions**
@@ -232,6 +235,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-01-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-002, FR-07-003, FR-07-004, FR-07-005 |
 
 **Story preconditions**
@@ -260,6 +264,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-01-AC5 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-002, FR-07-003, FR-07-004, FR-07-005 |
 
 **Story preconditions**
@@ -288,6 +293,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-01-AC6 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-002, FR-07-003, FR-07-004, FR-07-005 |
 
 **Story preconditions**
@@ -316,6 +322,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-01-AC7 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-002, FR-07-003, FR-07-004, FR-07-005 |
 
 **Story preconditions**
@@ -345,6 +352,7 @@
 | Release | MVP |
 | Covers | US-07-01-AC8, US-07-01-AC9 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-002, FR-07-003, FR-07-004, FR-07-005 |
 
 **Story preconditions**
@@ -387,6 +395,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-02-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-002, FR-07-006, FR-07-007, FR-07-008, FR-07-009 |
 
 **Story preconditions**
@@ -414,6 +423,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-02-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-002, FR-07-006, FR-07-007, FR-07-008, FR-07-009 |
 
 **Story preconditions**
@@ -441,6 +451,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-02-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-002, FR-07-006, FR-07-007, FR-07-008, FR-07-009 |
 
 **Story preconditions**
@@ -468,6 +479,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-02-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-002, FR-07-006, FR-07-007, FR-07-008, FR-07-009 |
 
 **Story preconditions**
@@ -495,6 +507,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-02-AC5 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-002, FR-07-006, FR-07-007, FR-07-008, FR-07-009 |
 
 **Story preconditions**
@@ -524,6 +537,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-02-AC6 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-002, FR-07-006, FR-07-007, FR-07-008, FR-07-009 |
 
 **Story preconditions**
@@ -551,6 +565,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-02-AC7 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-002, FR-07-006, FR-07-007, FR-07-008, FR-07-009 |
 
 **Story preconditions**
@@ -580,6 +595,7 @@
 | Release | MVP |
 | Covers | US-07-02-AC8, US-07-02-AC9 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-002, FR-07-006, FR-07-007, FR-07-008, FR-07-009 |
 
 **Story preconditions**
@@ -618,6 +634,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-02-AC1, US-07-02-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-002, FR-07-006, FR-07-007, FR-07-008, FR-07-009 |
 
 **Story preconditions**
@@ -659,6 +676,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-03-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-010, FR-07-011, FR-07-012 |
 
 **Story preconditions**
@@ -687,6 +705,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-03-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-010, FR-07-011, FR-07-012 |
 
 **Story preconditions**
@@ -715,6 +734,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-03-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-010, FR-07-011, FR-07-012 |
 
 **Story preconditions**
@@ -743,6 +763,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-03-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-010, FR-07-011, FR-07-012 |
 
 **Story preconditions**
@@ -771,6 +792,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-03-AC5 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-010, FR-07-011, FR-07-012 |
 
 **Story preconditions**
@@ -800,6 +822,7 @@
 | Release | MVP |
 | Covers | US-07-03-AC6, US-07-03-AC7 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-010, FR-07-011, FR-07-012 |
 
 **Story preconditions**
@@ -842,6 +865,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-04-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-013, FR-07-014, FR-07-015, FR-07-016, FR-07-017, FR-07-020 |
 
 **Story preconditions**
@@ -870,6 +894,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-04-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-013, FR-07-014, FR-07-015, FR-07-016, FR-07-017, FR-07-020 |
 
 **Story preconditions**
@@ -898,6 +923,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-04-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-013, FR-07-014, FR-07-015, FR-07-016, FR-07-017, FR-07-020 |
 
 **Story preconditions**
@@ -926,6 +952,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-04-AC4 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-013, FR-07-014, FR-07-015, FR-07-016, FR-07-017, FR-07-020 |
 
 **Story preconditions**
@@ -954,6 +981,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-04-AC5 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-013, FR-07-014, FR-07-015, FR-07-016, FR-07-017, FR-07-020 |
 
 **Story preconditions**
@@ -982,6 +1010,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-04-AC6 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-013, FR-07-014, FR-07-015, FR-07-016, FR-07-017, FR-07-020 |
 
 **Story preconditions**
@@ -1010,6 +1039,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-04-AC7 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-013, FR-07-014, FR-07-015, FR-07-016, FR-07-017, FR-07-020 |
 
 **Story preconditions**
@@ -1039,6 +1069,7 @@
 | Release | MVP |
 | Covers | US-07-04-AC8, US-07-04-AC9 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-013, FR-07-014, FR-07-015, FR-07-016, FR-07-017, FR-07-020 |
 
 **Story preconditions**
@@ -1081,6 +1112,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-05-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-018, FR-07-019, FR-07-020 |
 
 **Story preconditions**
@@ -1108,6 +1140,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-05-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-018, FR-07-019, FR-07-020 |
 
 **Story preconditions**
@@ -1135,6 +1168,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-05-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-018, FR-07-019, FR-07-020 |
 
 **Story preconditions**
@@ -1162,6 +1196,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-05-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-018, FR-07-019, FR-07-020 |
 
 **Story preconditions**
@@ -1190,6 +1225,7 @@
 | Priority | T0 (story P0) |
 | Release | MVP |
 | Covers | US-07-05-AC5 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-018, FR-07-019, FR-07-020 |
 
 **Story preconditions**
@@ -1217,6 +1253,7 @@
 | Priority | T0 (story P0) |
 | Release | MVP |
 | Covers | US-07-05-AC6 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-018, FR-07-019, FR-07-020 |
 
 **Story preconditions**
@@ -1245,6 +1282,7 @@
 | Release | MVP |
 | Covers | US-07-05-AC7, US-07-05-AC8 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-018, FR-07-019, FR-07-020 |
 
 **Story preconditions**
@@ -1283,6 +1321,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-05-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-018, FR-07-019, FR-07-020 |
 
 **Story preconditions**
@@ -1313,6 +1352,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-06-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-006, FR-07-021, FR-07-022 |
 
 **Story preconditions**
@@ -1340,6 +1380,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-06-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-006, FR-07-021, FR-07-022 |
 
 **Story preconditions**
@@ -1367,6 +1408,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-06-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-006, FR-07-021, FR-07-022 |
 
 **Story preconditions**
@@ -1394,6 +1436,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-06-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-006, FR-07-021, FR-07-022 |
 
 **Story preconditions**
@@ -1421,6 +1464,7 @@
 | Priority | T0 (story P0) |
 | Release | MVP |
 | Covers | US-07-06-AC5 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-006, FR-07-021, FR-07-022 |
 
 **Story preconditions**
@@ -1449,6 +1493,7 @@
 | Release | MVP |
 | Covers | US-07-06-AC6 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-001, FR-07-006, FR-07-021, FR-07-022 |
 
 **Story preconditions**
@@ -1479,6 +1524,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-07-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-023, FR-07-024, FR-07-025, FR-07-026 |
 
 **Story preconditions**
@@ -1507,6 +1553,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-07-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-023, FR-07-024, FR-07-025, FR-07-026 |
 
 **Story preconditions**
@@ -1535,6 +1582,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-07-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-023, FR-07-024, FR-07-025, FR-07-026 |
 
 **Story preconditions**
@@ -1563,6 +1611,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-07-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-023, FR-07-024, FR-07-025, FR-07-026 |
 
 **Story preconditions**
@@ -1592,6 +1641,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-07-AC5 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-023, FR-07-024, FR-07-025, FR-07-026 |
 
 **Story preconditions**
@@ -1620,6 +1670,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-07-AC6 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-023, FR-07-024, FR-07-025, FR-07-026 |
 
 **Story preconditions**
@@ -1649,6 +1700,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-07-AC7 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-023, FR-07-024, FR-07-025, FR-07-026 |
 
 **Story preconditions**
@@ -1677,6 +1729,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-07-AC8 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-023, FR-07-024, FR-07-025, FR-07-026 |
 
 **Story preconditions**
@@ -1706,6 +1759,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-07-AC9 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-023, FR-07-024, FR-07-025, FR-07-026 |
 
 **Story preconditions**
@@ -1735,6 +1789,7 @@
 | Release | MVP |
 | Covers | US-07-07-AC10, US-07-07-AC11 |
 | Critical scenario | CS-07, CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-023, FR-07-024, FR-07-025, FR-07-026 |
 
 **Story preconditions**
@@ -1774,6 +1829,7 @@
 | Priority | T0 (story P0) |
 | Release | MVP |
 | Covers | US-07-07-AC12 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-023, FR-07-024, FR-07-025, FR-07-026 |
 
 **Story preconditions**
@@ -1802,6 +1858,7 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-07-07-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-023, FR-07-024, FR-07-025, FR-07-026 |
 
 **Story preconditions**
@@ -1833,6 +1890,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-08-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-017, FR-07-027 |
 
 **Story preconditions**
@@ -1860,6 +1918,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-08-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-017, FR-07-027 |
 
 **Story preconditions**
@@ -1887,6 +1946,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-08-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-017, FR-07-027 |
 
 **Story preconditions**
@@ -1914,6 +1974,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-08-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-017, FR-07-027 |
 
 **Story preconditions**
@@ -1941,6 +2002,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-08-AC5 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-017, FR-07-027 |
 
 **Story preconditions**
@@ -1969,6 +2031,7 @@
 | Release | V1 |
 | Covers | US-07-08-AC6, US-07-08-AC7 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-017, FR-07-027 |
 
 **Story preconditions**
@@ -2011,6 +2074,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-09-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-017, FR-07-028 |
 
 **Story preconditions**
@@ -2039,6 +2103,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-09-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-017, FR-07-028 |
 
 **Story preconditions**
@@ -2066,6 +2131,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-09-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-017, FR-07-028 |
 
 **Story preconditions**
@@ -2093,6 +2159,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-09-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-017, FR-07-028 |
 
 **Story preconditions**
@@ -2121,6 +2188,7 @@
 | Release | V1 |
 | Covers | US-07-09-AC5, US-07-09-AC6 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-011, FR-07-017, FR-07-028 |
 
 **Story preconditions**
@@ -2163,6 +2231,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-10-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-029, FR-07-030 |
 
 **Story preconditions**
@@ -2191,6 +2260,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-10-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-029, FR-07-030 |
 
 **Story preconditions**
@@ -2219,6 +2289,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-10-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-029, FR-07-030 |
 
 **Story preconditions**
@@ -2246,6 +2317,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-10-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-029, FR-07-030 |
 
 **Story preconditions**
@@ -2273,6 +2345,7 @@
 | Priority | T1 (story P1) |
 | Release | V1 |
 | Covers | US-07-10-AC5 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-029, FR-07-030 |
 
 **Story preconditions**
@@ -2302,6 +2375,7 @@
 | Release | V1 |
 | Covers | US-07-10-AC6 |
 | Critical scenario | CS-08, CS-07 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-029, FR-07-030 |
 
 **Story preconditions**
@@ -2332,6 +2406,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-11-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-031 |
 
 **Story preconditions**
@@ -2359,6 +2434,7 @@
 | Priority | T1 (story P1) |
 | Release | V1 |
 | Covers | US-07-11-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-031 |
 
 **Story preconditions**
@@ -2386,6 +2462,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-11-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-031 |
 
 **Story preconditions**
@@ -2415,6 +2492,7 @@
 | Release | V1 |
 | Covers | US-07-11-AC4 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-031 |
 
 **Story preconditions**
@@ -2445,6 +2523,7 @@
 | Priority | T3 (story P2) |
 | Release | Future |
 | Covers | US-07-12-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-032 |
 
 **Story preconditions**
@@ -2472,6 +2551,7 @@
 | Priority | T3 (story P2) |
 | Release | Future |
 | Covers | US-07-12-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-032 |
 
 **Story preconditions**
@@ -2499,6 +2579,7 @@
 | Priority | T3 (story P2) |
 | Release | Future |
 | Covers | US-07-12-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-032 |
 
 **Story preconditions**
@@ -2526,6 +2607,7 @@
 | Priority | T3 (story P2) |
 | Release | Future |
 | Covers | US-07-12-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-032 |
 
 **Story preconditions**
@@ -2554,6 +2636,7 @@
 | Release | Future |
 | Covers | US-07-12-AC5, US-07-12-AC6 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-032 |
 
 **Story preconditions**
@@ -2595,6 +2678,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-13-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-033, FR-07-034 |
 
 **Story preconditions**
@@ -2622,6 +2706,7 @@
 | Priority | T1 (story P1) |
 | Release | V1 |
 | Covers | US-07-13-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-033, FR-07-034 |
 
 **Story preconditions**
@@ -2649,6 +2734,7 @@
 | Priority | T1 (story P1) |
 | Release | V1 |
 | Covers | US-07-13-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-033, FR-07-034 |
 
 **Story preconditions**
@@ -2676,6 +2762,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-13-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-033, FR-07-034 |
 
 **Story preconditions**
@@ -2703,6 +2790,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-13-AC5 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-033, FR-07-034 |
 
 **Story preconditions**
@@ -2730,6 +2818,7 @@
 | Priority | T2 (story P1) |
 | Release | V1 |
 | Covers | US-07-13-AC6 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-033, FR-07-034 |
 
 **Story preconditions**
@@ -2759,6 +2848,7 @@
 | Release | V1 |
 | Covers | US-07-13-AC7 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-033, FR-07-034 |
 
 **Story preconditions**
@@ -2789,6 +2879,7 @@
 | Priority | T3 (story P2) |
 | Release | Future |
 | Covers | US-07-14-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-035 |
 
 **Story preconditions**
@@ -2816,6 +2907,7 @@
 | Priority | T3 (story P2) |
 | Release | Future |
 | Covers | US-07-14-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-035 |
 
 **Story preconditions**
@@ -2843,6 +2935,7 @@
 | Priority | T3 (story P2) |
 | Release | Future |
 | Covers | US-07-14-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-035 |
 
 **Story preconditions**
@@ -2870,6 +2963,7 @@
 | Priority | T3 (story P2) |
 | Release | Future |
 | Covers | US-07-14-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-035 |
 
 **Story preconditions**
@@ -2898,6 +2992,7 @@
 | Release | Future |
 | Covers | US-07-14-AC5, US-07-14-AC6 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-035 |
 
 **Story preconditions**
@@ -2939,6 +3034,7 @@
 | Priority | T3 (story P2) |
 | Release | Future |
 | Covers | US-07-15-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-036, FR-07-037 |
 
 **Story preconditions**
@@ -2967,6 +3063,7 @@
 | Priority | T3 (story P2) |
 | Release | Future |
 | Covers | US-07-15-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-036, FR-07-037 |
 
 **Story preconditions**
@@ -2994,6 +3091,7 @@
 | Priority | T3 (story P2) |
 | Release | Future |
 | Covers | US-07-15-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-036, FR-07-037 |
 
 **Story preconditions**
@@ -3021,6 +3119,7 @@
 | Priority | T3 (story P2) |
 | Release | Future |
 | Covers | US-07-15-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-036, FR-07-037 |
 
 **Story preconditions**
@@ -3049,6 +3148,7 @@
 | Release | Future |
 | Covers | US-07-15-AC5 |
 | Critical scenario | CS-11 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-036, FR-07-037 |
 
 **Story preconditions**
@@ -3077,6 +3177,7 @@
 | Priority | T3 (story P2) |
 | Release | Future |
 | Covers | US-07-15-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-036, FR-07-037 |
 
 **Story preconditions**
@@ -3105,6 +3206,7 @@
 | Release | Future |
 | Covers | US-07-15-AC6, US-07-15-AC7 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-036, FR-07-037 |
 
 **Story preconditions**
@@ -3146,6 +3248,7 @@
 | Priority | T3 (story P2) |
 | Release | V1 |
 | Covers | US-07-16-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-038 |
 
 **Story preconditions**
@@ -3173,6 +3276,7 @@
 | Priority | T3 (story P2) |
 | Release | V1 |
 | Covers | US-07-16-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-038 |
 
 **Story preconditions**
@@ -3203,6 +3307,7 @@
 | Priority | T3 (story P2) |
 | Release | V1 |
 | Covers | US-07-16-AC3 |
+| Deferred scope | D-06, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-038 |
 
 **Story preconditions**
@@ -3231,6 +3336,7 @@
 | Priority | T3 (story P2) |
 | Release | V1 |
 | Covers | US-07-16-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-038 |
 
 **Story preconditions**
@@ -3259,6 +3365,7 @@
 | Release | V1 |
 | Covers | US-07-16-AC5 |
 | Critical scenario | CS-11 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-038 |
 
 **Story preconditions**
@@ -3287,6 +3394,7 @@
 | Release | V1 |
 | Covers | US-07-16-AC6, US-07-16-AC7 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-017, FR-07-038 |
 
 **Story preconditions**
@@ -3328,6 +3436,7 @@
 | Priority | T3 (story P2) |
 | Release | V1 |
 | Covers | US-07-17-AC1 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-039, FR-07-040 |
 
 **Story preconditions**
@@ -3355,6 +3464,7 @@
 | Priority | T3 (story P2) |
 | Release | V1 |
 | Covers | US-07-17-AC2 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-039, FR-07-040 |
 
 **Story preconditions**
@@ -3383,6 +3493,7 @@
 | Priority | T3 (story P2) |
 | Release | V1 |
 | Covers | US-07-17-AC3 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-039, FR-07-040 |
 
 **Story preconditions**
@@ -3410,6 +3521,7 @@
 | Priority | T3 (story P2) |
 | Release | V1 |
 | Covers | US-07-17-AC4 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-039, FR-07-040 |
 
 **Story preconditions**
@@ -3437,6 +3549,7 @@
 | Priority | T3 (story P2) |
 | Release | V1 |
 | Covers | US-07-17-AC5 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-039, FR-07-040 |
 
 **Story preconditions**
@@ -3465,6 +3578,7 @@
 | Release | V1 |
 | Covers | US-07-17-AC6 |
 | Critical scenario | CS-11 |
+| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-039, FR-07-040 |
 
 **Story preconditions**
@@ -3493,6 +3607,7 @@
 | Release | V1 |
 | Covers | US-07-17-AC7, US-07-17-AC8 |
 | Critical scenario | CS-08 |
+| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-07-039, FR-07-040 |
 
 **Story preconditions**

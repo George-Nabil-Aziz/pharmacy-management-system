@@ -46,6 +46,22 @@ Egyptian community pharmacies buy mostly from pharmaceutical distributors (whole
 - External market price data for price comparison (only internal historical receipt/invoice prices are used).
 - Stock transfers between branches (SPEC-04), stock adjustments and write-offs (SPEC-04).
 
+
+
+
+<!-- scope-note:start -->
+### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
+
+The first release serves one pharmacy on a server without containers ([ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)). Nothing below is removed from this specification: the requirements stay as written and are implemented when the item is added back, following the procedure in [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
+| Item | Name | Requirements in this spec that mention it | First-release behavior |
+|---|---|---|---|
+| D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
+| D-03 | Cross-organization isolation checks (CS-08, 404) | — (rules, data or notes only) | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
+| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a locally installed PostgreSQL 17 using a configured connection string and a per-run test database (D-05). |
+| D-13 | Transactional outbox / asynchronous integration events | FR-05-016, FR-05-022 | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
+<!-- scope-note:end -->
+
 ## 5. Actors and Permissions
 
 ### 5.1 Actors

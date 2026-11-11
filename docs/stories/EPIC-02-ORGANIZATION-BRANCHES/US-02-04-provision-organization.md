@@ -1,5 +1,16 @@
 # US-02-04: Provision an Organization
 
+
+
+
+<!-- scope-note:start -->
+> **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
+>
+> - **D-01 Multiple organizations / platform administration** — affects preconditions, rules or notes: only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.
+> - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC8: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
+> - **D-13 Transactional outbox / asynchronous integration events** — affects acceptance criteria AC2, AC3: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
+<!-- scope-note:end -->
+
 | Field | Value |
 |---|---|
 | Story ID | US-02-04 |

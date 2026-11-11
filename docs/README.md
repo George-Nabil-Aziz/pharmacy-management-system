@@ -23,6 +23,7 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 | `node scripts/docs/docs-check.mjs --write` | Also regenerates [REQUIREMENTS.md](REQUIREMENTS.md) and [SPEC-STORY-TRACEABILITY.md](SPEC-STORY-TRACEABILITY.md) |
 | `node scripts/docs/gen-release-plan.mjs` | Regenerates the MVP/V1/Future tables in RELEASE-PLAN from story files and README MVP flags |
 | `node scripts/docs/gen-registers.mjs` | Regenerates the module open-decision register in ASSUMPTIONS-AND-OPEN-DECISIONS |
+| `node scripts/docs/gen-scope-notes.mjs` | Writes the single-pharmacy *Scope note* into every spec (§4.1) and affected story; idempotent |
 | `node scripts/docs/gen-test-cases.mjs` | Regenerates the detailed test-case catalog [test-cases/](test-cases/README.md) (one case per TS scenario) from the stories |
 
 ## Key numbers (verified by the validation script)

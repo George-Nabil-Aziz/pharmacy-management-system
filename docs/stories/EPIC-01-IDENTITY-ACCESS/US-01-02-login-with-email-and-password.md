@@ -1,5 +1,15 @@
 # US-01-02: Login with Email and Password
 
+
+
+
+<!-- scope-note:start -->
+> **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
+>
+> - **D-01 Multiple organizations / platform administration** — affects acceptance criteria AC6: only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.
+> - **D-12 Signing-key rotation schedule** — affects preconditions, rules or notes: one signing key held in configuration, rotated manually (D-12).
+<!-- scope-note:end -->
+
 | Field | Value |
 |---|---|
 | Story ID | US-01-02 |

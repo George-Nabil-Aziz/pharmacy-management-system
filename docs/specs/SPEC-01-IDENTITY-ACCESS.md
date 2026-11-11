@@ -50,6 +50,25 @@ A pharmacy organization in Egypt typically runs one to several branches staffed 
 - One person belonging to more than one organization with the same email (OD-01-03).
 - Platform administrator management console and organization management (SPEC-02).
 
+
+
+
+<!-- scope-note:start -->
+### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
+
+The first release serves one pharmacy on a server without containers ([ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)). Nothing below is removed from this specification: the requirements stay as written and are implemented when the item is added back, following the procedure in [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
+| Item | Name | Requirements in this spec that mention it | First-release behavior |
+|---|---|---|---|
+| D-01 | Multiple organizations / platform administration | FR-01-020, FR-01-045 | only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01. |
+| D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
+| D-03 | Cross-organization isolation checks (CS-08, 404) | FR-01-024 | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
+| D-10 | Multi-factor authentication | FR-01-040, FR-01-041, FR-01-042, FR-01-043, FR-01-044 | MFA is added before the system is exposed outside the pharmacy network (D-10). |
+| D-11 | Audit hash chain and verification | — (rules, data or notes only) | the first release keeps an append-only audit log without the hash chain, sealer and verification endpoint (D-11). |
+| D-12 | Signing-key rotation schedule | — (rules, data or notes only) | one signing key held in configuration, rotated manually (D-12). |
+| D-13 | Transactional outbox / asynchronous integration events | — (rules, data or notes only) | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
+<!-- scope-note:end -->
+
 ## 5. Actors and Permissions
 
 ### 5.1 Actors

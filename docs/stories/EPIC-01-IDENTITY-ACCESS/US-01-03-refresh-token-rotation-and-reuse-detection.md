@@ -1,5 +1,14 @@
 # US-01-03: Refresh Token Rotation and Reuse Detection
 
+
+
+
+<!-- scope-note:start -->
+> **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
+>
+> - **D-12 Signing-key rotation schedule** — affects preconditions, rules or notes: one signing key held in configuration, rotated manually (D-12).
+<!-- scope-note:end -->
+
 | Field | Value |
 |---|---|
 | Story ID | US-01-03 |
