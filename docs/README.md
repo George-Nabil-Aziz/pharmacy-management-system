@@ -109,7 +109,8 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 - [x] Local PostgreSQL without Docker: `tools/db-local` (embedded-postgres, port 5434; `npm run start` there)
 - [ ] T-0.6 idempotency filter + store
 - [ ] T-0.9 local run scripts (+ optional CI)
-- [ ] T-0.11 logging, T-0.12 background jobs, T-0.13 file storage, T-0.14 settings, T-0.15 frontend API client
+- [x] T-0.11 logging + redaction + correlation id · T-0.12 background jobs · T-0.13 file storage · T-0.14 settings registry
+- [ ] T-0.15 frontend API client
 
 ### Open items
 - [x] PostgreSQL for development and tests: bundled (tools/db-local); no install and no Docker needed

@@ -1,0 +1,47 @@
+name: ci
+
+# Same checks as scripts/dev/test-all.ps1. PostgreSQL comes from tools/db-local (embedded-postgres), no Docker.
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Start local PostgreSQL
+        working-directory: tools/db-local
+        run: npm ci && npm run start
+      - run: dotnet build --configuration Release
+      - run: dotnet test --configuration Release --no-build
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx vitest run
+      - run: npm run build
+      - run: npm run lint
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/docs/docs-check.mjs

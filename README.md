@@ -1,13 +1,50 @@
 # Pharmacy Management System
 
-Multi-branch, multi-organization pharmacy management system for the Egyptian market.
+Pharmacy management system for one pharmacy in Egypt: medicine catalog, batch inventory with FEFO and expiry control, purchasing, POS sales and returns, patients and prescriptions, reports, audit, Arabic/English.
 
-**Planned stack:** ASP.NET Core (.NET 10) modular monolith with Clean Architecture, EF Core, PostgreSQL 17 (row-level security from the MVP), React + TypeScript + Vite, i18next (Arabic RTL / English).
+**Stack:** ASP.NET Core (.NET 10) modular monolith with Clean Architecture, EF Core + Npgsql, PostgreSQL, React + TypeScript + Vite, Tailwind, i18next (Arabic RTL / English), Zustand, TanStack Query.
 
-**Status:** documentation phase complete; implementation has not started. Start with [docs/README.md](docs/README.md).
+**Status:** documentation complete; implementation in progress (Phase 0 foundation). Scope of the first release: one pharmacy, one branch, no Docker. See [docs/README.md](docs/README.md) and [docs/roadmap/DEFERRED-SCOPE.md](docs/roadmap/DEFERRED-SCOPE.md).
 
-- 10 specifications, 223 user stories, 1,231 test cases
-- MVP scope and phased roadmap: [docs/roadmap/](docs/roadmap/)
-- Implementation plan: [docs/superpowers/plans/](docs/superpowers/plans/)
+## Requirements
 
-Validate the documentation: `node scripts/docs/docs-check.mjs`
+| Tool | Version |
+|---|---|
+| .NET SDK | 10.0 |
+| Node.js | 22 or later |
+
+No PostgreSQL install and no Docker: `tools/db-local` downloads and runs a real PostgreSQL server (embedded-postgres) on port 5434.
+
+## Run
+
+```powershell
+# Everything: database, API (http://localhost:5080) and web app (http://localhost:5173)
+powershell -ExecutionPolicy Bypass -File scripts/dev/run.ps1 all
+
+# Or one part at a time: db | api | web
+powershell -ExecutionPolicy Bypass -File scripts/dev/run.ps1 db
+```
+
+Stop the database with `npm run stop` in `tools/db-local`.
+
+## Test
+
+```powershell
+# All checks: database start, backend tests, frontend tests, build, lint, documentation validation
+powershell -ExecutionPolicy Bypass -File scripts/dev/test-all.ps1
+```
+
+Integration tests create a private database per test class on the local server and drop it afterwards. To use another PostgreSQL server, set `PHARMACY_TEST_ADMIN_CONNECTION`.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `docs/` | Specifications, user stories, test cases, architecture, ADRs, roadmap |
+| `src/Host` | ASP.NET Core host |
+| `src/BuildingBlocks` | Shared building blocks: money, errors, audit, jobs, files, logging |
+| `src/Modules` | Business modules (Clean Architecture per module) |
+| `tests/` | Architecture, unit and integration tests |
+| `web/` | React front end |
+| `tools/db-local` | Local PostgreSQL for development and tests |
+| `scripts/` | Development scripts and documentation tooling |
