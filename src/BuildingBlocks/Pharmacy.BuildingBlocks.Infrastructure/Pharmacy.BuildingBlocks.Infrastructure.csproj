@@ -7,7 +7,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Npgsql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pharmacy.BuildingBlocks.Domain\Pharmacy.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\Pharmacy.BuildingBlocks.Application\Pharmacy.BuildingBlocks.Application.csproj" />
   </ItemGroup>
 
 </Project>
