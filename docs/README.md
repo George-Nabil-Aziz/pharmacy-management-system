@@ -107,10 +107,10 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 - [x] T-0.8 frontend shell (i18next ar/en, RTL/LTR, themes, Tailwind)
 - [x] T-0.10 business calendar (Cairo business date, expiry, do-not-sell window)
 - [x] Local PostgreSQL without Docker: `tools/db-local` (embedded-postgres, port 5434; `npm run start` there)
-- [ ] T-0.6 idempotency filter + store
-- [ ] T-0.9 local run scripts (+ optional CI)
+- [ ] T-0.6 idempotency — **moved to Phase 5** (T-5.5): the record must be written in the same transaction as the sale/posting, otherwise a lost response could block a retry for 24 h; it is built together with the first posting endpoint
+- [x] T-0.9 run/test scripts (`scripts/dev/run.ps1`, `scripts/dev/test-all.ps1`, verified locally) + CI workflow (not yet run on GitHub)
 - [x] T-0.11 logging + redaction + correlation id · T-0.12 background jobs · T-0.13 file storage · T-0.14 settings registry
-- [ ] T-0.15 frontend API client
+- [x] T-0.15 frontend API client (typed fetch, problem details → ApiError/field errors, TanStack Query defaults); OpenAPI type generation added when the API exposes endpoints
 
 ### Open items
 - [x] PostgreSQL for development and tests: bundled (tools/db-local); no install and no Docker needed
