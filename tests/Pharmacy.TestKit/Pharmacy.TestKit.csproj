@@ -6,4 +6,14 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="xunit.core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Pharmacy.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Organization\Pharmacy.Modules.Organization.Infrastructure\Pharmacy.Modules.Organization.Infrastructure.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -12,6 +12,7 @@
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Npgsql" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
@@ -22,6 +23,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Host\Pharmacy.Host\Pharmacy.Host.csproj" />
+    <ProjectReference Include="..\Pharmacy.TestKit\Pharmacy.TestKit.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Organization\Pharmacy.Modules.Organization.Infrastructure\Pharmacy.Modules.Organization.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
