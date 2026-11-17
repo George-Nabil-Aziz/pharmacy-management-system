@@ -1,0 +1,49 @@
+using Microsoft.Extensions.Logging;
+
+namespace Pharmacy.BuildingBlocks.Infrastructure.Jobs;
+
+/// <summary>Remembers when each job last started and how it ended.</summary>
+public interface IJobRunStore
+{
+    Task<DateTimeOffset?> LastStartedAsync(string jobName, CancellationToken cancellationToken);
+
+    Task RecordAsync(string jobName, DateTimeOffset startedAt, DateTimeOffset finishedAt, bool succeeded, string? error, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Runs every job whose interval has elapsed, one after the other. A failing job is recorded and logged but never
+/// stops the other jobs, and is tried again after its next interval.
+/// </summary>
+public sealed partial class JobScheduler(IEnumerable<IBackgroundJob> jobs, IJobRunStore store, TimeProvider clock, ILogger<JobScheduler> logger)
+{
+    public async Task RunDueJobsAsync(CancellationToken cancellationToken = default)
+    {
+        foreach (var job in jobs)
+        {
+            var now = clock.GetUtcNow();
+            var last = await store.LastStartedAsync(job.Name, cancellationToken);
+            if (last is not null && now - last.Value < job.Interval)
+            {
+                continue;
+            }
+
+            string? error = null;
+            try
+            {
+                await job.RunAsync(cancellationToken);
+            }
+#pragma warning disable CA1031 // A job failure must be recorded and must not stop the scheduler.
+            catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+            {
+                error = ex.Message;
+                LogJobFailed(logger, ex, job.Name);
+            }
+
+            await store.RecordAsync(job.Name, now, clock.GetUtcNow(), error is null, error, cancellationToken);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Background job {JobName} failed")]
+    private static partial void LogJobFailed(ILogger logger, Exception exception, string jobName);
+}
