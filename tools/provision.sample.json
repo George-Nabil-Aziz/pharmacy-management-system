@@ -1,0 +1,5 @@
+{
+  "organization": { "name": "صيدلية النور", "legalName": "Al-Nour Pharmacy" },
+  "branch": { "code": "CAI01", "name": "الفرع الرئيسي", "timeZone": "Africa/Cairo" },
+  "owner": { "email": "owner@pharmacy.local", "fullName": "Pharmacy Owner", "temporaryPassword": "Change-Me-2026" }
+}

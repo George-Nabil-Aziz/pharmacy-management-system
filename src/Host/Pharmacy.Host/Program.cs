@@ -35,6 +35,30 @@ if (migrateOnly || app.Configuration.GetValue("Database:MigrateOnStartup", false
     }
 }
 
+// `dotnet Pharmacy.Host.dll provision <definition.json> [--add-organization]` creates the pharmacy, its branch and the
+// Owner account (US-02-04-AC8). See tools/provision.sample.json.
+if (args.Length >= 2 && string.Equals(args[0], "provision", StringComparison.OrdinalIgnoreCase))
+{
+    var connectionString = app.Configuration.GetConnectionString("Default")
+        ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
+    await MigrateAsync(connectionString);
+    var definition = System.Text.Json.JsonSerializer.Deserialize<Pharmacy.Host.Bootstrap.ProvisioningDefinition>(
+        await File.ReadAllTextAsync(args[1]), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))
+        ?? throw new InvalidOperationException("The provisioning file is empty.");
+    var result = await new Pharmacy.Host.Bootstrap.OrganizationProvisioner(connectionString, TimeProvider.System)
+        .ProvisionAsync(definition, args.Contains("--add-organization", StringComparer.OrdinalIgnoreCase));
+    if (!result.IsSuccess)
+    {
+        await Console.Error.WriteLineAsync($"Provisioning failed: {result.Error!.Code} {result.Error.Message} " +
+            string.Join("; ", (result.Error.FieldErrors ?? new Dictionary<string, string[]>()).Select(e => $"{e.Key}: {string.Join(",", e.Value)}")));
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    Console.WriteLine($"Provisioned organization {result.Value!.OrganizationId}, branch {result.Value.BranchId}, owner {result.Value.OwnerUserId}. The owner must change the temporary password at first sign-in.");
+    return;
+}
+
 app.UseMiddleware<CorrelationIdMiddleware>();
 
 // Unhandled exceptions become RFC 9457 problem responses without stack traces (API-DESIGN §5).

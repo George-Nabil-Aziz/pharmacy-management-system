@@ -19,17 +19,33 @@ public sealed class UserStore(string connectionString, TimeProvider clock)
             throw new ArgumentException($"The password does not meet the policy: {string.Join(", ", violations)}", nameof(password));
         }
 
-        var id = Guid.CreateVersion7();
-        var now = clock.GetUtcNow().UtcDateTime;
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
+        await using var tx = await connection.BeginTransactionAsync(cancellationToken);
+        var id = await InsertActiveUserAsync(connection, tx, organizationId, normalized, fullName, password, mustChangePassword, clock.GetUtcNow().UtcDateTime, cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return id;
+    }
+
+    /// <summary>True when the (normalized) e-mail already belongs to a user on the platform.</summary>
+    public static async Task<bool> EmailInUseAsync(NpgsqlConnection connection, NpgsqlTransaction tx, string email, CancellationToken cancellationToken = default)
+    {
+        await using var command = new NpgsqlCommand("SELECT 1 FROM identity.users WHERE email = @email", connection, tx);
+        command.Parameters.AddWithValue("email", EmailAddress.Normalize(email));
+        return await command.ExecuteScalarAsync(cancellationToken) is not null;
+    }
+
+    /// <summary>Inserts an active user on the caller's transaction (used when creating a user is part of a larger change).</summary>
+    public static async Task<Guid> InsertActiveUserAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid organizationId, string email, string fullName, string password, bool mustChangePassword, DateTime now, CancellationToken cancellationToken = default)
+    {
+        var id = Guid.CreateVersion7();
         await using var command = new NpgsqlCommand("""
             INSERT INTO identity.users (id, organization_id, email, full_name, password_hash, status, must_change_password, security_stamp, created_at, updated_at)
             VALUES (@id, @org, @email, @name, @hash, 'Active', @mustChange, @stamp, @now, @now)
-            """, connection);
+            """, connection, tx);
         command.Parameters.AddWithValue("id", id);
         command.Parameters.AddWithValue("org", organizationId);
-        command.Parameters.AddWithValue("email", normalized);
+        command.Parameters.AddWithValue("email", EmailAddress.Normalize(email));
         command.Parameters.AddWithValue("name", fullName);
         command.Parameters.AddWithValue("hash", Hasher.HashPassword(new object(), password));
         command.Parameters.AddWithValue("mustChange", mustChangePassword);
