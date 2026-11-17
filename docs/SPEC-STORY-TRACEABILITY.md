@@ -1,6 +1,6 @@
 # Specification ↔ Story Traceability Matrix
 
-> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-11-11. Do not edit by hand — edit the specs/stories and regenerate.
+> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-11-17. Do not edit by hand — edit the specs/stories and regenerate.
 
 Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specification → User Story → Acceptance Criteria → Test Scenario (TS)**.
 

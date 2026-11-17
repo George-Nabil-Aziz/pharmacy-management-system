@@ -1,6 +1,6 @@
 # Test Case Catalog
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-11. One detailed test case per test scenario declared in the user stories. Regenerate after any story change; do not edit by hand.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-17. One detailed test case per test scenario declared in the user stories. Regenerate after any story change; do not edit by hand.
 
 Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEGRATION-TEST-PLAN](../test-plans/INTEGRATION-TEST-PLAN.md) · [SECURITY-TEST-PLAN](../test-plans/SECURITY-TEST-PLAN.md) · [E2E-TEST-PLAN](../test-plans/E2E-TEST-PLAN.md) (journey-level manual/UI cases live there) · [SPEC-STORY-TRACEABILITY](../SPEC-STORY-TRACEABILITY.md)
 
@@ -19,7 +19,7 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 
 ## Test cases touching deferred items
 
-500 cases touch at least one deferred item. They stay as written; items marked with ? are open scope questions. Details: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+278 cases touch at least one deferred item. They stay as written; items marked with ? are open scope questions. Details: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
 
 | Item | Cases |
 |---|---|
@@ -32,7 +32,6 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 | D-13 | 14 |
 | D-15 | 1 |
 | D-17 | 61 |
-| D-18? | 254 |
 
 ## By epic
 

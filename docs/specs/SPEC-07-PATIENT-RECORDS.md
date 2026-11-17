@@ -69,6 +69,8 @@ Patients are **organization-level** records: one patient profile is visible acro
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -79,7 +81,6 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | D-01 | Multiple organizations / platform administration | — (rules, data or notes only) | only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01. |
 | D-03 | Cross-organization isolation checks (CS-08, 404) | — (rules, data or notes only) | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
 | D-06 | MinIO / S3 object storage | FR-07-038 | files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06. |
-| D-18 | Patients and prescriptions from day one? (**open question**) | see affected stories | if the pharmacy only sells at first, patients and prescriptions (EPIC-07/08 and the prescription links in US-06-25…27) move out of the first release; Rx-only/controlled enforcement then needs an interim rule. |
 <!-- scope-note:end -->
 
 ## 5. Actors and Permissions

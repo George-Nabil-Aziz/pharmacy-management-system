@@ -1,6 +1,6 @@
 # Test Cases — EPIC-06 Sales & Point of Sale
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-11 from the story files in `docs/stories/EPIC-06-SALES-POS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-17 from the story files in `docs/stories/EPIC-06-SALES-POS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -4469,7 +4469,6 @@
 | Priority | T2 (story P1) |
 | Release | MVP |
 | Covers | US-06-25-AC1 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-056, FR-06-057 |
 
 **Story preconditions**
@@ -4497,7 +4496,6 @@
 | Priority | T2 (story P1) |
 | Release | MVP |
 | Covers | US-06-25-AC2 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-056, FR-06-057 |
 
 **Story preconditions**
@@ -4526,7 +4524,6 @@
 | Priority | T2 (story P1) |
 | Release | MVP |
 | Covers | US-06-25-AC3 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-056, FR-06-057 |
 
 **Story preconditions**
@@ -4554,7 +4551,6 @@
 | Priority | T1 (story P1) |
 | Release | MVP |
 | Covers | US-06-25-AC4 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-056, FR-06-057 |
 
 **Story preconditions**
@@ -4583,7 +4579,7 @@
 | Release | MVP |
 | Covers | US-06-25-AC5 |
 | Critical scenario | CS-08 |
-| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-056, FR-06-057 |
 
 **Story preconditions**
@@ -4614,7 +4610,6 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-06-26-AC1 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-058, FR-06-059, FR-06-060, FR-06-061 |
 
 **Story preconditions**
@@ -4644,7 +4639,6 @@
 | Release | MVP |
 | Covers | US-06-26-AC2 |
 | Critical scenario | CS-10 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-058, FR-06-059, FR-06-060, FR-06-061 |
 
 **Story preconditions**
@@ -4675,7 +4669,6 @@
 | Release | MVP |
 | Covers | US-06-26-AC3 |
 | Critical scenario | CS-13 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-058, FR-06-059, FR-06-060, FR-06-061 |
 
 **Story preconditions**
@@ -4706,7 +4699,6 @@
 | Release | MVP |
 | Covers | US-06-26-AC4 |
 | Critical scenario | CS-13 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-058, FR-06-059, FR-06-060, FR-06-061 |
 
 **Story preconditions**
@@ -4737,7 +4729,6 @@
 | Release | MVP |
 | Covers | US-06-26-AC5 |
 | Critical scenario | CS-13 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-058, FR-06-059, FR-06-060, FR-06-061 |
 
 **Story preconditions**
@@ -4766,7 +4757,6 @@
 | Priority | T0 (story P0) |
 | Release | MVP |
 | Covers | US-06-26-AC6 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-058, FR-06-059, FR-06-060, FR-06-061 |
 
 **Story preconditions**
@@ -4796,7 +4786,7 @@
 | Release | MVP |
 | Covers | US-06-26-AC7 |
 | Critical scenario | CS-08, CS-07 |
-| Deferred scope | D-03, D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-058, FR-06-059, FR-06-060, FR-06-061 |
 
 **Story preconditions**
@@ -4830,7 +4820,6 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-06-27-AC1 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-061, FR-06-062 |
 
 **Story preconditions**
@@ -4858,7 +4847,6 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-06-27-AC2 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-061, FR-06-062 |
 
 **Story preconditions**
@@ -4886,7 +4874,6 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-06-27-AC3 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-061, FR-06-062 |
 
 **Story preconditions**
@@ -4915,7 +4902,6 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-06-27-AC4 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-061, FR-06-062 |
 
 **Story preconditions**
@@ -4943,7 +4929,6 @@
 | Priority | T0 (story P0) |
 | Release | MVP |
 | Covers | US-06-27-AC5 |
-| Deferred scope | D-18? (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-06-061, FR-06-062 |
 
 **Story preconditions**

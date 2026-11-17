@@ -56,6 +56,8 @@ In scope:
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -69,7 +71,6 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | D-06 | MinIO / S3 object storage | FR-08-013 | files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06. |
 | D-11 | Audit hash chain and verification | — (rules, data or notes only) | the first release keeps an append-only audit log without the hash chain, sealer and verification endpoint (D-11). |
 | D-15 | Hangfire job server | — (rules, data or notes only) | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. Job behavior (schedule, idempotency) is unchanged. |
-| D-18 | Patients and prescriptions from day one? (**open question**) | see affected stories | if the pharmacy only sells at first, patients and prescriptions (EPIC-07/08 and the prescription links in US-06-25…27) move out of the first release; Rx-only/controlled enforcement then needs an interim rule. |
 <!-- scope-note:end -->
 
 ## 5. Actors and Permissions

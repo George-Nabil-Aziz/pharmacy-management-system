@@ -85,7 +85,7 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 | US-01-18, US-01-19 MFA | Future (P2) | V1 | Security control for Owner/Manager accounts before multi-tenant SaaS onboarding |
 | US-07-16, US-07-17 Patient export / anonymize | Future (P2) | V1 | Data-subject rights likely required (REG-04); also needed to honor deletion requests without hard deletes |
 
-> **Scope decision 2026-11-11:** the first release serves **one pharmacy** on a server without containers. Items removed or simplified are recorded, with the steps to add them back, in [DEFERRED-SCOPE.md](DEFERRED-SCOPE.md) and [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md). D-17 is decided (single branch: transfers, branch deactivation, transfer policy and cross-branch reporting moved to Future). D-18 (patients and prescriptions from day one?) is still open. The V1.2 "multi-branch" increment below is therefore Future work.
+> **Scope decision 2026-11-11:** the first release serves **one pharmacy** on a server without containers. Items removed or simplified are recorded, with the steps to add them back, in [DEFERRED-SCOPE.md](DEFERRED-SCOPE.md) and [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md). D-17 is decided (single branch: transfers, branch deactivation, transfer policy and cross-branch reporting moved to Future). D-18 is decided: patients and prescriptions are part of the first release (Phase 6). The V1.2 "multi-branch" increment below is therefore Future work.
 
 ## 4. MVP scope (R1)
 

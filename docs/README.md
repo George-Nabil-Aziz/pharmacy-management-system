@@ -4,7 +4,7 @@ Documentation-phase deliverables for a multi-organization, multi-branch Pharmacy
 
 **Status (2026-11-11): documentation phase complete; validation clean; Phase 0 implementation in progress.**
 
-**Scope decision 2026-11-11:** the first release serves **one pharmacy** on a server **without Docker**. Everything removed or simplified is recorded, with add-back steps, in [roadmap/DEFERRED-SCOPE.md](roadmap/DEFERRED-SCOPE.md) and [ADR-011](architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md). Decided: single branch (D-17). Open: patients and prescriptions from day one? (D-18)
+**Scope decision 2026-11-11:** the first release serves **one pharmacy** on a server **without Docker**. Everything removed or simplified is recorded, with add-back steps, in [roadmap/DEFERRED-SCOPE.md](roadmap/DEFERRED-SCOPE.md) and [ADR-011](architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md). Decided: single branch (D-17); patients and prescriptions from day one (D-18). No scope questions are open.
 
 ## Start here
 
@@ -110,5 +110,5 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 ### Open items
 - [ ] PostgreSQL 17 installed on the dev machine (replaces the Docker requirement)
 - [x] D-17 answered: single branch
-- [ ] Owner answers D-18 (patients/prescriptions from day one?)
+- [x] D-18 answered: patients and prescriptions are in the first release
 - [ ] Regulatory questions pack (REGULATORY-CONSIDERATIONS-EGYPT §4): owner decided not to send for now

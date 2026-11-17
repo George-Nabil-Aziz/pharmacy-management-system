@@ -43,9 +43,7 @@ export const OPEN = [
     storyIds: ['US-02-09', 'US-02-10', 'US-02-11', 'US-02-12', 'US-02-13', 'US-04-19', 'US-04-20', 'US-04-21', 'US-04-22', 'US-04-27', 'US-04-28'],
     specs: ['02', '04'],
     note: 'the pharmacy has ONE branch: stock transfers between branches, multi-branch stock visibility and rebalancing, branch deactivation, transfer policy and organization-level (cross-branch) reporting are deferred. `branch_id` stays on every branch-scoped table and branch authorization stays in the code (one branch), so several branches can be added back later.' },
-  { id: 'D-18', name: 'Patients and prescriptions from day one?',
-    epics: ['07', '08'], storyIds: ['US-06-25', 'US-06-26', 'US-06-27'], specs: ['07', '08'],
-    note: 'if the pharmacy only sells at first, patients and prescriptions (EPIC-07/08 and the prescription links in US-06-25…27) move out of the first release; Rx-only/controlled enforcement then needs an interim rule.' },
+  // D-18 (patients and prescriptions from day one) was decided on 2026-11-11: INCLUDED in the first release, so it is not a deferred item.
 ];
 
 export const itemsIn = (text) => ITEMS.filter((i) => i.re.test(text));

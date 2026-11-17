@@ -1,6 +1,6 @@
 # Requirements Catalog
 
-> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-11-11 from the specification files. The specifications are the source of truth; edit them and regenerate.
+> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-11-17 from the specification files. The specifications are the source of truth; edit them and regenerate.
 
 This catalog consolidates the business requirements (BRQ), global business rules (BR-G), global non-functional requirements (NFR-G) and every functional requirement (FR) of SPEC-01 … SPEC-10. Definitions of BRQ, BR-G and NFR-G live in [DOCUMENTATION-CONVENTIONS.md](DOCUMENTATION-CONVENTIONS.md) §3, §4 and §7.1.
 
