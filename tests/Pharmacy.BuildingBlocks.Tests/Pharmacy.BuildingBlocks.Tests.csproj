@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuildingBlocks\Pharmacy.BuildingBlocks.Domain\Pharmacy.BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Pharmacy.BuildingBlocks.Web\Pharmacy.BuildingBlocks.Web.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\Pharmacy.BuildingBlocks.Application\Pharmacy.BuildingBlocks.Application.csproj" />
   </ItemGroup>
 
 </Project>

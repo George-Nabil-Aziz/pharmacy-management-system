@@ -17,3 +17,6 @@ appsettings.*.local.json
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# Local PostgreSQL data (tools/db-local)
+tools/db-local/.pgdata/

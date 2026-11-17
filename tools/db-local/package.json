@@ -1,0 +1,16 @@
+{
+  "name": "pharmacy-db-local",
+  "private": true,
+  "type": "module",
+  "description": "Runs a real PostgreSQL server for development and tests without Docker or an installer (embedded-postgres).",
+  "scripts": {
+    "start": "node db.mjs start",
+    "stop": "node db.mjs stop",
+    "status": "node db.mjs status",
+    "recreate": "node db.mjs recreate"
+  },
+  "dependencies": {
+    "embedded-postgres": "^18.4.0-beta.17",
+    "pg": "^8.13.0"
+  }
+}
