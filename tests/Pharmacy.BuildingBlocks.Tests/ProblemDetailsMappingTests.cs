@@ -15,6 +15,9 @@ public class ProblemDetailsMappingTests
     [InlineData(ErrorKind.PreconditionFailed, 412)]
     [InlineData(ErrorKind.Unprocessable, 422)]
     [InlineData(ErrorKind.PreconditionRequired, 428)]
+    [InlineData(ErrorKind.Unauthenticated, 401)]
+    [InlineData(ErrorKind.Locked, 423)]
+    [InlineData(ErrorKind.TooManyRequests, 429)]
     public void Maps_error_kind_to_http_status(ErrorKind kind, int expected)
         => ProblemDetailsMapping.StatusFor(kind).Should().Be(expected);
 

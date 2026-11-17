@@ -10,6 +10,9 @@ public enum ErrorKind
     PreconditionFailed,
     PreconditionRequired,
     Unprocessable,
+    Unauthenticated,
+    Locked,
+    TooManyRequests,
 }
 
 /// <summary>A domain/application error with a stable machine-readable <see cref="Code"/> (MODULE.ERROR_NAME).</summary>

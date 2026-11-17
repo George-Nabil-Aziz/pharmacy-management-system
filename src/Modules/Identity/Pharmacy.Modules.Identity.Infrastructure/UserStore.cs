@@ -1,0 +1,69 @@
+using Microsoft.AspNetCore.Identity;
+using Npgsql;
+using Pharmacy.Modules.Identity.Domain;
+
+namespace Pharmacy.Modules.Identity.Infrastructure;
+
+/// <summary>Creates and updates user accounts. Passwords are hashed with ASP.NET Core Identity's PBKDF2 hasher.</summary>
+public sealed class UserStore(string connectionString, TimeProvider clock)
+{
+    internal static readonly PasswordHasher<object> Hasher = new();
+
+    /// <summary>Creates an active user with a password that satisfies the policy (used by the bootstrap command and tests).</summary>
+    public async Task<Guid> CreateActiveUserAsync(Guid organizationId, string email, string fullName, string password, bool mustChangePassword = false, CancellationToken cancellationToken = default)
+    {
+        var normalized = EmailAddress.Normalize(email);
+        var violations = PasswordPolicy.Check(password, normalized);
+        if (violations.Count > 0)
+        {
+            throw new ArgumentException($"The password does not meet the policy: {string.Join(", ", violations)}", nameof(password));
+        }
+
+        var id = Guid.CreateVersion7();
+        var now = clock.GetUtcNow().UtcDateTime;
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            INSERT INTO identity.users (id, organization_id, email, full_name, password_hash, status, must_change_password, security_stamp, created_at, updated_at)
+            VALUES (@id, @org, @email, @name, @hash, 'Active', @mustChange, @stamp, @now, @now)
+            """, connection);
+        command.Parameters.AddWithValue("id", id);
+        command.Parameters.AddWithValue("org", organizationId);
+        command.Parameters.AddWithValue("email", normalized);
+        command.Parameters.AddWithValue("name", fullName);
+        command.Parameters.AddWithValue("hash", Hasher.HashPassword(new object(), password));
+        command.Parameters.AddWithValue("mustChange", mustChangePassword);
+        command.Parameters.AddWithValue("stamp", Guid.NewGuid());
+        command.Parameters.AddWithValue("now", now);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        return id;
+    }
+
+    /// <summary>Changes the account status. Deactivation revokes every session immediately (BR-G-30).</summary>
+    public async Task SetStatusAsync(Guid userId, string status, CancellationToken cancellationToken = default)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var tx = await connection.BeginTransactionAsync(cancellationToken);
+        await using (var update = new NpgsqlCommand("UPDATE identity.users SET status = @s, updated_at = @now, security_stamp = @stamp WHERE id = @id", connection, tx))
+        {
+            update.Parameters.AddWithValue("s", status);
+            update.Parameters.AddWithValue("now", now);
+            update.Parameters.AddWithValue("stamp", Guid.NewGuid());
+            update.Parameters.AddWithValue("id", userId);
+            await update.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        if (status == "Deactivated")
+        {
+            await using var revoke = new NpgsqlCommand(
+                "UPDATE identity.sessions SET revoked_at = @now, revoke_reason = 'UserDeactivated' WHERE user_id = @id AND revoked_at IS NULL", connection, tx);
+            revoke.Parameters.AddWithValue("now", now);
+            revoke.Parameters.AddWithValue("id", userId);
+            await revoke.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await tx.CommitAsync(cancellationToken);
+    }
+}
