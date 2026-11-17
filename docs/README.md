@@ -101,14 +101,18 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 - [x] T-0.1 solution skeleton, health endpoint, AT-01 architecture test
 - [x] T-0.2 Money value object (BR-G-18)
 - [x] T-0.3 Result/Error + RFC 9457 Problem Details
+- [x] T-0.4 single-organization context + per-instance EF filter on OrganizationId (RLS deferred, ADR-011)
+- [x] T-0.5 gapless document numbering — verified on real PostgreSQL (200 parallel postings, 10% rollbacks, no gaps)
+- [x] T-0.7 append-only audit writer (same transaction) + in-process domain events (outbox/hash chain deferred)
 - [x] T-0.8 frontend shell (i18next ar/en, RTL/LTR, themes, Tailwind)
-- [ ] T-0.10 business calendar (Cairo time zone): test written, implementation pending
-- [ ] T-0.4 … T-0.7 single-organization context, gapless numbering, idempotency, in-process events + audit: need a locally installed PostgreSQL 17 (no Docker needed any more)
-- [ ] T-0.9 local run scripts + optional CI (no Docker, DEFERRED-SCOPE D-05/D-08)
-- [ ] T-0.10 … T-0.15
+- [x] T-0.10 business calendar (Cairo business date, expiry, do-not-sell window)
+- [x] Local PostgreSQL without Docker: `tools/db-local` (embedded-postgres, port 5434; `npm run start` there)
+- [ ] T-0.6 idempotency filter + store
+- [ ] T-0.9 local run scripts (+ optional CI)
+- [ ] T-0.11 logging, T-0.12 background jobs, T-0.13 file storage, T-0.14 settings, T-0.15 frontend API client
 
 ### Open items
-- [ ] PostgreSQL 17 installed on the dev machine (replaces the Docker requirement)
+- [x] PostgreSQL for development and tests: bundled (tools/db-local); no install and no Docker needed
 - [x] D-17 answered: single branch
 - [x] D-18 answered: patients and prescriptions are in the first release
 - [ ] Regulatory questions pack (REGULATORY-CONSIDERATIONS-EGYPT §4): owner decided not to send for now

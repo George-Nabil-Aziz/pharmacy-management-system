@@ -49,8 +49,8 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
         }.ConnectionString;
 
         // Same scripts the application runs. New modules add their assembly here.
-        var scripts = SqlMigrator.FromAssembly(typeof(DocumentNumberService).Assembly);
-        await SqlMigrator.ApplyAsync(ConnectionString, scripts);
+        await SqlMigrator.ApplyAsync(ConnectionString, SqlMigrator.FromAssembly(typeof(SqlMigrator).Assembly)); // platform (audit, ...)
+        await SqlMigrator.ApplyAsync(ConnectionString, SqlMigrator.FromAssembly(typeof(DocumentNumberService).Assembly)); // organization
     }
 
     public async Task DisposeAsync()
