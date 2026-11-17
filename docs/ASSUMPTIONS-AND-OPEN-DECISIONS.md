@@ -52,6 +52,7 @@ Every open decision has a default that the documentation and stories already fol
 | 2026-11-09 | Modular monolith + Clean Architecture per module | ADR-001 |
 | 2026-11-09 | Shared database, shared schema, `OrganizationId` discriminator | ADR-002 |
 | **2026-11-10** | **PostgreSQL RLS enabled and forced from Phase 0 / MVP** (product-owner decision; originally Phase 9) | ADR-002 (amended), SPEC-02 OD-02-08, US-02-03, DATABASE-DESIGN §12 |
+| **2026-11-11** | **One branch (D-17) and patients + prescriptions included in the first release (D-18)**; stock transfers, branch deactivation, transfer policy and cross-branch reporting move to Future | DEFERRED-SCOPE D-17, D-18 |
 | **2026-11-11** | **Single-pharmacy scope: one organization (`organization_id` kept, EF filter kept), PostgreSQL RLS deferred (supersedes the 2026-11-10 RLS-from-MVP decision), no Docker/containers, local file storage, hosted background services, in-process events, plain append-only audit; everything removed is recorded with add-back steps** | ADR-011, DEFERRED-SCOPE |
 | 2026-11-09 | Append-only stock movement ledger + transactional batch balance; pessimistic row locks in BatchId order; `lock_timeout` 3 s → 503 `COMMON.LOCK_TIMEOUT` | ADR-003, ADR-004, SPEC-04 |
 | 2026-11-09 | ASP.NET Core Identity + JWT (15 min) + rotating refresh tokens with family reuse detection; separate platform-user store and audience | ADR-005, SPEC-01 |
