@@ -176,6 +176,99 @@ public sealed class AuthService(string connectionString, TokenService tokens, Ti
         return Result<RefreshResult>.Success(new RefreshResult(accessToken, (int)TokenService.AccessTokenLifetime.TotalSeconds, sessionId, newRefreshToken));
     }
 
+    /// <summary>
+    /// Changes the signed-in user's password (US-01-05): policy check, no reuse of the last 5 passwords, the other
+    /// sessions are revoked and the current one stays. A wrong current password counts toward the lockout.
+    /// </summary>
+    public async Task<Result> ChangePasswordAsync(Guid userId, Guid currentSessionId, string currentPassword, string newPassword, CancellationToken cancellationToken = default)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var tx = await connection.BeginTransactionAsync(cancellationToken);
+
+        string email, currentHash;
+        await using (var find = new NpgsqlCommand("SELECT email, password_hash FROM identity.users WHERE id = @id AND status = 'Active' FOR UPDATE", connection, tx))
+        {
+            find.Parameters.AddWithValue("id", userId);
+            await using var reader = await find.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken) || reader.IsDBNull(1))
+            {
+                return Result.Failure(new Error("IDENTITY.UNAUTHENTICATED", "Authentication is required.", ErrorKind.Unauthenticated));
+            }
+
+            email = reader.GetString(0);
+            currentHash = reader.GetString(1);
+        }
+
+        var emailHash = TokenService.Hash(email);
+        var (failedCount, lockedUntil) = await LockRowForUpdateAsync(connection, tx, emailHash, cancellationToken);
+        if (lockedUntil is not null && lockedUntil > now)
+        {
+            return Result.Failure(Locked(lockedUntil.Value - now));
+        }
+
+        if (UserStore.Hasher.VerifyHashedPassword(new object(), currentHash, currentPassword ?? string.Empty) == PasswordVerificationResult.Failed)
+        {
+            failedCount++;
+            var lockNow = failedCount >= MaxFailedAttempts;
+            DateTime? until = lockNow ? now.Add(LockoutDuration) : null;
+            await UpdateLockAsync(connection, tx, emailHash, lockNow ? 0 : failedCount, until, cancellationToken);
+            if (lockNow)
+            {
+                await SetUserLockedAsync(connection, tx, userId, until, now, cancellationToken);
+            }
+
+            await RecordAttemptAsync(connection, tx, userId, emailHash, null, null, lockNow ? "Locked" : "Failed", "IDENTITY.CURRENT_PASSWORD_INVALID", now, cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+            return Result.Failure(lockNow
+                ? Locked(LockoutDuration)
+                : new Error("IDENTITY.CURRENT_PASSWORD_INVALID", "The current password is incorrect.", ErrorKind.Validation));
+        }
+
+        var violations = PasswordPolicy.Check(newPassword ?? string.Empty, email).ToList();
+        if (violations.Count == 0 && await IsRecentPasswordAsync(connection, tx, userId, currentHash, newPassword!, cancellationToken))
+        {
+            violations.Add("IDENTITY.PASSWORD_REUSED");
+        }
+
+        if (violations.Count > 0)
+        {
+            return Result.Failure(new Error("COMMON.VALIDATION_FAILED", "The new password does not meet the password rules.", ErrorKind.Validation,
+                new Dictionary<string, string[]> { ["newPassword"] = [.. violations] }));
+        }
+
+        await ExecuteAsync(connection, tx, "INSERT INTO identity.password_history (user_id, password_hash, created_at) VALUES (@u, @h, @now)", cancellationToken,
+            ("u", userId), ("h", currentHash), ("now", now));
+        await ExecuteAsync(connection, tx, """
+            UPDATE identity.users SET password_hash = @h, must_change_password = false, security_stamp = @stamp, updated_at = @now WHERE id = @u
+            """, cancellationToken, ("h", UserStore.Hasher.HashPassword(new object(), newPassword!)), ("stamp", Guid.NewGuid()), ("now", now), ("u", userId));
+        await ExecuteAsync(connection, tx, """
+            UPDATE identity.sessions SET revoked_at = @now, revoke_reason = 'PasswordChanged'
+            WHERE user_id = @u AND id <> @current AND revoked_at IS NULL
+            """, cancellationToken, ("now", now), ("u", userId), ("current", currentSessionId));
+        await UpdateLockAsync(connection, tx, emailHash, 0, null, cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return Result.Success();
+    }
+
+    private static async Task<bool> IsRecentPasswordAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid userId, string currentHash, string candidate, CancellationToken cancellationToken)
+    {
+        var hashes = new List<string> { currentHash };
+        await using (var history = new NpgsqlCommand(
+            "SELECT password_hash FROM identity.password_history WHERE user_id = @u ORDER BY created_at DESC LIMIT @n", connection, tx))
+        {
+            history.Parameters.AddWithValue("u", userId);
+            history.Parameters.AddWithValue("n", PasswordPolicy.HistoryDepth - 1);
+            await using var reader = await history.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                hashes.Add(reader.GetString(0));
+            }
+        }
+
+        return hashes.Any(h => UserStore.Hasher.VerifyHashedPassword(new object(), h, candidate) != PasswordVerificationResult.Failed);
+    }
+
     /// <summary>Records a login refused by the rate limiter (US-01-07-AC8).</summary>
     public async Task RecordRateLimitedAsync(string email, string? ipAddress, string? userAgent, CancellationToken cancellationToken = default)
     {

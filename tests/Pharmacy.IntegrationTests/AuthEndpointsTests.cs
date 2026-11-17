@@ -168,6 +168,22 @@ public sealed class AuthEndpointsTests : IClassFixture<PostgreSqlFixture>, IDisp
         limited.Headers.RetryAfter.Should().NotBeNull();
     }
 
+    [Fact] // US-01-05-AC1 / AC5 over HTTP
+    public async Task Change_password_requires_authentication_and_returns_204()
+    {
+        var email = await NewUserAsync();
+        using var client = Client();
+
+        (await client.SendAsync(Post("/api/v1/auth/password/change", new { currentPassword = Password, newPassword = "Delta-Clinic-77" })))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var token = (await (await client.SendAsync(Post("/api/v1/auth/login", new { email, password = Password }))).Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("accessToken").GetString();
+        var changed = await client.SendAsync(Post("/api/v1/auth/password/change", new { currentPassword = Password, newPassword = "Delta-Clinic-77" }, bearer: token));
+
+        changed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
     [Fact]
     public async Task Malformed_login_body_is_a_validation_error()
     {

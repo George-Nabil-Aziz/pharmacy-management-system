@@ -10,6 +10,8 @@ namespace Pharmacy.Modules.Identity.Infrastructure.Endpoints;
 
 public sealed record LoginRequest(string? Email, string? Password);
 
+public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
+
 /// <summary>/api/v1/auth endpoints (SPEC-01 §10, ADR-005). The refresh token travels only in an HttpOnly cookie.</summary>
 public static class AuthEndpoints
 {
@@ -75,6 +77,17 @@ public static class AuthEndpoints
 
             ClearRefreshCookie(http);
             return Results.NoContent();
+        }).RequireAuthorization();
+
+        auth.MapPost("/password/change", async (ChangePasswordRequest request, HttpContext http, AuthService authService, CancellationToken ct) =>
+        {
+            if (!Guid.TryParse(http.User.FindFirst("sub")?.Value, out var userId) || !Guid.TryParse(http.User.FindFirst("sid")?.Value, out var sessionId))
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await authService.ChangePasswordAsync(userId, sessionId, request.CurrentPassword ?? string.Empty, request.NewPassword ?? string.Empty, ct);
+            return result.IsSuccess ? Results.NoContent() : ProblemDetailsMapping.ToHttpResult(result.Error!, http);
         }).RequireAuthorization();
 
         auth.MapGet("/me", async (HttpContext http, UserStore users, CancellationToken ct) =>
