@@ -1,8 +1,22 @@
+using Pharmacy.BuildingBlocks.Web.Logging;
+using Serilog;
+using Serilog.Formatting.Compact;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Structured JSON logs with a correlation id; secrets and tokens never reach the sink (NFR-G-10).
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .Enrich.FromLogContext()
+    .Enrich.With<RedactingEnricher>()
+    .WriteTo.Console(new CompactJsonFormatter()));
+
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
+
+app.UseMiddleware<CorrelationIdMiddleware>();
 
 // Unhandled exceptions become RFC 9457 problem responses without stack traces (API-DESIGN §5).
 app.UseExceptionHandler();
