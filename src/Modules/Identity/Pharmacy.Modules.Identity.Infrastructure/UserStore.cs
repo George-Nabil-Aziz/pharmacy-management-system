@@ -39,6 +39,21 @@ public sealed class UserStore(string connectionString, TimeProvider clock)
         return id;
     }
 
+    public sealed record UserProfile(Guid Id, Guid OrganizationId, string Email, string FullName, string Status, bool MustChangePassword);
+
+    public async Task<UserProfile?> GetProfileAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
+            "SELECT id, organization_id, email, full_name, status, must_change_password FROM identity.users WHERE id = @id", connection);
+        command.Parameters.AddWithValue("id", userId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken)
+            ? new UserProfile(reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetBoolean(5))
+            : null;
+    }
+
     /// <summary>Changes the account status. Deactivation revokes every session immediately (BR-G-30).</summary>
     public async Task SetStatusAsync(Guid userId, string status, CancellationToken cancellationToken = default)
     {

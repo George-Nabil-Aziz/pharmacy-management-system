@@ -6,12 +6,12 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Pharmacy.IntegrationTests;
 
-public sealed class UnhandledExceptionTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public sealed class UnhandledExceptionTests(TestingFactory factory) : IClassFixture<TestingFactory>
 {
     [Fact]
     public async Task Unhandled_exception_returns_500_problem_details_without_stack_trace()
     {
-        using var testing = factory.WithWebHostBuilder(b => b.UseEnvironment("Testing"));
+        var testing = factory;
         using var client = testing.CreateClient();
 
         var response = await client.GetAsync(new Uri("/test/throw", UriKind.Relative));

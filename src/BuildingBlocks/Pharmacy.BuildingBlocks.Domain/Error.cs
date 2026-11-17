@@ -20,4 +20,5 @@ public sealed record Error(
     string Code,
     string Message,
     ErrorKind Kind,
-    IReadOnlyDictionary<string, string[]>? FieldErrors = null);
+    IReadOnlyDictionary<string, string[]>? FieldErrors = null,
+    IReadOnlyDictionary<string, object?>? Extensions = null);

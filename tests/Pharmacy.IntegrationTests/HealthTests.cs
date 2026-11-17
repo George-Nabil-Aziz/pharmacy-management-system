@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Pharmacy.IntegrationTests;
 
-public sealed class HealthTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public sealed class HealthTests(TestingFactory factory) : IClassFixture<TestingFactory>
 {
     [Fact]
     public async Task Live_endpoint_returns_200()

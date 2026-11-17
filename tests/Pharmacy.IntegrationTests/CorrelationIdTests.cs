@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Pharmacy.IntegrationTests;
 
-public sealed class CorrelationIdTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public sealed class CorrelationIdTests(TestingFactory factory) : IClassFixture<TestingFactory>
 {
     [Fact]
     public async Task Response_carries_a_generated_correlation_id_when_the_request_has_none()

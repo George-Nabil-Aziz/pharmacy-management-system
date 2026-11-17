@@ -12,6 +12,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\Pharmacy.BuildingBlocks.Web\Pharmacy.BuildingBlocks.Web.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\Pharmacy.Modules.Identity.Infrastructure\Pharmacy.Modules.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Organization\Pharmacy.Modules.Organization.Infrastructure\Pharmacy.Modules.Organization.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Pharmacy.BuildingBlocks.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -36,6 +36,26 @@ public static class SqlMigrator
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
 
+        // Two processes starting at the same time must not apply the same script twice: serialize on an advisory lock.
+        // The lock is session-level, so it is released explicitly (pooled connections keep their session).
+        await using (var lockCommand = new NpgsqlCommand("SELECT pg_advisory_lock(7290131)", connection))
+        {
+            await lockCommand.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        try
+        {
+            await ApplyLockedAsync(connection, scripts, cancellationToken);
+        }
+        finally
+        {
+            await using var unlock = new NpgsqlCommand("SELECT pg_advisory_unlock(7290131)", connection);
+            await unlock.ExecuteNonQueryAsync(CancellationToken.None);
+        }
+    }
+
+    private static async Task ApplyLockedAsync(NpgsqlConnection connection, IEnumerable<SqlScript> scripts, CancellationToken cancellationToken)
+    {
         await using (var create = new NpgsqlCommand(
             "CREATE TABLE IF NOT EXISTS public.schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())", connection))
         {

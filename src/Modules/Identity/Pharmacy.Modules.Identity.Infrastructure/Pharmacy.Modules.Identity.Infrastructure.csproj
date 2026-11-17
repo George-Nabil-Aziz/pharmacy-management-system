@@ -11,7 +11,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Identity.Core" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
     <PackageReference Include="Npgsql" />
   </ItemGroup>
@@ -20,6 +24,7 @@
     <ProjectReference Include="..\Pharmacy.Modules.Identity.Application\Pharmacy.Modules.Identity.Application.csproj" />
     <ProjectReference Include="..\Pharmacy.Modules.Identity.Domain\Pharmacy.Modules.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Pharmacy.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Pharmacy.BuildingBlocks.Web\Pharmacy.BuildingBlocks.Web.csproj" />
   </ItemGroup>
 
 </Project>

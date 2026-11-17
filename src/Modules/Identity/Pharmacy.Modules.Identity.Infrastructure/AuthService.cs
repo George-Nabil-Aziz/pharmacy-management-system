@@ -176,6 +176,15 @@ public sealed class AuthService(string connectionString, TokenService tokens, Ti
         return Result<RefreshResult>.Success(new RefreshResult(accessToken, (int)TokenService.AccessTokenLifetime.TotalSeconds, sessionId, newRefreshToken));
     }
 
+    /// <summary>Records a login refused by the rate limiter (US-01-07-AC8).</summary>
+    public async Task RecordRateLimitedAsync(string email, string? ipAddress, string? userAgent, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var tx = await connection.BeginTransactionAsync(cancellationToken);
+        await RecordAttemptAsync(connection, tx, null, TokenService.Hash(EmailAddress.Normalize(email)), ipAddress, userAgent, "RateLimited", "COMMON.RATE_LIMITED", clock.GetUtcNow().UtcDateTime, cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+    }
+
     public async Task LogoutAsync(Guid sessionId, CancellationToken cancellationToken = default)
     {
         await using var connection = await OpenAsync(cancellationToken);
@@ -189,7 +198,8 @@ public sealed class AuthService(string connectionString, TokenService tokens, Ti
         var seconds = (int)Math.Ceiling(remaining.TotalSeconds);
         return new Error("IDENTITY.ACCOUNT_LOCKED",
             string.Create(CultureInfo.InvariantCulture, $"Too many failed attempts. Try again later (retryAfterSeconds={seconds})."),
-            ErrorKind.Locked);
+            ErrorKind.Locked,
+            Extensions: new Dictionary<string, object?> { ["retryAfterSeconds"] = seconds });
     }
 
     private sealed record UserRow(Guid Id, Guid OrganizationId, string? PasswordHash, string Status);

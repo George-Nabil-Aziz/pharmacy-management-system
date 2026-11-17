@@ -35,6 +35,14 @@ public static class ProblemDetailsMapping
             problem.Extensions["errors"] = error.FieldErrors;
         }
 
+        if (error.Extensions is not null)
+        {
+            foreach (var (key, value) in error.Extensions)
+            {
+                problem.Extensions[key] = value;
+            }
+        }
+
         return problem;
     }
 
