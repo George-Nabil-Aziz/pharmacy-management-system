@@ -27,6 +27,10 @@ const NewMedicinePage = lazyPage(() => import('./pages/catalog/NewMedicinePage')
 const MedicinePage = lazyPage(() => import('./pages/catalog/MedicinePage'), 'MedicinePage');
 const EditMedicinePage = lazyPage(() => import('./pages/catalog/EditMedicinePage'), 'EditMedicinePage');
 const ReferenceDataPage = lazyPage(() => import('./pages/catalog/ReferenceDataPage'), 'ReferenceDataPage');
+const SuppliersPage = lazyPage(() => import('./pages/suppliers/SuppliersPage'), 'SuppliersPage');
+const NewSupplierPage = lazyPage(() => import('./pages/suppliers/SupplierForm'), 'NewSupplierPage');
+const EditSupplierPage = lazyPage(() => import('./pages/suppliers/SupplierForm'), 'EditSupplierPage');
+const SupplierPage = lazyPage(() => import('./pages/suppliers/SupplierPage'), 'SupplierPage');
 
 /** A page for users with one permission. */
 const only = (permission: string, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
@@ -58,6 +62,10 @@ export const routes: RouteObject[] = [
               only('catalog.medicines.read', '/catalog/medicines/:medicineId', <MedicinePage />),
               only('catalog.medicines.update', '/catalog/medicines/:medicineId/edit', <EditMedicinePage />),
               only('catalog.medicines.read', '/catalog/reference-data/:list', <ReferenceDataPage />),
+              only('procurement.suppliers.read', '/suppliers', <SuppliersPage />),
+              only('procurement.suppliers.manage', '/suppliers/new', <NewSupplierPage />),
+              only('procurement.suppliers.read', '/suppliers/:supplierId', <SupplierPage />),
+              only('procurement.suppliers.manage', '/suppliers/:supplierId/edit', <EditSupplierPage />),
               only('identity.users.read', '/settings/users', <UsersPage />),
               only('identity.users.create', '/settings/users/new', <NewUserPage />),
               only('identity.users.read', '/settings/users/:userId', <UserPage />),

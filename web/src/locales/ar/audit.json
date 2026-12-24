@@ -99,6 +99,14 @@
     "deactivationReason": "سبب الإيقاف",
     "onHand": "الكمية بالمخزون",
     "format": "نوع الباركود",
-    "isPrimary": "الأساسي"
+    "isPrimary": "الأساسي",
+    "paymentTermsDays": "مدة السداد (بالأيام)",
+    "creditLimit": "حد الائتمان",
+    "address": "العنوان",
+    "notes": "ملاحظات",
+    "name": "الاسم",
+    "jobTitle": "الوظيفة",
+    "contact": "جهة الاتصال",
+    "supplierId": "معرّف المورد"
   }
 }

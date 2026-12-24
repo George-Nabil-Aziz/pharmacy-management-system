@@ -22,5 +22,6 @@
   "audit": "Audit log",
   "notifications": "Notifications",
   "medicines": "Medicines",
-  "referenceData": "Medicine lists"
+  "referenceData": "Medicine lists",
+  "suppliers": "Suppliers"
 }

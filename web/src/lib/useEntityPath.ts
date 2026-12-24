@@ -6,6 +6,7 @@ const PAGES: Record<string, { permission: string; path: (id: string, branchId: s
   Branch: { permission: 'org.branches.read', path: (id) => `/settings/branches/${id}` },
   Organization: { permission: 'org.organization.read', path: () => '/settings/organization' },
   Medicine: { permission: 'catalog.medicines.read', path: (id) => `/catalog/medicines/${id}` },
+  Supplier: { permission: 'procurement.suppliers.read', path: (id) => `/suppliers/${id}` },
   TaxCategory: { permission: 'catalog.medicines.read', path: () => '/catalog/reference-data/tax-categories' },
 };
 

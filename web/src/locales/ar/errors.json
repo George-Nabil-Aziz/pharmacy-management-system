@@ -119,5 +119,18 @@
   "CATALOG.INGREDIENT_LIMIT_EXCEEDED": "للدواء 10 مواد فعالة على الأكثر.",
   "CATALOG.INGREDIENT_DUPLICATE": "مادة فعالة مكررة.",
   "CATALOG.PRICE_INVALID": "اكتب سعرًا أكبر من صفر، بأربعة أرقام عشرية على الأكثر. سعر الوحدة لا يزيد على سعر العبوة.",
-  "CATALOG.REASON_INVALID": "اكتب سببًا من 3 إلى 200 حرف."
+  "CATALOG.REASON_INVALID": "اكتب سببًا من 3 إلى 200 حرف.",
+  "COMMON.SORT_INVALID": "اختر ترتيبًا من القائمة.",
+  "PROCUREMENT.SUPPLIER_CODE_INVALID": "استخدم حروفًا إنجليزية وأرقامًا وشرطات، 20 على الأكثر.",
+  "PROCUREMENT.SUPPLIER_NAME_REQUIRED": "اكتب الاسم بالعربية أو بالإنجليزية، من 2 إلى 200 حرف.",
+  "PROCUREMENT.SUPPLIER_TAX_NUMBER_INVALID": "رقم التسجيل الضريبي 9 أرقام.",
+  "PROCUREMENT.SUPPLIER_TERMS_INVALID": "مدة السداد من 0 إلى 365 يومًا، والمبلغ برقمين عشريين على الأكثر.",
+  "PROCUREMENT.PHONE_INVALID": "اكتب رقم هاتف مصريًا صحيحًا.",
+  "PROCUREMENT.EMAIL_INVALID": "اكتب بريدًا إلكترونيًا صحيحًا.",
+  "PROCUREMENT.SUPPLIER_CODE_DUPLICATE": "هذا الكود مستخدم لمورد آخر.",
+  "PROCUREMENT.SUPPLIER_TAX_NUMBER_DUPLICATE": "رقم التسجيل الضريبي مسجل لمورد آخر.",
+  "PROCUREMENT.SUPPLIER_STATUS_UNCHANGED": "المورد في هذه الحالة بالفعل. أعد تحميل الصفحة.",
+  "PROCUREMENT.REASON_REQUIRED": "اكتب سببًا من 10 إلى 500 حرف.",
+  "PROCUREMENT.CONTACT_NAME_INVALID": "اكتب اسمًا من 2 إلى 100 حرف.",
+  "PROCUREMENT.CONTACT_LIMIT_EXCEEDED": "للمورد 20 جهة اتصال على الأكثر."
 }

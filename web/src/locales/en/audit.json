@@ -99,6 +99,14 @@
     "deactivationReason": "Reason for deactivation",
     "onHand": "Quantity in stock",
     "format": "Kind of barcode",
-    "isPrimary": "Primary"
+    "isPrimary": "Primary",
+    "paymentTermsDays": "Payment terms (days)",
+    "creditLimit": "Credit limit",
+    "address": "Address",
+    "notes": "Notes",
+    "name": "Name",
+    "jobTitle": "Job title",
+    "contact": "Contact",
+    "supplierId": "Supplier ID"
   }
 }

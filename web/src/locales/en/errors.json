@@ -119,5 +119,18 @@
   "CATALOG.INGREDIENT_LIMIT_EXCEEDED": "A medicine can have at most 10 active ingredients.",
   "CATALOG.INGREDIENT_DUPLICATE": "An active ingredient is repeated.",
   "CATALOG.PRICE_INVALID": "Enter a price above zero with at most 4 decimals. The unit price cannot be above the pack price.",
-  "CATALOG.REASON_INVALID": "Give a reason of 3 to 200 characters."
+  "CATALOG.REASON_INVALID": "Give a reason of 3 to 200 characters.",
+  "COMMON.SORT_INVALID": "Choose an order from the list.",
+  "PROCUREMENT.SUPPLIER_CODE_INVALID": "Use English letters, digits and hyphens, 20 at most.",
+  "PROCUREMENT.SUPPLIER_NAME_REQUIRED": "Enter the name in Arabic or in English, 2 to 200 characters.",
+  "PROCUREMENT.SUPPLIER_TAX_NUMBER_INVALID": "The tax registration number has 9 digits.",
+  "PROCUREMENT.SUPPLIER_TERMS_INVALID": "Payment terms are 0 to 365 days, and an amount has at most 2 decimals.",
+  "PROCUREMENT.PHONE_INVALID": "Enter a valid Egyptian phone number.",
+  "PROCUREMENT.EMAIL_INVALID": "Enter a valid e-mail address.",
+  "PROCUREMENT.SUPPLIER_CODE_DUPLICATE": "Another supplier has this code.",
+  "PROCUREMENT.SUPPLIER_TAX_NUMBER_DUPLICATE": "Another supplier has this tax registration number.",
+  "PROCUREMENT.SUPPLIER_STATUS_UNCHANGED": "The supplier already has this status. Reload the page.",
+  "PROCUREMENT.REASON_REQUIRED": "Give a reason of 10 to 500 characters.",
+  "PROCUREMENT.CONTACT_NAME_INVALID": "Enter a name of 2 to 100 characters.",
+  "PROCUREMENT.CONTACT_LIMIT_EXCEEDED": "A supplier can have at most 20 contacts."
 }
