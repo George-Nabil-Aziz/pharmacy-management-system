@@ -1,8 +1,11 @@
+using System.Text;
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.Modules.Inventory.Domain;
 using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
+using Pharmacy.Modules.Inventory.Infrastructure.Stock;
 using static Pharmacy.IntegrationTests.CatalogData;
 
 namespace Pharmacy.IntegrationTests;
@@ -101,7 +104,12 @@ public sealed class InventoryStockTests(TestPharmacy pharmacy) : InventoryTest(p
             .Should().Equal(("OpeningBalance", 100, 100), ("Sale", -3, 97), ("SalesReturn", 1, 98), ("AdjustmentDecrease", -2, 96));
         rows[1].GetProperty("userId").GetGuid().Should().Be(Pharmacy.OwnerId);
         rows[1].GetProperty("unitCost").GetDecimal().Should().Be(12.5m);
-        (await (await Pharmacy.UserAsync("PHARMACIST")).GetAsync($"{Url}/medicines/{medicine}/stock-card")).Text.Should().NotContain("unitCost");
+        // Every system role that may read movements may also read costs, so the actor is made here.
+        var withoutCosts = Pharmacy.OwnerActor() with { Permissions = new HashSet<string> { "inventory.movements.read", "reports.export" } };
+        var card = Pharmacy.Factory.Services.GetRequiredService<StockCard>();
+        var filter = new MovementFilter(batch, null, null, null, null, null, null);
+        (await card.ListAsync(withoutCosts, Pharmacy.BranchId, medicine, filter, default)).Value!.Items.Should().HaveCount(4).And.OnlyContain(m => m.UnitCost == null);
+        Encoding.UTF8.GetString((await card.ExportAsync(withoutCosts, Pharmacy.BranchId, medicine, filter, arabic: false, default)).Value!).Should().Contain("Document id").And.NotContain("Unit cost").And.NotContain("12.5");
         Items(await Pharmacy.Owner.GetAsync($"{Url}/movements?newestFirst=true&limit=1"))[0].GetProperty("type").GetString().Should().Be("AdjustmentDecrease");
     }
 

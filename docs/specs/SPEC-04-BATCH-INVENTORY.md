@@ -150,7 +150,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | `inventory.reorder-settings.manage` | ✔ | ✔ | – | – | ✔ | – |
 | `inventory.stock.read-other-branches` | ✔ | ✔ | ✔ | – | ✔ | – |
 | `inventory.reconciliation.read` | ✔ | ✔ | – | – | – | – |
-| `reports.inventory.read` | ✔ | ✔ | – | – | – | ✔ |
+| `reports.inventory.read` | ✔ | ✔ | ✔ | – | ✔ | ✔ |
 
 ## 6. Functional Requirements
 

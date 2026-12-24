@@ -63,7 +63,7 @@ public static class SystemRoles
             "prescriptions.prescriptions.read", "prescriptions.prescriptions.create", "prescriptions.prescriptions.verify",
             "prescriptions.prescriptions.cancel", "prescriptions.dispense", "prescriptions.controlled.dispense",
             "prescriptions.prescribers.manage", "prescriptions.controlled-register.read",
-            "notifications.read",
+            "reports.inventory.read", "notifications.read", // also shows what stock cost (owner decision of 2026-12-25)
         ]),
 
         [Cashier] = Set(
