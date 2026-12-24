@@ -1,12 +1,20 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.Modules.Catalog.Contracts;
+using Pharmacy.Modules.Inventory.Infrastructure.Batches;
+using Pharmacy.Modules.Inventory.Infrastructure.Endpoints;
+using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
 
 namespace Pharmacy.Modules.Inventory.Infrastructure;
 
 /// <summary>Registers the Inventory module: its services and its endpoints.</summary>
 public static class InventoryModule
 {
-    public static IServiceCollection AddInventoryModule(this IServiceCollection services) => services;
+    public static IServiceCollection AddInventoryModule(this IServiceCollection services) => services
+        .AddSingleton<IMedicineStockProbe, MedicineStockProbe>()
+        .AddSingleton<StockContexts>()
+        .AddSingleton<BatchQueries>();
 
-    public static IEndpointRouteBuilder MapInventoryEndpoints(this IEndpointRouteBuilder app) => app;
+    public static IEndpointRouteBuilder MapInventoryEndpoints(this IEndpointRouteBuilder app) => app
+        .MapBatchEndpoints();
 }
