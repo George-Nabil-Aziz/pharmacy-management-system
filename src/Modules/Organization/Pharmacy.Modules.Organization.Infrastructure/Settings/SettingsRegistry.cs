@@ -39,6 +39,9 @@ public static class SettingsRegistry
         new SettingDefinition("NearExpiryThresholdDays", SettingScope.OrgWithBranchOverride, SettingType.WholeNumber, J(90), Min: 1, Max: 730),
         new SettingDefinition("DoNotSellWindowDays", SettingScope.OrgWithBranchOverride, SettingType.WholeNumber, J(0), Min: 0, Max: 365),
         new SettingDefinition("AdjustmentApprovalThresholdAmount", SettingScope.OrgWithBranchOverride, SettingType.Number, J(1000.00m), Min: 0),
+
+        // SPEC-06 / SPEC-01: how long a manager override can be used
+        new SettingDefinition("ManagerOverrideTtlSeconds", SettingScope.Organization, SettingType.WholeNumber, J(120), Min: 30, Max: 600),
     }.ToDictionary(d => d.Key, StringComparer.Ordinal);
 
     private static JsonElement J<T>(T value) => JsonSerializer.SerializeToElement(value);

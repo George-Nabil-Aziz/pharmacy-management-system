@@ -3,6 +3,7 @@ using Npgsql;
 using NpgsqlTypes;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Audit;
+using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Organization.Infrastructure.Settings;
 
@@ -13,7 +14,7 @@ public sealed record EffectiveSetting(string Key, JsonElement Value, SettingSour
 /// registry default. Every change is validated against the registry, audited in the same transaction and protected by
 /// an optimistic version. Values are read from the database on every call, so a change takes effect immediately.
 /// </summary>
-public sealed class SettingsService(string connectionString)
+public sealed class SettingsService(string connectionString) : ISettingsReader
 {
     private const string OrganizationChanged = "SETTINGS.ORGANIZATION_SETTING_CHANGED";
     private const string BranchChanged = "SETTINGS.BRANCH_SETTING_CHANGED";
@@ -29,6 +30,12 @@ public sealed class SettingsService(string connectionString)
 
         await using var connection = await OpenAsync(cancellationToken);
         return Result<EffectiveSetting>.Success(await ResolveAsync(connection, organizationId, branchId, definition, cancellationToken));
+    }
+
+    async Task<JsonElement> ISettingsReader.GetAsync(Guid organizationId, Guid? branchId, string key, CancellationToken cancellationToken)
+    {
+        var result = await GetAsync(organizationId, branchId, key, cancellationToken);
+        return result.IsSuccess ? result.Value!.Value : throw new ArgumentException(result.Error!.Message, nameof(key));
     }
 
     public async Task<IReadOnlyList<EffectiveSetting>> GetAllAsync(Guid organizationId, Guid? branchId, CancellationToken cancellationToken = default)

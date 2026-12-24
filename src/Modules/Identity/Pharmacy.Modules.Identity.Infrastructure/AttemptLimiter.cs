@@ -28,6 +28,13 @@ public sealed class AttemptLimiter(TimeProvider clock)
     /// <summary>Using a token from an e-mail: 10 per hour per IP.</summary>
     public TimeSpan? RedeemToken(string ip) => TryAcquire(new AttemptLimit($"redeem:{ip}", 10, Hour));
 
+    /// <summary>Refused manager overrides: 5 in 5 minutes per requesting user (SPEC-06 §12, US-06-07-AC5).</summary>
+    public static AttemptLimit DeniedOverrides(Guid requesterId) => new($"override:{requesterId}", 5, TimeSpan.FromMinutes(5));
+
+    /// <summary>Takes back an attempt that turned out not to count.</summary>
+    public void Release(AttemptLimit limit)
+        => _counters.AddOrUpdate(limit.Key, _ => (clock.GetUtcNow(), 0), (_, current) => (current.End, current.Count - 1));
+
     /// <summary>Counts the attempt against every limit; returns how long to wait when one is exceeded, otherwise null.</summary>
     public TimeSpan? TryAcquire(params ReadOnlySpan<AttemptLimit> limits)
     {

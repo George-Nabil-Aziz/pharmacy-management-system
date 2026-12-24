@@ -114,6 +114,7 @@ public static class AuthEndpoints
         app.MapUserEndpoints();
         app.MapInvitationEndpoints();
         app.MapSessionEndpoints();
+        app.MapOverrideEndpoints();
 
         return app;
     }

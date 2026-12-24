@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.Modules.Identity.Contracts;
 
 namespace Pharmacy.Modules.Identity.Infrastructure;
 
@@ -43,6 +44,8 @@ public static class IdentityModule
         services.AddSingleton(sp => ActivatorUtilities.CreateInstance<Invitations>(sp, publicUrl));
         services.AddSingleton<LoginHistory>();
         services.AddSingleton<SessionManagement>();
+        services.AddSingleton<ManagerOverrides>();
+        services.AddSingleton<IManagerOverrides>(sp => sp.GetRequiredService<ManagerOverrides>());
         services.AddSingleton(sp => ActivatorUtilities.CreateInstance<PasswordResets>(sp, publicUrl));
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
