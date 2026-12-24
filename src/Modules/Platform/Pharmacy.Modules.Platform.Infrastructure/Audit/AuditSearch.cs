@@ -144,7 +144,16 @@ public sealed class AuditSearch(Db db, IUserDirectory users)
             .ToDictionary(c => c.Key, c => c.Change);
     }
 
-    private static Dictionary<string, JsonElement> Fields(string? json) => json is null ? [] : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
+    private static Dictionary<string, JsonElement> Fields(string? json)
+    {
+        var value = json is null ? default : JsonSerializer.Deserialize<JsonElement>(json);
+        return value.ValueKind switch
+        {
+            JsonValueKind.Undefined or JsonValueKind.Null => [],
+            JsonValueKind.Object => value.EnumerateObject().ToDictionary(p => p.Name, p => p.Value),
+            _ => new() { ["items"] = value }, // entries of barcodes before 2026-12-24 are lists, and an entry is never changed
+        };
+    }
 
     private static Row Map(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetGuid(2), r.IsDBNull(3) ? null : r.GetGuid(3), r.GetString(4), r.GetGuid(5), r.GetString(6),
         r.GetFieldValue<DateTimeOffset>(7), r.IsDBNull(8) ? null : r.GetString(8), r.IsDBNull(9) ? null : r.GetString(9),

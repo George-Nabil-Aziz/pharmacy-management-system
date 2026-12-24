@@ -138,7 +138,7 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | FR-10-003 | The system shall store, for update-type audit events, a field-level diff `{field: {before, after}}` of changed fields only; secrets (password hashes, tokens, reset codes, signing keys) shall never be stored, and for patient medical data only the names of the changed fields shall be stored, neither values nor hashes (OD-10-04, amended 2026-12-24). | P0 | BRQ-12, BRQ-08 | US-10-01 |
 | FR-10-004 | The system shall enforce append-only `AuditLog` at the database level: the application database role shall have only `INSERT` and `SELECT` on `platform.audit_logs`, and a trigger shall reject any `UPDATE` other than setting the seal columns (`ChainSequence`, `PreviousHash`, `Hash`, `SealedAt`) from NULL by the sealer role, and shall reject every `DELETE`. | P0 | BRQ-12 | US-10-01, US-10-03 |
 | FR-10-005 | The system shall provide no application function, API, or scheduled job that deletes or purges `AuditLog` entries; retention periods are pending REG-05 (BR-G-34). | P0 | BRQ-12 | US-10-01 |
-| FR-10-006 | The system shall maintain the sensitive-operation catalog as a code-defined registry of event codes (exposed by `GET /api/v1/audit/event-types` with localized names), shall fail the build (an automated test scans the source) when the code writes an event code that is not in the registry, and the build shall fail when any registered event code lacks at least one integration test asserting its emission. (Amended 2026-12-24: checked by a test instead of at write time; the names of the events are translated in the web application, `auditEvents.json`.) | P0 | BRQ-12 | US-10-02 |
+| FR-10-006 | The system shall maintain the sensitive-operation catalog as a code-defined registry of event codes (exposed by `GET /api/v1/audit/event-types` with localized names), shall fail the build (an automated test scans the source) when the code writes an event code that is not in the registry, and the build shall fail when any registered event code lacks at least one integration test asserting its emission. (Amended 2026-12-24: checked by a test instead of at write time. Server and web application use the same names, `auditEvents.json`.) | P0 | BRQ-12 | US-10-02 |
 | FR-10-007 | The system shall record a `PATIENTS.MEDICAL_DATA_READ` audit entry (patient id, data sections read, purpose code if provided) for every API response that returns patient medical data or prescription content, written in a transaction committed before the response is sent; if the entry cannot be written the request shall fail with HTTP 503 and no medical data shall be returned (BR-G-29). | P0 | BRQ-08, BRQ-12 | US-10-02 |
 | FR-10-008 | The system shall record an `ORG.SUPPORT_ACCESS_USED` audit entry for every API request executed under a support access grant, including grant id, platform administrator id, HTTP method, route template, and response status. | P0 | BRQ-12 | US-10-02 |
 | FR-10-009 | The system shall seal committed audit entries into a hash chain per chain key (organization id, or `platform` for platform-level events) by assigning a gapless `ChainSequence` starting at 1, `PreviousHash` (64 zeros for sequence 1), and `Hash` = SHA-256 of the canonical serialization (§8.5) concatenated with `PreviousHash`; p95 sealing lag shall be ≤ 60 s after commit. | P0 | BRQ-12 | US-10-03 |
@@ -247,7 +247,7 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 
 | Table | Columns that differ from the entity |
 |---|---|
-| `platform.audit_logs` | `id`, `organization_id`, `branch_id`, `actor_user_id`, `action` (the event code), `entity_type`, `entity_id`, `before_json`, `after_json`, `correlation_id`, `occurred_at`. Category and outcome are properties of the event code in the code catalog `AuditEvents`, not columns. No partitions, no seal columns (D-11). IP address, user agent and actor type are not stored yet (SDD-GAPS). Triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`, also for the table owner |
+| `platform.audit_logs` | `id`, `organization_id`, `branch_id`, `actor_user_id`, `action` (the event code), `entity_type`, `entity_id`, `before_json`, `after_json` (of an update only the changed fields), `correlation_id`, `occurred_at`, `actor_type` (`User`, or `System` for jobs, which have no `actor_user_id`), `ip_address`, `user_agent`. Category and outcome are properties of the event code in the code catalog `AuditEvents`, not columns. No partitions, no seal columns (D-11). Address and browser are taken from the request by the audit writer itself (`RequestSource`), so no module can forget them. There is no free `Metadata` column; the detail endpoint returns `ipAddress` and `userAgent`. If the entry cannot be written, the change is rolled back and the answer is 500 `AUDIT.WRITE_FAILED`. Triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`, also for the table owner |
 | `platform.notifications` | Type, parameters, branch, linked entity, `created_at`. Severity and text keys come from `NotificationRoutes`; no rendered text and no source event id |
 | `platform.notification_recipients` | As designed, plus a copy of `created_at` for the index of the list |
 | `platform.notification_dedup` | `organization_id`, `dedup_key`, `last_created_at` |
@@ -259,7 +259,7 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 
 ### 8.2 Notification type catalog
 
-In the first release only the types that are raised exist: `LOW_STOCK`, `NEAR_EXPIRY`, `EXPIRED_DETECTED`, `CASH_VARIANCE_ABOVE_THRESHOLD`, `RECONCILIATION_DRIFT_DETECTED`. Roles, required permission, severity and allowed parameters of each type are in code (`NotificationRoutes`). Another module publishes `NotificationRequested` (BuildingBlocks) with its open transaction; Platform stores the notification for the right users in that transaction, so it exists only if the business change is committed. An unknown type or parameter is a programming error and fails the operation. Every de-duplication key works for a rolling 24 hours, enforced by one atomic statement; a key per business date contains the date.
+In the first release only the types that are raised exist: `LOW_STOCK`, `NEAR_EXPIRY`, `EXPIRED_DETECTED`, `CASH_VARIANCE_ABOVE_THRESHOLD`, `CASH_SESSION_FORCE_CLOSED`, `CASH_SESSION_STILL_OPEN`, `RECONCILIATION_DRIFT_DETECTED`. Roles, required permission, severity and allowed parameters of each type are in code (`NotificationRoutes`). Another module publishes `NotificationRequested` (BuildingBlocks) with its open transaction; Platform stores the notification for the right users in that transaction, so it exists only if the business change is committed. An unknown type or parameter is a programming error and fails the operation. Every de-duplication key works for a rolling 24 hours, enforced by one atomic statement; a key per business date contains the date.
 
 | Type | Trigger (source) | Default recipient roles | Required permission for recipient | Severity | De-duplication | Priority |
 |---|---|---|---|---|---|---|
@@ -273,6 +273,8 @@ In the first release only the types that are raised exist: `LOW_STOCK`, `NEAR_EX
 | `TRANSFER_RECEIVED` | SPEC-04: transfer → `Received` / `PartiallyReceived` | requester and approver (explicit), source MANAGER | `inventory.stock.read` | Info (Warning when partial) | 1 per source event | P1 |
 | `ADJUSTMENT_PENDING_APPROVAL` | SPEC-04: stock adjustment / write-off / stocktake → `PendingApproval` | holders of the matching `.approve` permission in branch, excluding submitter | matching `inventory.*.approve` | Warning | 1 per source event | P1 |
 | `CASH_VARIANCE_ABOVE_THRESHOLD` | SPEC-06: cash session closed with abs(variance) > `CashVarianceTolerance` (default 5.00; US-06-10-AC3). `CashVarianceNotificationThreshold` has no effect until US-10-10 | MANAGER, ACCOUNTANT, OWNER | `sales.cash-sessions.manage` | Warning | 1 per cash session | P1 |
+| `CASH_SESSION_FORCE_CLOSED` **(added 2026-12-24)** | SPEC-06: a manager closed the session of somebody else (FR-06-027) | owner of the session only (explicit) | `sales.cash-sessions.open-close` | Warning | 1 per close | P1 |
+| `CASH_SESSION_STILL_OPEN` **(added 2026-12-24)** | SPEC-06 hourly job: a session is open for more than 24 h (OD-06-12) | MANAGER, OWNER | `sales.cash-sessions.manage` | Warning | 1 per session per rolling 24 h | P1 |
 | `RECONCILIATION_DRIFT_DETECTED` | SPEC-04 nightly reconciliation finds balance ≠ Σ movements | OWNER, MANAGER (mandatory) | `inventory.stock.read` | Critical | 1 per branch per run | P1 |
 | `OCR_EXTRACTION_READY` | SPEC-08: OCR extraction completed or failed | uploading user (explicit) | `prescriptions.prescriptions.read` | Info | 1 per extraction | P1 |
 | `EXPORT_READY` | This spec / SPEC-09: export file ready or failed | requester (explicit) | none beyond requester | Info | 1 per export | P1 |
@@ -489,7 +491,7 @@ UTF-8 JSON, keys sorted lexicographically, no insignificant whitespace, timestam
 
 ### 8.6 i18next namespaces
 
-One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.json`. Built: `common`, `errors` (one flat list of every server error code), `navigation`, `auth`, `users`, `organization`, `settings`, `audit`, `auditEvents` (names of the event codes), `notifications`, `catalog`, `suppliers`, `patients`, `cash`. New modules add their own. Key format: `namespace:area.key` in camelCase. All files are part of the first download (FR-10-044 asks for loading per route, see SDD-GAPS). Fallback language: `en` for missing keys at runtime (CI prevents this in release builds).
+One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.json`. Built: `common`, `errors` (one flat list of every server error code), `navigation`, `auth`, `users`, `organization`, `settings`, `audit`, `auditEvents` (names of the event codes), `notifications`, `catalog`, `suppliers`, `patients`, `cash`. New modules add their own. Key format: `namespace:area.key` in camelCase. `common` and `errors` are loaded at the start; every other file when the first component is shown that names it in `useTranslation` (FR-10-044, 2026-12-24). A test fails when a component uses a file that it does not name. The server embeds `errors` and `auditEvents` for its own answers (FR-10-049). Fallback language: `en` for missing keys at runtime (CI prevents this in release builds).
 
 ### 8.7 RTL/LTR mirroring rules
 
@@ -507,7 +509,7 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 
 ### 8.8 Outgoing e-mail and background jobs
 
-**E-mail queue.** Identity e-mails (reset link, invitation, notice of a changed password) are written to `platform.emails` in the transaction of the business change and sent by the job `platform.send-emails`. The first release has no other e-mails (FR-10-034 is P2).
+**E-mail queue.** Identity e-mails (reset link, invitation, notices of a changed password and of a refresh token that was used twice) are written to `platform.emails` in the transaction of the business change and sent by the job `platform.send-emails`. The first release has no other e-mails (FR-10-034 is P2).
 
 | Aspect | Behavior |
 |---|---|
@@ -533,6 +535,8 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 | `platform.idempotency-cleanup` | 1 hour | Deletes idempotency records older than 24 hours |
 | `platform.notification-purge` | 24 hours | FR-10-024 |
 | `prescriptions.expiry` | 30 minutes | SPEC-08 FR-08-027 |
+| `identity.sign-in-cleanup` | 24 hours | SPEC-01 NFR-01-013 |
+| `sales.open-session-notice` | 1 hour | SPEC-06 §13 case 24 |
 
 ## 9. Validation Rules
 

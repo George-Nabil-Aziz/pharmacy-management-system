@@ -198,11 +198,35 @@ The local PostgreSQL bootstrap creates separate migration-owner and application 
 | `Files:RootPath` | yes | Private folder for uploaded files, absolute or relative to the application folder. Not inside a folder the web server publishes |
 | `App:PublicUrl` | when e-mail is set up | Address of the web application, start of the links in e-mails |
 | `Email:SmtpHost`, `Email:SmtpPort`, `Email:UseTls`, `Email:SmtpUser`, `Email:SmtpPassword`, `Email:From` | no | Mail server (SPEC-10 §8.8). Without `Email:SmtpHost` e-mails stay queued |
+| `RateLimits:RequestsPerUserPerMinute` | no, default 300 | General limit of a signed-in user (API-DESIGN §10) |
+| `Identity:LoginAttemptRetentionDays` | no, default 180 | After this time login attempts are deleted (NFR-01-013) |
 | `Database:MigrateOnStartup` | no, default false | Development only |
 
 A missing required key stops the start with a clear message. As environment variables the keys use two underscores, for example `Auth__SigningKeyPem`.
 
 **Commands:** `Pharmacy.Host migrate` applies the database migrations and exits; run it before each new version starts. `Pharmacy.Host provision <file.json>` creates the pharmacy, its branch and the Owner (US-02-04; sample in `tools/provision.sample.json`).
+
+### 4.1 Web server of the first release
+
+One web server on the pharmacy computer serves the files of `web/dist` over HTTPS and passes `/api` on to the API, so both have the same origin. It must:
+
+1. send `index.html` for every path that is neither a file nor under `/api`;
+2. keep the `Host` header when it passes a request on, or `App:PublicUrl` must be the address that users open. Otherwise refresh and logout answer 403 `IDENTITY.ORIGIN_NOT_ALLOWED`;
+3. add `X-Forwarded-For` and `X-Forwarded-Proto`. The API trusts them only from the same computer. Without them every user has the address of the web server: the limits per address then apply to all users together, and the audit log shows the wrong address;
+4. set these headers for the files. The API sets its own, and the page carries the rest of the content security policy (SECURITY-ARCHITECTURE §10.1).
+
+| Header | Value |
+|---|---|
+| `Content-Security-Policy` | `frame-ancestors 'none'` |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` |
+| `X-Content-Type-Options` | `nosniff` |
+| `X-Frame-Options` | `DENY` |
+| `Referrer-Policy` | `no-referrer` |
+| `Permissions-Policy` | `camera=(self), microphone=(), geolocation=(), payment=(), usb=()` |
+| `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy` | `same-origin` |
+| `Cache-Control` | `no-cache` for `index.html` and `preferences.js`; `public, max-age=31536000, immutable` for `/assets/*` |
+
+The manual check MC-05 ([MANUAL-CHECKS.md](../test-plans/MANUAL-CHECKS.md)) proves the result on the real server.
 
 The rest of this section is the target for hosted environments.
 

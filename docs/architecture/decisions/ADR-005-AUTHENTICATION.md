@@ -94,7 +94,7 @@ Adopt **Option A**:
 | 2026-12-24 | A lockout blocks new sign-ins only; sessions of the locked user continue and can be refreshed | US-01-07 |
 | 2026-12-24 | The refresh cookie is named `pms_refresh`. `POST /auth/logout` is anonymous and works with the cookie or the token | US-01-04 |
 | 2026-12-24 | The id of a manager override is not a secret token; what protects it is the binding of decision 7 | SPEC-01 BR-01-021 |
-| 2026-12-24 | Only parts of the hashers of ASP.NET Core Identity are used (`PasswordHasher`); users and sessions are stored with plain SQL. The `X-Requested-With` and `Origin` checks of decision 4 are not built yet (SDD-GAPS) | IMPLEMENTATION-CONVENTIONS, [SDD-GAPS](../../roadmap/SDD-GAPS.md) |
+| 2026-12-24 | Only parts of the hashers of ASP.NET Core Identity are used (`PasswordHasher`); users and sessions are stored with plain SQL. The allow-list of decision 4 is the address in `App:PublicUrl` and the host of the request itself; a request without `Origin` and `Referer` is refused | IMPLEMENTATION-CONVENTIONS, SPEC-01 §6 |
 
 ## 9. Related Documents
 

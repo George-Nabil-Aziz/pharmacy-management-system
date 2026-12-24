@@ -28,8 +28,9 @@ Allowed references are in SYSTEM-ARCHITECTURE §4.2. A module never reads anothe
 - `http.Actor()` is the signed-in user. Answer with `http.Reply(...)`, `http.ReplyCreated(...)` or `http.Problem(...)`.
 - Lists use `Paging` and `Page<T>`. Mutable records return `xmin` as the ETag, and updates require `If-Match` (428 when missing, 412 when stale).
 - Authorization errors always use the SPEC-01 codes (`IDENTITY.PERMISSION_DENIED`, `IDENTITY.BRANCH_ACCESS_DENIED`, `ORG.BRANCH_NOT_FOUND`). `COMMON.FORBIDDEN` is not used.
+- Messages: the title of a problem is the text of its code in `web/src/locales/*/errors.json`. The English message of an `Error` is shown only when the code has no text.
 - Validation is plain code that collects every field error and returns `Errors.Validation(...)`.
-- Sensitive operations call `s.AuditAsync(...)` in the same transaction, with the event code from SPEC-10 §8.3.
+- Sensitive operations call `s.AuditAsync(...)` in the same transaction, with the event code from SPEC-10 §8.3. Pass the values before and after; only the changed fields are stored, and the writer adds address, browser and actor type. A new event needs a test that asserts it was written; another test fails without one.
 
 ## Tests
 
@@ -50,6 +51,8 @@ Allowed references are in SYSTEM-ARCHITECTURE §4.2. A module never reads anothe
 
 - Folders and shared pieces are described in SYSTEM-ARCHITECTURE §0.5. Look in `ui/` and `lib/` before writing a new component or hook.
 - Texts are only in `locales/ar` and `locales/en`, with the same keys. Every error code and list value of the server has a text; a test checks it.
+- A component names every file of texts it uses in `useTranslation`, also those it reads with a prefix (`t('catalog:…')`): only named files are loaded. `common` and `errors` are always there.
+- No `<style>` elements and no scripts inside the page: the content security policy refuses them.
 - Use logical spacing (`ms-`, `pe-`, `text-start`), never left or right.
 - Show the server's decision: totals, status and permissions come from the API. Hidden buttons are a convenience, not a control.
 

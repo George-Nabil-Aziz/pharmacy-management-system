@@ -104,7 +104,7 @@ Every API error uses `application/problem+json` and RFC 9457 members (`type`, `t
 - `errors`: optional object mapping a field/path to an array of codes, for example `"fullName": ["COMMON.REQUIRED"]` (amended 2026-12-24; no message per field).
 - Some errors add a member of their own, for example `retryAfterSeconds` on 423 and 429 or the current totals of a quote.
 
-**Language (as built, 2026-12-24):** the server sends a short English `title` and no `message`. The web application translates `code` and the field codes, so the user always reads Arabic or English text. Server-side localization by `Accept-Language` (FR-10-049, ADR-009) is not built; see [SDD-GAPS.md](../roadmap/SDD-GAPS.md).
+**Language (as built, 2026-12-24):** `title` is the text of `code` in the language of `Accept-Language` (`ar` or `en`, default `ar`), from the same files as the web application (`web/src/locales/*/errors.json`, embedded in the server). There is no `message`, and `errors` has codes only. The web application shows its own text for a code it knows and `title` for the others (FR-10-049).
 
 Validation example:
 
@@ -130,6 +130,7 @@ Codes do not change with language. Never echo patient medical values, credential
 |---|---:|---|
 | `COMMON.VALIDATION_FAILED` | 400 (422 only where a specification says so) | Generic request validation; `errors` contains field-specific codes. |
 | `COMMON.NOT_FOUND` | 404 | Resource absent or in another organization, or unknown route. |
+| `COMMON.METHOD_NOT_ALLOWED` | 405 | The route exists, but not with this method (added 2026-12-24). |
 | `COMMON.CONFLICT` | 409 | Generic conflict when no more specific code is registered. |
 | `COMMON.CONCURRENCY_CONFLICT` | 412 | Supplied ETag is stale. |
 
@@ -235,7 +236,7 @@ Apply partitioned limits before application command handling:
 | Refresh | 30 requests/minute per source IP (ADR-005/system pipeline). |
 | Patient search | SPEC-07 additionally caps search at 60 requests/minute per user. |
 
-**As built (2026-12-24):** login, forgot password, token redemption, manager override and patient search are limited, in memory of the one process. The general limit per user and the refresh limit are not built ([SDD-GAPS.md](../roadmap/SDD-GAPS.md)).
+**As built (2026-12-24):** all of these limits run, in memory of the one process, and also 5 refused manager overrides in 5 minutes per requester. The limit per user is `RateLimits:RequestsPerUserPerMinute`; it is counted from the token, before the database is asked. Behind a web server on the same computer the address of the client comes from `X-Forwarded-For` (DEPLOYMENT-ARCHITECTURE §4.1).
 
 Return `429 COMMON.RATE_LIMITED` and `Retry-After`. Do not reveal whether a login e-mail exists. Endpoint-specific limits may be stricter than the general user limit.
 
@@ -539,7 +540,7 @@ Field codes of SPEC-03: `CATALOG.CODE_INVALID`, `CATALOG.PRICE_INVALID`, `CATALO
 
 | Code(s) | HTTP | Meaning |
 |---|---:|---|
-| `AUDIT.WRITE_FAILED`, `AUDIT.UNKNOWN_EVENT_CODE` | 500 | Audit event could not be recorded or an unknown event code was attempted; business operation rolls back. As built the rollback happens, but the 500 body has no code. |
+| `AUDIT.WRITE_FAILED`, `AUDIT.UNKNOWN_EVENT_CODE` | 500 | Audit event could not be recorded or an unknown event code was attempted; business operation rolls back. As built an unknown event code is found by a test, not at run time. |
 | `AUDIT.ACCESS_LOG_UNAVAILABLE` | 503 | Patient-data access logging failed; no medical data returned. |
 | `AUDIT.INVALID_DATE_RANGE`, `AUDIT.UNKNOWN_EVENT_CODE` (query code registry), `COMMON.VALIDATION_FAILED` | 400 | Invalid audit query or request. |
 | `AUDIT.EXPORT_TOO_LARGE` | 422 | Audit export exceeds row cap. |

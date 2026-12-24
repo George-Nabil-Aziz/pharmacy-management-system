@@ -4,7 +4,7 @@ import { DEFAULT_FORMAT, formatDate, formatDateTime, formatMoney, formatNumber, 
 const arab = { ...DEFAULT_FORMAT, digitStyle: 'Arab' as const };
 const english = { ...arab, language: 'en' as const };
 
-describe('formats (US-10-22)', () => {
+describe('formats (US-10-22-AC1)', () => {
   it('uses Eastern Arabic digits only in Arabic and only when chosen', () => {
     expect(formatNumber(1234, DEFAULT_FORMAT)).toMatch(/1.?234/);
     expect(formatNumber(1234, arab)).toMatch(/١.?٢٣٤/);

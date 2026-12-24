@@ -87,6 +87,8 @@ public sealed class CatalogBarcodeTests(TestPharmacy pharmacy) : IClassFixture<T
         (await BarcodesAsync(medicine)).Should().Equal((ids[0], true), (ids[1], false));
         (await pharmacy.AuditCountAsync("CATALOG.BARCODE_PRIMARY_CHANGED", medicine)).Should().Be(1);
         (await pharmacy.AuditCountAsync("CATALOG.BARCODE_REMOVED", medicine)).Should().Be(1);
+        var entry = await pharmacy.ScalarAsync<Guid>("SELECT id FROM platform.audit_logs WHERE action = 'CATALOG.BARCODE_REMOVED' AND entity_id = @m", ("m", medicine));
+        (await pharmacy.Owner.GetAsync($"/api/v1/audit/logs/{entry}"))["changes"].GetProperty("barcodes").GetProperty("before").GetArrayLength().Should().BePositive("the entry can be opened");
 
         (await pharmacy.Owner.DeleteAsync($"{Medicines}/{medicine}/barcodes/{ids[1]}")).Status.Should().Be(204);
         (await BarcodesAsync(medicine)).Should().Equal((ids[0], true));

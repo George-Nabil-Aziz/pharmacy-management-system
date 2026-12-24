@@ -15,7 +15,7 @@ Software design documents of the Pharmacy Management System (ASP.NET Core .NET 1
 3. [roadmap/RELEASE-PLAN.md](roadmap/RELEASE-PLAN.md) for MVP / V1 / Future, then [roadmap/IMPLEMENTATION-ROADMAP.md](roadmap/IMPLEMENTATION-ROADMAP.md).
 4. [superpowers/plans/2026-11-10-implementation-execution-plan.md](superpowers/plans/2026-11-10-implementation-execution-plan.md) for the task breakdown, and [phase-0-foundation](superpowers/plans/2026-11-10-phase-0-foundation.md) for the first tasks step by step.
 5. To write code: [IMPLEMENTATION-CONVENTIONS.md](IMPLEMENTATION-CONVENTIONS.md) and [architecture/SYSTEM-ARCHITECTURE.md](architecture/SYSTEM-ARCHITECTURE.md) §0.
-6. To see progress: [roadmap/STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) (criteria named by a test) and [roadmap/SDD-GAPS.md](roadmap/SDD-GAPS.md) (what is missing).
+6. To see progress: [roadmap/STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) (criteria named by a test), [roadmap/SDD-GAPS.md](roadmap/SDD-GAPS.md) (what is missing) and [test-plans/MANUAL-CHECKS.md](test-plans/MANUAL-CHECKS.md) (what a person checks before go-live).
 
 Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD.md`, `3. Specs & Stories Roadmap.md`, `4. Superpowers Workflow Prompt.md`.
 

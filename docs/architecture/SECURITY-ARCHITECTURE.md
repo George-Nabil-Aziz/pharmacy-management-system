@@ -24,11 +24,12 @@ Controls that run today, and where they differ from the design below. Controls t
 |---|---|---|
 | Principals | Organization users only. No platform administrators, no support sessions, no MFA | §3.1, §3.6, §15 (D-01, D-10) |
 | Access token | ES256, 15 minutes, issuer and audience `pharmacy`, claims `sub`, `org`, `sid`, `jti`, `iat`, `nbf`, `exp`; clock skew 30 s; one key from `Auth:SigningKeyPem`, no `kid`, no rotation | §3.3 (D-12) |
-| Refresh token | Opaque 256-bit value, SHA-256 hash stored, rotated on every use, reuse ends the session and is audited as `IDENTITY.REFRESH_TOKEN_REUSE_DETECTED`. Cookie `pms_refresh`, `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` | §3.4 (cookie name) |
-| CSRF | `SameSite=Strict`, narrow path, `POST` only. The `X-Requested-With` and `Origin` checks are not built | §3.4 |
+| Refresh token | Opaque 256-bit value, SHA-256 hash stored, rotated on every use, reuse ends the session, is audited as `IDENTITY.REFRESH_TOKEN_REUSE_DETECTED` and sends the user an e-mail. Cookie `pms_refresh`, `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` | §3.4 (cookie name) |
+| CSRF | `SameSite=Strict`, narrow path, `POST` only, header `X-Requested-With` (missing: 400), and `Origin` or `Referer` equal to `App:PublicUrl` or to the host of the request (otherwise 403 `IDENTITY.ORIGIN_NOT_ALLOWED`). The API sends no CORS headers at all | §3.4 |
 | Session and rights | Loaded from the database on every request: session, user status, roles, branches. Every change is effective on the next request (better than the 60 s limit). A security event revokes the sessions; the token carries no stamp | §3.5, §4.1 |
 | Lockout | 5 failures → 15 minutes, per e-mail address, also for unknown addresses. Stops new sign-ins and approvals; open sessions go on | §3.2 |
-| Rate limits | Login, forgot password, token redemption, manager override, patient search. In memory of the one process. No general limit, no refresh limit | §3.2, §5.2 |
+| Rate limits | Login, forgot password, token redemption, refresh (30 a minute per address), manager override, patient search, and 300 requests a minute per user over all endpoints. In memory of the one process | §3.2, §5.2 |
+| Passwords | 12,000 blocked passwords from a public collection (file with source and licence in the Identity module); weaker hashes are renewed at sign-in | §3.2 |
 | Permissions | Defined in code for the six system roles (SPEC-01 §5.3). Every endpoint declares a policy; one without a policy is denied to everybody, and a test checks every endpoint against every role and against a foreign branch | §4.1 |
 | Organization isolation | `organization_id` from the signed-in user in every query and composite foreign key. No RLS and no global filter for plain SQL | §4.2 (D-02, D-03) |
 | Database role | One role that owns the schema | §4.2 |
@@ -36,8 +37,8 @@ Controls that run today, and where they differ from the design below. Controls t
 | Files | Type checked by the first bytes, 10 MB limit, stored outside the web root under `Files:RootPath` with an opaque name, served only by an authorized endpoint with `no-store` and `nosniff`. No re-encoding. **No malware scanner:** files are marked `NotScanned` (OD-G-01; decide before go-live) | §7 (D-06) |
 | Medical data | Access log is written before the answer; if that fails, nothing is returned. `Cache-Control: no-store`. The audit log keeps the names of changed medical fields, never their values | §8.2, §13 |
 | Encryption in columns | Not used. National id is not collected; allergy texts and prescription notes are plain text, protected by permissions, access log and disk encryption | §8.3 |
-| Audit log | Same transaction as the change; triggers reject update, delete and truncate. No hash chain, no IP address or user agent on the row | §13 (D-11) |
-| Browser headers | Only the per-endpoint headers above. The headers of §10.1 are to be set by the web server that serves the application | §10.1 |
+| Audit log | Same transaction as the change; triggers reject update, delete and truncate. IP address, browser and actor type on every row. No hash chain | §13 (D-11) |
+| Browser headers | Every API answer has the headers of §10.1, with the policy `default-src 'none'; frame-ancestors 'none'`, and `Strict-Transport-Security` over HTTPS. The built web application carries its content security policy in the page itself; the web server adds the other headers (DEPLOYMENT-ARCHITECTURE §4.1) | §10.1 |
 | Secrets | `ConnectionStrings:Default`, `Auth:SigningKeyPem`, `Email:SmtpPassword` from configuration or environment, never in the repository (development has throw-away values) | §11 |
 | Alerts | None automatic; failed sign-ins and denied overrides are visible in the audit log and login history | §14 |
 
@@ -211,7 +212,7 @@ Concurrent refresh from several tabs: the SPA performs single-flight refresh wit
 The refresh token is the only credential sent automatically by the browser, so only the refresh/logout endpoints are CSRF-relevant. Controls (layered):
 
 1. `SameSite=Strict` and the narrow cookie path.
-2. `POST` only; requests must carry the custom header `X-Requested-With: pms-web` (forces a CORS preflight for cross-origin callers; SPEC-01 §17).
+2. `POST` only; requests must carry the custom header `X-Requested-With` (the web application sends `XMLHttpRequest`, amended 2026-12-24; forces a CORS preflight for cross-origin callers; SPEC-01 §17).
 3. `Origin` (or `Referer` when `Origin` is absent) must match the configured SPA origin allow-list; otherwise 403 without touching the token.
 4. CORS: the API allows only the configured SPA origins, `credentials: true` only for `/api/v1/auth/*` and `/api/v1/platform/auth/*`.
 
@@ -417,6 +418,8 @@ Implements NFR-G-10, NFR-01-011, SPEC-07 NFR-07-008.
 | API responses | `Cache-Control: no-store`, `Content-Type: application/json; charset=utf-8`, no `Server` version banner |
 
 Notes: Vite builds are configured to emit no inline scripts; the pre-paint language/theme script is an external file (SYSTEM-ARCHITECTURE §13.7). Tailwind output is a static stylesheet, so `style-src 'self'` holds; components must not rely on inline `style` attributes that CSP would block (CSP Level 3 `style-src-attr` may be relaxed only if a measured need exists). CSP violations are reported to a `report-to` endpoint in staging.
+
+**As built (2026-12-24).** `vite build` writes this policy into `index.html`: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'self'`. Pictures and PDF files of prescriptions are blobs. `frame-ancestors` works only as a header, so the web server sets it. The development server of Vite has no policy, because it needs scripts inside the page. Code must not create `<style>` elements; `lib/print.ts` uses a constructed style sheet.
 
 ### 10.2 Client-side rules
 

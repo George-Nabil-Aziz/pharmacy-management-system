@@ -129,7 +129,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 
 ### 5.2 Default grants (seeded roles — the matrix of SPEC-01 §5.3, corrected 2026-12-24)
 
-Earlier versions of this table also gave `patients.profiles.manage` to `CASHIER` and `patients.allergy-alerts.acknowledge` to `PHARMACIST`, and withheld `patients.medical.read` from `MANAGER`. The owner decides about these three points (OD-07-08, SDD-GAPS).
+Earlier versions of this table also gave `patients.profiles.manage` to `CASHIER` and `patients.allergy-alerts.acknowledge` to `PHARMACIST`, and withheld `patients.medical.read` from `MANAGER`. The owner granted `patients.allergy-alerts.acknowledge` to `PHARMACIST` on 2026-12-24; the other two points are open (OD-07-08, SDD-GAPS).
 
 | Permission | OWNER | MANAGER | PHARMACIST | CASHIER | INVENTORY | ACCOUNTANT |
 |---|---|---|---|---|---|---|

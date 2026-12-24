@@ -577,6 +577,8 @@ All paths prefixed `/api/v1`. Branch-scoped resources use `/branches/{branchId}`
 | `SALES.CONTROLLED_DISPENSE_FORBIDDEN` | 403 | Controlled line without prescription or permission |
 | `SALES.LOYALTY_INSUFFICIENT_POINTS` | 422 | P3 redemption above balance/limit |
 
+Notifications of cash sessions (SPEC-10 §8.2): a difference above the tolerance goes to the managers, a forced close to the owner of the session (FR-06-027), and the job `sales.open-session-notice` tells the managers once a day about a session that is open for more than 24 hours (§13 case 24).
+
 Audit codes of cash sessions: `SALES.CASH_SESSION_OPENED`, `SALES.CASH_SESSION_CLOSED`, `SALES.CASH_SESSION_FORCE_CLOSED`, `FINANCE.CASH_MOVEMENT_RECORDED`.
 
 Error messages are localized (ar/en) per ADR-009; the POS shows the localized message and, for `INVENTORY.INSUFFICIENT_STOCK` and `SALES.PRICE_MISMATCH`, highlights the affected lines.

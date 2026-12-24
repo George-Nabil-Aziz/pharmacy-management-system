@@ -56,7 +56,7 @@ public class PermissionCatalogTests
     public void Codes_are_unique()
         => PermissionCatalog.All.Select(p => p.Code).Should().OnlyHaveUniqueItems();
 
-    [Fact] // US-01-08-AC2: OWNER holds every organization permission; platform-only permissions belong to platform users only (conventions §5.2.1)
+    [Fact] // US-01-08-AC2, US-01-08-AC5: a permission that a release adds reaches OWNER by itself; the other roles name theirs. OWNER holds every organization permission; platform-only permissions belong to platform users only (conventions §5.2.1)
     public void Owner_holds_every_organization_permission()
         => SystemRoles.PermissionsOf("OWNER").Should().BeEquivalentTo(PermissionCatalog.All.Where(p => !p.IsPlatformOnly).Select(p => p.Code));
 

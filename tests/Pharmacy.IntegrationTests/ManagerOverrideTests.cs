@@ -30,7 +30,7 @@ public sealed class ManagerOverrideTests(TestPharmacy pharmacy) : IClassFixture<
         return approved;
     }
 
-    [Fact] // US-01-17-AC1, TS-01-080
+    [Fact] // US-01-17-AC1, US-06-07-AC1, TS-01-080
     public async Task A_manager_approves_without_getting_a_session()
     {
         var cashier = await pharmacy.UserAsync(SystemRoles.Cashier);
@@ -112,7 +112,7 @@ public sealed class ManagerOverrideTests(TestPharmacy pharmacy) : IClassFixture<
         }
     }
 
-    [Fact] // US-01-17-AC3, TS-01-082
+    [Fact] // US-01-17-AC3, US-10-01-AC7 (refused approval), TS-01-082
     public async Task Every_refusal_looks_the_same_and_is_audited()
     {
         var approver = await pharmacy.UserAsync(SystemRoles.Manager);
@@ -139,7 +139,7 @@ public sealed class ManagerOverrideTests(TestPharmacy pharmacy) : IClassFixture<
         (await pharmacy.ScalarAsync<long>("SELECT count(*) FROM identity.manager_overrides WHERE approved_by_user_id = ANY (@ids)", ("ids", new[] { approver.Id, elsewhere.Id, pharmacist.Id }))).Should().Be(0);
     }
 
-    [Fact] // US-01-17 authorization rules and VR-01-018, VR-01-019
+    [Fact] // US-06-07-AC7, US-01-17 authorization rules and VR-01-018, VR-01-019
     public async Task The_requester_needs_the_pos_permission_the_branch_and_valid_input()
     {
         var accountant = await pharmacy.UserAsync(SystemRoles.Accountant);

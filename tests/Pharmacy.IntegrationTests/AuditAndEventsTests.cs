@@ -25,7 +25,7 @@ public sealed class AuditAndEventsTests(PostgreSqlFixture db) : IClassFixture<Po
         return (long)(await command.ExecuteScalarAsync())!;
     }
 
-    [Fact] // BR-G-16: the audit row is written in the same transaction as the business change
+    [Fact] // US-10-01-AC1, BR-G-16: the audit row is written in the same transaction as the business change
     public async Task Audit_row_is_committed_with_the_transaction_and_rolled_back_with_it()
     {
         var before = await CountAuditAsync();
@@ -51,7 +51,7 @@ public sealed class AuditAndEventsTests(PostgreSqlFixture db) : IClassFixture<Po
         (await CountAuditAsync()).Should().Be(before + 1);
     }
 
-    [Theory] // BR-G-25: ledger rows are never updated or deleted
+    [Theory] // US-10-01-AC6, TS-10-005, BR-G-25: ledger rows are never updated or deleted
     [InlineData("UPDATE platform.audit_logs SET action = 'tampered'")]
     [InlineData("DELETE FROM platform.audit_logs")]
     [InlineData("TRUNCATE platform.audit_logs")]

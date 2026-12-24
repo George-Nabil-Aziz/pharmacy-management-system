@@ -76,6 +76,32 @@ public sealed partial class AuditTrailTests(TestPharmacy pharmacy) : ReceiptTest
         (await Pharmacy.Owner.GetAsync(url + "Robot")).Code.Should().Be("COMMON.VALIDATION_FAILED");
     }
 
+    [Fact] // US-10-01-AC4
+    public async Task An_update_records_the_changed_fields_only_and_never_a_secret()
+    {
+        var user = await Pharmacy.UserAsync("CASHIER");
+        var url = $"/api/v1/users/{user.Id}";
+        var current = await Pharmacy.Owner.GetAsync(url);
+        Ok(await Pharmacy.Owner.PatchAsync(url, new { fullName = "Hala Samir" }, current.ETag));
+        Ok(await Pharmacy.Owner.PostAsync($"{url}/password-reset", new { mode = "temporaryPassword" }));
+
+        (await Pharmacy.ScalarAsync<string>("SELECT before_json::text || after_json::text FROM platform.audit_logs WHERE action = 'IDENTITY.USER_UPDATED' AND entity_id = @u", ("u", user.Id)))
+            .Should().Be("""{"fullName": "Test CASHIER"}{"fullName": "Hala Samir"}""");
+        var hash = await Pharmacy.ScalarAsync<string>("SELECT password_hash FROM identity.users WHERE id = @u", ("u", user.Id));
+        (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM platform.audit_logs WHERE strpos(coalesce(before_json::text, '') || coalesce(after_json::text, ''), @h) > 0", ("h", hash))).Should().Be(0);
+    }
+
+    [Fact] // US-10-01-AC7 (failed sign-in), SPEC-01 §8.3
+    public async Task A_failed_sign_in_is_kept_in_the_login_history_and_not_in_the_audit_log()
+    {
+        var user = await Pharmacy.UserAsync("CASHIER");
+
+        (await Pharmacy.LoginAsync(user.Email, "Wrong-Pass-123")).Status.Should().Be(401);
+
+        (await Pharmacy.ScalarAsync<string>("SELECT outcome || ' ' || failure_code FROM identity.login_attempts WHERE user_id = @u", ("u", user.Id))).Should().Be("Failed IDENTITY.INVALID_CREDENTIALS");
+        (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM platform.audit_logs WHERE entity_id = @u OR actor_user_id = @u", ("u", user.Id))).Should().Be(0);
+    }
+
     [Fact] // US-10-01-AC2, TS-10-002: with a goods receipt as the stock document
     public async Task Without_an_audit_entry_nothing_is_changed()
     {

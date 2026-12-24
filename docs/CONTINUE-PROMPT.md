@@ -10,7 +10,7 @@ Sources of truth:
 - docs/IMPLEMENTATION-CONVENTIONS.md: how code is written (binding)
 - docs/roadmap/DEFERRED-SCOPE.md: what must not be built now
 - docs/ASSUMPTIONS-AND-OPEN-DECISIONS.md section 2: decisions already taken
-- the specification, stories and test cases of each task; docs/roadmap/SDD-GAPS.md when it exists
+- the specification, stories and test cases of each task; docs/roadmap/SDD-GAPS.md; docs/test-plans/MANUAL-CHECKS.md
 
 Find where you are: run `git fetch` and `git branch -a`. Unfinished work is on the branches work/*. The body of the last commit of each one says what is untested and what comes next. Trust git more than any note.
 

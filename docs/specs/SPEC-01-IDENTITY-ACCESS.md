@@ -192,7 +192,11 @@ The matrix is code (`SystemRoles`), not data: a release changes the permissions 
 
 - Password reset and invitation tokens share one table; e-mails are queued in `platform.emails` in the same transaction and sent by a background job (SPEC-10 §8.8). Without SMTP settings they stay queued and nothing fails.
 - The first Owner is created by the command `provision <file.json>` (SPEC-02), with a temporary password that must be changed at the first sign-in.
-- Rate limits are counted in memory, which is correct for one application instance (D-07).
+- Rate limits are counted in memory, which is correct for one application instance (D-07). Besides FR-01-018: 30 refreshes a minute per IP address and 300 requests a minute per signed-in user (API-DESIGN §10).
+- `POST /auth/refresh` and `POST /auth/logout` need the header `X-Requested-With` (any value; the web application sends `XMLHttpRequest`), otherwise 400, and an `Origin` (or `Referer`) that is the address in `App:PublicUrl` or the host of the request itself, otherwise 403 `IDENTITY.ORIGIN_NOT_ALLOWED`. A refusal does not touch the session.
+- The blocked passwords are the file `blocked-passwords.txt` of the module: the 12,000 most common ones of a public collection that the other rules would accept, with source and licence at its head. A few obvious ones are added in `PasswordPolicy`.
+- A hash with weaker parameters than today's is renewed at the next successful sign-in, change of password or manager approval.
+- The job `identity.sign-in-cleanup` deletes once a day login attempts older than `Identity:LoginAttemptRetentionDays` and refresh tokens 30 days after the absolute end of their session. Sessions stay.
 - Requirements of this section that the code does not meet yet are listed in [SDD-GAPS.md](../roadmap/SDD-GAPS.md).
 
 ## 7. Business Rules
@@ -253,7 +257,7 @@ Conventions of DOCUMENTATION-CONVENTIONS §6 apply (UUIDv7 `Id`, `OrganizationId
 
 | Table | Stores | Differences from the entity |
 |---|---|---|
-| `identity.users` | `User` | One `email` column, already normalized (unique on the platform). `status`, `locked_until`, `must_change_password`, `security_stamp`, `all_branches` (organization-wide scope), `phone_number`, `preferred_language`, `deactivated_at/by`, `deactivation_reason`. ETag from `xmin`. No `EmailVerifiedAt`, `LastLoginAt`, `MfaEnabled` |
+| `identity.users` | `User` | One `email` column, already normalized (unique on the platform). `status`, `locked_until`, `must_change_password`, `security_stamp`, `all_branches` (organization-wide scope), `phone_number`, `preferred_language`, `deactivated_at/by`, `deactivation_reason`, `last_login_at`. ETag from `xmin`. No `EmailVerifiedAt`, `MfaEnabled` |
 | `identity.password_history` | `UserPasswordHistory` | Replaced password hashes; the last 5 passwords are the current one and the 4 newest rows |
 | `identity.login_locks` | Failed-attempt counter and `locked_until` | Keyed by the SHA-256 of the e-mail, so an unknown e-mail locks exactly like a real account |
 | `identity.roles`, `identity.user_roles` | `Role`, `UserRole` | System roles only (`system_code`); permissions come from code |
@@ -275,7 +279,9 @@ The permission catalog is code (`PermissionCatalog`), as are the system-role gra
 | `ManagerOverrideTtlSeconds` | Organization setting (SPEC-10 registry, defined by SPEC-06) | `120` (30–600) | FR-01-037 |
 | Lockout: 5 failed attempts, 15 minutes | Constants in code in the first release | 5 / 15 | FR-01-016 |
 | `Identity:SelfSignupEnabled` | Platform configuration (not built, D-01) | `false` | FR-01-001 |
-| `Identity:BlockedPasswordList` | Platform configuration (file); not built, see SDD-GAPS | ≥10,000 entries | FR-01-012 |
+| `Identity:LoginAttemptRetentionDays` | Server configuration | `180` | NFR-01-013 |
+| `RateLimits:RequestsPerUserPerMinute` | Server configuration | `300` | API-DESIGN §10 |
+| Blocked passwords | File in the application, not a setting (2026-12-24) | 12,000 entries | FR-01-012 |
 | `RequireMfaForOwnerAndManager` | Organization setting, added with MFA (D-10) | `false` | FR-01-043, P2 |
 
 ### 8.3 Identity audit events (catalog owned by SPEC-10 §8.3)
@@ -428,7 +434,7 @@ POST /api/v1/auth/login
   "restriction": null, "mfaRequired": false }
 ```
 
-`GET /auth/me` returns `userId`, `organizationId`, `email`, `fullName`, `status`, `mustChangePassword`, `restriction`, `roles`, `permissions`, `allBranches` and `branches` (`id`, `code`, `name`, `timeZone`, `isDefault`; active branches only).
+`GET /auth/me` returns `userId`, `organizationId`, `organizationName`, `email`, `fullName`, `status`, `mustChangePassword`, `mfaEnabled` (always `false` until D-10), `restriction`, `roles`, `permissions`, `allBranches` and `branches` (`id`, `code`, `name`, `timeZone`, `isDefault`; active branches only).
 
 Example — manager override:
 
@@ -468,6 +474,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 | 401 | `IDENTITY.UNAUTHENTICATED` | Missing/invalid/expired access token |
 | 401 | `IDENTITY.INVALID_CREDENTIALS` | Login failure (generic) |
 | 401 | `IDENTITY.REFRESH_TOKEN_INVALID` | Refresh token unknown/expired/session revoked/user not Active |
+| 403 | `IDENTITY.ORIGIN_NOT_ALLOWED` | Refresh or logout sent by a page of another site (added 2026-12-24) |
 | 401 | `IDENTITY.REFRESH_TOKEN_REUSED` | Rotated/revoked refresh token presented (family revoked) |
 | 401 | `IDENTITY.SESSION_REVOKED` | Access token of revoked session or stale security stamp |
 | 403 | `IDENTITY.PERMISSION_DENIED` | Missing permission (generic, used by all modules) |

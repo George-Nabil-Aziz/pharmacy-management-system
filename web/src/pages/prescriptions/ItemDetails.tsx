@@ -7,7 +7,7 @@ import type { PrescriptionItem } from './prescriptions';
 
 /** The medicine of an item, with the text it was registered with. */
 export function ItemMedicine({ item: i }: { item: PrescriptionItem }) {
-  const { t } = useTranslation('prescriptions');
+  const { t } = useTranslation(['prescriptions', 'catalog']);
   return (
     <>
       {i.medicineNameEn ? <MedicineName medicine={{ tradeNameEn: i.medicineNameEn, tradeNameAr: i.medicineNameAr }} /> : <bdi>{i.freeTextMedicineName}</bdi>}

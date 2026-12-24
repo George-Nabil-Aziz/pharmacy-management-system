@@ -357,7 +357,7 @@ Future features are started only when their go/no-go criteria in [ADVANCED-FEATU
 8. Pharmacist SME UAT sign-off covers dispensing, returns, controlled medicines and Arabic receipts.
 9. Operational runbook, on-call contact, and rollback procedure are rehearsed on staging.
 10. Users are trained: cashiers, pharmacists, manager, owner.
-11. Every row of [SDD-GAPS.md](SDD-GAPS.md) is built, tested, checked, or deferred by the owner. This includes the malware scanner decision (OD-G-01).
+11. Every row of [SDD-GAPS.md](SDD-GAPS.md) is built, tested or deferred by the owner, and every check of [MANUAL-CHECKS.md](../test-plans/MANUAL-CHECKS.md) passed on the real server. This includes the malware scanner decision (OD-G-01).
 
 ## 8. Release cadence after MVP
 

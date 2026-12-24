@@ -22,7 +22,7 @@ function serve(rows: Notification[], unread = rows.filter((n) => n.status === 'U
   api.on('GET /notifications/unread-count', () => ({ body: { total: unread, byBranch: {} } }));
 }
 
-describe('bell', () => {
+describe('bell (US-10-13-AC1, US-10-13-AC3)', () => {
   it('asks for the unread count every minute', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     serve([], 3);

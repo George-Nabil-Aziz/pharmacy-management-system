@@ -253,6 +253,7 @@ In `org.organizations` and `org.branches` the column `name` holds the Arabic nam
 | `SupplierPayment` | `SPY` | SPEC-05 |
 | `StockTransfer` | `TRF` | SPEC-04 |
 | `StockAdjustment` | `ADJ` | SPEC-04 |
+| `Prescription` | `RX` | SPEC-08 (added 2026-12-24) |
 
 Example: `CAI01-INV-2026-000123`. Numbers above 999999 extend to 7+ digits without truncation. Write-offs and stocktakes: see OD-02-02.
 
@@ -344,7 +345,7 @@ Field-level validation failures return 400 `COMMON.VALIDATION_FAILED` with field
 | POST | `/api/v1/branches/{branchId}/reactivate` | Reactivate branch | `org.branches.deactivate` | No (state-guarded) |
 | GET, PATCH | `/api/v1/branches/{branchId}/settings` | Branch settings; defined in SPEC-10 §10 | Read: Authenticated + branch in scope; change: `settings.branch.manage` | No |
 | DELETE | `/api/v1/branches/{branchId}/settings/{key}` | Remove a branch value, so the branch inherits again (SPEC-10 §10) | `settings.branch.manage` | Natural |
-| GET | `/api/v1/branches/{branchId}/document-sequences` | View sequences (filter `year`); not built yet, see SDD-GAPS | `settings.branch.manage` | No |
+| GET | `/api/v1/branches/{branchId}/document-sequences` | Every document type with prefix, current value and last number of the year (`year`; the current business year of the branch when it is missing). Any other method: 405 | `settings.branch.manage` | No |
 | GET | `/api/v1/auth/me` | Accessible branches of the caller with default flag are part of the answer (SPEC-01; replaces `/me/branches`) | Authenticated | No |
 | GET | `/api/v1/users/{userId}` | A user's scope and assignments are part of the answer (SPEC-01; replaces `/users/{userId}/branch-assignments`) | `identity.users.read` | No |
 | PUT | `/api/v1/users/{userId}/branches`, `/api/v1/users/{userId}/scope` | Replace assignments; set scope (`If-Match`, SPEC-01) | `org.branch-assignments.manage` (scope: Owner) | No |

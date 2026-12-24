@@ -104,6 +104,10 @@ public sealed partial class AuditSearchTests(TestPharmacy pharmacy) : IClassFixt
 
         detail["changes"].GetRawText().Should().Be("""{"price":{"before":"45.0000","after":"47.5000"}}""");
         detail["entry"].GetProperty("correlationId").GetString().Should().Be("req-9");
+        var list = await AddAsync("CATALOG.BARCODE_REMOVED", "2025-07-02T10:00:00Z", null, before: """[{"code":"1"}]""", after: "[]");
+        var old = Ids(await pharmacy.Owner.GetAsync($"{Logs}?from=2025-07-02&to=2025-07-02&entityId={list}")).Single();
+        (await pharmacy.Owner.GetAsync($"{Logs}/{old}"))["changes"].GetRawText().Should().Be("""{"items":{"before":[{"code":"1"}],"after":[]}}""", "older entries of barcodes are lists");
+
         detail["sealStatus"].GetString().Should().Be("Unsealed");
         (await pharmacy.Owner.GetAsync($"{Logs}/{Guid.NewGuid()}")).Code.Should().Be("COMMON.NOT_FOUND");
     }
@@ -151,7 +155,7 @@ public sealed partial class AuditSearchTests(TestPharmacy pharmacy) : IClassFixt
     [GeneratedRegex("\"(?<code>[A-Z]+\\.[A-Z_]+)\"")]
     private static partial Regex EventCode();
 
-    [Fact] // FR-10-006: the search and its filter know every event the application writes
+    [Fact] // US-10-02-AC2, FR-10-006: the search and its filter know every event the application writes
     public void Every_event_code_in_the_source_is_in_the_catalog()
     {
         var source = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(ThisFile())!, "..", "..", "src"));

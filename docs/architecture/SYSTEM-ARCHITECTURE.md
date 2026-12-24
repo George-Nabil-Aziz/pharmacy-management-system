@@ -44,14 +44,14 @@ Shared code in `src/BuildingBlocks`:
 | `Domain` | `Money`, `Result`, `Error`, `ErrorKind`, `SearchText` (Arabic and Latin normalization), `EmailFormat` |
 | `Application` | `Actor` and `IActorLoader`, `ITenantContext`, `IBusinessCalendar`, `IDomainEventPublisher`, `IdempotentRequest`, `NotificationRequested` |
 | `Infrastructure` | `Db`, `DbSession`, `SqlMigrator`, idempotency (`TransactOnceAsync`), audit writer and field diff, outgoing e-mail queue and `EmailJob`, `LocalFileStorage`, `FileValidator`, `JobScheduler`, `JobHostedService` |
-| `Web` | `RequirePermission`, `RequireSignedIn`, `AuthorizationMiddleware`, Problem Details mapping, ETag and paging helpers, cursors, `CorrelationIdMiddleware`, log redaction |
+| `Web` | `RequirePermission`, `RequireSignedIn`, `AuthorizationMiddleware`, Problem Details mapping, translated messages (`ServerTexts`), ETag and paging helpers, cursors, correlation id, request source, security headers, log redaction |
 
 ### 0.2 Request pipeline
 
-1. `CorrelationIdMiddleware`.
-2. Exception handler. PostgreSQL lock timeout → 503 `COMMON.LOCK_TIMEOUT`; a deadlock or serialization failure that repeats three times (`Db.TransactAsync`) → 503 `COMMON.TRANSIENT_CONFLICT`; both with `Retry-After: 1`. Anything else → 500 without details.
-3. Status-code pages: malformed JSON → 400 `COMMON.VALIDATION_FAILED`; unknown route → 404 `COMMON.NOT_FOUND`.
-4. JWT authentication.
+1. `CorrelationIdMiddleware`, then `SecurityHeadersMiddleware` (browser headers of every answer).
+2. Exception handler. PostgreSQL lock timeout → 503 `COMMON.LOCK_TIMEOUT`; a deadlock or serialization failure that repeats three times (`Db.TransactAsync`) → 503 `COMMON.TRANSIENT_CONFLICT`; both with `Retry-After: 1`. An audit entry that cannot be written → 500 `AUDIT.WRITE_FAILED`. Anything else → 500 `COMMON.INTERNAL_ERROR` without details.
+3. Status-code pages: malformed JSON → 400 `COMMON.VALIDATION_FAILED`; unknown route → 404 `COMMON.NOT_FOUND`; method that the route does not have → 405 `COMMON.METHOD_NOT_ALLOWED`.
+4. Address of the client behind a web server on the same computer; `RequestSourceMiddleware` keeps address and browser for the audit log. JWT authentication. `UserRateLimitMiddleware`: more than 300 requests a minute of one user → 429.
 5. `AuthorizationMiddleware`, in this order: no valid token → 401 `IDENTITY.UNAUTHENTICATED`; session revoked or user deactivated → 401 `IDENTITY.SESSION_REVOKED`; temporary password → 403 `IDENTITY.PASSWORD_CHANGE_REQUIRED`; branch in the route malformed, unknown or of another organization → 404 `ORG.BRANCH_NOT_FOUND`; permission missing → 403 `IDENTITY.PERMISSION_DENIED`; branch not assigned → 403 `IDENTITY.BRANCH_ACCESS_DENIED`. An endpoint without a declared policy is denied to everybody.
 6. The endpoint calls one service method. The service validates, opens the transaction, writes the audit row and returns a `Result`, which becomes the response.
 
@@ -66,6 +66,8 @@ A lockout after wrong passwords stops new sign-ins only; it does not end session
 | `EmailJob` | every tick (30 s) | Sends queued rows of `platform.emails` (SPEC-10 §8.8) |
 | `IdempotencyCleanupJob` | 1 hour | Deletes idempotency records older than 24 hours |
 | `NotificationPurgeJob` | 1 day | Deletes old notifications |
+| `SignInCleanupJob` (Identity) | 1 day | Deletes old login attempts and ended refresh tokens (SPEC-01 NFR-01-013) |
+| `OpenSessionNoticeJob` (Sales) | 1 hour | Tells the managers once a day about cash sessions open for more than 24 hours |
 | `ExpiryJob` (Prescriptions) | 30 minutes | Expires prescriptions whose last valid business day of the branch has passed |
 
 The other jobs of §12 come with their modules or are deferred.
@@ -94,10 +96,10 @@ The other jobs of §12 come with their modules or are deferred.
 | `lib/` | Hooks and helpers used by several pages: forms (`useApiForm`: React Hook Form, Zod schemas whose messages are error codes, and the server's field errors), record loading, URL filters, cursor lists, idempotency key, formats, printing |
 | `ui/` | Shared components: `Button`, `Field`, `Combobox`, `DataTable`, `Dialog`, `ConfirmDialog`, `ReasonDialog`, `RecordForm`, `QueryView`, `MedicineName`, `PageHeader` and others |
 | `pages/<area>/` | One folder per area with its screens and queries |
-| `locales/{ar,en}/` | One JSON file per area; loaded at startup, not per route |
+| `locales/{ar,en}/` | One JSON file per area; `common` and `errors` are loaded at the start, the others when a component names them in `useTranslation` |
 | `routes.tsx` | Route table; pages are loaded on demand |
 
-Tests compare the keys of both languages, reject literal text and physical left/right spacing, and check that every server list value and error code has a translation. Lint is `oxlint`. In development Vite forwards `/api` to the API.
+Tests check accessibility of the main pages in both languages (`axe-core`), calculate the contrast of the colours of both themes, compare the keys of both languages, reject literal text and physical left/right spacing, and check that every server list value and error code has a translation. Lint is `oxlint`. In development Vite forwards `/api` to the API.
 
 Routes that differ from §13.3: `/settings/account` (own profile, sessions, preferences), `/accept-invitation`, `/change-password`, `/catalog/reference-data/:list`, `/suppliers`, `/b/:branchId/cash-sessions/:id/close`, `/settings/organization/settings`, `/settings/branches/:branchId/settings`. The screens of modules that are not built yet follow §13.3.
 
