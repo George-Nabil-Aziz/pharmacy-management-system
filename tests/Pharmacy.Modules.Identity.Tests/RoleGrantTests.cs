@@ -31,6 +31,11 @@ public sealed class RoleGrantTests
         => SystemRoles.PermissionsOf(SystemRoles.Manager).Should().NotContain(["prescriptions.dispense", "prescriptions.controlled.dispense"]);
 
     [Fact]
+    public void A_cashier_registers_prescriptions_but_does_not_verify_cancel_or_dispense_them()
+        => SystemRoles.PermissionsOf(SystemRoles.Cashier).Where(p => p.StartsWith("prescriptions.", StringComparison.Ordinal))
+            .Should().BeEquivalentTo("prescriptions.prescriptions.read", "prescriptions.prescriptions.create");
+
+    [Fact]
     public void Pharmacists_and_inventory_keepers_edit_medicines_and_only_pharmacists_classify_them()
     {
         foreach (var role in new[] { SystemRoles.Pharmacist, SystemRoles.Inventory })
