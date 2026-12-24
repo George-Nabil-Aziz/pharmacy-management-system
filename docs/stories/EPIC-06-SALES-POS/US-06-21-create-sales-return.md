@@ -89,6 +89,13 @@ Delivers CS-05; precise proportional refunds and over-return protection prevent 
 - A zero-total sale line returns refund 0.00 (no refund row).
 - Fault after refund insert → full rollback (CS-10 pattern).
 
+## As Built (2026-12-24)
+- `POST /sales/{saleId}/return-quote` gives the refund, the default refund methods and the needed approval for chosen quantities.
+- The refund is calculated for the sale line and then divided over its batches, so 8 + 2 units refund 59.18 + 14.79 = 73.97.
+- Without `refunds` the default allocation is used; a card part still needs its terminal reference.
+- A sale line that is chosen more than once needs a different `allocationId` each time.
+- The reversal of dispensing records comes with T-6.7.
+
 ## Testing Notes
 | Test ID | Type | Scenario | Covers |
 |---|---|---|---|

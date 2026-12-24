@@ -44,5 +44,13 @@
   "reconciliationDriftDetected": {
     "title": "Stock balances do not match",
     "body": "Batches whose balance does not match their movements on {{businessDate}}: {{batchCount}}. Check them with the system administrator."
+  },
+  "returnPendingApproval": {
+    "title": "Return waiting for approval",
+    "body": "{{userName}} asks to return items of invoice {{invoiceNumber}} for {{amount}}."
+  },
+  "returnRejected": {
+    "title": "Return rejected",
+    "body": "The return of invoice {{invoiceNumber}} for {{amount}} was rejected: {{reason}}"
   }
 }

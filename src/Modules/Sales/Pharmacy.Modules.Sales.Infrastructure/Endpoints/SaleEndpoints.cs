@@ -35,6 +35,10 @@ public static class SaleEndpoints
             return found.IsSuccess ? found.Value!.ToResult() : http.Problem(found.Error!);
         }).RequirePermission(Read);
 
+        // Selling is enough to call it: without sales.sales.void the service asks for the approval of a manager.
+        sales.MapPost("{saleId:guid}/void", async (Guid branchId, Guid saleId, VoidSaleInput body, HttpContext http, SaleVoiding voiding, CancellationToken ct)
+            => http.Reply(await voiding.VoidAsync(http.Actor(), branchId, saleId, body, http.IdempotentRequest(), ct))).RequirePermission("sales.pos.sell").RequireIdempotencyKey();
+
         sales.MapPost("{saleId:guid}/prints", async (Guid branchId, Guid saleId, PrintInput body, HttpContext http, ReceiptPrinting printing, CancellationToken ct)
             => http.ReplyCreated(await printing.PrintAsync(http.Actor(), branchId, saleId, body, http.IdempotentRequest(), ct), _ => $"/api/v1/branches/{branchId}/sales/{saleId}"))
             .RequirePermission(Read).RequireIdempotencyKey();
