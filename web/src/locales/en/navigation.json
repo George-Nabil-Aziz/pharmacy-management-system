@@ -19,5 +19,6 @@
   "organizationSettings": "Organization settings",
   "branch": "Branch",
   "branchSettings": "Branch settings",
-  "audit": "Audit log"
+  "audit": "Audit log",
+  "notifications": "Notifications"
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import i18n from './i18n';
 import { GOVERNORATES } from './pages/organization/profile';
+import { NOTIFICATION_TYPES } from './pages/notifications/notifications';
 import { AREAS } from './pages/settings/settings';
 
 // Lists the server owns and this application translates, read from its source so that neither side can forget the other.
@@ -31,6 +32,15 @@ describe('server lists have names here', () => {
     expect(names.filter((n) => !Object.values(AREAS).flat().includes(n))).toEqual([]);
     for (const [, name, values] of registry.matchAll(/new SettingDefinition\("(\w+)".*Values: \[(.*)\]/g)) {
       for (const value of all(values, /"([^"]+)"/g)) expect(i18n.exists(`settings:options.${name}.${value}`), `${name} ${value}`).toBe(true);
+    }
+  });
+
+  it('notification types and their parameters', () => {
+    const routes = [...source('NotificationRoutes.cs').matchAll(/new\("([A-Z_]+)", "(\w+)", .*\[(.*?)\]\)/g)];
+    expect(Object.fromEntries(routes.map(([, type, name]) => [type, name]))).toEqual(NOTIFICATION_TYPES);
+    for (const [, , name, parameters] of routes) {
+      const used = all(i18n.t(`notifications:${name}.body`, { skipInterpolation: true }), /\{\{(\w+)\}\}/g);
+      expect(all(parameters, /"(\w+)"/g), name).toEqual(expect.arrayContaining(used));
     }
   });
 

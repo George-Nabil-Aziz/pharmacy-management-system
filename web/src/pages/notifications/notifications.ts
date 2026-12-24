@@ -1,0 +1,68 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { apiFetch } from '../../api/client';
+import { formatDate, formatMoney, formatNumber } from '../../lib/format';
+import { useFormatSettings } from '../../lib/useFormatSettings';
+
+export interface Notification {
+  id: string;
+  type: string;
+  severity: 'Information' | 'Warning' | 'Critical';
+  /** Keys of the notifications file, for example `notifications:lowStock.title`. */
+  titleKey: string;
+  bodyKey: string;
+  parameters: Record<string, unknown>;
+  entity: { type: string; id: string } | null;
+  status: 'Unread' | 'Read' | 'Dismissed';
+  createdAt: string;
+}
+
+export const NOTIFICATIONS = ['org', 'notifications'];
+
+/** Same list as NotificationRoutes on the server, with the name of each type in the notifications file. */
+export const NOTIFICATION_TYPES: Record<string, string> = {
+  LOW_STOCK: 'lowStock',
+  NEAR_EXPIRY: 'nearExpiry',
+  EXPIRED_DETECTED: 'expiredDetected',
+  CASH_VARIANCE_ABOVE_THRESHOLD: 'cashVarianceAboveThreshold',
+  RECONCILIATION_DRIFT_DETECTED: 'reconciliationDriftDetected',
+};
+
+/** Asked every minute and when the window gets the focus again (DEFERRED-SCOPE D-09). */
+export function useUnreadCount() {
+  return useQuery({
+    queryKey: [...NOTIFICATIONS, 'unread'],
+    queryFn: () => apiFetch<{ total: number }>('/notifications/unread-count'),
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: 'always',
+  });
+}
+
+/** Marks as read, dismisses, or marks everything as read, then reads the lists and the count again. */
+export function useNotificationActions() {
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: (path: `${string}/read` | `${string}/dismiss` | 'read-all') => apiFetch(`/notifications/${path}`, { method: 'POST' }),
+    onSettled: () => queries.invalidateQueries({ queryKey: NOTIFICATIONS }),
+  });
+}
+
+const MONEY = ['valuation', 'variance'];
+const DATES = ['businessDate'];
+
+/** The title and the text of a notification in the user's language and formats. */
+export function useNotificationText() {
+  const { t } = useTranslation('notifications');
+  const format = useFormatSettings();
+  const show = (name: string, value: unknown) => {
+    if (value === null || value === undefined) return '';
+    if (DATES.includes(name)) return formatDate(String(value), format);
+    if (MONEY.includes(name)) return formatMoney(Number(value), format);
+    if (typeof value === 'number') return formatNumber(value, format);
+    return `\u2068${String(value)}\u2069`; // keeps an English medicine name in one piece inside Arabic text
+  };
+  return (n: Notification) => {
+    const values = Object.fromEntries(Object.entries(n.parameters).map(([name, value]) => [name, show(name, value)]));
+    return { title: t(n.titleKey, values), body: t(n.bodyKey, values) };
+  };
+}

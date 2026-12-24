@@ -11,6 +11,7 @@ export interface NavigationItem {
 
 export const NAVIGATION: NavigationItem[] = [
   { path: '/', label: 'home' },
+  { path: '/notifications', label: 'notifications', permission: 'notifications.read' },
   { path: '/settings/users', label: 'users', permission: 'identity.users.read', group: 'administration' },
   { path: '/settings/roles', label: 'roles', permission: 'identity.roles.read', group: 'administration' },
   { path: '/settings/organization', label: 'organization', permission: 'org.organization.read', group: 'administration' },

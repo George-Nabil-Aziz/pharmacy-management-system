@@ -21,6 +21,7 @@ const BranchPage = lazyPage(() => import('./pages/organization/BranchPage'), 'Br
 const OrganizationSettingsPage = lazyPage(() => import('./pages/settings/SettingsPages'), 'OrganizationSettingsPage');
 const BranchSettingsPage = lazyPage(() => import('./pages/settings/SettingsPages'), 'BranchSettingsPage');
 const AuditPage = lazyPage(() => import('./pages/audit/AuditPage'), 'AuditPage');
+const NotificationsPage = lazyPage(() => import('./pages/notifications/NotificationsPage'), 'NotificationsPage');
 
 /** A page for users with one permission. */
 const only = (permission: string, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
@@ -55,6 +56,7 @@ export const routes: RouteObject[] = [
               only('settings.organization.manage', '/settings/organization/settings', <OrganizationSettingsPage />),
               only('org.branches.read', '/settings/branches/:branchId', <BranchPage />),
               only('settings.branch.manage', '/settings/branches/:branchId/settings', <BranchSettingsPage />),
+              only('notifications.read', '/notifications', <NotificationsPage />),
               only('audit.logs.read', '/audit', <AuditPage />),
             ],
           },

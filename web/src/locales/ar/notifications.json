@@ -1,0 +1,48 @@
+{
+  "title": "الإشعارات",
+  "bell_zero": "الإشعارات",
+  "bell_one": "الإشعارات، واحد غير مقروء",
+  "bell_two": "الإشعارات، اثنان غير مقروءين",
+  "bell_few": "الإشعارات، {{number}} غير مقروءة",
+  "bell_many": "الإشعارات، {{number}} غير مقروء",
+  "bell_other": "الإشعارات، {{number}} غير مقروء",
+  "showAll": "عرض كل الإشعارات",
+  "empty": "لا توجد إشعارات.",
+  "markAllRead": "تحديد الكل كمقروء",
+  "markRead": "تحديد كمقروء",
+  "markReadOf": "تحديد كمقروء: {{title}}",
+  "dismiss": "إخفاء",
+  "dismissOf": "إخفاء: {{title}}",
+  "status": "الحالة",
+  "type": "النوع",
+  "notDismissed": "كل ما لم يُخفَ",
+  "statuses": {
+    "Unread": "غير مقروء",
+    "Read": "مقروء",
+    "Dismissed": "تم إخفاؤه"
+  },
+  "severities": {
+    "Warning": "تحذير",
+    "Critical": "عاجل"
+  },
+  "lowStock": {
+    "title": "مخزون منخفض",
+    "body": "{{medicineName}}: المتاح للبيع {{sellableQty}}، وحد إعادة الطلب {{reorderMin}}."
+  },
+  "nearExpiry": {
+    "title": "أدوية قريبة الانتهاء",
+    "body": "عدد التشغيلات القريبة من الانتهاء يوم {{businessDate}}: {{batchCount}}، وقيمتها {{valuation}}."
+  },
+  "expiredDetected": {
+    "title": "أدوية منتهية الصلاحية",
+    "body": "عدد التشغيلات المنتهية يوم {{businessDate}}: {{batchCount}}، وقيمتها {{valuation}}. أخرجها من الرف."
+  },
+  "cashVarianceAboveThreshold": {
+    "title": "فرق كبير في الخزينة",
+    "body": "جلسة {{cashierName}} يوم {{businessDate}}: الفرق {{variance}}."
+  },
+  "reconciliationDriftDetected": {
+    "title": "فرق في أرصدة المخزون",
+    "body": "عدد التشغيلات التي لا يطابق رصيدها حركاتها يوم {{businessDate}}: {{batchCount}}. راجعها مع مدير النظام."
+  }
+}

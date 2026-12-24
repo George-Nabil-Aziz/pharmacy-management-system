@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Link, Outlet } from 'react-router';
 import { signOut } from '../auth/actions';
 import { chooseTheme } from '../auth/preferences';
-import { useActiveBranch, useSession } from '../auth/session';
+import { useActiveBranch, useCan, useSession } from '../auth/session';
 import { usePreferences, type Theme } from '../stores/preferences';
 import { Button } from '../ui/Button';
 import { Loading } from '../ui/QueryView';
 import { LanguageButton } from './LanguageButton';
 import { Menu } from './Menu';
+import { NotificationBell } from './NotificationBell';
 
 const THEMES: Theme[] = ['system', 'light', 'dark'];
 
@@ -18,6 +19,7 @@ export function AppLayout() {
   const me = useSession((s) => s.me)!;
   const theme = usePreferences((s) => s.theme);
   const branch = useActiveBranch();
+  const canReadNotifications = useCan('notifications.read');
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -33,6 +35,7 @@ export function AppLayout() {
             </bdi>
           )}
         </p>
+        {canReadNotifications && <NotificationBell />}
         <label className="flex items-center gap-2">
           <span className="text-muted">{t('theme')}</span>
           <select value={theme} onChange={(e) => chooseTheme(e.target.value as Theme)} className="rounded-md border border-field-line bg-surface px-2 py-1">

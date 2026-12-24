@@ -19,5 +19,6 @@
   "organizationSettings": "إعدادات المنشأة",
   "branch": "بيانات الفرع",
   "branchSettings": "إعدادات الفرع",
-  "audit": "سجل التدقيق"
+  "audit": "سجل التدقيق",
+  "notifications": "الإشعارات"
 }
