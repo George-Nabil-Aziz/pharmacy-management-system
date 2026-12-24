@@ -52,11 +52,14 @@ public static class SettingsRegistry
         new SettingDefinition("LowStockNotificationsEnabled", SettingScope.Branch, SettingType.Boolean, J(true)),
         new SettingDefinition("ExpiryNotificationsEnabled", SettingScope.Branch, SettingType.Boolean, J(true)),
 
+        // SPEC-03: catalog prices
+        new SettingDefinition("AllowBranchPriceOverride", SettingScope.Organization, SettingType.Boolean, J(true)),
+        new SettingDefinition("PriceChangeConfirmThresholdPercent", SettingScope.Organization, SettingType.WholeNumber, J(20), Min: 1, Max: 1000),
+
         // SPEC-02 / SPEC-04: branch operation
         new SettingDefinition(NearExpiry, SettingScope.OrgWithBranchOverride, SettingType.WholeNumber, J(90), Min: 1, Max: 730),
         new SettingDefinition(DoNotSell, SettingScope.OrgWithBranchOverride, SettingType.WholeNumber, J(0), Min: 0, Max: 365),
         new SettingDefinition("AdjustmentApprovalThresholdAmount", SettingScope.OrgWithBranchOverride, SettingType.Money, J("1000.00"), Min: 0, Max: 10_000_000),
-        new SettingDefinition(DefaultTaxCategory, SettingScope.OrgWithBranchOverride, SettingType.Reference, J<Guid?>(null)),
         new SettingDefinition("TransfersOutEnabled", SettingScope.Branch, SettingType.Boolean, J(true)),
         new SettingDefinition("TransfersInEnabled", SettingScope.Branch, SettingType.Boolean, J(true)),
     }.ToDictionary(d => d.Key, StringComparer.Ordinal);
@@ -64,7 +67,6 @@ public static class SettingsRegistry
     // Keys with a rule that involves something outside their own value.
     internal const string NearExpiry = "NearExpiryThresholdDays";
     internal const string DoNotSell = "DoNotSellWindowDays";
-    internal const string DefaultTaxCategory = "DefaultTaxCategoryId";
 
     private static JsonElement J<T>(T value) => JsonSerializer.SerializeToElement(value);
 }

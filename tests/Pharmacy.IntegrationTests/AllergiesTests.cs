@@ -1,9 +1,7 @@
 using System.Text.Json;
 using FluentAssertions;
-using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Pharmacy.Modules.Identity.Domain;
-using Pharmacy.Modules.Patients.Infrastructure.Medical;
 
 namespace Pharmacy.IntegrationTests;
 
@@ -16,13 +14,8 @@ public sealed class AllergiesTests(TestPharmacy pharmacy) : IClassFixture<TestPh
 
     private static object Of(Guid ingredientId) => new { activeIngredientId = ingredientId, reaction = Reaction, severity = "Moderate", source = "PatientReported" };
 
-    // When Catalog.Contracts is connected, create the ingredient through the catalog API here.
-    private Guid Ingredient(string nameEn)
-    {
-        var id = Guid.CreateVersion7();
-        ((TemporaryActiveIngredientLookup)pharmacy.Factory.Services.GetRequiredService<IActiveIngredientLookup>()).Add(pharmacy.OrganizationId, id, new ActiveIngredientName(nameEn, null));
-        return id;
-    }
+    private async Task<Guid> IngredientAsync(string nameEn)
+        => (await pharmacy.Owner.PostAsync("/api/v1/catalog/active-ingredients", new { nameEn })).Id;
 
     /// <summary>The URL of a new patient, who agreed to the storage of medical data unless told otherwise.</summary>
     private async Task<string> PatientAsync(bool consent = true)
@@ -50,7 +43,7 @@ public sealed class AllergiesTests(TestPharmacy pharmacy) : IClassFixture<TestPh
     {
         var pharmacist = await pharmacy.UserAsync(SystemRoles.Pharmacist);
         var url = await PatientAsync();
-        var amoxicillin = Ingredient("Amoxicillin");
+        var amoxicillin = await IngredientAsync("Amoxicillin");
 
         var created = await pharmacist.PostAsync($"{url}/allergies", Of(amoxicillin));
 
@@ -84,7 +77,7 @@ public sealed class AllergiesTests(TestPharmacy pharmacy) : IClassFixture<TestPh
     public async Task One_active_allergy_per_known_ingredient()
     {
         var url = await PatientAsync();
-        var ingredient = Ingredient("Ibuprofen");
+        var ingredient = await IngredientAsync("Ibuprofen");
 
         var parallel = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => pharmacy.Owner.PostAsync($"{url}/allergies", Of(ingredient))));
         parallel.Select(r => r.Status).Should().BeEquivalentTo([201, 409]);

@@ -1,0 +1,248 @@
+using System.Text.Json;
+using FluentAssertions;
+using Npgsql;
+using Pharmacy.Modules.Identity.Domain;
+using Pharmacy.Modules.Sales.Domain;
+using static Pharmacy.IntegrationTests.CashDrawer;
+
+namespace Pharmacy.IntegrationTests;
+
+/// <summary>Blind close, Z-report and forced close (US-06-10, US-06-11).</summary>
+public sealed class CashSessionClosingTests(TestPharmacy pharmacy) : IClassFixture<TestPharmacy>
+{
+    private const string NotOpen = "SALES.CASH_SESSION_NOT_OPEN";
+
+    private Task<TestUser> CashierAsync() => pharmacy.UserAsync(SystemRoles.Cashier);
+
+    private Task<TestUser> ManagerAsync() => pharmacy.UserAsync(SystemRoles.Manager);
+
+    private Task<string> StatusAsync(CashDrawer drawer) => pharmacy.ScalarAsync<string>("SELECT status FROM sales.cash_sessions WHERE id = @s", ("s", drawer.Id));
+
+    private static async Task<List<JsonElement>> VariancesAsync(TestUser user, CashDrawer drawer)
+        => [.. (await user.GetAsync("/api/v1/notifications?limit=100"))["items"].EnumerateArray()
+            .Where(n => n.GetProperty("type").GetString() == "CASH_VARIANCE_ABOVE_THRESHOLD" && n.GetProperty("entity").GetProperty("id").GetGuid() == drawer.Id)];
+
+    /// <summary>The session of US-06-10-AC1, with 1,826.03 expected.</summary>
+    private async Task<CashDrawer> BusyDrawerAsync(TestUser manager)
+    {
+        var drawer = await OpenAsync(await CashierAsync(), 500);
+        (await drawer.SellAsync(1861.59m)).IsSuccess.Should().BeTrue();
+        await drawer.SellAsync(61.59m, CashMovementType.SaleVoid);
+        await drawer.SellAsync(73.97m, CashMovementType.RefundCash);
+        await drawer.MoveAsync(manager, "CashIn", 200);
+        await drawer.MoveAsync(manager, "CashOut", 600);
+        return drawer;
+    }
+
+    [Fact] // US-06-10-AC1, cash figures of US-06-10-AC5, TS-06-052
+    public async Task Closing_compares_the_count_with_the_ledger_and_gives_the_z_report()
+    {
+        var manager = await ManagerAsync();
+        var drawer = await BusyDrawerAsync(manager);
+
+        var closed = await drawer.CloseAsync(1824.03m);
+
+        closed.Status.Should().Be(200);
+        closed["status"].GetString().Should().Be("Closed");
+        var closing = closed["closing"];
+        closing.GetProperty("type").GetString().Should().Be("Normal");
+        closing.GetProperty("expectedCash").GetDecimal().Should().Be(1826.03m);
+        closing.GetProperty("variance").GetDecimal().Should().Be(-2.00m);
+        closing.GetProperty("closedByUserId").GetGuid().Should().Be(drawer.User.Id);
+        (await pharmacy.AuditCountAsync("SALES.CASH_SESSION_CLOSED", drawer.Id)).Should().Be(1);
+        (await VariancesAsync(manager, drawer)).Should().BeEmpty("2.00 is within the tolerance");
+
+        var report = await drawer.User.GetAsync($"{drawer.Url}/report");
+        report["type"].GetString().Should().Be("Z");
+        report["final"].GetBoolean().Should().BeTrue();
+        string[] figures = ["openingFloat", "cashSales", "cashVoids", "cashRefunds", "cashIn", "cashOut", "expectedCash"];
+        figures.Select(f => report[f].GetDecimal())
+            .Should().Equal(500m, 1861.59m, 61.59m, 73.97m, 200m, 600m, 1826.03m);
+        report["session"].GetProperty("closing").GetProperty("countedCash").GetDecimal().Should().Be(1824.03m);
+        (await manager.GetAsync($"{drawer.Url}/report")).Text.Should().Be(report.Text, "a Z-report never changes (BR-09-010)");
+    }
+
+    [Fact] // US-06-10-AC3, TS-06-054
+    public async Task A_variance_above_the_tolerance_needs_a_note_and_notifies_the_managers()
+    {
+        var manager = await ManagerAsync();
+        var drawer = await BusyDrawerAsync(manager);
+
+        var refused = await drawer.CloseAsync(1800.00m);
+        refused.Status.Should().Be(422);
+        refused.Code.Should().Be("SALES.VARIANCE_REASON_REQUIRED");
+        refused.Text.Should().NotContainAny("26.03", "1826");
+        (await drawer.CloseAsync(1800.00m, "abc")).Status.Should().Be(400);
+        (await StatusAsync(drawer)).Should().Be("Open");
+        (await VariancesAsync(manager, drawer)).Should().BeEmpty();
+
+        var closed = await drawer.CloseAsync(1800.00m, "Gave wrong change");
+
+        closed["closing"].GetProperty("variance").GetDecimal().Should().Be(-26.03m);
+        closed["closing"].GetProperty("varianceNote").GetString().Should().Be("Gave wrong change");
+        var parameters = (await VariancesAsync(manager, drawer)).Should().ContainSingle().Subject.GetProperty("parameters");
+        parameters.GetProperty("variance").GetDecimal().Should().Be(-26.03m);
+        parameters.GetProperty("cashierName").GetString().Should().Be("Test CASHIER");
+    }
+
+    [Fact] // US-06-10-AC4, VR-06-024, TS-06-055
+    public async Task The_denominations_must_match_the_counted_cash()
+    {
+        var drawer = await OpenAsync(await CashierAsync(), 1824);
+        var denominations = new object[] { new { denomination = 200, count = 9 }, new { denomination = 10, count = 2 }, new { denomination = 1, count = 4 }, new { denomination = 0.25, count = 0 } };
+
+        foreach (var counted in new decimal?[] { 1824.03m, -1m, null })
+        {
+            var refused = await drawer.CloseAsync(counted, denominations: denominations);
+            refused.Status.Should().Be(422);
+            refused.Code.Should().Be("SALES.CASH_COUNT_INVALID");
+        }
+
+        var closed = await drawer.CloseAsync(1824.00m, denominations: denominations);
+        closed.Status.Should().Be(200);
+        closed["closing"].GetProperty("denominations").GetArrayLength().Should().Be(4);
+    }
+
+    [Fact] // US-06-10-AC6, TS-06-057: the sale has the lock, the close waits and includes it
+    public async Task Closing_waits_for_a_running_sale_and_includes_it()
+    {
+        var drawer = await OpenAsync(await CashierAsync(), 100);
+        Task<ApiResponse>? close = null;
+
+        var sale = await drawer.SellAsync(50, whileLocked: async () =>
+        {
+            close = drawer.CloseAsync(150);
+            await Task.Delay(400);
+            close.IsCompleted.Should().BeFalse("the sale still holds the session");
+        });
+
+        sale.IsSuccess.Should().BeTrue();
+        (await close!)["closing"].GetProperty("expectedCash").GetDecimal().Should().Be(150m);
+    }
+
+    [Fact] // US-06-10-AC6, TS-06-057
+    public async Task Sales_that_race_with_the_close_are_either_included_or_refused()
+    {
+        for (var round = 0; round < 5; round++)
+        {
+            var drawer = await OpenAsync(await CashierAsync(), 100);
+
+            var sales = Enumerable.Range(0, 10).Select(i => Task.Run(async () =>
+            {
+                await Task.Delay(i * 5);
+                return await drawer.SellAsync(10);
+            })).ToList();
+            await Task.Delay(round * 10);
+            var close = await drawer.CloseAsync(100, "Racing with sales");
+            var results = await Task.WhenAll(sales);
+
+            close.Status.Should().Be(200);
+            results.Should().NotContain(r => !r.IsSuccess && r.Error!.Code != NotOpen);
+            var expected = 100m + (10m * results.Count(r => r.IsSuccess));
+            close["closing"].GetProperty("expectedCash").GetDecimal().Should().Be(expected);
+            (await drawer.LedgerSumAsync()).Should().Be(expected, "nothing was added after the close");
+        }
+    }
+
+    [Fact] // US-06-10-AC6, BR-G-26
+    public async Task A_closed_session_is_final()
+    {
+        var drawer = await OpenAsync(await CashierAsync(), 100);
+        (await drawer.CloseAsync(100)).Status.Should().Be(200);
+
+        (await drawer.SellAsync(10)).Error!.Code.Should().Be(NotOpen);
+        (await drawer.SellAsync(10, CashMovementType.RefundCash)).Error!.Code.Should().Be(NotOpen);
+        (await drawer.CloseAsync(100)).Code.Should().Be(NotOpen);
+        foreach (var sql in new[] { "UPDATE sales.cash_sessions SET variance_note = 'x' WHERE id = @s", "UPDATE sales.cash_sessions SET status = 'Open' WHERE id = @s", "DELETE FROM sales.cash_sessions WHERE id = @s" })
+        {
+            var change = () => pharmacy.ExecuteAsync(sql, ("s", drawer.Id));
+            (await change.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be("23001", sql);
+        }
+    }
+
+    [Fact] // API-DESIGN §9
+    public async Task A_repeated_close_with_the_same_key_gives_the_same_answer()
+    {
+        var (drawer, key) = (await OpenAsync(await CashierAsync(), 100), NewKey());
+
+        var first = await drawer.User.PostAsync($"{drawer.Url}/close", new { countedCash = 98.50 }, key: key);
+        var second = await drawer.User.PostAsync($"{drawer.Url}/close", new { countedCash = 98.50 }, key: key);
+
+        first.Status.Should().Be(200);
+        second.Status.Should().Be(200);
+        second.Text.Should().Be(first.Text);
+        (await drawer.User.PostAsync($"{drawer.Url}/close", new { countedCash = 98.50 })).Code.Should().Be("COMMON.IDEMPOTENCY_KEY_REQUIRED");
+    }
+
+    [Fact] // US-06-10-AC7, TS-06-058 (the generated matrix covers roles and branches)
+    public async Task Only_the_owner_closes_sells_from_and_reads_a_session()
+    {
+        var colleague = await CashierAsync();
+        var drawer = await OpenAsync(await CashierAsync(), 100);
+
+        var refused = await drawer.CloseAsync(100, by: colleague);
+        refused.Status.Should().Be(403);
+        refused.Code.Should().Be("SALES.CASH_SESSION_NOT_OWNED");
+        (await drawer.CloseAsync(100, by: await ManagerAsync())).Code.Should().Be("SALES.CASH_SESSION_NOT_OWNED", "a manager uses force-close");
+        (await drawer.SellAsync(10, by: colleague)).Error!.Code.Should().Be("SALES.CASH_SESSION_NOT_OWNED");
+
+        await drawer.CloseAsync(100);
+        (await colleague.GetAsync(drawer.Url)).Code.Should().Be("SALES.CASH_SESSION_NOT_OWNED");
+        (await colleague.GetAsync($"{drawer.Url}/report")).Code.Should().Be("SALES.CASH_SESSION_NOT_OWNED");
+        (await colleague.PostAsync($"{Sessions(pharmacy.BranchId)}/{Guid.NewGuid()}/close", new { countedCash = 1 }, key: NewKey())).Code.Should().Be("COMMON.NOT_FOUND");
+    }
+
+    [Fact] // US-06-11-AC1, TS-06-060 (without the notification to the owner)
+    public async Task A_manager_closes_the_session_of_a_cashier_who_left()
+    {
+        var (cashier, manager) = (await CashierAsync(), await ManagerAsync());
+        var drawer = await OpenAsync(cashier, 1250);
+
+        var closed = await drawer.ForceCloseAsync(manager, 1250.00m);
+
+        closed.Status.Should().Be(200);
+        var closing = closed["closing"];
+        closing.GetProperty("type").GetString().Should().Be("Forced");
+        closing.GetProperty("closedByUserId").GetGuid().Should().Be(manager.Id);
+        closing.GetProperty("variance").GetDecimal().Should().Be(0m);
+        closing.GetProperty("forceCloseReason").GetString().Should().Be("Cashier left at end of shift");
+        (await pharmacy.AuditCountAsync("SALES.CASH_SESSION_FORCE_CLOSED", drawer.Id)).Should().Be(1);
+        await OpenAsync(cashier); // the next shift can start
+    }
+
+    [Fact] // US-06-11-AC2/AC4 and authorization rules, TS-06-061, TS-06-063
+    public async Task A_forced_close_needs_a_reason_and_follows_the_variance_rules()
+    {
+        var manager = await ManagerAsync();
+        var drawer = await OpenAsync(await CashierAsync(), 1250);
+
+        (await drawer.ForceCloseAsync(manager, 1250, "Short"))["errors"].GetProperty("reason")[0].GetString().Should().Be("SALES.REASON_REQUIRED");
+        (await drawer.ForceCloseAsync(manager, 1200)).Code.Should().Be("SALES.VARIANCE_REASON_REQUIRED");
+        var closed = await drawer.ForceCloseAsync(manager, 1200, varianceNote: "Drawer was left open");
+        closed["closing"].GetProperty("variance").GetDecimal().Should().Be(-50m);
+        (await VariancesAsync(manager, drawer)).Should().ContainSingle();
+
+        var own = await OpenAsync(manager);
+        var refused = await own.ForceCloseAsync(manager, 0);
+        refused.Status.Should().Be(422);
+        refused.Code.Should().Be("COMMON.VALIDATION_FAILED");
+        (await StatusAsync(own)).Should().Be("Open");
+    }
+
+    [Fact] // US-06-11-AC3, TS-06-062
+    public async Task Of_a_close_and_a_forced_close_at_the_same_time_one_wins()
+    {
+        var manager = await ManagerAsync();
+        for (var round = 0; round < 5; round++)
+        {
+            var drawer = await OpenAsync(await CashierAsync(), 100);
+
+            var responses = await Task.WhenAll(drawer.CloseAsync(100), drawer.ForceCloseAsync(manager, 99));
+
+            responses.Select(r => r.Status).Should().BeEquivalentTo([200, 409]);
+            responses.Single(r => r.Status == 409).Code.Should().Be(NotOpen);
+            var winner = responses.Single(r => r.Status == 200)["closing"].GetProperty("type").GetString();
+            (await pharmacy.ScalarAsync<string>("SELECT closing_type FROM sales.cash_sessions WHERE id = @s", ("s", drawer.Id))).Should().Be(winner);
+        }
+    }
+}

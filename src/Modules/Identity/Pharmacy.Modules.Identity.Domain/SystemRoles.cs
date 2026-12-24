@@ -54,7 +54,8 @@ public static class SystemRoles
 
         [Pharmacist] = Set(
         [
-            "catalog.medicines.read", "inventory.stock.read", "inventory.batches.read", "inventory.movements.read",
+            "catalog.medicines.read", "catalog.medicines.create", "catalog.medicines.update", "catalog.medicines.classify",
+            "inventory.stock.read", "inventory.batches.read", "inventory.movements.read",
             "sales.pos.sell", "sales.sales.read", "sales.discounts.apply", "sales.returns.create", "sales.cash-sessions.open-close",
             "patients.profiles.read", "patients.profiles.manage", "patients.medical.read", "patients.medical.manage",
             "prescriptions.prescriptions.read", "prescriptions.prescriptions.create", "prescriptions.prescriptions.verify",
@@ -71,7 +72,8 @@ public static class SystemRoles
 
         [Inventory] = Set(
         [
-            "catalog.medicines.read", "inventory.stock.read", "inventory.batches.read", "inventory.batches.update-metadata",
+            "catalog.medicines.read", "catalog.medicines.create", "catalog.medicines.update",
+            "inventory.stock.read", "inventory.batches.read", "inventory.batches.update-metadata",
             "inventory.movements.read", "inventory.adjustments.create", "inventory.write-offs.create", "inventory.stocktakes.manage",
             "inventory.transfers.create", "inventory.transfers.dispatch", "inventory.transfers.receive",
             "procurement.suppliers.read", "procurement.purchase-orders.read", "procurement.purchase-orders.create",
@@ -97,6 +99,18 @@ public static class SystemRoles
         return Grants.TryGetValue(roleCode, out var permissions)
             ? permissions
             : throw new ArgumentException($"'{roleCode}' is not a system role.", nameof(roleCode));
+    }
+
+    /// <summary>
+    /// Whether someone with these roles and permissions may give the role to a user: only what they hold themselves
+    /// (BR-01-009), except that a manager may appoint pharmacists without being allowed to dispense (owner decision 2026-12-24).
+    /// </summary>
+    public static bool CanGrant(IReadOnlySet<string> actorRoles, IReadOnlySet<string> actorPermissions, string? roleCode, IReadOnlySet<string> rolePermissions)
+    {
+        ArgumentNullException.ThrowIfNull(actorRoles);
+        ArgumentNullException.ThrowIfNull(rolePermissions);
+        return roleCode == Owner ? actorRoles.Contains(Owner)
+            : rolePermissions.IsSubsetOf(actorPermissions) || (roleCode == Pharmacist && actorRoles.Contains(Manager));
     }
 
     private static IEnumerable<string> AllOfModule(string module)

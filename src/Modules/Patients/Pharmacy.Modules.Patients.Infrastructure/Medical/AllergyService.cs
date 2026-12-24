@@ -4,6 +4,7 @@ using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
+using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
 using Pharmacy.Modules.Patients.Infrastructure.Consents;
 
@@ -35,7 +36,7 @@ public sealed record AllergyStatusView(string AllergyStatus);
 /// Allergies of a patient (US-07-04). Every answer contains medical data, the answers to changes too, so each operation
 /// writes the access log first. Settings and catalog names are read outside the transaction to use one connection at a time.
 /// </summary>
-public sealed class AllergyService(Db db, TimeProvider clock, MedicalAccessLog accessLog, ISettingsReader settings, IActiveIngredientLookup ingredients)
+public sealed class AllergyService(Db db, TimeProvider clock, MedicalAccessLog accessLog, ISettingsReader settings, IActiveIngredientQueries ingredients)
 {
     private const string Columns = """
         SELECT id, active_ingredient_id, substance_text, reaction, severity, source, status, status_reason, recorded_by, recorded_by_name, recorded_at, xmin::text AS etag

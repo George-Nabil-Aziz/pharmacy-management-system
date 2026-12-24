@@ -298,6 +298,10 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 20 | `CATALOG.PRICE_CHANGED` | SPEC-03 | Org price or branch override changed | medicine id, branch id?, old/new price, effective from | FIN |
 | 21 | `CATALOG.MEDICINE_REGULATORY_FLAGS_CHANGED` | SPEC-03 | Rx-only / controlled flags changed | medicine id, diff | CFG |
 | 22 | `CATALOG.MEDICINES_IMPORTED` / `CATALOG.MEDICINES_EXPORTED` | SPEC-03 | Bulk import/export | file id, row counts | CFG |
+| 22a | `CATALOG.TAX_CATEGORY_CREATED` / `_UPDATED` / `_DEACTIVATED` / `_SET_DEFAULT` | SPEC-03 | Tax category lifecycle and default (FR-03-044) | tax category id, diff | CFG |
+| 22b | `CATALOG.MEDICINE_CREATED` / `CATALOG.PACK_SIZE_CHANGED` | SPEC-03 | Medicine created; pack size changed (FR-03-044) | medicine id, code, class, price / old and new pack size | CFG |
+| 22c | `CATALOG.BARCODE_ADDED` / `_REMOVED` / `_PRIMARY_CHANGED` | SPEC-03 | Barcodes of a medicine changed (FR-03-044) | medicine id, barcodes before and after | CFG |
+| 22d | `CATALOG.MEDICINE_DEACTIVATED` / `_REACTIVATED` / `_DELETED` | SPEC-03 | Medicine lifecycle (FR-03-044) | medicine id, status, reason, stock on hand; copy of a deleted medicine | CFG |
 | 23 | `INVENTORY.ADJUSTMENT_SUBMITTED` / `_APPROVED` / `_REJECTED` / `_POSTED` | SPEC-04 | Stock adjustment lifecycle | document id/number, lines (batch, delta, reason), value, approver | FIN |
 | 24 | `INVENTORY.WRITE_OFF_POSTED` (and `_APPROVED`/`_REJECTED`) | SPEC-04 | Damaged/expired write-off | document id, lines, value, reason | FIN |
 | 25 | `INVENTORY.STOCKTAKE_POSTED` (and `_APPROVED`) | SPEC-04 | Stocktake variances posted | stocktake id, variance lines count, net variance value | FIN |
@@ -344,6 +348,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 66 | `IDENTITY.INVITATION_RESENT` | SPEC-01 | Invitation link sent again (revoking an invitation is `IDENTITY.USER_DEACTIVATED`) | user id | SEC |
 | 67 | `IDENTITY.OVERRIDE_GRANTED` / `IDENTITY.OVERRIDE_DENIED` | SPEC-01 | Manager override requested at the POS | override id, approver id, permission, context type, refusal reason | SEC |
 | 68 | `IDENTITY.OVERRIDE_CONSUMED` | SPEC-01 | Manager override used by a document | override id, approver id, permission, document type and id | SEC |
+| 69 | `SALES.CASH_SESSION_OPENED` | SPEC-06 | Cash session opened | session id, opening float | FIN |
 
 Owner specs may add events; any addition must be registered here (via change to this spec) before it can be written (FR-10-006).
 

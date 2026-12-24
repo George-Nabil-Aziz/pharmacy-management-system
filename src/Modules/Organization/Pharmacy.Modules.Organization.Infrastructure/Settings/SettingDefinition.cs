@@ -32,8 +32,6 @@ public enum SettingType
     /// <summary>An object with one percentage for each system role.</summary>
     PercentPerRole,
 
-    /// <summary>The id of another record, or null.</summary>
-    Reference,
 }
 
 /// <summary>One entry of the code-defined settings registry (FR-10-037).</summary>
@@ -65,7 +63,6 @@ public sealed partial record SettingDefinition(
         SettingType.PercentPerRole => value.ValueKind == JsonValueKind.Object
             && value.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).SequenceEqual(Default.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal))
             && value.EnumerateObject().All(p => p.Value.ValueKind == JsonValueKind.Number && p.Value.TryGetDecimal(out var percent) && InRange(percent)),
-        SettingType.Reference => value.ValueKind == JsonValueKind.Null || (value.ValueKind == JsonValueKind.String && value.TryGetGuid(out _)),
         _ => false,
     };
 

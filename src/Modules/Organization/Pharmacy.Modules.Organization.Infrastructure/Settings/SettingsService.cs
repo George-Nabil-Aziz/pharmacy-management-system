@@ -22,7 +22,7 @@ public sealed record SettingsView(Guid? BranchId, string ETag, IReadOnlyList<Eff
 /// default. Every change is validated against the registry and audited in the same transaction. Values are read from the
 /// database on every call, so a change takes effect immediately.
 /// </summary>
-public sealed class SettingsService(Db db, IEnumerable<ITaxCategoryCheck> taxCategories) : ISettingsReader
+public sealed class SettingsService(Db db) : ISettingsReader
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -67,12 +67,6 @@ public sealed class SettingsService(Db db, IEnumerable<ITaxCategoryCheck> taxCat
             if (before.ETag != ifMatch)
             {
                 return Result<SettingsView>.Failure(Errors.Concurrency);
-            }
-
-            if (values.TryGetValue(SettingsRegistry.DefaultTaxCategory, out var category) && category.ValueKind != JsonValueKind.Null
-                && !await IsActiveTaxCategoryAsync(s, actor.OrganizationId, category.GetGuid()))
-            {
-                return Result<SettingsView>.Failure(Errors.Validation((SettingsRegistry.DefaultTaxCategory, "COMMON.REFERENCE_NOT_FOUND")));
             }
 
             foreach (var (key, value) in values)
@@ -138,19 +132,6 @@ public sealed class SettingsService(Db db, IEnumerable<ITaxCategoryCheck> taxCat
     /// <summary>One settings change at a time per organization: a setting without a row has nothing else to lock.</summary>
     private static Task<int> LockAsync(DbSession s, Guid organizationId)
         => s.ExecuteAsync("SELECT 1 FROM org.organizations WHERE id = @o FOR NO KEY UPDATE", ("o", organizationId));
-
-    private async Task<bool> IsActiveTaxCategoryAsync(DbSession s, Guid organizationId, Guid id)
-    {
-        foreach (var check in taxCategories)
-        {
-            if (await check.IsActiveAsync(s.Transaction!, organizationId, id, s.Ct))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     /// <summary>BR-02-022: in every branch the do-not-sell window is at most the near-expiry threshold, whichever level the two values come from.</summary>
     private static async Task<bool> HasWindowConflictAsync(DbSession s, Guid organizationId)

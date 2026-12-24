@@ -109,9 +109,9 @@ internal static class UserAccess
         return inScope ? Result<UserDetails>.Success(user) : Result<UserDetails>.Failure(OutsideScope);
     }
 
-    /// <summary>An actor grants only permissions they hold, and only an Owner grants OWNER or all branches.</summary>
+    /// <summary>Which roles an actor may give is in <see cref="SystemRoles.CanGrant"/>; only an Owner gives all branches.</summary>
     public static Error? CheckGrant(Actor actor, IEnumerable<RoleRow> roles, bool allBranches)
-        => (allBranches && !actor.IsOwner) || roles.Any(r => (r.SystemCode == SystemRoles.Owner && !actor.IsOwner) || !r.Permissions.All(actor.Can)) ? Escalation : null;
+        => (allBranches && !actor.IsOwner) || roles.Any(r => !SystemRoles.CanGrant(actor.Roles, actor.Permissions, r.SystemCode, r.Permissions)) ? Escalation : null;
 
     /// <summary>Checks a set of assignments: known, active and in the actor's scope, with exactly one default (VR-01-014).</summary>
     public static Error? CheckBranches(Actor actor, IReadOnlyList<BranchInfo> all, IReadOnlyList<BranchAssignment> branches, bool required)
