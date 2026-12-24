@@ -66,7 +66,7 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
     }
 
     public async Task RecordAsync(
-        DbTransaction transaction, DispensingContext context, DispensingPlan plan, Guid saleId, string saleNumber, IReadOnlyList<DispensedBatch> batches, IReadOnlyDictionary<Guid, int> onHand, CancellationToken cancellationToken)
+        DbTransaction transaction, DispensingContext context, DispensingPlan plan, Guid saleId, string saleNumber, IReadOnlyList<DispensedBatch> batches, Func<Task<IReadOnlyDictionary<Guid, int>>> readOnHand, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(plan);
@@ -88,7 +88,7 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
         }
 
         await ApplyAsync(s, context, saleId, reversal: false, $"Sale {saleNumber}");
-        var entries = await register.AddAsync(s, context, saleId, saleNumber, [.. records.Where(r => r.Batch.IsControlled)], onHand);
+        var entries = await register.AddAsync(s, context, saleId, saleNumber, [.. records.Where(r => r.Batch.IsControlled)], readOnHand);
         foreach (var (id, batch, _) in records)
         {
             await AuditAsync(s, context, id, batch.PrescriptionItemId, batch.SaleLineId, batch.BatchId, batch.QuantityBaseUnits, entries.TryGetValue(id, out var entry) ? entry : null);
@@ -102,7 +102,7 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
         await LockRowsAsync(s, organizationId, [.. items]);
     }
 
-    public async Task ReverseAsync(DbTransaction transaction, DispensingContext context, Guid saleId, string saleNumber, IReadOnlyDictionary<Guid, int> onHand, CancellationToken cancellationToken)
+    public async Task ReverseAsync(DbTransaction transaction, DispensingContext context, Guid saleId, string saleNumber, Func<Task<IReadOnlyDictionary<Guid, int>>> readOnHand, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var s = DbSession.Join(transaction, cancellationToken);
@@ -120,7 +120,7 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
         }
 
         await ApplyAsync(s, context, saleId, reversal: true, $"Sale {saleNumber} voided");
-        var entries = await register.ReverseAsync(s, context, saleId, reversed.ToDictionary(r => r.Original, r => r.Id), onHand);
+        var entries = await register.ReverseAsync(s, context, saleId, reversed.ToDictionary(r => r.Original, r => r.Id), readOnHand);
         foreach (var r in reversed)
         {
             await AuditAsync(s, context, r.Id, r.Item, r.Line, r.Batch, r.Quantity, entries.TryGetValue(r.Id, out var entry) ? entry : null);

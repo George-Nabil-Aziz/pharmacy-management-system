@@ -22,7 +22,7 @@ interface Props {
 
 /** What the allergies of the patient mean for the cart (US-07-07). It helps to decide; the pharmacist decides. */
 export function AllergyPanel({ branchId, cart, allergies, onAcknowledged, onApproved }: Props) {
-  const { t } = useTranslation('pos');
+  const { t } = useTranslation(['pos', 'patients']);
   const format = useFormatSettings();
   const medicineName = useNameInCart(cart);
   const [dialog, setDialog] = useState<'acknowledge' | 'approve' | null>(null);
@@ -113,7 +113,7 @@ function useNameInCart(cart: Cart) {
 }
 
 function MatchText({ match: m, medicine }: { match: AllergyMatch; medicine: string }) {
-  const { t } = useTranslation('pos');
+  const { t } = useTranslation(['pos', 'patients']);
   const { language } = useFormatSettings();
   return (
     <>
@@ -133,7 +133,7 @@ function MatchText({ match: m, medicine }: { match: AllergyMatch; medicine: stri
 type Answer = { reasonCode: string; reasonText: string };
 
 function AcknowledgeDialog({ cart, matches, mayAcknowledge, onSave, onClose }: { cart: Cart; matches: AllergyMatch[]; mayAcknowledge: boolean; onSave: Props['onAcknowledged']; onClose: () => void }) {
-  const { t } = useTranslation('pos');
+  const { t } = useTranslation(['pos', 'patients']);
   const medicineName = useNameInCart(cart);
   const [answers, setAnswers] = useState<Answer[]>(() =>
     matches.map((m) => {

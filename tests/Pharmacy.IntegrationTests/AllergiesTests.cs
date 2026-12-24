@@ -38,7 +38,7 @@ public sealed class AllergiesTests(TestPharmacy pharmacy) : IClassFixture<TestPh
     private static async Task<string?> AllergyStatusAsync(TestUser user, string patientUrl)
         => (await user.GetAsync($"{patientUrl}/allergies"))["allergyStatus"].GetString();
 
-    [Fact] // US-07-04-AC1, US-07-05-AC6, TS-07-024, TS-07-037 (audit)
+    [Fact] // US-10-01-AC5, US-07-04-AC1, US-07-05-AC6, TS-07-024, TS-07-037 (audit)
     public async Task Record_an_ingredient_allergy()
     {
         var pharmacist = await pharmacy.UserAsync(SystemRoles.Pharmacist);
@@ -59,6 +59,7 @@ public sealed class AllergiesTests(TestPharmacy pharmacy) : IClassFixture<TestPh
         var edited = await pharmacist.PutAsync($"{url}/allergies/{created.Id}", new { reaction = "Swelling zzsecret", severity = "Moderate", source = "PatientReported" }, created.ETag);
         edited["reaction"].GetString().Should().Be("Swelling zzsecret");
         var audits = await pharmacy.ScalarAsync<string>("SELECT string_agg(coalesce(before_json::text, '') || after_json::text, ' ' ORDER BY occurred_at) FROM platform.audit_logs WHERE entity_id = @e", ("e", created.Id));
+        (await pharmacy.AuditCountAsync("PATIENTS.MEDICAL_DATA_CHANGED", created.Id)).Should().Be(2);
         audits.Should().Contain("""["activeIngredientId", "reaction", "severity", "source"]""").And.Contain("""["reaction"]""").And.NotContain("zzsecret").And.NotContain("Moderate");
     }
 
@@ -173,7 +174,7 @@ public sealed class AllergiesTests(TestPharmacy pharmacy) : IClassFixture<TestPh
         (await pharmacy.Owner.PostAsync($"{withdrawn}/allergies", Latex())).Code.Should().Be("PATIENTS.CONSENT_REQUIRED");
     }
 
-    [Fact] // US-07-04-AC7, US-07-05-AC1, AC3, TS-07-030, TS-07-032, TS-07-034: one row per answer with medical data, none otherwise
+    [Fact] // US-07-04-AC7, US-07-05-AC1, AC3, US-10-02-AC4, TS-07-030, TS-07-032, TS-07-034: one row per answer with medical data, none otherwise
     public async Task Every_answer_with_medical_data_is_logged_once()
     {
         var pharmacist = await pharmacy.UserAsync(SystemRoles.Pharmacist);
@@ -210,7 +211,7 @@ public sealed class AllergiesTests(TestPharmacy pharmacy) : IClassFixture<TestPh
         (await pharmacy.ScalarAsync<bool>("SELECT branch_id IS NULL FROM patients.patient_access_logs WHERE patient_id = @p ORDER BY seq DESC LIMIT 1", ("p", IdOf(url)))).Should().BeTrue();
     }
 
-    [Fact] // US-07-05-AC2, TS-07-033
+    [Fact] // US-07-05-AC2, US-10-02-AC5, TS-07-033
     public async Task Without_a_log_entry_no_medical_data_is_returned_or_changed()
     {
         var url = await PatientAsync();

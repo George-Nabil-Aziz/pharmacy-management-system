@@ -6,12 +6,26 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-09-016: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-13 Transactional outbox / asynchronous integration events** — affects preconditions, rules or notes: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -68,7 +82,7 @@ Summary reports (dashboard, branch comparison, trends) become constant-time per 
 ### US-09-02-AC7: Permission denied and cross-organization
 - **Given** `M1` lacks `reports.projections.manage`, and branch `B9` belongs to another organization
 - **When** `M1` requests a rebuild for `CAI01`, and `OWN1` requests a rebuild for `B9`
-- **Then** the first returns 403 `COMMON.FORBIDDEN` and the second returns 404 `COMMON.NOT_FOUND`
+- **Then** the first returns 403 `IDENTITY.PERMISSION_DENIED` and the second returns 404 `COMMON.NOT_FOUND` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-09-028.
@@ -83,8 +97,8 @@ Summary reports (dashboard, branch comparison, trends) become constant-time per 
 | Concurrent rebuild for same branch | 409 `REPORTS.PROJECTION_REBUILD_IN_PROGRESS` |
 | Missing `Idempotency-Key` on rebuild | 400 `COMMON.IDEMPOTENCY_KEY_REQUIRED` |
 | Same key, different body | 422 `COMMON.IDEMPOTENCY_KEY_REUSED` |
-| No permission | 403 `COMMON.FORBIDDEN` |
-| Other organization's branch | 404 `COMMON.NOT_FOUND` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
+| Other organization's branch | 404 `ORG.BRANCH_NOT_FOUND` |
 | Projection handler failure | Event retried with exponential backoff (max 10 attempts), then dead-lettered and an Owner notification raised; nightly job repairs the row |
 
 ## Edge Cases

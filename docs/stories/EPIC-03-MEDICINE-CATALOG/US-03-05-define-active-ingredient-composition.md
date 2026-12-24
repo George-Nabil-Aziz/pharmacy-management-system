@@ -6,11 +6,26 @@
 
 
 
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC8; test scenarios TS-03-039: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -40,7 +55,7 @@ Structured composition (ingredient + value + unit) is the basis for ingredient s
 ### US-03-05-AC2: Explicit strength text is preserved
 - **Given** medicine X with `strengthText = "500/65 mg"`
 - **When** the composition is replaced
-- **Then** `strengthText` remains `"500/65 mg"`.
+- **Then** `strengthText` remains `"500/65 mg"`. (amended 2026-12-24: only a text typed by a user is preserved; a text composed by the system is composed again)
 
 ### US-03-05-AC3: Duplicate ingredient rejected
 - **Given** medicine X
@@ -65,7 +80,7 @@ Structured composition (ingredient + value + unit) is the basis for ingredient s
 ### US-03-05-AC7: Permission denied
 - **Given** a Cashier without `catalog.medicines.update`
 - **When** they PUT `/api/v1/catalog/medicines/{X}/ingredients`
-- **Then** the response is 403 `COMMON.FORBIDDEN`.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ### US-03-05-AC8: Cross-organization
 - **Given** medicine Y and active ingredient Z of another organization
@@ -87,7 +102,7 @@ VR-03-010, VR-03-011, VR-03-004 (ingredient ids). The create endpoint (US-03-04)
 | Unknown unit | 400 `COMMON.VALIDATION_FAILED` (`COMMON.INVALID_ENUM`) |
 | Inactive ingredient | 400 `COMMON.VALIDATION_FAILED` (`CATALOG.REFERENCE_DATA_INACTIVE`) |
 | Stale ETag | 412 `COMMON.CONCURRENCY_CONFLICT` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization medicine | 404 `CATALOG.MEDICINE_NOT_FOUND` |
 
 ## Edge Cases

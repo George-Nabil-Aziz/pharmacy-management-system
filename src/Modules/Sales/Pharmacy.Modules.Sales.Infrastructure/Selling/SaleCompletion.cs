@@ -22,7 +22,8 @@ namespace Pharmacy.Modules.Sales.Infrastructure.Selling;
 /// <param name="ExpectedTotal">The total the customer was told. The sale is refused when the server calculates another one.</param>
 public sealed record CompleteSaleInput(
     Guid? CashSessionId, IReadOnlyList<CartLineInput?>? Lines, DiscountInput? InvoiceDiscount, Guid? CartId, Guid? OverrideId, decimal? ApprovedDiscountPercent, string? DiscountReason,
-    IReadOnlyList<Payment?>? Payments, decimal? ExpectedTotal, Guid? PatientId, IReadOnlyList<AllergyAcknowledgement?>? AllergyAcknowledgements, Guid? AllergyOverrideId);
+    IReadOnlyList<Payment?>? Payments, decimal? ExpectedTotal,
+    Guid? PatientId = null, IReadOnlyList<AllergyAcknowledgement?>? AllergyAcknowledgements = null, Guid? AllergyOverrideId = null);
 
 /// <summary>What a sale needs and reads on other connections, so before its transaction.</summary>
 internal sealed record SaleSettings(bool PricesIncludeTax, bool EnforcePrescription, IReadOnlyDictionary<string, decimal> DiscountLimits, SellerProfile Seller, string AllergyAlertMode, SaleAccess Access);
@@ -170,9 +171,9 @@ public sealed class SaleCompletion(
         if (plan is not null)
         {
             var medicines = cart.Value!.Items.Select(i => i.Medicine).DistinctBy(m => m.Id).ToDictionary(m => m.Id);
-            var onHand = await inventory.GetOnHandAsync(s.Transaction!, context, [.. medicines.Values.Where(m => m.IsControlled).Select(m => m.Id)], s.Ct);
             await dispensing.RecordAsync(s.Transaction!, dispenser, plan, saleId, number, [.. rows.Lines.Where(l => l.PrescriptionItemId is not null).SelectMany(l => rows.Allocations.Where(a => a.SaleLineId == l.Id).Select(a => new DispensedBatch(
-                l.PrescriptionItemId!.Value, l.Id, a.Id, a.BatchId, a.BatchNumber, a.ExpiryDate, l.MedicineId, l.MedicineNameEn, l.MedicineNameAr, medicines[l.MedicineId].StrengthText, l.IsControlled, a.QuantityBaseUnits)))], onHand, s.Ct);
+                l.PrescriptionItemId!.Value, l.Id, a.Id, a.BatchId, a.BatchNumber, a.ExpiryDate, l.MedicineId, l.MedicineNameEn, l.MedicineNameAr, medicines[l.MedicineId].StrengthText, l.IsControlled, a.QuantityBaseUnits)))],
+                () => inventory.GetOnHandAsync(s.Transaction!, context, [.. medicines.Values.Where(m => m.IsControlled).Select(m => m.Id)], s.Ct), s.Ct);
         }
 
         await AuditAsync(s, actor, branchId, input.CashSessionId.Value, number, rows, approval.Value);

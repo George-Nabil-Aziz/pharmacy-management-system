@@ -24,8 +24,10 @@ internal static class RegisterEndpoints
 
         register.MapPost("exports", async (Guid branchId, RegisterExportInput body, HttpContext http, ControlledRegister entries, CancellationToken ct) =>
         {
-            var file = await entries.ExportAsync(BranchAccess.Of(http, branchId), body, ct);
-            return file.IsSuccess ? Results.File(file.Value!, "text/csv; charset=utf-8", "controlled-register.csv") : http.Problem(file.Error!);
+            var export = await entries.ExportAsync(BranchAccess.Of(http, branchId), body, ct);
+            return !export.IsSuccess ? http.Problem(export.Error!)
+                : export.Value!.File is { } file ? Results.File(file, "text/csv; charset=utf-8", "controlled-register.csv")
+                : Results.Ok(new { items = export.Value.Entries });
         }).RequirePermission(Read);
 
         return app;

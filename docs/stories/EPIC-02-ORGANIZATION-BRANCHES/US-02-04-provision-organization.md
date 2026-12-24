@@ -6,6 +6,8 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -13,6 +15,18 @@
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC8: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-13 Transactional outbox / asynchronous integration events** — affects acceptance criteria AC2, AC3: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -38,7 +52,7 @@ Single, repeatable onboarding path for every organization (including the MVP dep
 ### US-02-04-AC1: Successful provisioning creates the full set
 - **Given** a valid provisioning request (SPEC-02 §10.3) with header `Idempotency-Key`
 - **When** `POST /api/v1/platform/organizations` is called
-- **Then** the response is 201 with `organizationId`, `branchId`, `ownerUserId`, `ownerStatus = Invited`, and the database contains exactly: 1 Organization (`Active`), 1 OrganizationSettings with §8.4 defaults, 1 Branch (`Active`) with 1 BranchSettings with defaults, 6 system roles, 1 Owner user with `BranchScope = AllBranches` and default branch = the new branch, and 1 audit entry `org.organization.provisioned`.
+- **Then** the response is 201 with `organizationId`, `branchId`, `ownerUserId`, `ownerStatus = Invited`, and the database contains exactly: 1 Organization (`Active`), 1 OrganizationSettings with §8.4 defaults, 1 Branch (`Active`) with 1 BranchSettings with defaults, 6 system roles, 1 Owner user with `BranchScope = AllBranches` and default branch = the new branch, and 1 audit entry `ORG.ORGANIZATION_PROVISIONED`.
 
 ### US-02-04-AC2: Owner invitation triggered
 - **Given** a successful provisioning
@@ -63,12 +77,12 @@ Single, repeatable onboarding path for every organization (including the MVP dep
 ### US-02-04-AC6: Validation of branch and organization fields
 - **Given** a request with branch code `ca1` and an invalid time zone `Cairo`
 - **When** provisioning is called
-- **Then** the response is 422 `COMMON.VALIDATION_FAILED` with `ORG.BRANCH_CODE_INVALID` and `ORG.TIME_ZONE_INVALID` in `errors`.
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `ORG.BRANCH_CODE_INVALID` and `ORG.TIME_ZONE_INVALID` in `errors`. (amended 2026-12-24: common error codes)
 
 ### US-02-04-AC7: Organization user cannot provision
 - **Given** an Org A Owner token
 - **When** `POST /api/v1/platform/organizations` is called
-- **Then** the response is 403 `COMMON.FORBIDDEN`.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ### US-02-04-AC8: Bootstrap command
 - **Given** an empty database
@@ -81,14 +95,16 @@ Single, repeatable onboarding path for every organization (including the MVP dep
 ## Authorization Rules
 - `org.platform-organizations.provision` (platform-level only).
 
+**First release (2026-12-24):** only AC8 (the bootstrap command) is built, together with the parts of AC1, AC3, AC5 and AC6 that apply to it: the command creates the Owner as `Active` with a temporary password that must be changed at the first sign-in, sends no invitation, writes no settings rows (a missing row means the default), and reports validation problems on the console. The HTTP endpoint, its idempotency key and the invitation (AC2, AC4, AC7) belong to D-01.
+
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Missing `Idempotency-Key` | 400 `COMMON.IDEMPOTENCY_KEY_REQUIRED` |
-| Field validation failure | 422 `COMMON.VALIDATION_FAILED` |
+| Field validation failure | 400 `COMMON.VALIDATION_FAILED` |
 | Owner email in use | 409 `ORG.OWNER_EMAIL_IN_USE` |
 | Same key, different body | 422 `COMMON.IDEMPOTENCY_KEY_REUSED` |
-| Organization token | 403 `COMMON.FORBIDDEN` |
+| Organization token | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Two concurrent provisioning requests with the same owner email and different keys: exactly one succeeds; the other gets 409 `ORG.OWNER_EMAIL_IN_USE` (unique index on email).

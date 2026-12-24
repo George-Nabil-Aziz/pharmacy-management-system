@@ -58,6 +58,7 @@ public sealed class AuthService(string connectionString, TokenService tokens, Ti
 
             var refreshToken = await IssueRefreshTokenAsync(s, sessionId, now);
             await Credentials.RecordAsync(s, user.Id, TokenService.Hash(normalized), source, "Succeeded", null, now);
+            await s.ExecuteAsync("UPDATE identity.users SET last_login_at = @now WHERE id = @id", ("now", now), ("id", user.Id));
             return Result<LoginResult>.Success(new LoginResult(tokens.CreateAccessToken(user.Id, user.OrganizationId, sessionId),
                 (int)TokenService.AccessTokenLifetime.TotalSeconds, sessionId, user.Id, user.OrganizationId, refreshToken, user.MustChangePassword));
         }, cancellationToken);
@@ -86,6 +87,7 @@ public sealed class AuthService(string connectionString, TokenService tokens, Ti
                 // A rotated token was presented again: someone holds a stolen copy. End the whole family (CS-12).
                 await Sessions.RevokeAsync(s, token.SessionId, "TokenReuse", now);
                 await s.AuditOwnAsync(token.OrganizationId, token.UserId, "IDENTITY.REFRESH_TOKEN_REUSE_DETECTED", correlationId, new { token.SessionId });
+                await IdentityEmails.QueueTokenReusedAsync(s, (await Credentials.FindAsync(s, token.UserId))!, now);
                 return Result<RefreshResult>.Failure(RefreshReused);
             }
 

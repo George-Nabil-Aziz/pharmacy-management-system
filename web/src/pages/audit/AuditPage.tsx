@@ -34,6 +34,7 @@ export function AuditPage() {
     category: get('category'),
     eventCodes: get('eventCodes'),
     outcome: get('outcome'),
+    actorType: get('actorType'),
     actorUserId: get('actorUserId'),
     branchId: get('branchId'),
     entityType: get('entityType'),
@@ -75,6 +76,11 @@ export function AuditPage() {
           <option value="">{t('common:all')}</option>
           <option value="Succeeded">{t('outcomes.Succeeded')}</option>
           <option value="Failed">{t('outcomes.Failed')}</option>
+        </SelectField>
+        <SelectField label={t('actorType')} value={filters.actorType} onChange={(e) => set({ actorType: e.target.value })}>
+          <option value="">{t('common:all')}</option>
+          <option value="User">{t('users')}</option>
+          <option value="System">{t('system')}</option>
         </SelectField>
         {users && (
           <SelectField label={t('actor')} value={filters.actorUserId} onChange={(e) => set({ actorUserId: e.target.value })}>
@@ -121,7 +127,7 @@ export function AuditPage() {
                   </button>
                 ),
               },
-              { header: t('actor'), cell: (e) => <bdi>{e.actorName ?? t('unknownActor')}</bdi> },
+              { header: t('actor'), cell: (e) => <bdi>{names.actor(e)}</bdi> },
               { header: t('record'), cell: (e) => names.entity(e.entityType) },
               { header: t('outcome'), cell: (e) => <Badge tone={e.outcome === 'Failed' ? 'warning' : 'neutral'}>{t(`outcomes.${e.outcome}`)}</Badge> },
             ]}
@@ -135,7 +141,7 @@ export function AuditPage() {
           onClose={() => setOpened(null)}
           onRecord={(entityType, entityId) => {
             setOpened(null);
-            set({ entityType, entityId, from: dayIn(format.timeZone, -365), to: '', category: '', eventCodes: '', outcome: '', actorUserId: '' });
+            set({ entityType, entityId, from: dayIn(format.timeZone, -365), to: '', category: '', eventCodes: '', outcome: '', actorType: '', actorUserId: '' });
           }}
         />
       )}

@@ -57,7 +57,7 @@ public sealed class SettingsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         view["items"].EnumerateArray().Should().OnlyContain(i => i.GetProperty("source").GetString() == "Default");
     }
 
-    [Fact] // FR-10-038, FR-10-042, US-10-18-AC1, US-10-19-AC1, TS-10-090, TS-10-094
+    [Fact] // US-10-17-AC1, FR-10-038, FR-10-042, US-10-18-AC1, US-10-19-AC1, TS-10-090, TS-10-094
     public async Task The_branch_value_wins_over_the_organization_value_and_can_be_removed()
     {
         (await PatchAsync(pharmacy.Owner, Organization, ("NearExpiryThresholdDays", 100))).Status.Should().Be(200);
@@ -93,7 +93,7 @@ public sealed class SettingsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         (await pharmacy.ScalarAsync<string>(Sql, ("a", "SETTINGS.ORGANIZATION_SETTING_CHANGED"), ("e", pharmacy.OrganizationId), ("k", "DefaultLanguage"))).Should().Be("ar>en");
     }
 
-    [Theory] // US-10-18-AC2, US-10-19-AC2, US-02-07-AC3, TS-10-091, TS-10-095, TS-02-039
+    [Theory] // US-10-17-AC2, US-10-18-AC2, US-10-19-AC2, US-10-22-AC2, US-02-07-AC3, US-08-01-AC4, TS-10-091, TS-10-095, TS-02-039
     [InlineData(false, "ReturnWindowDays", "\"thirty\"", "SETTINGS.INVALID_VALUE")]
     [InlineData(false, "ReturnWindowDays", "400", "SETTINGS.INVALID_VALUE")]
     [InlineData(false, "ReturnWindowDays", "1.5", "SETTINGS.INVALID_VALUE")]
@@ -103,6 +103,9 @@ public sealed class SettingsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
     [InlineData(false, "RoleDiscountLimits", "{\"CASHIER\":5}", "SETTINGS.INVALID_VALUE")] // every role is needed
     [InlineData(false, "RoleDiscountLimits", "{\"OWNER\":101,\"MANAGER\":20,\"PHARMACIST\":10,\"CASHIER\":5,\"ACCOUNTANT\":0,\"INVENTORY\":0}", "SETTINGS.INVALID_VALUE")]
     [InlineData(false, "NoSuchSetting", "1", "SETTINGS.UNKNOWN_KEY")]
+    [InlineData(false, "OcrEnabled", "true", "SETTINGS.UNKNOWN_KEY")] // US-08-01-AC4: the features do not exist yet
+    [InlineData(false, "DrugInteractionChecksEnabled", "true", "SETTINGS.UNKNOWN_KEY")]
+    [InlineData(false, "DigitStyle", "\"Roman\"", "SETTINGS.INVALID_VALUE")]
     [InlineData(false, "CashVarianceTolerance", "\"5.00\"", "SETTINGS.READ_ONLY")] // exists per branch only
     [InlineData(true, "PricesIncludeTax", "false", "SETTINGS.NOT_OVERRIDABLE")]
     [InlineData(true, "NearExpiryThresholdDays", "0", "SETTINGS.INVALID_VALUE")]
@@ -148,7 +151,7 @@ public sealed class SettingsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         winner.ETag.Should().NotBe(etag).And.Be((await pharmacy.Owner.GetAsync(Branch)).ETag);
     }
 
-    [Fact] // US-10-18-AC3, US-10-19-AC3, US-02-07-AC6, TS-02-041, TS-10-092, TS-10-096
+    [Fact] // US-10-17-AC3, US-10-18-AC3, US-10-19-AC3, US-10-22-AC3, US-08-01-AC5, US-02-07-AC6, TS-02-041, TS-10-092, TS-10-096
     public async Task Everyone_reads_settings_but_only_the_right_roles_change_them()
     {
         var cashier = await pharmacy.UserAsync(SystemRoles.Cashier);
@@ -156,6 +159,10 @@ public sealed class SettingsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         (await cashier.GetAsync(Branch)).Status.Should().Be(200);
         (await cashier.GetAsync("/api/v1/settings/definitions")).Status.Should().Be(200);
         (await cashier.PatchAsync(Branch, Values(("AutoPrintReceipt", false)), "\"x\"")).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+
+        var pharmacist = await pharmacy.UserAsync(SystemRoles.Pharmacist);
+        (await pharmacist.PatchAsync(Organization, Values(("EnforcePrescriptionForRxOnly", false)), (await pharmacist.GetAsync(Organization)).ETag)).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+        (await pharmacy.ScalarAsync<long>("SELECT count(*) FROM platform.audit_logs WHERE actor_user_id = @u", ("u", pharmacist.Id))).Should().Be(0);
 
         var manager = await pharmacy.UserAsync(SystemRoles.Manager);
         (await manager.PatchAsync(Organization, Values(("DigitStyle", "Arab")), "\"x\"")).Code.Should().Be("IDENTITY.PERMISSION_DENIED");

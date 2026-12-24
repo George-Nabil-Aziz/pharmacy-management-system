@@ -16,9 +16,12 @@ namespace Pharmacy.Modules.Prescriptions.Infrastructure.Dispensing;
 /// <param name="To">Last business date.</param>
 public sealed record RegisterFilter(DateOnly? From, DateOnly? To, Guid? MedicineId, string? Cursor, int? Limit);
 
-/// <param name="Format"><c>csv</c>. The web app prints the register, also as a PDF.</param>
+/// <param name="Format"><c>csv</c>, or <c>pdf</c> for the entries that the web app prints, also into a PDF, as it does with receipts.</param>
 /// <param name="Lang"><c>ar</c> for Arabic headers; English otherwise.</param>
 public sealed record RegisterExportInput(string? Format, DateOnly? From, DateOnly? To, Guid? MedicineId, string? Lang);
+
+/// <param name="File">The CSV file; null for <c>pdf</c>.</param>
+public sealed record RegisterExport(byte[]? File, IReadOnlyList<RegisterEntry> Entries);
 
 /// <param name="QuantityBaseUnits">Negative for a reversal.</param>
 /// <param name="BalanceAfterBaseUnits">Stock of the medicine in the branch after the entry, over all batches.</param>
@@ -38,7 +41,7 @@ public sealed class ControlledRegister(Db db, IDocumentNumbers numbers, IPatient
 
     /// <summary>One entry per record, in their order.</summary>
     /// <returns>The entry of each dispensing record.</returns>
-    internal async Task<IReadOnlyDictionary<Guid, Guid>> AddAsync(DbSession s, DispensingContext context, Guid saleId, string saleNumber, IReadOnlyList<DispensedRecord> records, IReadOnlyDictionary<Guid, int> onHand)
+    internal async Task<IReadOnlyDictionary<Guid, Guid>> AddAsync(DbSession s, DispensingContext context, Guid saleId, string saleNumber, IReadOnlyList<DispensedRecord> records, Func<Task<IReadOnlyDictionary<Guid, int>>> readOnHand)
     {
         var entries = new Dictionary<Guid, Guid>();
         if (records.Count == 0)
@@ -53,7 +56,8 @@ public sealed class ControlledRegister(Db db, IDocumentNumbers numbers, IPatient
             """, r => (Item: r.GetGuid(0), Id: r.GetGuid(1), Number: r.GetString(2), Patient: r.GetGuid(3), Prescriber: r.GetString(4), License: r.Get<string>("prescriber_license_snapshot")),
             ("o", context.OrganizationId), ("items", items))).ToDictionary(h => h.Item);
         var names = await patients.FindAsync(context.OrganizationId, [.. headers.Values.Select(h => h.Patient).Distinct()], s.Transaction, s.Ct);
-        var balances = Balances([.. records.Select(r => (r.Batch.MedicineId, -r.Batch.QuantityBaseUnits))], onHand);
+        await LockAsync(s, context);
+        var balances = Balances([.. records.Select(r => (r.Batch.MedicineId, -r.Batch.QuantityBaseUnits))], await readOnHand());
         foreach (var (record, balance) in records.Zip(balances))
         {
             var (batch, header) = (record.Batch, headers[record.Batch.PrescriptionItemId]);
@@ -76,14 +80,20 @@ public sealed class ControlledRegister(Db db, IDocumentNumbers numbers, IPatient
     /// <summary>A compensating entry for each entry of the sale; the original ones stay as they are (BR-08-017).</summary>
     /// <param name="reversals">The compensating dispensing record of each original one.</param>
     /// <returns>The entry of each compensating record.</returns>
-    internal async Task<IReadOnlyDictionary<Guid, Guid>> ReverseAsync(DbSession s, DispensingContext context, Guid saleId, IReadOnlyDictionary<Guid, Guid> reversals, IReadOnlyDictionary<Guid, int> onHand)
+    internal async Task<IReadOnlyDictionary<Guid, Guid>> ReverseAsync(DbSession s, DispensingContext context, Guid saleId, IReadOnlyDictionary<Guid, Guid> reversals, Func<Task<IReadOnlyDictionary<Guid, int>>> readOnHand)
     {
         var originals = await s.QueryAsync("""
             SELECT id, dispensing_record_id, medicine_id, quantity_base_units FROM prescriptions.controlled_medicine_register_entries
             WHERE organization_id = @o AND sale_id = @sale AND entry_type = 'Dispensing' ORDER BY seq
             """, r => (Id: r.GetGuid(0), Record: r.GetGuid(1), Medicine: r.GetGuid(2), Quantity: r.GetInt32(3)), ("o", context.OrganizationId), ("sale", saleId));
         var entries = new Dictionary<Guid, Guid>();
-        foreach (var (original, balance) in originals.Zip(Balances([.. originals.Select(e => (e.Medicine, e.Quantity))], onHand)))
+        if (originals.Count == 0)
+        {
+            return entries;
+        }
+
+        await LockAsync(s, context);
+        foreach (var (original, balance) in originals.Zip(Balances([.. originals.Select(e => (e.Medicine, e.Quantity))], await readOnHand())))
         {
             var record = reversals[original.Record];
             entries[record] = Guid.CreateVersion7();
@@ -125,14 +135,14 @@ public sealed class ControlledRegister(Db db, IDocumentNumbers numbers, IPatient
         }, ct);
     }
 
-    /// <summary>The register as a CSV file with a byte order mark, so that Excel reads the Arabic text. Audited with the file, or refused.</summary>
-    public async Task<Result<byte[]>> ExportAsync(BranchAccess access, RegisterExportInput input, CancellationToken ct)
+    /// <summary>The whole period, for a file or for paper. A CSV file has a byte order mark, so that Excel reads the Arabic text. Audited, or refused.</summary>
+    public async Task<Result<RegisterExport>> ExportAsync(BranchAccess access, RegisterExportInput input, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(access);
         ArgumentNullException.ThrowIfNull(input);
-        if (input.Format != "csv" || CheckRange(input.From, input.To) is not null)
+        if (input.Format is not ("csv" or "pdf") || CheckRange(input.From, input.To) is not null)
         {
-            return Result<byte[]>.Failure(CheckRange(input.From, input.To) ?? Errors.Validation(("format", "COMMON.VALUE_INVALID")));
+            return Result<RegisterExport>.Failure(CheckRange(input.From, input.To) ?? Errors.Validation(("format", "COMMON.VALUE_INVALID")));
         }
 
         return await db.TransactAsync(async s =>
@@ -140,16 +150,21 @@ public sealed class ControlledRegister(Db db, IDocumentNumbers numbers, IPatient
             var rows = await ReadAsync(s, access, input.From!.Value, input.To!.Value, input.MedicineId, 0, MaxExportRows + 1);
             if (rows.Count > MaxExportRows)
             {
-                return Result<byte[]>.Failure(PrescriptionErrors.RegisterRangeTooLarge);
+                return Result<RegisterExport>.Failure(PrescriptionErrors.RegisterRangeTooLarge);
             }
 
             if (await LogAsync(s, access, rows.Select(r => r.Entry)) is { } error)
             {
-                return Result<byte[]>.Failure(error);
+                return Result<RegisterExport>.Failure(error);
             }
 
             await s.AuditAsync(access.Actor, "PRESCRIPTIONS.CONTROLLED_REGISTER_EXPORTED", "Branch", access.BranchId,
                 after: new { input.From, input.To, input.MedicineId, input.Format, rowCount = rows.Count }, branchId: access.BranchId);
+            if (input.Format == "pdf")
+            {
+                return Result<RegisterExport>.Success(new RegisterExport(null, [.. rows.Select(r => r.Entry)]));
+            }
+
             var csv = new StringBuilder(Csv.Line(input.Lang == "ar"
                 ? ["رقم القيد", "النوع", "تاريخ العمل", "الوقت (UTC)", "الدواء", "التركيز", "رقم التشغيلة", "الكمية", "الرصيد بعد القيد", "المريض", "الطبيب", "رقم ترخيص الطبيب", "رقم الروشتة", "رقم الفاتورة", "الصيدلي"]
                 : ["Entry number", "Type", "Business date", "Time (UTC)", "Medicine", "Strength", "Batch", "Quantity", "Balance after", "Patient", "Prescriber", "Prescriber license", "Prescription", "Invoice", "Pharmacist"]));
@@ -160,7 +175,7 @@ public sealed class ControlledRegister(Db db, IDocumentNumbers numbers, IPatient
                     e.PrescriptionNumber, e.SaleNumber, e.PharmacistName));
             }
 
-            return Result<byte[]>.Success([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(csv.ToString())]);
+            return Result<RegisterExport>.Success(new RegisterExport([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(csv.ToString())], []));
         }, ct);
     }
 
@@ -186,6 +201,15 @@ public sealed class ControlledRegister(Db db, IDocumentNumbers numbers, IPatient
 
         return null;
     }
+
+    /// <summary>
+    /// One writer at a time in a branch, until its transaction ends. Whoever comes next then reads the stock with everything the
+    /// one before posted, so each balance continues the previous one. The locks of the batches do not do that: a void can give
+    /// back to a batch that a sale did not lock. It is taken after the batches and the invoice number, and only the number of
+    /// the register follows it, so it cannot deadlock. Not the row of the number itself, because each year has its own.
+    /// </summary>
+    private static Task<int> LockAsync(DbSession s, DispensingContext context)
+        => s.ExecuteAsync("SELECT pg_advisory_xact_lock(hashtextextended('prescriptions.controlled-register:' || @b::text, 0))", ("b", context.BranchId));
 
     private Task<string> NextNumberAsync(DbSession s, DispensingContext context)
         => numbers.NextAsync(s.Transaction!, context.OrganizationId, context.BranchId, context.BranchCode, Sequence, context.BusinessDate.Year, s.Ct);

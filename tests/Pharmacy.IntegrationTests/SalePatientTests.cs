@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.Modules.Identity.Domain;
+using Pharmacy.Modules.Patients.Contracts;
 using Xunit.Abstractions;
 using static Pharmacy.IntegrationTests.SaleData;
 
@@ -281,6 +283,24 @@ public sealed class SalePatientTests(TestPharmacy pharmacy, ITestOutputHelper ou
         {
             await Pharmacy.ExecuteAsync("ALTER TABLE patients.patient_access_logs DROP CONSTRAINT broken");
         }
+    }
+
+    [Fact] // US-07-07-AC5: whoever sells, a medicine that the catalog does not return was not compared with the allergies
+    public async Task A_medicine_that_cannot_be_checked_is_refused()
+    {
+        var (patient, known, unknown) = (await Pharmacy.PatientAsync(), await Pharmacy.InStockAsync(10), Guid.NewGuid());
+        var patients = Pharmacy.Factory.Services.GetRequiredService<ISalePatients>();
+        var access = new SaleAccess(Pharmacy.OrganizationId, Pharmacy.BranchId, Pharmacy.OwnerId, "Owner", "POST /test", "test");
+
+        SalePatientResult? result = null;
+        await Db.TransactAsync(async s =>
+        {
+            result = await patients.CheckForSaleAsync(s.Transaction!, access, patient, [known, unknown], [], "Warn", s.Ct);
+            return Result.Success();
+        });
+
+        (result!.Patient, result.Failure?.Code).Should().Be((null, "COMMON.VALIDATION_FAILED"));
+        result.Failure!.FieldErrors!["medicineIds"].Should().Equal("PATIENTS.INVALID_ALLERGY_CHECK");
     }
 
     [Fact] // US-07-07-AC9 with simultaneous requests: an allergy that is being recorded is waited for

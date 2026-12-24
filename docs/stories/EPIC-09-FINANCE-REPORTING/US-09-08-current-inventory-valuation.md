@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC6; test scenarios TS-09-058: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -57,12 +71,12 @@ Inventory is a pharmacy's largest asset; separating sellable value from expired/
 ### US-09-08-AC5: Permission denied
 - **Given** user `C1` (`CASHIER`) lacks `reports.inventory.read`
 - **When** `C1` requests the valuation
-- **Then** the API returns 403 `COMMON.FORBIDDEN`
+- **Then** the API returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-09-08-AC6: Cross-branch and cross-organization
 - **Given** `M1` assigned only to `CAI01` with `reports.inventory.read`
 - **When** `M1` requests valuation for `ALX01` and for other-organization branch `B9`
-- **Then** the API returns 403 `COMMON.FORBIDDEN` and 404 `COMMON.NOT_FOUND`
+- **Then** the API returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` and 404 `COMMON.NOT_FOUND` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - `groupBy` ∈ `batch`, `medicine`, `category` (VR-09-006); `class` filter ∈ the four classes.
@@ -74,10 +88,11 @@ Inventory is a pharmacy's largest asset; separating sellable value from expired/
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Invalid `groupBy` | 400 `REPORTS.INVALID_GROUP_BY` |
-| No permission / unassigned branch | 403 `COMMON.FORBIDDEN` |
+| No permission / unassigned branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Other organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases
+- The classes of a medicine, a category or the totals are in `classes` (`sellable`, `doNotSellWindow`, `expired`, `quarantined`).
 - Batch with unit cost 0.0000 listed with value 0.00.
 - Batch expiring exactly on the business date is `Expired` (BR-G-07).
 - Quarantined and expired batch → `Quarantined` (precedence BR-09-009).

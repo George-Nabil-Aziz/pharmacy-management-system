@@ -1,6 +1,6 @@
 # Test Cases — EPIC-02 Organization & Branch Management
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-17 from the story files in `docs/stories/EPIC-02-ORGANIZATION-BRANCHES/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-24 from the story files in `docs/stories/EPIC-02-ORGANIZATION-BRANCHES/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -153,7 +153,7 @@
 1. any tenant-owned endpoint is called
 
 *Expected results*
-1. the response is 401 `COMMON.UNAUTHENTICATED` and the database query log for the request contains zero queries on tenant-owned tables.
+1. the response is 401 `IDENTITY.UNAUTHENTICATED` and the database query log for the request contains zero queries on tenant-owned tables. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -647,7 +647,7 @@
 1. `POST /api/v1/platform/organizations` is called
 
 *Expected results*
-1. the response is 201 with `organizationId`, `branchId`, `ownerUserId`, `ownerStatus = Invited`, and the database contains exactly: 1 Organization (`Active`), 1 OrganizationSettings with §8.4 defaults, 1 Branch (`Active`) with 1 BranchSettings with defaults, 6 system roles, 1 Owner user with `BranchScope = AllBranches` and default branch = the new branch, and 1 audit entry `org.organization.provisioned`.
+1. the response is 201 with `organizationId`, `branchId`, `ownerUserId`, `ownerStatus = Invited`, and the database contains exactly: 1 Organization (`Active`), 1 OrganizationSettings with §8.4 defaults, 1 Branch (`Active`) with 1 BranchSettings with defaults, 6 system roles, 1 Owner user with `BranchScope = AllBranches` and default branch = the new branch, and 1 audit entry `ORG.ORGANIZATION_PROVISIONED`.
 
 **US-02-04-AC2 — Owner invitation triggered**
 
@@ -768,7 +768,7 @@
 1. provisioning is called
 
 *Expected results*
-1. the response is 422 `COMMON.VALIDATION_FAILED` with `ORG.BRANCH_CODE_INVALID` and `ORG.TIME_ZONE_INVALID` in `errors`.
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `ORG.BRANCH_CODE_INVALID` and `ORG.TIME_ZONE_INVALID` in `errors`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -795,7 +795,7 @@
 1. `POST /api/v1/platform/organizations` is called
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -881,7 +881,7 @@
 1. they `PUT /api/v1/organization` with `If-Match` and a new `legalName`
 
 *Expected results*
-1. the response is 200 with a new `ETag`, and an audit entry `org.organization.updated` records old and new values.
+1. the response is 200 with a new `ETag`, and an audit entry `ORG.ORGANIZATION_UPDATED` records old and new values.
 
 **US-02-05-AC3 — Stale ETag rejected**
 
@@ -892,7 +892,7 @@
 1. the caller submits `PUT` with the old `ETag`
 
 *Expected results*
-1. the response is 412 `COMMON.PRECONDITION_FAILED` and nothing changes.
+1. the response is 412 `COMMON.CONCURRENCY_CONFLICT` and nothing changes. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -919,7 +919,7 @@
 1. they submit `taxRegistrationNumber` = `12345AB`
 
 *Expected results*
-1. the response is 422 `COMMON.VALIDATION_FAILED` with `ORG.TAX_REGISTRATION_NUMBER_INVALID`.
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `ORG.TAX_REGISTRATION_NUMBER_INVALID`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -943,10 +943,10 @@
 1. a user with `settings.organization.manage`
 
 *Steps*
-1. they `PUT /api/v1/organization/settings` with `defaultLanguage = "en"` and `If-Match`
+1. they `PATCH /api/v1/settings/organization` with `defaultLanguage = "en"` and `If-Match`
 
 *Expected results*
-1. the response is 200, the audit entry records old `ar` and new `en`, and `currencyCode` remains `EGP` even if a different value is submitted (422 `ORG.SETTING_OUT_OF_RANGE` for any value other than `EGP`).
+1. the response is 200, the audit entry records old `ar` and new `en`, and `Currency` remains `EGP` even if a different value is submitted (400 `SETTINGS.INVALID_VALUE` for any value other than `EGP`). (amended 2026-12-24: one settings API and its codes, SPEC-10)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -970,10 +970,10 @@
 1. a Pharmacist (no `org.organization.update`, no `settings.organization.manage`)
 
 *Steps*
-1. they call `PUT /api/v1/organization` or `PUT /api/v1/organization/settings`
+1. they call `PUT /api/v1/organization` or `PATCH /api/v1/settings/organization`
 
 *Expected results*
-1. both return 403 `COMMON.FORBIDDEN`.
+1. both return 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1003,7 +1003,7 @@
 1. they `POST /api/v1/branches` with code `ALX02`, names, governorate `Alexandria`, city, address line, phone `+2034440000`, and no time zone
 
 *Expected results*
-1. the response is 201 with status `Active`, `timeZone = "Africa/Cairo"`, a BranchSettings row with §8.4 defaults exists, and audit entry `org.branch.created` is written.
+1. the response is 201 with status `Active`, `timeZone = "Africa/Cairo"`, the branch has the §8.4 default settings (no row is written until a value is set), and audit entry `ORG.BRANCH_CREATED` is written. (amended 2026-12-24)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1112,7 +1112,7 @@
 1. it is submitted
 
 *Expected results*
-1. the response is 422 `COMMON.VALIDATION_FAILED` with `ORG.BRANCH_CODE_INVALID`, `ORG.PHONE_INVALID`, and `ORG.TIME_ZONE_INVALID`.
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `ORG.BRANCH_CODE_INVALID`, `ORG.PHONE_INVALID`, and `ORG.TIME_ZONE_INVALID`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1139,18 +1139,18 @@
 1. they `POST /api/v1/branches`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **US-02-06-AC7 — List returns only branches in scope**
 
 *Preconditions / test data*
-1. a Cashier assigned only to `CAI01` in an organization with branches `CAI01`, `ALX02`
+1. a Manager assigned only to `CAI01` in an organization with branches `CAI01`, `ALX02` (amended 2026-12-24: a Cashier has no `org.branches.read` and gets the own branches from `/auth/me`)
 
 *Steps*
 1. they call `GET /api/v1/branches`
 
 *Expected results*
-1. only `CAI01` is returned, and `GET /api/v1/branches/{ALX02 id}` returns 403 `COMMON.FORBIDDEN`.
+1. only `CAI01` is returned, and `GET /api/v1/branches/{ALX02 id}` returns 403 `IDENTITY.BRANCH_ACCESS_DENIED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1205,10 +1205,11 @@
 1. a newly created branch
 
 *Steps*
-1. a user with `org.branches.read` calls `GET /api/v1/branches/{branchId}/settings`
+1. a signed-in user with the branch in scope calls `GET /api/v1/branches/{branchId}/settings`
 
 *Expected results*
-1. the response is 200 with `nearExpiryDays = 90`, `doNotSellWindowDays = 0`, `adjustmentApprovalThreshold = 1000.00`, empty receipt footers, `defaultTaxCategoryId = null`, `pricesIncludeTax = true`, `transfersOutEnabled = true`, `transfersInEnabled = true`, and an `ETag`.
+1. the response is 200 with `NearExpiryThresholdDays = 90`, `DoNotSellWindowDays = 0`, `AdjustmentApprovalThresholdAmount = "1000.00"`, empty receipt footers, `PricesIncludeTax = true`, `TransfersOutEnabled = true`, `TransfersInEnabled = true`, each with its source, and an `ETag`. (amended 2026-12-24: keys of the SPEC-10 registry
+2. no `DefaultTaxCategoryId`)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1232,10 +1233,10 @@
 1. a Manager with `settings.branch.manage` and the branch in scope
 
 *Steps*
-1. they set `nearExpiryDays = 120` with a valid `If-Match`
+1. they set `NearExpiryThresholdDays = 120` with a valid `If-Match`
 
 *Expected results*
-1. the response is 200, audit entry `settings.branch.updated` lists old 90 and new 120, and `GetEffectiveBranchSettings` returns 120 to other modules within 5 seconds.
+1. the response is 200, audit entry `SETTINGS.BRANCH_SETTING_CHANGED` lists old 90 and new 120, and `ISettingsReader` returns 120 to other modules with the next read. (amended 2026-12-24)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1260,10 +1261,10 @@
 1. a Manager
 
 *Steps*
-1. they submit `nearExpiryDays = 0`, or `doNotSellWindowDays = 100` with `nearExpiryDays = 90`, or `adjustmentApprovalThreshold = -1`
+1. they submit `NearExpiryThresholdDays = 0`, or `DoNotSellWindowDays = 100` with `NearExpiryThresholdDays = 90`, or `AdjustmentApprovalThresholdAmount = "-1"`
 
 *Expected results*
-1. each returns 422 `COMMON.VALIDATION_FAILED` with `ORG.SETTING_OUT_OF_RANGE` or `ORG.SETTING_CONFLICT` respectively, and nothing changes.
+1. each returns 400 `COMMON.VALIDATION_FAILED` with `SETTINGS.INVALID_VALUE` or `ORG.SETTING_CONFLICT` respectively, and nothing changes. (amended 2026-12-24: common error codes)
 
 **US-02-07-AC4 — Tax category reference validated**
 
@@ -1274,7 +1275,8 @@
 1. it is submitted as `defaultTaxCategoryId`
 
 *Expected results*
-1. the response is 422 with `COMMON.REFERENCE_NOT_FOUND`.
+1. the response is 422 with `COMMON.REFERENCE_NOT_FOUND`. (amended 2026-12-24: postponed until there are several branches, D-17
+2. the default tax category is one flag for the organization, US-03-03)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1325,10 +1327,10 @@
 1. a Cashier (no `settings.branch.manage`), and a Manager not assigned to the branch
 
 *Steps*
-1. each calls `PUT /api/v1/branches/{branchId}/settings`
+1. each calls `PATCH /api/v1/branches/{branchId}/settings`
 
 *Expected results*
-1. both receive 403 `COMMON.FORBIDDEN`.
+1. both receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1494,7 +1496,7 @@
 1. they call the sequence view
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1522,10 +1524,10 @@
 1. an Owner and a Pharmacist user with no assignments
 
 *Steps*
-1. the Owner calls `PUT /api/v1/users/{userId}/branch-assignments` with `{ "branchScope": "AssignedBranches", "branchIds": [CAI01, ALX02], "defaultBranchId": CAI01 }` and `If-Match`
+1. the Owner calls `PUT /api/v1/users/{userId}/branches` with `{ "branches": [{ "branchId": CAI01, "isDefault": true }, { "branchId": ALX02, "isDefault": false }] }` and `If-Match`
 
 *Expected results*
-1. the response is 200, both assignments exist with `IsDefault` true only for CAI01, and audit entry `org.branch-assignments.changed` contains before `[]` and after `[CAI01, ALX02]`.
+1. the response is 200, both assignments exist with `IsDefault` true only for CAI01, and audit entry `ORG.BRANCH_ASSIGNMENT_CHANGED` contains the access before and after. (amended 2026-12-24: SPEC-01 endpoints and codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1579,10 +1581,10 @@
 1. the Pharmacist from AC1
 
 *Steps*
-1. they call `GET /api/v1/me/branches`
+1. they call `GET /api/v1/auth/me` (amended 2026-12-24: there is no separate `/me/branches`)
 
 *Expected results*
-1. they receive CAI01 (`isDefault: true`) and ALX02, each with code, names, status, and time zone
+1. they receive CAI01 (`isDefault: true`) and ALX02, each with code, name, and time zone
 2. `Inactive` branches are excluded.
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
@@ -1608,10 +1610,10 @@
 1. a Manager assigned only to CAI01 holding `org.branch-assignments.manage`
 
 *Steps*
-1. they assign a user to ALX02, or set `branchScope = AllBranches`, or change an Owner's assignments
+1. they assign a user to ALX02, or set `allBranches = true` (`PUT /users/{userId}/scope`), or change an Owner's assignments
 
 *Expected results*
-1. each returns 403 `ORG.ASSIGNMENT_OUT_OF_SCOPE` and nothing changes.
+1. they return 403 `IDENTITY.USER_OUTSIDE_SCOPE`, 403 `IDENTITY.PRIVILEGE_ESCALATION` and 403 `IDENTITY.USER_OUTSIDE_SCOPE`, and nothing changes. (amended 2026-12-24)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1639,7 +1641,7 @@
 1. they submit an `Inactive` branch, an empty list with `AssignedBranches`, or a default not in the list
 
 *Expected results*
-1. the response is 422 `COMMON.VALIDATION_FAILED` with `ORG.ASSIGNMENT_BRANCH_INVALID` or `ORG.ASSIGNMENT_DEFAULT_INVALID`.
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `IDENTITY.BRANCH_INVALID`, `IDENTITY.BRANCH_ASSIGNMENT_REQUIRED` or `IDENTITY.DEFAULT_BRANCH_INVALID`. (amended 2026-12-24: common error codes)
 
 **US-02-09-AC6 — Owner scope fixed**
 
@@ -1647,10 +1649,10 @@
 1. a user holding the `OWNER` role
 
 *Steps*
-1. anyone submits `branchScope = AssignedBranches` for them
+1. another Owner submits `allBranches = false` for them
 
 *Expected results*
-1. the response is 422 `COMMON.VALIDATION_FAILED` with `ORG.OWNER_SCOPE_FIXED`.
+1. the response is 422 `ORG.OWNER_SCOPE_FIXED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1675,10 +1677,10 @@
 1. a Cashier, and separately an Org A Owner targeting an Org B user id
 
 *Steps*
-1. each calls `PUT /api/v1/users/{userId}/branch-assignments`
+1. each calls `PUT /api/v1/users/{userId}/branches`
 
 *Expected results*
-1. the Cashier receives 403 `COMMON.FORBIDDEN` and the Org A Owner receives 404 `COMMON.NOT_FOUND`.
+1. the Cashier receives 403 `IDENTITY.PERMISSION_DENIED` and the Org A Owner receives 404 `IDENTITY.USER_NOT_FOUND`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1710,7 +1712,7 @@
 1. they call any `/api/v1/branches/{B}/...` route (for example `GET /api/v1/branches/{B}/settings`)
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`, the handler is not executed, and no branch B data is returned.
+1. the response is 403 `IDENTITY.BRANCH_ACCESS_DENIED`, the handler is not executed, and no branch B data is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1738,7 +1740,7 @@
 1. they call `/api/v1/branches/{Org B branch}/...`
 
 *Expected results*
-1. the response is 404 `COMMON.NOT_FOUND`.
+1. the response is 404 `ORG.BRANCH_NOT_FOUND`. (amended 2026-12-24)
 
 **US-02-10-AC3 — Check order**
 
@@ -1749,7 +1751,7 @@
 1. they call it
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` (organization check → 404 precedes permission and scope checks → 403, per SPEC-02 §11.1).
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (organization check → 404 precedes permission and scope checks → 403, per SPEC-02 §11.1). (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1777,8 +1779,8 @@
 1. they request stock for branch B, or an organization-wide stock aggregate
 
 *Expected results*
-1. both return 403 `COMMON.FORBIDDEN`
-2. the Accountant with `AllBranches` and `inventory.stock.read` receives both.
+1. both return 403 `IDENTITY.BRANCH_ACCESS_DENIED`
+2. the Accountant with `AllBranches` and `inventory.stock.read` receives both. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2018,7 +2020,7 @@
 1. they call the check, deactivate, or reactivate endpoint
 
 *Expected results*
-1. each returns 403 `COMMON.FORBIDDEN`.
+1. each returns 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2169,7 +2171,7 @@
 1. they change `transferApproverScope`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2239,7 +2241,7 @@
 1. M2 requests an organization-level report
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **US-02-13-AC5 — Permission without scope is insufficient**
 
@@ -2250,7 +2252,7 @@
 1. they request an organization-level report
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2306,8 +2308,8 @@
 1. M1 requests a sales report with `branchId = ALX02`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. with a branch id of another organization the response is 404 `COMMON.NOT_FOUND`.
+1. the response is 403 `IDENTITY.BRANCH_ACCESS_DENIED`
+2. with a branch id of another organization the response is 404 `ORG.BRANCH_NOT_FOUND`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2460,7 +2462,7 @@
 1. they call `POST /api/v1/platform/organizations/{OrgA}/suspend`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **US-02-14-AC7 — Missing reason**
 
@@ -2471,7 +2473,7 @@
 1. they suspend with a 5-character reason
 
 *Expected results*
-1. the response is 422 `COMMON.VALIDATION_FAILED` with `ORG.REASON_REQUIRED`.
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `ORG.REASON_REQUIRED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2529,7 +2531,7 @@
 1. they submit `durationHours = 0` or `73`, or an email that is not an active platform administrator
 
 *Expected results*
-1. the response is 422 `COMMON.VALIDATION_FAILED` with `ORG.SUPPORT_GRANT_DURATION_INVALID` or `ORG.SUPPORT_GRANT_GRANTEE_INVALID` (same code for unknown and non-admin emails).
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `ORG.SUPPORT_GRANT_DURATION_INVALID` or `ORG.SUPPORT_GRANT_GRANTEE_INVALID` (same code for unknown and non-admin emails). (amended 2026-12-24: common error codes)
 
 **US-02-15-AC3 — One active grant per administrator**
 
@@ -2622,7 +2624,7 @@
 1. they list, create, or revoke grants
 
 *Expected results*
-1. each returns 403 `COMMON.FORBIDDEN`.
+1. each returns 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2717,7 +2719,7 @@
 1. it calls a patient profile route, a prescription route, or a report export route
 
 *Expected results*
-1. each returns 403 `COMMON.FORBIDDEN`.
+1. each returns 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 

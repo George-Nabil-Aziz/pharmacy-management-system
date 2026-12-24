@@ -2,13 +2,15 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted — amended 2026-12-24 |
 | Date | 2026-11-09 |
 | Deciders | Frontend lead, solution architect |
 | Related BRQs | BRQ-07, BRQ-13 |
 | Related NFR | NFR-G-02, NFR-G-09 |
 | Related ADRs | ADR-005, ADR-009 |
 | Supersedes | Resolves "Zustand or Redux Toolkit (final decision pending)" in `docs/2. Master SDD.md` §3 |
+
+> **Amended 2026-12-24 (as built):** two Zustand stores exist: the session (`web/src/auth`, memory only) and the preferences (`web/src/stores/preferences.ts`, `localStorage` key `pms-preferences`: language and theme). Forms use the shared hook `useApiForm`, which joins React Hook Form, a Zod schema and the server's field errors. The cart store follows with the POS screen. There is no SignalR (D-09): the notification count is read every 60 seconds.
 
 ## 1. Context
 

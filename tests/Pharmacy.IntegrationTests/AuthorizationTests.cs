@@ -77,6 +77,9 @@ public sealed partial class AuthorizationTests(TestPharmacy pharmacy) : IClassFi
         response.Code.Should().Be("IDENTITY.PERMISSION_DENIED");
     }
 
+    /* The part of these criteria that denies the permission; the part about another organization is deferred (D-03):
+       US-03-01-AC6, US-03-02-AC7, US-03-04-AC9, US-03-05-AC7, US-03-06-AC9, US-03-09-AC4, US-03-10-AC4, US-06-01-AC6, US-06-02-AC5, US-06-04-AC5, US-06-08-AC6, US-06-11-AC5,
+       US-08-02-AC4, US-08-03-AC6, US-08-06-AC4, US-08-08-AC7, US-08-09-AC5, US-08-10-AC4, US-10-02-AC7 */
     [Fact] // TS-01-053, TS-01-048: endpoint x system role
     public async Task Every_role_without_the_permission_is_denied_on_every_endpoint()
     {
@@ -95,24 +98,43 @@ public sealed partial class AuthorizationTests(TestPharmacy pharmacy) : IClassFi
         }
     }
 
-    [Fact] // TS-01-049, TS-02-053, TS-02-057 (CS-07)
-    public async Task A_user_of_one_branch_is_denied_on_every_route_of_another_branch()
+    /* Unknown branch (404), then permission, then branch scope: US-02-10-AC3. The branch part of: US-06-01-AC7, US-06-02-AC6, US-06-04-AC5, US-06-08-AC6, US-06-11-AC5, US-08-03-AC6, US-08-06-AC4, US-08-09-AC5 */
+    [Theory] // TS-01-049, TS-02-053, TS-02-057 (CS-07)
+    [InlineData(SystemRoles.Manager)]
+    [InlineData(SystemRoles.Pharmacist)]
+    [InlineData(SystemRoles.Cashier)]
+    [InlineData(SystemRoles.Inventory)]
+    [InlineData(SystemRoles.Accountant)]
+    public async Task A_user_of_one_branch_is_denied_on_every_route_of_another_branch(string role)
     {
-        var manager = await pharmacy.UserAsync(SystemRoles.Manager);
+        var user = await pharmacy.UserAsync(role);
         var routes = Endpoints().Where(e => Path(e).Contains("{branchId}", StringComparison.Ordinal)).ToList();
         routes.Should().NotBeEmpty();
         await Parallel.ForEachAsync(routes, new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (endpoint, _) =>
         {
             var name = $"{Method(endpoint)} {Path(endpoint)}";
             var permission = endpoint.Metadata.GetMetadata<AccessPolicy>()!.Permission;
-            var other = await manager.SendAsync(new HttpMethod(Method(endpoint)), Url(endpoint, pharmacy.OtherBranchId));
+            var other = await user.SendAsync(new HttpMethod(Method(endpoint)), Url(endpoint, pharmacy.OtherBranchId));
             other.Status.Should().Be(403, name);
-            other.Code.Should().Be(permission is null || SystemRoles.PermissionsOf(SystemRoles.Manager).Contains(permission) ? "IDENTITY.BRANCH_ACCESS_DENIED" : "IDENTITY.PERMISSION_DENIED", name);
+            other.Code.Should().Be(permission is null || SystemRoles.PermissionsOf(role).Contains(permission) ? "IDENTITY.BRANCH_ACCESS_DENIED" : "IDENTITY.PERMISSION_DENIED", name);
 
-            var unknown = await manager.SendAsync(new HttpMethod(Method(endpoint)), Url(endpoint, Guid.NewGuid()));
+            var unknown = await user.SendAsync(new HttpMethod(Method(endpoint)), Url(endpoint, Guid.NewGuid()));
             unknown.Status.Should().Be(404, name);
             unknown.Code.Should().Be("ORG.BRANCH_NOT_FOUND", name);
         });
+    }
+
+    [Fact] // US-03-12-AC4: every role may read medicines, so the user here has none (another organization: D-03)
+    public async Task A_user_without_a_role_reads_no_medicines()
+    {
+        var medicine = await pharmacy.MedicineAsync();
+        var user = await pharmacy.UserAsync(SystemRoles.Cashier);
+        await pharmacy.ExecuteAsync("DELETE FROM identity.user_roles WHERE user_id = @u", ("u", user.Id));
+
+        foreach (var url in new[] { CatalogData.Medicines, $"{CatalogData.Medicines}/{medicine.Id}" })
+        {
+            (await user.GetAsync(url)).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+        }
     }
 
     [Fact] // TS-01-051 (US-01-10-AC5)

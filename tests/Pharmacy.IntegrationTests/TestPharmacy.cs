@@ -52,7 +52,14 @@ public sealed class TestPharmacy : IAsyncLifetime
         await _db.DisposeAsync();
     }
 
-    public HttpClient Client() => Factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+    /// <summary>Sends the headers that the web application sends.</summary>
+    public HttpClient Client()
+    {
+        var client = Factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        client.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
+        client.DefaultRequestHeaders.Add("Origin", "http://localhost");
+        return client;
+    }
 
     /// <summary>Creates an active user with one system role, assigned to the main branch (or the given ones), and signs in.</summary>
     public async Task<TestUser> UserAsync(string role, bool allBranches = false, params Guid[] branches)

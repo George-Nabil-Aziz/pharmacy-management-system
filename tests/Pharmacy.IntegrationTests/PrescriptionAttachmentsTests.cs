@@ -5,7 +5,7 @@ using Pharmacy.Modules.Identity.Domain;
 
 namespace Pharmacy.IntegrationTests;
 
-/// <summary>T-6.5: attachments of prescriptions (US-08-05, US-08-06). There is no malware scanner yet, so TS-08-023 and TS-08-024 are open.</summary>
+/// <summary>T-6.5: attachments of prescriptions (US-08-05, US-08-06). Without a malware scanner; AttachmentScanTests has the tests with one.</summary>
 public sealed class PrescriptionAttachmentsTests(TestPharmacy pharmacy) : IClassFixture<TestPharmacy>
 {
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, .. new byte[100]];
@@ -100,6 +100,7 @@ public sealed class PrescriptionAttachmentsTests(TestPharmacy pharmacy) : IClass
         (await pharmacy.Owner.DeleteAsync($"{url}/{first["attachmentId"].GetGuid()}")).Status.Should().Be(204);
         (await pharmacy.Owner.DeleteAsync($"{url}/{first["attachmentId"].GetGuid()}")).Code.Should().Be("PRESCRIPTIONS.NOT_FOUND");
         StoredFiles.Should().Be(files, "the file is kept");
+        (await pharmacy.AuditCountAsync("PRESCRIPTIONS.ATTACHMENT_REMOVED", prescription.Id)).Should().Be(1);
         (await pharmacy.Owner.GetAsync(url)).Body.GetArrayLength().Should().Be(1);
         var pharmacist = await pharmacy.UserAsync(SystemRoles.Pharmacist);
         (await pharmacist.GetAsync(Content(url, first))).Code.Should().Be("PRESCRIPTIONS.NOT_FOUND");
@@ -118,7 +119,7 @@ public sealed class PrescriptionAttachmentsTests(TestPharmacy pharmacy) : IClass
         (await pharmacy.Owner.PostAsync(url)).Status.Should().BeOneOf(400, 415);
     }
 
-    [Theory] // US-08-06-AC3, TS-08-031: for the scanner to come
+    [Theory] // US-08-06-AC3, TS-08-031
     [InlineData("Pending", 409)]
     [InlineData("Infected", 409)]
     [InlineData("ScanFailed", 409)]

@@ -45,6 +45,18 @@
     "title": "فرق في أرصدة المخزون",
     "body": "عدد التشغيلات التي لا يطابق رصيدها حركاتها يوم {{businessDate}}: {{batchCount}}. راجعها مع مدير النظام."
   },
+  "cashSessionForceClosed": {
+    "title": "أُغلقت جلسة الخزينة الخاصة بك",
+    "body": "أغلق {{managerName}} جلستك يوم {{businessDate}}. راجع النقدية المعدودة وسبب الإغلاق."
+  },
+  "cashSessionStillOpen": {
+    "title": "جلسة خزينة لم تُغلق",
+    "body": "جلسة {{cashierName}} مفتوحة منذ {{businessDate}}. اطلب إغلاقها أو أغلقها بعد عدّ النقدية."
+  },
+  "attachmentInfected": {
+    "title": "حُذف ملف ضار",
+    "body": "احتوى ملف أضفته إلى الروشتة {{prescriptionNumber}} على فيروس فحُذف. التقط صورة جديدة وأضفها."
+  },
   "returnPendingApproval": {
     "title": "مرتجع ينتظر الموافقة",
     "body": "{{userName}} يطلب إرجاع أصناف من الفاتورة {{invoiceNumber}} بمبلغ {{amount}}."

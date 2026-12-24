@@ -33,7 +33,7 @@ Enforces that a licensed pharmacist checks every item before dispensing (BR-G-14
 ### US-08-08-AC2: Incomplete checklist rejected
 - **Given** a PendingVerification prescription with 2 items
 - **When** the pharmacist submits `patientIdentityMatches = false` or acknowledges only 1 of 2 items
-- **Then** the response is 422 `PRESCRIPTIONS.CHECKLIST_INCOMPLETE` listing the missing entries and the status remains `PendingVerification`.
+- **Then** the response is 422 `PRESCRIPTIONS.CHECKLIST_INCOMPLETE` listing the missing entries in `errors` (`checklist.<entry>`, `itemAcknowledgements.<itemId>`, `checklistVersion`) and the status remains `PendingVerification`.
 
 ### US-08-08-AC3: Free-text item must be resolved
 - **Given** a PendingVerification prescription with a free-text item "Augmentin 1g"
@@ -58,7 +58,7 @@ Enforces that a licensed pharmacist checks every item before dispensing (BR-G-14
 ### US-08-08-AC7: Permission denied
 - **Given** a Cashier with `prescriptions.prescriptions.create` but without `prescriptions.prescriptions.verify`
 - **When** the Cashier calls `POST .../verify` or `POST .../items/{itemId}/resolve`
-- **Then** both responses are 403 `COMMON.FORBIDDEN` and the prescription is unchanged.
+- **Then** both responses are 403 `IDENTITY.PERMISSION_DENIED` and the prescription is unchanged. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-08-012, VR-08-023, VR-08-024, VR-08-025, VR-08-026, VR-08-014 (resolution target).
@@ -75,11 +75,13 @@ Enforces that a licensed pharmacist checks every item before dispensing (BR-G-14
 | Patient missing when required | 422 `PRESCRIPTIONS.PATIENT_REQUIRED` |
 | Not in PendingVerification | 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION` |
 | Resolve to inactive medicine | 422 `PRESCRIPTIONS.MEDICINE_INVALID` |
-| Stale ETag (concurrent edit) | 412 `PRESCRIPTIONS.VERSION_MISMATCH` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| Stale ETag (concurrent edit) | 412 `COMMON.CONCURRENCY_CONFLICT` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Prescription passes `ExpiresOn` while pending → verify returns 422 `PRESCRIPTIONS.EXPIRED`.
+- A free-text item can also be resolved while the prescription is a draft (2026-12-24).
+- `itemVerifiedBy`/`itemVerifiedAt` are those of the prescription, because all items are confirmed together (2026-12-24).
 - Checklist entry `attachmentMatchesItems` is required only when ≥ 1 active attachment exists.
 - When allergy/interaction features are enabled (US-08-17, US-08-22), open alerts must be acknowledged before verify (`PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED`).
 

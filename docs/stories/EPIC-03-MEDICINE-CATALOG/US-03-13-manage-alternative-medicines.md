@@ -5,12 +5,26 @@
 
 
 
+
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
-> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.
+> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-03-077: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
 
 
 | Field | Value |
@@ -52,7 +66,7 @@ Curated links and transparent suggestions help navigation while preserving pharm
 ### US-03-13-AC4: Deny unauthorized and foreign-Organization links
 - **Given** a caller without update permission or a target medicine owned by another Organization
 - **When** they attempt to link the target
-- **Then** missing permission returns 403 `COMMON.FORBIDDEN`, the foreign target returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no foreign data is disclosed.
+- **Then** missing permission returns 403 `IDENTITY.PERMISSION_DENIED`, the foreign target returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no foreign data is disclosed. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - Target must differ from source, be Active, be unlinked, and keep the total at or below 20 (VR-03-025).
@@ -69,7 +83,7 @@ Curated links and transparent suggestions help navigation while preserving pharm
 | Inactive target | 422 `CATALOG.MEDICINE_INACTIVE` |
 | Duplicate link | 409 `CATALOG.ALTERNATIVE_DUPLICATE` |
 | Alternative limit exceeded | 422 `CATALOG.ALTERNATIVE_LIMIT_EXCEEDED` |
-| Missing update permission | 403 `COMMON.FORBIDDEN` |
+| Missing update permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Foreign Organization target | 404 `CATALOG.MEDICINE_NOT_FOUND` |
 
 ## Edge Cases

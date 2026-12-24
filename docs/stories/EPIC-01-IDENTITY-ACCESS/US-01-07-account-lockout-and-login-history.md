@@ -6,11 +6,24 @@
 
 
 
+
+
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -37,7 +50,7 @@ Blocks brute-force and credential-stuffing attempts and gives managers evidence 
 - **Given** an `Active` user with `AccessFailedCount = 4`
 - **When** a 5th wrong password is submitted to `/api/v1/auth/login`
 - **Then** the response is 423 `IDENTITY.ACCOUNT_LOCKED` with `retryAfterSeconds = 900`, the user status is `Locked` with `LockedUntil = now + 15 min`
-- **And** audit event `identity.user.locked` is written and a `LoginAttempt` with outcome `Locked` is recorded.
+- **And** audit event `IDENTITY.ACCOUNT_LOCKED` is written and a `LoginAttempt` with outcome `Locked` is recorded. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-07-AC2: Correct password during lock is still refused
 - **Given** a `Locked` user with `LockedUntil` 10 minutes in the future
@@ -57,7 +70,7 @@ Blocks brute-force and credential-stuffing attempts and gives managers evidence 
 ### US-01-07-AC5: Administrator unlocks a user early
 - **Given** a Manager with `identity.users.update` whose branches include all of the locked user's branches
 - **When** he posts `/api/v1/users/{userId}/unlock`
-- **Then** the response is 204, the user is `Active` with `AccessFailedCount = 0`, and audit event `identity.user.unlocked` is written.
+- **Then** the response is 204, the user is `Active` with `AccessFailedCount = 0`, and audit event `IDENTITY.ACCOUNT_UNLOCKED` is written. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-07-AC6: Unlock without permission is denied
 - **Given** a `CASHIER` without `identity.users.update`
@@ -93,7 +106,7 @@ Blocks brute-force and credential-stuffing attempts and gives managers evidence 
 
 ## Edge Cases
 - A successful login resets `AccessFailedCount` to 0 (failures must be consecutive).
-- Lockout does not revoke existing sessions of the legitimate user.
+- Lockout does not revoke existing sessions of the legitimate user; they continue and can be refreshed. This rule is confirmed (2026-12-24) over the older text of SYSTEM-ARCHITECTURE §8.
 - Wrong current password on change (US-01-05) and wrong overrider password (US-01-17) increment the same counter.
 - Password reset (US-01-06) unlocks the account.
 

@@ -32,6 +32,7 @@ public static class InventoryModule
         .AddSingleton<Reconciliation>()
         .AddSingleton<Valuation>()
         .AddSingleton<IInventoryValuation>(services => services.GetRequiredService<Valuation>())
+        .AddSingleton<IStockOnHand, StockOnHandReader>()
         .AddSingleton<IBackgroundJob, NightlyStockJob>()
         .AddSingleton<StockOverview>()
         .AddSingleton<StockDocuments>()

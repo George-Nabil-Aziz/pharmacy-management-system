@@ -15,6 +15,52 @@ This document defines the conceptual and logical data model for all canonical en
 
 ---
 
+## 0. As Built in the First Release (2026-12-24)
+
+The migration scripts (`Migrations/NNNN_Name.sql` of each module) are the exact schema. This section lists what exists and where it differs from the target model below. The tables of stock documents, returns and Finance are not listed here; they follow §3.4–§3.9 until they are built.
+
+### 0.1 General differences
+
+| Topic | As built |
+|---|---|
+| Server | PostgreSQL 17 or later (the bundled local server is version 18) |
+| Types | `varchar(n)` instead of `text` with a length check; lists as `varchar` with `CHECK (… IN (…))` |
+| Tenancy | `organization_id` on every tenant table and in every query and foreign key. No RLS, no session variable (§12, D-02) |
+| Roles | One database role for the application, which owns the schema. Append-only tables are protected by triggers on `UPDATE`, `DELETE` and `TRUNCATE`, not by missing privileges |
+| ETag | `xmin` of the row |
+| Extension | `pg_trgm` only; ids (UUIDv7) come from the application |
+| Migrations | Plain SQL, embedded, forward only (§13) |
+| Lock timeout | 3 s per transaction. A lock timeout gives 503 `COMMON.LOCK_TIMEOUT` at once. After a deadlock or serialization failure `Db.TransactAsync` runs the operation again, at most twice (§8.4) |
+| Outbox, inbox, partitions, reporting views | Not built (D-13; partitioning when volume needs it) |
+
+### 0.2 Tables
+
+| Schema | Tables | Differences from §3 |
+|---|---|---|
+| `public` | `schema_migrations` | One row per applied script |
+| `identity` | `users`, `roles`, `user_roles`, `user_branches`, `sessions`, `refresh_tokens`, `user_tokens`, `password_history`, `login_locks`, `login_attempts`, `manager_overrides` | `user_branches` = `user_branch_assignments`, `sessions` = `user_sessions`, `password_history` = `user_password_history`. `user_tokens` holds invitations and password resets with a `kind`. `login_locks` counts failures per e-mail hash, so unknown addresses are locked the same way. The refresh-token family is the session. `users` keeps e-mail in normalized form only, `all_branches`, `preferred_language` and `last_login_at`; there is no `authz_version` and no MFA column. No `permissions` or `role_permissions` table: permissions of system roles are code. No platform users (D-01) |
+| `org` | `organizations`, `branches`, `organization_settings`, `branch_settings`, `document_sequences` | Settings hold only values that differ from the default in the registry. No support grants, no subscriptions |
+| `catalog` | `medicines`, `medicine_barcodes`, `medicine_ingredients`, `medicine_prices`, `branch_medicine_prices`, `medicine_price_history`, `medicine_code_counters`, `manufacturers`, `active_ingredients`, `dosage_forms`, `medicine_categories`, `tax_categories` | As in the SPEC-03 alignment of §3.3. Normalized name columns, `search_text` and generated trigram keys for search (§4.2). Alternatives and import jobs come with their stories |
+| `inventory` | `batches`, `batch_balances`, `stock_movements` | See SPEC-04 §8.1. Not partitioned, no `source_batch_id`; append-only by trigger |
+| `procurement` | `suppliers`, `supplier_contacts`, `supplier_counters`, `goods_receipts`, `goods_receipt_lines` | A removed contact is deleted; its last content stays in the audit log. Receipts have no columns for purchase orders and invoices yet (SPEC-05 §8.1) |
+| `patients` | `patients`, `patient_counters`, `patient_consents`, `patient_allergies`, `patient_access_logs`, `allergy_alert_acknowledgements` | No national id and no encrypted columns: substance text and reaction are plain text (§3.7). Conditions, notes, merge and export come with their stories |
+| `prescriptions` | `prescribers`, `prescriptions`, `prescription_items`, `prescription_attachments`, `prescription_status_history`, `dispensing_records`, `controlled_medicine_register_entries` | `notes` is plain text. `remaining_quantity_base_units` is a generated column; `rounding_excess_base_units` is what pack rounding gave above it, and a check keeps the rest of what was dispensed within the prescribed quantity. Dispensing records and register entries copy batch, medicine and names, and have no foreign keys to the later Sales tables. Attachments carry `file_id`, type, size and scan status themselves; there is no `file_objects` table |
+| `sales` | `cash_sessions`, `cash_movements`, `sales`, `sale_lines`, `sale_line_allocations`, `payments`, `sale_print_records` | Names of users, medicines, tax rates, costs and the seller are copies made at that moment. Closed sessions and completed sales are final by trigger, except the columns that a void or return changes (SPEC-06 §8.5) |
+| `platform` | `audit_logs`, `notifications`, `notification_recipients`, `notification_dedup`, `user_preferences`, `emails`, `idempotency_records`, `job_runs` | See §0.3 |
+
+### 0.3 Platform tables as built
+
+| Table | Columns | Rules |
+|---|---|---|
+| `audit_logs` | `id`, `organization_id`, `branch_id`, `actor_user_id`, `action` (event code), `entity_type`, `entity_id`, `before_json`, `after_json`, `correlation_id`, `occurred_at`, `actor_type`, `ip_address`, `user_agent` | Append-only by trigger. `actor_user_id` is empty exactly when `actor_type` is `System`. Indexes for time, action, actor and correlation id. Category and outcome come from the event registry in code; there are no hash columns (D-11) |
+| `emails` | `id`, `organization_id`, `recipient`, `subject`, `body`, `status`, `attempts`, `next_attempt_at`, `last_error`, `created_at`, `sent_at` | Outgoing e-mail queue, written in the transaction of the operation (SPEC-10 §8.8) |
+| `idempotency_records` | `organization_id`, `user_id`, `key`, `endpoint`, `request_hash`, `response`, `created_at` | Primary key organization, user, key. `response` is the result of the operation. Deleted after 24 hours |
+| `job_runs` | `name`, `last_started_at`, `last_finished_at`, `last_status`, `last_error` | One row per job, not one per run |
+| `notifications`, `notification_recipients`, `notification_dedup` | see SPEC-10 §8 | Type texts are in the web application; recipients per type are code-defined, there is no rules table yet |
+| `user_preferences` | `organization_id`, `user_id`, `language`, `theme`, `updated_at` | One row per user |
+
+---
+
 ## 1. Global Design Rules
 
 ### 1.1 Naming and types
@@ -200,7 +246,7 @@ erDiagram
 
 **organization_settings** (key/value, SPEC-10 §8 registry): `id uuid PK`, `organization_id NN`, `key text NN` (registry scope `Organization` or `OrgWithBranchOverride`), `value jsonb NN`, ⟨A⟩ ⟨V⟩. Ux `(organization_id, key)`. Examples: `DefaultLanguage`, `Currency` (= `EGP`, locked after the first posted financial document), `TransferApproverScope`, `EnforcePrescriptionForRxOnly` (default true), `AllowDirectRestockOnReturn` (default false), `PricesIncludeTax` (organization-level only), `RoleDiscountLimits`, `ManagerOverrideTtlSeconds`, `ReturnWindowDays` (SPEC-06), `RequireConsentForMedicalData`, `AllergyAlertMode`, `CollectNationalId` (SPEC-07), prescription settings (SPEC-08), `RequireMfaForOwnerAndManager` (SPEC-01). Effective value resolution: branch row → organization row → registry default. Typed read access goes through `ISettingsReader` (Platform module contract) so callers never parse JSON directly.
 
-**document_sequences** — ⟨T⟩ ⟨B⟩: `document_type text(8) NN` (`INV` sale invoice, `RET` sales return, `GRN` goods receipt, `SRT` supplier return, `SPY` supplier payment, `PO` purchase order, `TRF` transfer, `ADJ` adjustment, `OPB` opening balance, `WOF` write-off, `STK` stocktake, `CTL` controlled register), `year integer NN`, `current_value bigint NN DEFAULT 0 CHECK (current_value >= 0)`, `updated_at NN`. Ux `(organization_id, branch_id, document_type, year)`. Rows are created on first use in a year (§9).
+**document_sequences** — ⟨T⟩ ⟨B⟩: `document_type text(8) NN` (`INV` sale invoice, `RET` sales return, `GRN` goods receipt, `SRT` supplier return, `SPY` supplier payment, `PO` purchase order, `TRF` transfer, `ADJ` adjustment, `OPB` opening balance, `WOF` write-off, `STK` stocktake, `CMR` controlled register), `year integer NN`, `current_value bigint NN DEFAULT 0 CHECK (current_value >= 0)`, `updated_at NN`. Ux `(organization_id, branch_id, document_type, year)`. Rows are created on first use in a year (§9).
 
 **support_access_grants** — ⟨T⟩: `platform_admin_user_id uuid NN` (FK → `identity.platform_users`; exactly one named administrator), `reason text NN` (10–500 characters), `granted_by NN` (Owner), `granted_at NN`, `expires_at NN`, `revoked_at N`, `revoked_by N`, `first_used_at N`. Ck `expires_at >= granted_at + interval '1 hour' AND expires_at <= granted_at + interval '72 hours'`. At most one active grant per (organization, administrator), enforced in the application because status is time-derived (`Active`, `Expired`, `Revoked`). Grants are always read-only, cover all branches and always exclude patient, prescription and export permissions (BR-02-017, OD-02-04); there are no columns to widen them. Never deleted.
 
@@ -520,7 +566,9 @@ erDiagram
 
 **patient_exports** (FR-07-038) — ⟨T⟩: `patient_id NN`, `requested_by_user_id NN`, `status NN` (`Queued`, `Ready`, `Failed`, `Expired`), `file_object_id N`, `created_at NN`, `ready_at N`, `expires_at NN` (file deleted 7 days after generation).
 
-Application-level encryption (`_enc` columns: national ID, free-text allergy substance/reaction, condition names, notes) follows SECURITY-ARCHITECTURE §8.3 (per-organization AES-256-GCM envelope keys).
+> **As built (2026-12-24):** `mobile_phone_e164` is required and searched by its last digits through an index on the reversed number (no `phone_digits`); names are searched by word prefix, not by trigram. Allergy substance and reaction are plain columns named `substance_text` and `reaction`. No national id column exists (`CollectNationalId` stays OFF).
+
+Application-level encryption, when the owner asks for it (`_enc` columns: national ID, free-text allergy substance/reaction, condition names, notes), follows SECURITY-ARCHITECTURE §8.3 (per-organization AES-256-GCM envelope keys).
 
 ### 3.8 Prescriptions (`prescriptions`) — SPEC-08
 
@@ -542,14 +590,16 @@ Entity attributes follow SPEC-08 §8 (snake_case). Key constraints:
 **prescribers** — ⟨T⟩ ⟨A⟩ ⟨S⟩: `full_name NN`, `normalized_name NN`, `specialty N`, `clinic_name N`, `phone N`, `license_number N`.
 **prescriptions** — ⟨T⟩ ⟨B⟩ ⟨A⟩ ⟨V⟩: `number NN` (Ux `(organization_id, branch_id, number)`), `status NN` (`Draft`, `PendingVerification`, `Verified`, `PartiallyDispensed`, `FullyDispensed`, `Cancelled`, `Expired`), `patient_id N`, `prescriber_id NN`, `prescriber_name_snapshot NN`, `prescriber_license_snapshot N`, `prescription_date date NN`, `validity_days int NN`, `expires_on date NN`, `notes_enc bytea N`, `verified_by/at N`, `checklist_version N`, `checklist_acknowledgements jsonb N`, `refills_allowed int NN DEFAULT 0`, `refills_used int NN`, `current_fill_number int NN DEFAULT 0`, `cancel_reason/cancelled_by/cancelled_at N`.
 **prescription_items** — ⟨T⟩ ⟨B⟩ ⟨V⟩: `prescription_id NN`, `line_no NN`, `medicine_id N`, `free_text_medicine_name N`, `resolved_by/at N`, `dosage`, `frequency`, `duration_days`, `route`, `instructions` (N), `prescribed_quantity NN`, `prescribed_unit NN`, `prescribed_quantity_base_units N`, `dispensed_quantity_base_units int NN DEFAULT 0`, `remaining_quantity_base_units int NN`, `item_verified_by/at N`, `is_removed NN`. Ck `medicine_id IS NOT NULL OR free_text_medicine_name IS NOT NULL`, `dispensed_quantity_base_units >= 0`, `remaining_quantity_base_units >= 0`.
-**prescription_attachments** — ⟨T⟩ ⟨B⟩: `prescription_id NN`, `file_object_id NN`, `content_type`, `size_bytes`, `sha256`, `scan_status`, `scan_completed_at N`, `is_removed NN`, `uploaded_by NN`.
+**prescription_attachments** — ⟨T⟩ ⟨B⟩: `prescription_id NN`, `file_object_id NN`, `content_type`, `size_bytes`, `sha256`, `scan_status`, `scan_requested_at N`, `scan_attempted_at N`, `scan_completed_at N`, `file_deleted_at N`, `is_removed NN`, `uploaded_by NN`.
 **prescription_status_history** (append-only) — ⟨T⟩ ⟨B⟩: `prescription_id NN`, `from_status N`, `to_status NN`, `changed_by N` (NULL = System), `changed_at NN`, `reason N`.
 **dispensing_records** (append-only) — ⟨T⟩ ⟨B⟩: `prescription_id NN`, `prescription_item_id NN`, `sale_id NN`, `sale_line_id NN`, `sale_line_allocation_id NN`, `batch_id NN`, `prescribed_medicine_id N`, `dispensed_medicine_id NN`, `substitution_id N`, `quantity_base_units int NN` (negative for reversal), `rounding_excess_base_units int NN DEFAULT 0`, `rounding_reason N`, `pharmacist_user_id NN`, `dispensed_at NN`, `business_date NN`, `fill_number int NN`, `reverses_dispensing_record_id N`. Ck `(reverses_dispensing_record_id IS NULL) = (quantity_base_units > 0)`.
 **prescription_item_substitutions** (P2) and **prescription_alert_overrides** (P2/P3, append-only) — per SPEC-08 §8; one active substitution per item.
 **ocr_extractions** (P3) — ⟨T⟩ ⟨B⟩: `prescription_id NN`, `prescription_attachment_id NN`, `status NN` (`Queued`, `Processing`, `Completed`, `Failed`), `provider_name NN`, `provider_version N`, `attempts int NN`, `failure_code N`, `fields jsonb N` (suggestions with decisions; values are suggestions only, BR-G-14), `requested_by NN`, `completed_at N`.
-**controlled_medicine_register_entries** (append-only; format pending REG-02) — ⟨T⟩ ⟨B⟩: `entry_number NN` (sequence `CTL`, Ux `(organization_id, branch_id, entry_number)`), `entry_type NN` (`Dispensing`, `Reversal`), `occurred_at NN`, `business_date NN`, `medicine_id NN` + name/strength snapshots, `batch_id NN` + batch number snapshot, `quantity_base_units int NN` (signed), `balance_after_base_units int NN CHECK (>= 0)`, `patient_id NN` + name snapshot, prescriber snapshots, `prescription_id NN`, `prescription_number NN`, `sale_id NN`, `sale_number NN`, `pharmacist_user_id NN`, `dispensing_record_id NN`, `reverses_entry_id N`.
+**controlled_medicine_register_entries** (append-only; format pending REG-02) — ⟨T⟩ ⟨B⟩: `entry_number NN` (sequence `CMR`, Ux `(organization_id, branch_id, entry_number)`), `entry_type NN` (`Dispensing`, `Reversal`), `occurred_at NN`, `business_date NN`, `medicine_id NN` + name/strength snapshots, `batch_id NN` + batch number snapshot, `quantity_base_units int NN` (signed), `balance_after_base_units int NN CHECK (>= 0)`, `patient_id NN` + name snapshot, prescriber snapshots, `prescription_id NN`, `prescription_number NN`, `sale_id NN`, `sale_number NN`, `pharmacist_user_id NN`, `dispensing_record_id NN`, `reverses_entry_id N`.
 
 ### 3.9 Finance (`finance`) — SPEC-09
+
+**As built (2026-12-24):** the schema `finance` does not exist yet. The reports of the first release store nothing and read `sales` and `inventory` through contracts of those modules; all tables below come with V1. For the reports, `0005_SalesReportIndex` adds `ix_sales_branch_date` on `sales.sales (organization_id, branch_id, business_date)`.
 
 ```mermaid
 erDiagram
@@ -612,8 +662,7 @@ erDiagram
 
 | Table | Index | Purpose |
 |---|---|---|
-| `catalog.medicines` | `GIN (search_text gin_trgm_ops) WHERE is_active` | POS name/generic/ingredient search (NFR-G-01; `pg_trgm`) |
-| `catalog.medicines` | GIN `pg_trgm` on `trade_name_en`, `trade_name_ar`, `generic_name`; partial indexes where status = `Active` | Exact/prefix/trigram catalog search in English and Arabic |
+| `catalog.medicines` | GIN `pg_trgm` on the generated columns `search_key`, `name_en_key`, `name_ar_key`, `generic_key` (amended 2026-12-24) | POS and catalog search (NFR-G-01). The keys are a Latin transcription (`catalog.trigram_key`), because `pg_trgm` ignores Arabic letters when the database uses the C locale |
 | `catalog.medicines` | `(organization_id, code)` unique | Code lookup |
 | `catalog.medicine_ingredients` | `(active_ingredient_id, medicine_id)` and `(medicine_id, sort_order)` | Ingredient search and ordered medicine detail |
 | `catalog.medicine_barcodes` | `(organization_id, normalized_code)` unique; `(medicine_id) WHERE is_primary` unique partial | Barcode scan exact match; primary barcode |
@@ -647,7 +696,7 @@ erDiagram
 | `sales.sales` | `(branch_id, business_date DESC, id DESC)`; `(organization_id, branch_id, invoice_number)` unique | Sales lists, invoice lookup |
 | `sales.sales` | `(organization_id, patient_id, completed_at DESC) WHERE patient_id IS NOT NULL` | Patient history |
 | `sales.cash_sessions` | partial unique open session | Session guard |
-| `patients.patients` | `GIN (name_normalized gin_trgm_ops)`; `(organization_id, mobile_phone_e164)`; trigram on `phone_digits` | Patient search at POS |
+| `patients.patients` | GIN on the words of `name_normalized`; `(organization_id, mobile_phone_e164)`; `reverse(mobile_phone_e164)` for the last digits (amended 2026-12-24) | Patient search at POS |
 | `prescriptions.prescriptions` | `(branch_id, status, prescription_date DESC)`; `(organization_id, patient_id, prescription_date DESC)` | Work queues, patient history |
 | `platform.audit_logs` | see §3.10 | Audit queries (cursor), sealer queue |
 | `platform.notification_recipients` | `(user_id, status, created_at DESC)` | Bell count and list |
@@ -700,7 +749,7 @@ Isolation level is READ COMMITTED unless stated; correctness relies on explicit 
 | Stocktake start | stocktake_lines (snapshot_on_hand, snapshot_sequence), stocktakes (Counting, number `STK`), audit | Stocktake row → BatchBalances `FOR SHARE` (batch_id asc) → DocumentSequence | RC |
 | Stocktake: record count line | stocktake_lines (counted quantity, counted_at) | none on balances | RC |
 | Stocktake approve | stocktakes (Posted), stock_movements (`StocktakeVariance` applied to current balance), batch_balances, batches (found stock), audit, outbox | Stocktake row → BatchBalances | RC |
-| Open / close cash session | cash_sessions, cash_movements (`OpeningFloat`), audit; close: expected/counted/variance, audit, outbox | Session row `FOR UPDATE` (close waits for in-flight sales holding `FOR SHARE`) | RC |
+| Open / close cash session | cash_sessions, cash_movements (`OpeningFloat`), audit; close: expected/counted/variance, audit, outbox | Session row `FOR UPDATE` (close waits for running sales, which hold the same lock) | RC |
 | Prescription verification | prescriptions, prescription_items, prescription_status_history, audit, patient_access_logs | Prescription row (xmin) | RC |
 | Refresh token rotation | refresh_tokens (rotate + insert), user_sessions.last_activity_at; on reuse: revoke family + session, audit (own committed transaction) | Token row `FOR UPDATE` by hash | RC |
 | Audit chain sealing (sealer, every 10 s per chain) | platform.audit_logs (seal columns, once), platform.audit_chain_heads | `audit_chain_heads` row `FOR UPDATE` for the chain key | RC |
@@ -728,7 +777,7 @@ Every transaction acquires locks in this class order, and within a class by asce
 
 1. `platform.idempotency_records` (insert; unique key)
 2. The business document row(s) being posted or transitioned (`sales.sales` for void/return, `stock_transfers`, `goods_receipts`, adjustments, stocktakes, …), then `procurement.purchase_orders`
-3. `sales.cash_sessions` (`FOR SHARE` for sales/refunds; `FOR UPDATE` for close)
+3. `sales.cash_sessions` (`FOR UPDATE` for every writer: sale, void, refund, cash in/out, close; decision 2026-12-24)
 4. `identity.manager_overrides` (consumption)
 5. Child counters: `prescriptions.prescription_items`, `procurement.purchase_order_lines`, `procurement.suppliers`, `procurement.supplier_invoices`, `catalog.medicines` (`last_purchase_cost` only)
 6. `inventory.batches` creation (find-or-create through the unique receipt or lineage key)
@@ -738,6 +787,8 @@ Every transaction acquires locks in this class order, and within a class by asce
 Integration tests assert the order through an SQL-capturing interceptor for each operation in §7.
 
 ### 8.4 Timeouts and retry policy
+
+> **As built (2026-12-24):** of the timeouts only `lock_timeout` is set. Deadlocks and serialization failures are repeated in one place, `Db.TransactAsync`, for every module, exactly as the table says; the answer after the third failure is 503 `COMMON.TRANSIENT_CONFLICT` with `Retry-After: 1`. An operation can therefore run more than once and must have no effect outside its session.
 
 | Setting | Value | Scope |
 |---|---|---|
@@ -882,6 +933,8 @@ CREATE POLICY tenant_isolation ON inventory.batch_balances
 
 ## 13. Migrations Strategy
 
+> **As built (2026-12-24, replaces the tool, packaging and history rows):** migrations are plain SQL files embedded in each module and applied by `SqlMigrator` in the module order of SYSTEM-ARCHITECTURE §0.1. Each file runs once, in its own transaction, and is recorded in `public.schema_migrations`. An advisory lock keeps two processes from migrating together. Production runs `Pharmacy.Host migrate` before the new version starts; development sets `Database:MigrateOnStartup`. An applied file is never edited; a change is a new file.
+
 | Aspect | Decision |
 |---|---|
 | Tool | EF Core migrations, **one migrations history per module** (`__ef_migrations_history` table inside each module schema, `MigrationsHistoryTable("__ef_migrations_history", "<schema>")`) |
@@ -897,6 +950,8 @@ CREATE POLICY tenant_isolation ON inventory.batch_balances
 ---
 
 ## 14. Seed Data
+
+> **As built (2026-12-24):** `Pharmacy.Host provision <file.json>` creates the organization, first branch, Owner, system roles, dosage forms and the default tax category in one transaction. Permissions, setting defaults and notification rules are code, not rows. The `admin bootstrap` and `seed demo` commands do not exist. Document sequences start at first use.
 
 | Seed | Scope | Source / mechanism |
 |---|---|---|

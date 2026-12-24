@@ -1,8 +1,13 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
+import i18n, { NAMESPACES } from './i18n';
 
 afterEach(cleanup);
+// All texts in both languages, so that a test need not wait for them. locales.test.ts checks that every component names what it uses.
+await i18n.changeLanguage('en');
+await i18n.loadNamespaces(NAMESPACES);
+await i18n.changeLanguage('ar');
 
 // jsdom has no modal dialogs yet; this is what the pages rely on.
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {

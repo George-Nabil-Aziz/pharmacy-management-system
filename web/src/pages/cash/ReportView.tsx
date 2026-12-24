@@ -13,6 +13,8 @@ export function ReportView({ branchId, report, readAt }: { branchId: string; rep
   const branch = useSession((s) => s.me!.branches.find((b) => b.id === branchId));
   const { session } = report;
   const { closing } = session;
+  const { sales } = report;
+  const card = sales.payments.find((p) => p.method === 'Card');
   const time = (value: string) => <bdi>{formatDateTime(value, format)}</bdi>;
   const money = (value: number) => <bdi>{formatMoney(value, format)}</bdi>;
   return (
@@ -66,6 +68,22 @@ export function ReportView({ branchId, report, readAt }: { branchId: string; rep
             <bdi>{closing.varianceNote}</bdi>
           </Line>
         )}
+      </Lines>
+      <Lines title={t('sales')}>
+        <Line label={t('saleCount')}>{formatNumber(sales.saleCount, format)}</Line>
+        <Line label={t('salesTotal')}>{money(sales.totalAmount)}</Line>
+        <Line label={t('voidCount')}>{formatNumber(sales.voidCount, format)}</Line>
+        <Line label={t('voidTotal')}>{money(sales.voidAmount)}</Line>
+        <Line label={t('returnCount')}>{formatNumber(sales.returnCount, format)}</Line>
+        <Line label={t('returnTotal')}>{money(sales.returnTotalAmount)}</Line>
+        <Line label={t('netSales')} strong>
+          {money(sales.netSalesAmount)}
+        </Line>
+      </Lines>
+      <Lines title={t('card')}>
+        <Line label={t('cardReceived')}>{money(card?.received ?? 0)}</Line>
+        <Line label={t('cardVoided')}>{money(card?.voided ?? 0)}</Line>
+        <Line label={t('cardRefunded')}>{money(card?.refunded ?? 0)}</Line>
       </Lines>
       {closing?.denominations && closing.denominations.length > 0 && (
         <Lines title={t('denominations')}>

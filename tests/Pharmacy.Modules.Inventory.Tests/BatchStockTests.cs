@@ -24,12 +24,13 @@ public class BatchStockTests
     public void The_status_is_derived_in_the_order_quarantined_expired_depleted_active(bool quarantined, int daysToExpiry, int onHand, string status)
         => BatchStatus.Derive(quarantined, Today.AddDays(daysToExpiry), onHand, Today).Should().Be(status);
 
-    [Theory] // BR-04-001: the last day of the window is excluded
+    [Theory] // US-09-08-AC1, TS-09-053, BR-04-001: the last day of the window is excluded
     [InlineData(false, 0, "Expired")]
     [InlineData(false, 1, "DoNotSellWindow")]
     [InlineData(false, 30, "DoNotSellWindow")]
     [InlineData(false, 31, null)]
     [InlineData(true, 31, "Quarantined")]
+    [InlineData(true, 0, "Quarantined")]
     public void A_batch_may_be_sold_after_the_do_not_sell_window_only(bool quarantined, int daysToExpiry, string? reason)
         => Facts(Today.AddDays(daysToExpiry), quarantined).IneligibleReason(Today, Today.AddDays(30)).Should().Be(reason);
 

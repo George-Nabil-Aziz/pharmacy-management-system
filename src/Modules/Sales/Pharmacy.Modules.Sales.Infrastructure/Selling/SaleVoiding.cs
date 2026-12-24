@@ -102,7 +102,7 @@ public sealed class SaleVoiding(Db db, CashLedger cash, IManagerOverrides overri
         }
 
         var controlled = await s.QueryAsync("SELECT DISTINCT medicine_id FROM sales.sale_lines WHERE organization_id = @o AND sale_id = @id AND is_controlled", r => r.GetGuid(0), key);
-        await dispensing.ReverseAsync(s.Transaction!, context.For(actor), saleId, sale.InvoiceNumber, await inventory.GetOnHandAsync(s.Transaction!, context, controlled, s.Ct), s.Ct);
+        await dispensing.ReverseAsync(s.Transaction!, context.For(actor), saleId, sale.InvoiceNumber, () => inventory.GetOnHandAsync(s.Transaction!, context, controlled, s.Ct), s.Ct);
         await s.ExecuteAsync("UPDATE sales.sales SET status = 'Voided', voided_at = @at, voided_by_user_id = @u, void_reason = @reason WHERE organization_id = @o AND id = @id",
             [.. key, ("at", context.At), ("u", actor.UserId), ("reason", reason)]);
         await s.ExecuteAsync("""

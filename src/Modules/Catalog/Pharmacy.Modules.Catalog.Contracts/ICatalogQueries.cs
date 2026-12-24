@@ -13,6 +13,9 @@ public sealed record CatalogMedicine
     public required string TradeNameEn { get; init; }
     public string? TradeNameAr { get; init; }
     public string? StrengthText { get; init; }
+    public required Guid CategoryId { get; init; }
+    public required string CategoryNameEn { get; init; }
+    public string? CategoryNameAr { get; init; }
     public required string DosageFormNameEn { get; init; }
     public string? DosageFormNameAr { get; init; }
 

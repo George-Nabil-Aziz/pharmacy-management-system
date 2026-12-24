@@ -17,7 +17,7 @@ public sealed record CloseCashSessionInput(decimal? CountedCash, IReadOnlyList<D
 public sealed class CashSessionCloser(Db db, TimeProvider clock, CashLedger ledger, ISettingsReader settings, IDomainEventPublisher events)
 {
     private static readonly Error CountInvalid = new("SALES.CASH_COUNT_INVALID", "The counted cash is not valid or does not match the denominations.", ErrorKind.Unprocessable);
-    private static readonly Error OwnSession = new("COMMON.VALIDATION_FAILED", "Close your own session with the normal close.", ErrorKind.Unprocessable);
+    private static readonly Error OwnSession = new("COMMON.VALIDATION_FAILED", "Close your own session with the normal close.", ErrorKind.Validation);
 
     // Does not say how large the difference is or in which direction: the count is blind.
     private static readonly Error NoteRequired = new("SALES.VARIANCE_REASON_REQUIRED", "The counted cash differs from the expected cash. Count again or explain the difference.", ErrorKind.Unprocessable);
@@ -77,6 +77,12 @@ public sealed class CashSessionCloser(Db db, TimeProvider clock, CashLedger ledg
             {
                 await events.PublishAsync(new NotificationRequested(s.Transaction!, actor.OrganizationId, branchId, NotificationType.CashVarianceAboveThreshold,
                     new Dictionary<string, object?> { ["cashierName"] = session.UserName, ["variance"] = variance, ["businessDate"] = ledger.BusinessDateNow(actor, branchId) }, "CashSession", sessionId), ct);
+            }
+
+            if (forced)
+            {
+                await events.PublishAsync(new NotificationRequested(s.Transaction!, actor.OrganizationId, branchId, NotificationType.CashSessionForceClosed,
+                    new Dictionary<string, object?> { ["managerName"] = actor.FullName, ["businessDate"] = ledger.BusinessDateNow(actor, branchId) }, "CashSession", sessionId, RecipientUserId: session.UserId), ct);
             }
 
             return Result<CashSessionView>.Success((await CashSessionView.FindAsync(s, actor.OrganizationId, branchId, sessionId))!);

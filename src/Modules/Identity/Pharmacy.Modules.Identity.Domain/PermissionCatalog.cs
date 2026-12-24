@@ -8,14 +8,18 @@ namespace Pharmacy.Modules.Identity.Domain;
 /// </param>
 public sealed record PermissionDefinition(string Code, string Module, string NameEn, string NameAr, bool IsPlatformOnly = false)
 {
+    public string DescriptionEn => PermissionDescriptions.All[Code].En;
+
+    public string DescriptionAr => PermissionDescriptions.All[Code].Ar;
+
     /// <summary>True when a holder can approve the operation of somebody else at the POS with their own credentials (US-01-17, BR-07-011).</summary>
     public bool IsOverrideEligible => Code is "sales.discounts.override" or "sales.sales.void" or "sales.returns.approve" or "patients.allergy-alerts.acknowledge";
 }
 
 /// <summary>
 /// The permission catalog: every code of DOCUMENTATION-CONVENTIONS §5.2 (canonical list) and §5.2.1 (permissions
-/// added by the specifications), in the format <c>&lt;module&gt;.&lt;resource&gt;.&lt;action&gt;</c>, with English and Arabic names.
-/// A new permission is added here and to the conventions document together.
+/// added by the specifications), in the format <c>&lt;module&gt;.&lt;resource&gt;.&lt;action&gt;</c>, with English and Arabic names; the descriptions are in <see cref="PermissionDescriptions"/>.
+/// A new permission is added here, to the descriptions and to the conventions document together.
 /// </summary>
 public static class PermissionCatalog
 {

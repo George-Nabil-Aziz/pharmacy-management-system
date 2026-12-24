@@ -61,6 +61,20 @@ Platform administrators (the SaaS operator) manage organizations but have no acc
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -69,13 +83,13 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | Item | Name | Requirements in this spec that mention it | First-release behavior |
 |---|---|---|---|
 | D-01 | Multiple organizations / platform administration | FR-02-008, FR-02-034, FR-02-035, FR-02-036, FR-02-038, FR-02-040 | only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01. |
-| D-02 | PostgreSQL row-level security (RLS) | FR-02-007 | RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
+| D-02 | PostgreSQL row-level security (RLS) | FR-02-007 | RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
 | D-03 | Cross-organization isolation checks (CS-08, 404) | FR-02-004, FR-02-006 | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
-| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a locally installed PostgreSQL 17 using a configured connection string and a per-run test database (D-05). |
+| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a real PostgreSQL (17 or later; `tools/db-local` brings one) with a private database per test class (D-05). |
 | D-06 | MinIO / S3 object storage | — (rules, data or notes only) | files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06. |
 | D-09 | SignalR real-time delivery | FR-02-005 | no real-time channel in the first release; the client refreshes on page load and by polling (D-09). |
 | D-13 | Transactional outbox / asynchronous integration events | FR-02-005 | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
-| D-15 | Hangfire job server | — (rules, data or notes only) | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. Job behavior (schedule, idempotency) is unchanged. |
+| D-15 | Hangfire job server | — (rules, data or notes only) | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. A job runs at an interval instead of at a fixed time of day; it stays idempotent. |
 | D-17 | Single branch (decided 2026-11-11) | see affected stories | the pharmacy has ONE branch: stock transfers between branches, multi-branch stock visibility and rebalancing, branch deactivation, transfer policy and organization-level (cross-branch) reporting are deferred. `branch_id` stays on every branch-scoped table and branch authorization stays in the code (one branch), so several branches can be added back later. |
 <!-- scope-note:end -->
 
@@ -86,7 +100,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | Actor | Description |
 |---|---|
 | Owner (`OWNER`) | Full control of the organization; always has `AllBranches` scope. |
-| Branch Manager (`MANAGER`) | Manages branch details, settings, and assignments for branches in their scope. |
+| Branch Manager (`MANAGER`) | Views the branch, and manages branch settings and assignments for branches in their scope. |
 | Accountant (`ACCOUNTANT`) | Reads organization and branch data; may hold `AllBranches` scope for reporting. |
 | Pharmacist, Cashier, Inventory Staff | Consume branch context; read their accessible branches. |
 | Platform administrator (`PLATFORM_ADMIN`) | SaaS operator; provisions, suspends, reactivates organizations; uses support sessions when granted. |
@@ -96,29 +110,29 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 
 | Permission | Canonical / New | Purpose | Default roles |
 |---|---|---|---|
-| `org.organization.read` | Canonical | View organization profile and organization settings | All organization roles |
+| `org.organization.read` | Canonical | View organization profile (reading settings needs no permission, SPEC-10) | OWNER, MANAGER |
 | `org.organization.update` | Canonical | Update organization profile | OWNER |
-| `org.branches.read` | Canonical | View branches in scope | All organization roles |
+| `org.branches.read` | Canonical | View branches in scope (the other roles get their own branches from `GET /auth/me`) | OWNER, MANAGER |
 | `org.branches.create` | Canonical | Create branch | OWNER |
-| `org.branches.update` | Canonical | Update branch details | OWNER, MANAGER |
+| `org.branches.update` | Canonical | Update branch details | OWNER |
 | `org.branches.deactivate` | Canonical | Deactivate / reactivate branch, run deactivation check | OWNER |
 | `org.branch-assignments.manage` | Canonical | Manage user branch scope and assignments | OWNER, MANAGER (limited, BR-02-009) |
 | `settings.organization.manage` | Canonical | Update organization settings | OWNER |
 | `settings.branch.manage` | Canonical | Update branch settings; view document sequences | OWNER, MANAGER |
-| `reports.organization.read` | Canonical | Cross-branch / organization-level reports (with `AllBranches` scope) | OWNER, ACCOUNTANT |
+| `reports.organization.read` | Canonical | Cross-branch / organization-level reports (with `AllBranches` scope) | OWNER |
 | `identity.users.read` | Canonical (SPEC-01) | View a user's branch assignments | OWNER, MANAGER |
 | `org.support-grants.manage` | **New** | Create, list, revoke support access grants; view support activity | OWNER |
 | `org.platform-organizations.read` | **New (platform-level)** | List/view organization metadata; list grants issued to self | PLATFORM_ADMIN |
 | `org.platform-organizations.provision` | **New (platform-level)** | Provision an organization | PLATFORM_ADMIN |
 | `org.platform-organizations.suspend` | **New (platform-level)** | Suspend / reactivate an organization | PLATFORM_ADMIN |
 
-Platform-level permissions are never assignable to organization roles; organization permissions are never held by a platform token.
+Platform-level permissions are never assignable to organization roles; organization permissions are never held by a platform token. The default roles follow the matrix of SPEC-01 §5.3 (corrected 2026-12-24).
 
 ## 6. Functional Requirements
 
 | ID | Requirement | Priority | BRQ | Stories |
 |---|---|---|---|---|
-| FR-02-001 | The system shall resolve the organization context of every request exclusively from the `org_id` claim of the validated access token, ignore any organization identifier supplied in headers, query string, or body, and reject a request with no valid token with 401 `COMMON.UNAUTHENTICATED` before any database query is executed. | P0 | BRQ-02 | US-02-01 |
+| FR-02-001 | The system shall resolve the organization context of every request exclusively from the validated access token (the first release reads the organization of the token's user from the database), ignore any organization identifier supplied in headers, query string, or body, and reject a request with no valid token with 401 `IDENTITY.UNAUTHENTICATED` before any database query is executed. | P0 | BRQ-02 | US-02-01 |
 | FR-02-002 | The system shall apply an organization filter (`OrganizationId = current organization`) to every query on every tenant-owned entity, and an automated architecture test shall fail the build when a tenant-owned entity has no filter or when filter bypass is used outside the allow-listed platform components. | P0 | BRQ-02 | US-02-01 |
 | FR-02-003 | The system shall set `OrganizationId` from the organization context on every inserted tenant-owned row and abort the whole database transaction when an insert or update carries an `OrganizationId` different from the current organization context. | P0 | BRQ-02 | US-02-01 |
 | FR-02-004 | The system shall return 404 `COMMON.NOT_FOUND` with a response body byte-identical (except `traceId`) to that of a non-existent identifier when a route identifier refers to a resource of another organization, and 422 `COMMON.REFERENCE_NOT_FOUND` when a request body references such a resource. | P0 | BRQ-02 | US-02-01, US-02-02 |
@@ -132,32 +146,40 @@ Platform-level permissions are never assignable to organization roles; organizat
 | FR-02-012 | The system shall store organization settings defined in §8.4 with their defaults at provisioning and allow users with `settings.organization.manage` to update them with range validation and an audit entry containing old and new values. | P1 | BRQ-02, BRQ-15 | US-02-05, US-02-12 |
 | FR-02-013 | The system shall allow users with `org.branches.create` to create a branch with code, Arabic and English names, governorate, city, address line, phone, optional email, time zone (default `Africa/Cairo`), and optional license number, license issuer, and license expiry date, in status `Active`, creating its BranchSettings with defaults in the same transaction. | P0 | BRQ-02 | US-02-06 |
 | FR-02-014 | The system shall enforce that a branch code matches `^[A-Z][A-Z0-9]{2,7}$`, is unique within the organization (case-insensitive), and cannot be changed once any document number has been issued for the branch. | P0 | BRQ-02 | US-02-06, US-02-08 |
-| FR-02-015 | The system shall allow users with `org.branches.update` to update branch details using `If-Match` concurrency, and shall reject a time zone change while the branch has an `Open` cash session; an accepted time zone change applies from the next business date. | P0 | BRQ-02 | US-02-06 |
-| FR-02-016 | The system shall return from branch list and detail endpoints only branches in the caller's branch scope; a branch of the caller's organization outside scope returns 403 `COMMON.FORBIDDEN` on detail. | P0 | BRQ-01, BRQ-02 | US-02-06, US-02-09 |
+| FR-02-015 | The system shall allow users with `org.branches.update` to update branch details using `If-Match` concurrency, and shall reject a time zone change while the branch has an `Open` cash session; an accepted time zone change applies at once. | P0 | BRQ-02 | US-02-06 |
+| FR-02-016 | The system shall return from branch list and detail endpoints only branches in the caller's branch scope; a branch of the caller's organization outside scope returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` on detail. | P0 | BRQ-01, BRQ-02 | US-02-06, US-02-09 |
 | FR-02-017 | The system shall provide a deactivation check that returns, for a branch, the pass/fail result and blocking counts of each deactivation precondition in BR-02-007 without changing state. | P1 | BRQ-02 | US-02-11 |
 | FR-02-018 | The system shall deactivate a branch (status `Inactive`, with reason, timestamp, and user) only when all preconditions in BR-02-007 pass, and otherwise reject with 409 `ORG.BRANCH_DEACTIVATION_BLOCKED` listing each failing precondition code. | P1 | BRQ-02, BRQ-04 | US-02-11 |
 | FR-02-019 | The system shall keep all data of an `Inactive` branch readable to users in scope, reject any document creation or posting for it with 409 `ORG.BRANCH_INACTIVE`, exclude it from branch selection for operations, and allow users with `org.branches.deactivate` to reactivate it. | P1 | BRQ-02 | US-02-11 |
-| FR-02-020 | The system shall maintain the branch settings defined in §8.4 (near-expiry days, do-not-sell window days, adjustment approval threshold, receipt footers, default tax category, prices-include-tax flag, transfers out/in enabled) with the specified types, ranges, and defaults, and expose effective values to other modules through the Organization module facade. | P0 | BRQ-04, BRQ-11, BRQ-15 | US-02-07 |
+| FR-02-020 | The system shall maintain the branch settings defined in §8.4 (near-expiry days, do-not-sell window days, adjustment approval threshold, receipt footers, transfers out/in enabled) with the specified types, ranges, and defaults, and expose effective values to other modules through the settings facade (`ISettingsReader`). | P0 | BRQ-04, BRQ-11, BRQ-15 | US-02-07 |
 | FR-02-021 | The system shall allow users with `settings.branch.manage` to update branch settings with range and cross-field validation, write an audit entry with old and new values, apply changes only to operations started after commit (never to completed documents), and make changes visible to all modules within 5 seconds of commit. | P0 | BRQ-04, BRQ-12 | US-02-07 |
 | FR-02-022 | The system shall number financial documents per (branch, document type, calendar year of the branch business date) in the format `{BranchCode}-{Prefix}-{YYYY}-{NNNNNN}` using the prefixes in §8.3, with a minimum of 6 zero-padded digits. | P0 | BRQ-12 | US-02-08 |
 | FR-02-023 | The system shall allocate document numbers inside the calling posting transaction so that a rolled-back posting consumes no number, producing a gapless sequence starting at 1 for each new (branch, document type, year). | P0 | BRQ-12 | US-02-08 |
 | FR-02-024 | The system shall guarantee zero duplicate document numbers under concurrent postings, enforced by row locking of the sequence and a unique constraint on (OrganizationId, BranchId, DocumentType, DocumentNumber) in each consuming document table. | P0 | BRQ-05, BRQ-12 | US-02-08 |
 | FR-02-025 | The system shall expose document sequences read-only to users with `settings.branch.manage` and shall provide no API to reset, decrement, or edit a sequence. | P1 | BRQ-12 | US-02-08 |
 | FR-02-026 | The system shall allow users with `org.branch-assignments.manage` to set a user's branch scope (`AssignedBranches` or `AllBranches`), the set of assigned active branches of the same organization, and exactly one default branch, and provide every authenticated user an endpoint listing their accessible branches with the default flagged. | P0 | BRQ-01, BRQ-02 | US-02-09 |
-| FR-02-027 | The system shall restrict a caller without `AllBranches` scope to adding or removing assignments only for branches in their own scope, and shall reject their attempts to grant `AllBranches` or modify an Owner's scope with 403 `ORG.ASSIGNMENT_OUT_OF_SCOPE`. | P0 | BRQ-01 | US-02-09 |
+| FR-02-027 | The system shall restrict a caller without `AllBranches` scope to adding or removing assignments only for branches in their own scope, and shall reject their attempts to grant `AllBranches` with 403 `IDENTITY.PRIVILEGE_ESCALATION` and any change of an Owner or of a branch outside their scope with 403 `IDENTITY.USER_OUTSIDE_SCOPE` (SPEC-01 codes). | P0 | BRQ-01 | US-02-09 |
 | FR-02-028 | The system shall apply branch assignment and scope changes to the affected user's authorization within 5 seconds of commit without requiring re-login, and record an audit entry with the before and after assignment sets. | P0 | BRQ-01, BRQ-12 | US-02-09 |
-| FR-02-029 | The system shall, before executing any branch-scoped endpoint (`/api/v1/branches/{branchId}/...`), return 404 `COMMON.NOT_FOUND` when `branchId` does not belong to the caller's organization and 403 `COMMON.FORBIDDEN` when it belongs to the organization but is outside the caller's branch scope (CS-07). | P0 | BRQ-01, BRQ-02 | US-02-10 |
+| FR-02-029 | The system shall, before executing any branch-scoped endpoint (`/api/v1/branches/{branchId}/...`), return 404 `ORG.BRANCH_NOT_FOUND` when `branchId` is malformed, unknown or does not belong to the caller's organization and 403 `IDENTITY.BRANCH_ACCESS_DENIED` when it belongs to the organization but is outside the caller's branch scope (CS-07). | P0 | BRQ-01, BRQ-02 | US-02-10 |
 | FR-02-030 | The system shall require that every Batch, BatchBalance, and StockMovement carries the `BranchId` of a branch of the same organization, and shall return stock data of a branch only to callers whose branch scope includes that branch; cross-branch stock aggregates require `AllBranches` scope. | P0 | BRQ-02, BRQ-04 | US-02-10 |
 | FR-02-031 | The system shall expose a transfer route policy to SPEC-04 that allows a transfer only when source and destination are distinct `Active` branches of the same organization, the source has `TransfersOutEnabled = true`, and the destination has `TransfersInEnabled = true`, otherwise returning 422 `ORG.TRANSFER_ROUTE_NOT_ALLOWED`. | P1 | BRQ-02, BRQ-04 | US-02-12 |
 | FR-02-032 | The system shall expose a transfer approval policy to SPEC-04 that allows approval only by a user who holds `inventory.transfers.approve`, is not the transfer requester, and has in scope the branch designated by organization setting `TransferApproverScope` (`Source`, `Destination`, or `Either`), otherwise returning 403 `ORG.TRANSFER_APPROVER_NOT_ELIGIBLE`. | P1 | BRQ-01, BRQ-04 | US-02-12 |
-| FR-02-033 | The system shall expose a reporting scope policy to SPEC-09 under which organization-level and cross-branch reports require `reports.organization.read` and `AllBranches` scope, other reports are limited to branches in the caller's scope, and an explicit branch filter outside scope returns 403 `COMMON.FORBIDDEN`. | P1 | BRQ-10, BRQ-01 | US-02-13 |
+| FR-02-033 | The system shall expose a reporting scope policy to SPEC-09 under which organization-level and cross-branch reports require `reports.organization.read` and `AllBranches` scope, other reports are limited to branches in the caller's scope, and an explicit branch filter outside scope returns 403 `IDENTITY.BRANCH_ACCESS_DENIED`. | P1 | BRQ-10, BRQ-01 | US-02-13 |
 | FR-02-034 | The system shall allow platform administrators with `org.platform-organizations.read` to list and view organization metadata only (name, status, branch count, user count, created date, suspension data) and shall return 404 to a platform token on every tenant-owned endpoint. | P1 | BRQ-02 | US-02-14 |
 | FR-02-035 | The system shall allow platform administrators with `org.platform-organizations.suspend` to suspend an `Active` organization with a mandatory reason and reactivate a `Suspended` one; while suspended, all requests of the organization's users return 403 `ORG.ORGANIZATION_SUSPENDED` within 60 seconds of commit, all refresh tokens are revoked, and no data is changed or deleted. | P1 | BRQ-02, BRQ-12 | US-02-14 |
 | FR-02-036 | The system shall allow users with `org.support-grants.manage` to create a support access grant naming one platform administrator (by email), a duration of 1–72 hours, and a reason, to list grants, and to revoke an active grant. | P1 | BRQ-02, BRQ-12 | US-02-15 |
 | FR-02-037 | The system shall reject every support-session request made after the grant's `ExpiresAt` and every request made more than 60 seconds after a grant revocation with 403 `ORG.SUPPORT_GRANT_INACTIVE`. | P1 | BRQ-02 | US-02-15, US-02-16 |
 | FR-02-038 | The system shall allow a platform administrator holding an active grant to start a support session that issues an access token (lifetime ≤ 15 minutes and never beyond the grant's `ExpiresAt`) carrying the organization, the grant identifier, `AllBranches` scope, and the support read-only permission set (§11.3). | P1 | BRQ-02 | US-02-16 |
-| FR-02-039 | The system shall reject any non-read request (any method other than GET/HEAD) in a support session with 403 `ORG.SUPPORT_ACCESS_READ_ONLY`, and reject patient, prescription, and export endpoints with 403 `COMMON.FORBIDDEN`. | P1 | BRQ-02, BRQ-08 | US-02-16 |
+| FR-02-039 | The system shall reject any non-read request (any method other than GET/HEAD) in a support session with 403 `ORG.SUPPORT_ACCESS_READ_ONLY`, and reject patient, prescription, and export endpoints with 403 `IDENTITY.PERMISSION_DENIED`. | P1 | BRQ-02, BRQ-08 | US-02-16 |
 | FR-02-040 | The system shall write an audit entry for every support-session request (grant id, platform administrator, method, route template, status code, timestamp) and allow users with `org.support-grants.manage` to view the activity of each grant. | P1 | BRQ-12 | US-02-16 |
+
+**Implementation notes (2026-12-24)**
+
+- The bootstrap command of FR-02-010 is `dotnet Pharmacy.Host.dll provision <file.json> [--add-organization]` (example: `tools/provision.sample.json`). The file has the organization name and legal name, the branch code, name and time zone, and the Owner's e-mail, name and temporary password. The Owner is `Active` and must change the password at the first sign-in; no invitation is sent. The command also creates the six system roles, the default tax category and the dosage forms (SPEC-03). It is one transaction and refuses a second organization with `ORG.ALREADY_PROVISIONED`.
+- Address, phone and the other profile fields are empty after provisioning; the mandatory ones are required by the first update of the profile.
+- `dotnet Pharmacy.Host.dll migrate` applies the database migrations and exits.
+- Provisioning over HTTP, suspension and support access belong to D-01 and are not built.
+- Assignments follow SPEC-01: `PUT /users/{id}/branches` and `PUT /users/{id}/scope`.
 
 ## 7. Business Rules
 
@@ -167,11 +189,11 @@ Platform-level permissions are never assignable to organization roles; organizat
 | BR-02-002 | A branch belongs to exactly one organization for its lifetime; no operation changes `Branch.OrganizationId`. | BR-G-01 |
 | BR-02-003 | Branch code: `^[A-Z][A-Z0-9]{2,7}$`, unique within the organization, immutable after the first document number is issued for the branch. | BR-G-24 |
 | BR-02-004 | Every `Active` organization has at least one `Active` branch; the last `Active` branch cannot be deactivated. | Derived |
-| BR-02-005 | The branch time zone (IANA identifier, default `Africa/Cairo`) defines the branch business date; a change is accepted only when no cash session of the branch is `Open` and applies from the next business date. | BR-G-23 |
+| BR-02-005 | The branch time zone (IANA identifier, default `Africa/Cairo`) defines the branch business date; a change is accepted only when no cash session of the branch is `Open` and applies at once. The time zone is a field of the branch profile only, not a setting, so the business date has one source. | BR-G-23 |
 | BR-02-006 | An `Inactive` branch is read-only: no sale, return, goods receipt, transfer, adjustment, write-off, stocktake, cash session, or prescription dispensing may be created or posted for it. | Derived |
 | BR-02-007 | Deactivation preconditions: (a) no `Open` cash session (`ORG.BRANCH_HAS_OPEN_CASH_SESSIONS`); (b) no stock transfer with the branch as source or destination in `Requested`, `Approved`, `InTransit`, or `PartiallyReceived` (`ORG.BRANCH_HAS_ACTIVE_TRANSFERS`); (c) sum of `BatchBalance.OnHand` for the branch = 0 (`ORG.BRANCH_HAS_STOCK`); (d) no stock adjustment or write-off in `Draft`/`PendingApproval`, no stocktake in `Draft`/`Counting`/`PendingApproval`, no goods receipt in `Draft` (`ORG.BRANCH_HAS_PENDING_DOCUMENTS`); (e) BR-02-004 (`ORG.LAST_ACTIVE_BRANCH`). | BR-G-02, BR-G-13, BR-G-26 |
 | BR-02-008 | Users with the `OWNER` role always have `AllBranches` scope; their scope cannot be changed to `AssignedBranches`. | §5.1 |
-| BR-02-009 | A caller with `org.branch-assignments.manage` but without `AllBranches` scope may only add/remove assignments for branches in their own scope, cannot grant `AllBranches`, and cannot change Owner users. | BR-G-17 |
+| BR-02-009 | A caller with `org.branch-assignments.manage` but without `AllBranches` scope may only assign branches in their own scope, only to users whose every branch is in that scope (BR-01-013), cannot grant `AllBranches`, and cannot change Owner users. | BR-G-17 |
 | BR-02-010 | A user with `AssignedBranches` scope and zero assignments to `Active` branches can authenticate but receives 403 on every branch-scoped endpoint. Exactly one assigned branch is flagged default when the user has ≥ 1 assignment. | Derived |
 | BR-02-011 | Document numbers are unique and gapless per (branch, document type, calendar year of branch business date); the year is taken from the business date of the posting. | BR-G-24, BR-G-23 |
 | BR-02-012 | Document sequences are never reset, decremented, or edited by any user, including the Owner and platform administrators. | BR-G-24, BR-G-25 |
@@ -196,12 +218,14 @@ All tables are in schema `org` unless stated. Common conventions of DOCUMENTATIO
 |---|---|---|
 | `Organization` | `Id`, `NameAr` (≤ 150), `NameEn` (≤ 150), `LegalName` (≤ 250), `TaxRegistrationNumber` (≤ 20, nullable), `CommercialRegistrationNumber` (≤ 30, nullable), `Governorate`, `City`, `AddressLine` (≤ 250), `Phone`, `Email`, `Status` (`Active`/`Suspended`), `SuspendedAt`, `SuspendedBy`, `SuspensionReason` (≤ 500), `RowVersion` | `Id` is the organization identifier; it has no `OrganizationId` column. Read only through the Organization module. |
 | `Branch` | `Id`, `OrganizationId`, `Code`, `NameAr`, `NameEn`, `Governorate`, `City`, `AddressLine`, `Phone`, `Email?`, `TimeZone` (IANA), `LicenseNumber?`, `LicenseIssuer?`, `LicenseExpiryDate?`, `Status` (`Active`/`Inactive`), `DeactivatedAt?`, `DeactivatedBy?`, `DeactivationReason?`, `RowVersion` | Unique (`OrganizationId`, upper(`Code`)). |
-| `BranchSettings` | `BranchId` (PK/FK), `OrganizationId`, one column per setting in §8.4, `RowVersion` | 1:1 with Branch. |
-| `OrganizationSettings` | `OrganizationId` (PK/FK), one column per setting in §8.4, `RowVersion` | 1:1 with Organization. |
-| `DocumentSequence` | `Id`, `OrganizationId`, `BranchId`, `DocumentType`, `Year` (int), `CurrentValue` (bigint ≥ 0), `UpdatedAt` | Unique (`OrganizationId`, `BranchId`, `DocumentType`, `Year`). Row created on first use in a year. Not user-editable. |
+| `BranchSettings` (`org.branch_settings`) | `OrganizationId`, `BranchId`, `Key`, `Value` (jsonb), `UpdatedBy`, `UpdatedAt` | One row per value set for the branch; no row = inherit. PK (`OrganizationId`, `BranchId`, `Key`) |
+| `OrganizationSettings` (`org.organization_settings`) | `OrganizationId`, `Key`, `Value` (jsonb), `UpdatedBy`, `UpdatedAt` | One row per value set; no row = default of the registry. PK (`OrganizationId`, `Key`) |
+| `DocumentSequence` (`org.document_sequences`) | `OrganizationId`, `BranchId`, `DocType` (the prefix of §8.3, for example `INV`), `Year` (int), `LastValue` (int ≥ 0) | PK (`OrganizationId`, `BranchId`, `DocType`, `Year`). Row created on first use in a year. Not user-editable. |
 | `SupportAccessGrant` | `Id`, `OrganizationId`, `PlatformAdminUserId`, `Reason` (10–500), `GrantedBy`, `GrantedAt`, `ExpiresAt`, `RevokedAt?`, `RevokedBy?`, `FirstUsedAt?` | Derived status: `Active` (now < ExpiresAt and not revoked), `Expired`, `Revoked`. Never deleted. |
-| `UserBranchAssignment` (identity schema, managed by this spec) | `Id`, `OrganizationId`, `UserId`, `BranchId`, `IsDefault` | Unique (`UserId`, `BranchId`); at most one `IsDefault = true` per user (partial unique index). |
-| `User.BranchScope` (attribute on SPEC-01 `User`) | `AssignedBranches` / `AllBranches` | **New attribute**; managed through this spec's endpoints. |
+| `UserBranchAssignment` (`identity.user_branches`, SPEC-01) | `OrganizationId`, `UserId`, `BranchId`, `IsDefault` | PK (`UserId`, `BranchId`); at most one `IsDefault = true` per user (partial unique index). |
+| `User.BranchScope` (`identity.users.all_branches`, SPEC-01) | `false` = `AssignedBranches`, `true` = `AllBranches` | Managed through the SPEC-01 endpoints. |
+
+In `org.organizations` and `org.branches` the column `name` holds the Arabic name (`NameAr`) and `name_en` the English one. The suspension and deactivation columns come with D-01 and D-17; `status` exists.
 
 **Referential integrity for branch ownership:** `Branch` has a unique key (`Id`, `OrganizationId`); every branch-scoped table references it with a composite foreign key (`OrganizationId`, `BranchId`) so that a row can never reference a branch of another organization (FR-02-030).
 
@@ -212,9 +236,10 @@ All tables are in schema `org` unless stated. Common conventions of DOCUMENTATIO
 | Item | Value |
 |---|---|
 | System roles | `OWNER`, `MANAGER`, `PHARMACIST`, `CASHIER`, `INVENTORY`, `ACCOUNTANT` with default permission sets defined by SPEC-01 |
-| Owner user | Status `Invited`, role `OWNER`, `BranchScope = AllBranches`, default branch = first branch |
+| Owner user | Bootstrap command: status `Active` with a temporary password; platform provisioning (D-01): status `Invited`. Role `OWNER`, `BranchScope = AllBranches`, default branch = first branch |
 | First branch | Code, names, address, time zone from the provisioning request; status `Active` |
-| Settings | OrganizationSettings and BranchSettings with defaults (§8.4) |
+| Settings | None written; a missing row means the default of the registry (§8.4) |
+| Catalog | Tax category `DEFAULT` 0.00% and the dosage forms (SPEC-03) |
 | Document sequences | None pre-created; rows are created on first allocation per year |
 
 ### 8.3 Document types and prefixes (BR-G-24)
@@ -228,10 +253,13 @@ All tables are in schema `org` unless stated. Common conventions of DOCUMENTATIO
 | `SupplierPayment` | `SPY` | SPEC-05 |
 | `StockTransfer` | `TRF` | SPEC-04 |
 | `StockAdjustment` | `ADJ` | SPEC-04 |
+| `Prescription` | `RX` | SPEC-08 (added 2026-12-24) |
 
 Example: `CAI01-INV-2026-000123`. Numbers above 999999 extend to 7+ digits without truncation. Write-offs and stocktakes: see OD-02-02.
 
 ### 8.4 Settings catalog (owned semantics)
+
+There is one settings registry and one settings API for all modules, both described in SPEC-10 §8.4 and §10. This section defines the meaning of the keys that belong to this specification. Money settings are decimal strings. The first three branch keys can also be set for the whole organization; a branch value then overrides it.
 
 **Branch settings (`BranchSettings`)**
 
@@ -242,7 +270,7 @@ Example: `CAI01-INV-2026-000123`. Numbers above 999999 extend to 7+ digits witho
 | `AdjustmentApprovalThresholdAmount` | numeric(19,2), EGP | 0.00–10,000,000.00 | 1,000.00 (OD-02-06) | BR-02-020 | SPEC-04 |
 | `ReceiptFooterAr` | text | 0–500 chars | empty | Printed at bottom of Arabic receipts | SPEC-06 |
 | `ReceiptFooterEn` | text | 0–500 chars | empty | Printed at bottom of English receipts | SPEC-06 |
-| `DefaultTaxCategoryId` | uuid, nullable | Active `TaxCategory` of the same organization | null | Tax category applied to medicines without an explicit tax category in this branch (REG-06) | SPEC-03, SPEC-06 |
+| `DefaultTaxCategoryId` | — | — | — | **Not a setting (2026-12-24).** The default tax category is a flag on the tax category itself (SPEC-03). A default per branch comes with several branches (D-17) | SPEC-03, SPEC-06 |
 | `PricesIncludeTax` | bool | — | true (OD-02-11) | **Organization-level setting (decision 2026-11-10)** — listed here for reference only; defined in SPEC-06 §8 and the SPEC-10 registry; not overridable per branch so tax mode is uniform across the organization (REG-06) | SPEC-06 |
 | `TransfersOutEnabled` | bool | — | true | Branch may be a transfer source | SPEC-04 |
 | `TransfersInEnabled` | bool | — | true | Branch may be a transfer destination | SPEC-04 |
@@ -253,11 +281,11 @@ Example: `CAI01-INV-2026-000123`. Numbers above 999999 extend to 7+ digits witho
 |---|---|---|---|---|
 | `DefaultLanguage` | enum | `ar`, `en` | `ar` | This spec (default UI language for new users; SPEC-10 user preference overrides) |
 | `Currency` | string | `EGP` only (read-only in v1) | `EGP` | This spec |
-| `TransferApproverScope` | enum | `Source`, `Destination`, `Either` | `Source` (OD-02-05) | This spec (BR-02-014) |
+| `TransferApproverScope` | enum | `Source`, `Destination`, `Either` | `Source` (OD-02-05) | This spec (BR-02-014); the key is added with stock transfers (D-17) |
 | `EnforcePrescriptionForRxOnly` | bool | — | true | SPEC-08 (BR-G-21, REG-01) |
 | `AllowDirectRestockOnReturn` | bool | — | false | SPEC-06 (REG-11) |
 
-New setting keys introduced by this spec: `ReceiptFooterAr`, `ReceiptFooterEn`, `DefaultTaxCategoryId`, `PricesIncludeTax`, `TransfersOutEnabled`, `TransfersInEnabled`, `AdjustmentApprovalThresholdAmount`, `NearExpiryThresholdDays`, `DoNotSellWindowDays`, `DefaultLanguage`, `Currency`, `TransferApproverScope`.
+New setting keys introduced by this spec: `ReceiptFooterAr`, `ReceiptFooterEn`, `PricesIncludeTax`, `TransfersOutEnabled`, `TransfersInEnabled`, `AdjustmentApprovalThresholdAmount`, `NearExpiryThresholdDays`, `DoNotSellWindowDays`, `DefaultLanguage`, `Currency`, `TransferApproverScope`.
 
 ## 9. Validation Rules
 
@@ -276,12 +304,12 @@ New setting keys introduced by this spec: `ReceiptFooterAr`, `ReceiptFooterEn`, 
 | VR-02-011 | Branch.TimeZone change | No `Open` cash session in branch | `ORG.TIME_ZONE_CHANGE_BLOCKED` (409) |
 | VR-02-012 | Branch.Governorate / City / AddressLine | Required; Governorate from the 27-governorate reference list; City 2–100; AddressLine 5–250 | `ORG.ADDRESS_INVALID` |
 | VR-02-013 | Branch.LicenseExpiryDate | Optional; valid date; no range restriction (stored unverified) | `ORG.LICENSE_FIELDS_INVALID` |
-| VR-02-014 | Branch settings numeric values | Within ranges of §8.4 | `ORG.SETTING_OUT_OF_RANGE` |
-| VR-02-015 | DoNotSellWindowDays vs NearExpiryThresholdDays | `DoNotSellWindowDays ≤ NearExpiryThresholdDays` | `ORG.SETTING_CONFLICT` |
-| VR-02-016 | DefaultTaxCategoryId | Must reference an `Active` TaxCategory of the same organization | `COMMON.REFERENCE_NOT_FOUND` |
-| VR-02-017 | Branch assignments | Each branch must be `Active` and belong to caller's organization | `ORG.ASSIGNMENT_BRANCH_INVALID` |
-| VR-02-018 | Branch assignments | `AssignedBranches` scope requires ≥ 1 branch; exactly one default; default ∈ assigned set | `ORG.ASSIGNMENT_DEFAULT_INVALID` |
-| VR-02-019 | Owner scope | Owner user scope must remain `AllBranches` | `ORG.OWNER_SCOPE_FIXED` |
+| VR-02-014 | Settings values | Type and range of §8.4 | `SETTINGS.INVALID_VALUE` (also `SETTINGS.UNKNOWN_KEY`, `SETTINGS.NOT_OVERRIDABLE`, `SETTINGS.READ_ONLY`, SPEC-10 §9) |
+| VR-02-015 | DoNotSellWindowDays vs NearExpiryThresholdDays | `DoNotSellWindowDays ≤ NearExpiryThresholdDays` for the organization and in every branch, whichever level the values come from | `ORG.SETTING_CONFLICT` |
+| VR-02-016 | DefaultTaxCategoryId | Not a setting since 2026-12-24; the default category is checked by SPEC-03 | — |
+| VR-02-017 | Branch assignments | Each branch must exist in the caller's organization, be `Active` and appear once (VR-01-014) | `ORG.BRANCH_NOT_FOUND` (404), `IDENTITY.BRANCH_INVALID` |
+| VR-02-018 | Branch assignments | `AssignedBranches` scope requires ≥ 1 branch; exactly one default (VR-01-014) | `IDENTITY.BRANCH_ASSIGNMENT_REQUIRED`, `IDENTITY.DEFAULT_BRANCH_INVALID` |
+| VR-02-019 | Owner scope | Owner user scope must remain `AllBranches` | `ORG.OWNER_SCOPE_FIXED` (422) |
 | VR-02-020 | Support grant duration | Integer hours 1–72 | `ORG.SUPPORT_GRANT_DURATION_INVALID` |
 | VR-02-021 | Support grant platform admin | Email must identify an active platform administrator; unknown emails return the same error | `ORG.SUPPORT_GRANT_GRANTEE_INVALID` |
 | VR-02-022 | Support grant reason / suspension reason / deactivation reason | 10–500 characters | `ORG.REASON_REQUIRED` |
@@ -290,7 +318,7 @@ New setting keys introduced by this spec: `ReceiptFooterAr`, `ReceiptFooterEn`, 
 | VR-02-025 | Branch status transition | Deactivate only from `Active`; reactivate only from `Inactive` | `ORG.INVALID_STATUS_TRANSITION` (409) |
 | VR-02-026 | Support grant uniqueness | No other `Active` grant for the same (organization, platform administrator) | `ORG.SUPPORT_GRANT_ALREADY_ACTIVE` (409) |
 
-Field-level validation failures return 422 `COMMON.VALIDATION_FAILED` with field codes in `errors`; conflict-type rules return 409 with the listed code as the top-level `code`.
+Field-level validation failures return 400 `COMMON.VALIDATION_FAILED` with field codes in `errors`; conflict-type rules return 409 with the listed code as the top-level `code`.
 
 ## 10. API Requirements
 
@@ -307,8 +335,7 @@ Field-level validation failures return 422 `COMMON.VALIDATION_FAILED` with field
 | POST | `/api/v1/platform/support-sessions` | Start support session from a grant; returns support access token | `org.platform-organizations.read` + active grant | No |
 | GET | `/api/v1/organization` | View organization profile | `org.organization.read` | No |
 | PUT | `/api/v1/organization` | Update organization profile (`If-Match`) | `org.organization.update` | No |
-| GET | `/api/v1/organization/settings` | View organization settings | `org.organization.read` | No |
-| PUT | `/api/v1/organization/settings` | Update organization settings (`If-Match`) | `settings.organization.manage` | No |
+| GET, PATCH | `/api/v1/settings/organization` | Organization settings; defined in SPEC-10 §10 (replaces `/organization/settings`) | Read: Authenticated; change: `settings.organization.manage` | No |
 | GET | `/api/v1/branches` | List branches in caller scope (filter `status`) | `org.branches.read` | No |
 | POST | `/api/v1/branches` | Create branch | `org.branches.create` | No |
 | GET | `/api/v1/branches/{branchId}` | View branch | `org.branches.read` | No |
@@ -316,12 +343,12 @@ Field-level validation failures return 422 `COMMON.VALIDATION_FAILED` with field
 | GET | `/api/v1/branches/{branchId}/deactivation-check` | Evaluate deactivation preconditions | `org.branches.deactivate` | No |
 | POST | `/api/v1/branches/{branchId}/deactivate` | Deactivate branch | `org.branches.deactivate` | No (state-guarded) |
 | POST | `/api/v1/branches/{branchId}/reactivate` | Reactivate branch | `org.branches.deactivate` | No (state-guarded) |
-| GET | `/api/v1/branches/{branchId}/settings` | View branch settings | `org.branches.read` | No |
-| PUT | `/api/v1/branches/{branchId}/settings` | Update branch settings (`If-Match`) | `settings.branch.manage` | No |
-| GET | `/api/v1/branches/{branchId}/document-sequences` | View sequences (filter `year`) | `settings.branch.manage` | No |
-| GET | `/api/v1/me/branches` | Accessible branches of caller with default flag | Authenticated | No |
-| GET | `/api/v1/users/{userId}/branch-assignments` | View a user's scope and assignments | `identity.users.read` | No |
-| PUT | `/api/v1/users/{userId}/branch-assignments` | Replace a user's scope and assignments (`If-Match`) | `org.branch-assignments.manage` | No |
+| GET, PATCH | `/api/v1/branches/{branchId}/settings` | Branch settings; defined in SPEC-10 §10 | Read: Authenticated + branch in scope; change: `settings.branch.manage` | No |
+| DELETE | `/api/v1/branches/{branchId}/settings/{key}` | Remove a branch value, so the branch inherits again (SPEC-10 §10) | `settings.branch.manage` | Natural |
+| GET | `/api/v1/branches/{branchId}/document-sequences` | Every document type with prefix, current value and last number of the year (`year`; the current business year of the branch when it is missing). Any other method: 405 | `settings.branch.manage` | No |
+| GET | `/api/v1/auth/me` | Accessible branches of the caller with default flag are part of the answer (SPEC-01; replaces `/me/branches`) | Authenticated | No |
+| GET | `/api/v1/users/{userId}` | A user's scope and assignments are part of the answer (SPEC-01; replaces `/users/{userId}/branch-assignments`) | `identity.users.read` | No |
+| PUT | `/api/v1/users/{userId}/branches`, `/api/v1/users/{userId}/scope` | Replace assignments; set scope (`If-Match`, SPEC-01) | `org.branch-assignments.manage` (scope: Owner) | No |
 | GET | `/api/v1/support-grants` | List support grants (filter `status`) | `org.support-grants.manage` | No |
 | POST | `/api/v1/support-grants` | Create support grant | `org.support-grants.manage` | No |
 | POST | `/api/v1/support-grants/{grantId}/revoke` | Revoke support grant | `org.support-grants.manage` | No (state-guarded) |
@@ -330,6 +357,18 @@ Field-level validation failures return 422 `COMMON.VALIDATION_FAILED` with field
 Provisioning is added to the `Idempotency-Key` REQUIRED list because it creates multiple aggregates and an outgoing invitation.
 
 ### 10.2 Internal module facade (consumed in-process by other modules)
+
+Built (project `Organization.Contracts`):
+
+| Interface | Consumers | Contract |
+|---|---|---|
+| `IBranchDirectory.ListAsync` | All | Every branch of the organization with code, name, time zone and `IsActive`. The business date comes from `IBusinessCalendar` with the branch time zone |
+| `IOrganizationDirectory.GetNameAsync` | Identity (e-mails) | Name of the organization |
+| `ISettingsReader.GetAsync(PharmacySettings.X, organizationId, branchId)` | All | Effective value: branch, then organization, then default. Reads on its own connection, so it is called before a transaction is opened |
+| `IDocumentNumbers.NextAsync` | SPEC-04, 05, 06 | Joins the caller's transaction and returns the formatted number; called after every check has passed |
+| `IOpenCashSessionCheck` | Implemented by Sales, called by Organization | Whether a branch has an open cash session (time zone change) |
+
+Operations of the full design (the transfer, reporting-scope and inactive-branch checks come with several branches, D-17):
 
 | Operation | Consumers | Contract |
 |---|---|---|
@@ -398,17 +437,19 @@ Deactivation blocked `409`:
 ### 11.1 General
 
 - Effective access follows DOCUMENTATION-CONVENTIONS §5.3: permission AND branch scope AND organization match. All checks are server-side (BR-G-17).
-- Order of checks for branch-scoped routes: (1) authentication → 401; (2) organization status `Suspended` → 403 `ORG.ORGANIZATION_SUSPENDED`; (3) `branchId` not in caller's organization → 404 `COMMON.NOT_FOUND`; (4) permission missing → 403 `COMMON.FORBIDDEN`; (5) branch outside scope → 403 `COMMON.FORBIDDEN`; (6) business rules.
+- Order of checks for branch-scoped routes: (1) authentication → 401; (2) organization status `Suspended` → 403 `ORG.ORGANIZATION_SUSPENDED`; (3) `branchId` not in caller's organization → 404 `ORG.BRANCH_NOT_FOUND`; (4) permission missing → 403 `IDENTITY.PERMISSION_DENIED`; (5) branch outside scope → 403 `IDENTITY.BRANCH_ACCESS_DENIED`; (6) business rules.
 - Organization-level routes (`/api/v1/organization`, `/api/v1/branches` list, `/api/v1/users/...`) check permission only; returned data is filtered to scope.
-- Platform routes (`/api/v1/platform/...`) accept only platform tokens; organization tokens receive 403 `COMMON.FORBIDDEN`.
+- Platform routes (`/api/v1/platform/...`) accept only platform tokens; organization tokens receive 403 `IDENTITY.PERMISSION_DENIED`.
 
 ### 11.2 Tenant isolation mechanics
+
+> **First release (2026-12-24).** One organization, no RLS (D-02), no isolation suite (D-03), no asynchronous messages. What is built: the organization comes from the signed-in user (`Actor`), every SQL query has an explicit `organization_id` condition, every business table has `UNIQUE (organization_id, id)` and composite foreign keys that include `organization_id`, so a row can never refer to another organization. `OrganizationDbContext` keeps the EF Core filter of layer L4 as a tested example; business modules use plain SQL (IMPLEMENTATION-CONVENTIONS). The layers below are the full design.
 
 The isolation design is layered so that a single defect in one layer does not expose another organization's data (ADR-002).
 
 | Layer | Mechanism | Failure behavior |
 |---|---|---|
-| L1 Token | The access token (ADR-005) carries `org_id`, `sub`, and (support sessions only) `support_grant_id`. Signature, issuer, audience, and lifetime are validated before any handler. | Invalid/missing token → 401 `COMMON.UNAUTHENTICATED`. |
+| L1 Token | The access token (ADR-005) carries `org_id`, `sub`, and (support sessions only) `support_grant_id`. Signature, issuer, audience, and lifetime are validated before any handler. | Invalid/missing token → 401 `IDENTITY.UNAUTHENTICATED`. |
 | L2 Request organization context | A per-request organization context is populated from `org_id` only (FR-02-001). It is immutable for the request. Platform tokens produce a "platform" context with no organization. | Tenant-owned endpoint with no organization context → 404 `COMMON.NOT_FOUND`; no query executed. |
 | L3 Organization status | Organization status is checked per request from a cache (TTL ≤ 60 s, invalidated on change). | `Suspended` → 403 `ORG.ORGANIZATION_SUSPENDED`. |
 | L4 EF Core global query filters | Every entity carrying `OrganizationId` is filtered by the current organization. Filter bypass is permitted only in allow-listed platform components (organization metadata listing, provisioning, cross-organization maintenance jobs); an architecture test enforces both the presence of filters and the allowlist (FR-02-002). | Cross-organization rows are invisible → handler produces 404. |
@@ -431,18 +472,20 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors` and loc
 
 | HTTP | Code | When |
 |---|---|---|
-| 401 | `COMMON.UNAUTHENTICATED` | Missing/invalid token |
-| 403 | `COMMON.FORBIDDEN` | Permission missing or branch outside scope (own organization) |
+| 401 | `IDENTITY.UNAUTHENTICATED` | Missing/invalid token |
+| 403 | `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` | Permission missing or branch outside scope (own organization) |
 | 403 | `ORG.ORGANIZATION_SUSPENDED` | Organization suspended (login and all API calls) |
-| 403 | `ORG.ASSIGNMENT_OUT_OF_SCOPE` | BR-02-009 violation |
+| 403 | `IDENTITY.USER_OUTSIDE_SCOPE`, `IDENTITY.PRIVILEGE_ESCALATION` | BR-02-009 violation (SPEC-01 codes) |
 | 403 | `ORG.TRANSFER_APPROVER_NOT_ELIGIBLE` | FR-02-032 |
 | 403 | `ORG.SUPPORT_GRANT_INACTIVE` | Grant expired/revoked or no active grant at session start |
 | 403 | `ORG.SUPPORT_ACCESS_READ_ONLY` | Write attempted in support session |
+| 404 | `ORG.BRANCH_NOT_FOUND` | Unknown, malformed or foreign branch id |
 | 404 | `COMMON.NOT_FOUND` | Unknown id or id of another organization |
 | 400 | `COMMON.IDEMPOTENCY_KEY_REQUIRED` | `Idempotency-Key` missing on provisioning |
 | 409 | `ORG.BRANCH_CODE_DUPLICATE`, `ORG.BRANCH_CODE_IMMUTABLE`, `ORG.TIME_ZONE_CHANGE_BLOCKED`, `ORG.BRANCH_DEACTIVATION_BLOCKED`, `ORG.BRANCH_INACTIVE`, `ORG.INVALID_STATUS_TRANSITION`, `ORG.OWNER_EMAIL_IN_USE`, `ORG.SUPPORT_GRANT_ALREADY_ACTIVE` | Conflicts |
-| 412 | `COMMON.PRECONDITION_FAILED` | `If-Match` mismatch |
-| 422 | `COMMON.VALIDATION_FAILED` | Field validation (field codes per §9) |
+| 412 | `COMMON.CONCURRENCY_CONFLICT` | `If-Match` mismatch |
+| 400 | `COMMON.VALIDATION_FAILED` | Field validation (field codes per §9) |
+| 422 | `ORG.OWNER_SCOPE_FIXED` | Scope of an Owner changed to assigned branches |
 | 422 | `COMMON.REFERENCE_NOT_FOUND` | Body references a resource not in the organization |
 | 422 | `ORG.TRANSFER_ROUTE_NOT_ALLOWED` | FR-02-031 |
 | 422 | `COMMON.IDEMPOTENCY_KEY_REUSED` | Same key, different provisioning payload |
@@ -456,7 +499,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors` and loc
 | E-01 | Posting crosses midnight in branch time zone (e.g., starts 23:59:59 Cairo, commits 00:00:01) | Year/business date is taken at allocation time inside the transaction; a document posted on 1 January gets the new year sequence starting at 000001. |
 | E-02 | Two branches of different organizations both use code `CAI01` | Allowed; uniqueness is per organization. Document numbers are unique per organization+branch. |
 | E-03 | Time zone change requested while a cash session is open | Rejected `ORG.TIME_ZONE_CHANGE_BLOCKED`. |
-| E-04 | User's only assigned branch is deactivated | User remains `Active`; `/me/branches` returns empty list; branch-scoped calls 403; deactivation response lists affected users (count and ids). |
+| E-04 | User's only assigned branch is deactivated | User remains `Active`; `/auth/me` returns an empty branch list; branch-scoped calls 403; deactivation response lists affected users (count and ids). |
 | E-05 | Owner tries to deactivate the only active branch | 409 `ORG.BRANCH_DEACTIVATION_BLOCKED` with `ORG.LAST_ACTIVE_BRANCH`. |
 | E-06 | Stock arrives in a branch (transfer received) between deactivation check and deactivate | Deactivate re-evaluates preconditions inside its transaction with locks on the branch row; returns 409 if failing. |
 | E-07 | Support grant expires during a support session | The next request after `ExpiresAt` returns 403 `ORG.SUPPORT_GRANT_INACTIVE` even if token lifetime remains. |
@@ -488,7 +531,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors` and loc
 | Dependency | Direction | Detail |
 |---|---|---|
 | SPEC-01 Identity & Access | Inbound/outbound | Token claims (`org_id`, `support_grant_id`), user/role creation at provisioning, invitation, refresh token revocation on suspension, platform administrator identities, login rejection for suspended organizations. |
-| SPEC-03 Catalog | Outbound | `TaxCategory` for `DefaultTaxCategoryId`. |
+| SPEC-03 Catalog | Outbound | Seeds dosage forms and the default tax category of a new organization. |
 | SPEC-04 Inventory | Outbound | Consumes transfer route/approver policies, branch settings, document numbers; provides precondition counts (stock, transfers, pending adjustments/stocktakes). |
 | SPEC-05 Procurement | Outbound | Consumes document numbers; provides draft goods receipt count. |
 | SPEC-06 Sales | Outbound | Consumes settings and document numbers; provides open cash session count. |
@@ -542,7 +585,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors` and loc
 | OD-02-05 | Default `TransferApproverScope`. | `Source`. |
 | OD-02-06 | Default `AdjustmentApprovalThresholdAmount` value. | 1,000.00 EGP. |
 | OD-02-07 | Tax registration number format validation (length 9 digits assumed). | Digits only, 9 digits; to be confirmed with REG-07 review. |
-| OD-02-08 | Enable RLS in MVP rather than in the security-hardening phase. | **Resolved 2026-11-10:** RLS is enabled from Phase 0 and is part of the MVP (ADR-002 amended). |
+| OD-02-08 | Enable RLS in MVP rather than in the security-hardening phase. | **Resolved 2026-11-10** (RLS in the MVP), **superseded 2026-11-11:** RLS is deferred until a second organization is added (OD-02-12, D-02). |
 | OD-02-09 | Allow users to view sellable quantities in branches outside their scope (e.g., "available at other branches" at POS). | Not allowed. |
 | OD-02-10 | Calendar year vs fiscal year for document numbering. | Calendar year of branch business date. |
 | OD-02-11 | Default `PricesIncludeTax`. | true; pending REG-06. Scope resolved 2026-11-10: organization-level (SPEC-06), not per branch. |
@@ -552,6 +595,6 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors` and loc
 
 - REG-04 — Owner contact data and support access scope (platform administrator access to organization data; data residency of the shared database).
 - REG-05 — Retention of organization, branch, and audit records after suspension or deactivation.
-- REG-06 — Tax defaults per branch (`DefaultTaxCategoryId`, `PricesIncludeTax`).
+- REG-06 — Tax defaults (default tax category of SPEC-03, `PricesIncludeTax`).
 - REG-07 — Tax registration number format and document numbering requirements for electronic invoicing/receipts.
 - REG-08 — Pharmacy license fields (per branch) and any licensed pharmacist presence requirement per branch.

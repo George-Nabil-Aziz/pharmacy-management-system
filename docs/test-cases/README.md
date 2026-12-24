@@ -1,6 +1,6 @@
 # Test Case Catalog
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-17. One detailed test case per test scenario declared in the user stories. Regenerate after any story change; do not edit by hand.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-24. One detailed test case per test scenario declared in the user stories. Regenerate after any story change; do not edit by hand.
 
 Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEGRATION-TEST-PLAN](../test-plans/INTEGRATION-TEST-PLAN.md) · [SECURITY-TEST-PLAN](../test-plans/SECURITY-TEST-PLAN.md) · [E2E-TEST-PLAN](../test-plans/E2E-TEST-PLAN.md) (journey-level manual/UI cases live there) · [SPEC-STORY-TRACEABILITY](../SPEC-STORY-TRACEABILITY.md)
 
@@ -28,8 +28,8 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 | D-03 | 180 |
 | D-06 | 7 |
 | D-10 | 5 |
-| D-11 | 5 |
-| D-13 | 14 |
+| D-11 | 6 |
+| D-13 | 13 |
 | D-15 | 1 |
 | D-17 | 61 |
 

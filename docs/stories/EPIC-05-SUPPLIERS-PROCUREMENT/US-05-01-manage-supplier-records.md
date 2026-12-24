@@ -12,6 +12,21 @@
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5; test scenarios TS-05-005: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 | Field | Value |
 |---|---|
 | Story ID | US-05-01 |
@@ -59,7 +74,7 @@ A single, de-duplicated supplier list is the anchor for batch traceability (BR-G
 ### US-05-01-AC5: Permission denied and organization isolation
 - **Given** a Cashier without `procurement.suppliers.manage`, and a supplier belonging to another organization
 - **When** the Cashier POSTs `/api/v1/suppliers`, and a Manager of the first organization GETs `/api/v1/suppliers/{otherOrgSupplierId}`
-- **Then** the Cashier receives 403 `COMMON.FORBIDDEN`, the Manager receives 404 `COMMON.NOT_FOUND`, and no data from the other organization is returned
+- **Then** the Cashier receives 403 `IDENTITY.PERMISSION_DENIED`, the Manager receives 404 `COMMON.NOT_FOUND`, and no data from the other organization is returned (amended 2026-12-24: common error codes)
 
 ### US-05-01-AC6: Field validation
 - **Given** a user with `procurement.suppliers.manage`
@@ -77,11 +92,12 @@ VR-05-001, VR-05-002, VR-05-003, VR-05-004, VR-05-005, VR-05-006.
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
+| Code with other characters or longer than 20 | 400 `COMMON.VALIDATION_FAILED` / `PROCUREMENT.SUPPLIER_CODE_INVALID` |
 | Duplicate code | 409 `PROCUREMENT.SUPPLIER_CODE_DUPLICATE` |
 | Duplicate tax registration number | 409 `PROCUREMENT.SUPPLIER_TAX_NUMBER_DUPLICATE` |
 | Tax registration number not 9 digits | 400 `COMMON.VALIDATION_FAILED` / `PROCUREMENT.SUPPLIER_TAX_NUMBER_INVALID` |
 | Stale If-Match | 412 `COMMON.CONCURRENCY_CONFLICT` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Supplier of another organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

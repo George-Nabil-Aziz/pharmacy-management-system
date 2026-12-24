@@ -49,6 +49,22 @@ Egyptian community pharmacies and pharmacy chains operate with mixed-skill staff
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -56,15 +72,15 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 
 | Item | Name | Requirements in this spec that mention it | First-release behavior |
 |---|---|---|---|
-| D-01 | Multiple organizations / platform administration | FR-10-002, FR-10-008, FR-10-020, FR-10-033, FR-10-055 | only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01. |
-| D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
+| D-01 | Multiple organizations / platform administration | FR-10-002, FR-10-008, FR-10-033, FR-10-055 | only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01. |
+| D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
 | D-03 | Cross-organization isolation checks (CS-08, 404) | — (rules, data or notes only) | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
 | D-06 | MinIO / S3 object storage | FR-10-014 | files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06. |
 | D-09 | SignalR real-time delivery | FR-10-029, FR-10-032 | no real-time channel in the first release; the client refreshes on page load and by polling (D-09). |
-| D-11 | Audit hash chain and verification | FR-10-004, FR-10-009 | the first release keeps an append-only audit log without the hash chain, sealer and verification endpoint (D-11). |
+| D-11 | Audit hash chain and verification | FR-10-004, FR-10-009, FR-10-012 | the first release keeps an append-only audit log without the hash chain, sealer and verification endpoint (D-11). |
 | D-12 | Signing-key rotation schedule | FR-10-003 | one signing key held in configuration, rotated manually (D-12). |
 | D-13 | Transactional outbox / asynchronous integration events | — (rules, data or notes only) | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
-| D-15 | Hangfire job server | FR-10-052 | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. Job behavior (schedule, idempotency) is unchanged. |
+| D-15 | Hangfire job server | FR-10-052 | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. A job runs at an interval instead of at a fixed time of day; it stays idempotent. |
 <!-- scope-note:end -->
 
 ## 5. Actors and Permissions
@@ -102,13 +118,13 @@ Canonical permissions from the conventions: `notifications.read`, `notifications
 |---|---|---|---|---|---|---|
 | `notifications.read` | Y | Y | Y | Y | Y | Y |
 | `notifications.rules.manage` | Y | Y (assigned branches) | – | – | – | – |
-| `audit.logs.read` | Y | Y (assigned branches) | – | – | – | – |
+| `audit.logs.read` | Y | Y (assigned branches) | – | – | – | Y (assigned branches) |
 | `audit.logs.export` | Y | – | – | – | – | – |
 | `audit.chain.verify` | Y | – | – | – | – | – |
 | `audit.reports.read` | Y | – | – | – | – | – |
 | `settings.organization.manage` | Y | – | – | – | – | – |
 | `settings.branch.manage` | Y | Y (assigned branches) | – | – | – | – |
-| `notifications.customer.manage` | Y | Y | – | – | – | – |
+| `notifications.customer.manage` | Y | – (proposed, P3) | – | – | – | – |
 | `settings.data-export.manage` | Y | – | – | – | – | – |
 
 User preferences (`/api/v1/me/preferences`) require authentication only; a user can only read and change their own preferences.
@@ -119,16 +135,16 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 |---|---|---|---|---|
 | FR-10-001 | The system shall write an `AuditLog` entry for every operation listed in the sensitive-operation catalog (§8.3) in the same database transaction as the business change, and shall roll back the business change if the audit insert fails. | P0 | BRQ-12 | US-10-01 |
 | FR-10-002 | The system shall capture on every audit entry: event code, category, organization, branch (nullable), actor user id, actor type (`User`, `System`, `PlatformAdmin`, `SupportGrant`), support grant id (when applicable), entity type, entity id, outcome (`Succeeded`/`Failed`), client IP address, user agent (truncated to 512 characters), correlation id (= request `traceId`), and `OccurredAt` in UTC with microsecond precision. | P0 | BRQ-12 | US-10-01 |
-| FR-10-003 | The system shall store, for update-type audit events, a field-level diff `{field: {before, after}}` of changed fields only; secrets (password hashes, tokens, reset codes, signing keys) shall never be stored, and patient medical field values shall be stored as SHA-256 hashes rather than plaintext (OD-10-04). | P0 | BRQ-12, BRQ-08 | US-10-01 |
+| FR-10-003 | The system shall store, for update-type audit events, a field-level diff `{field: {before, after}}` of changed fields only; secrets (password hashes, tokens, reset codes, signing keys) shall never be stored, and for patient medical data only the names of the changed fields shall be stored, neither values nor hashes (OD-10-04, amended 2026-12-24). | P0 | BRQ-12, BRQ-08 | US-10-01 |
 | FR-10-004 | The system shall enforce append-only `AuditLog` at the database level: the application database role shall have only `INSERT` and `SELECT` on `platform.audit_logs`, and a trigger shall reject any `UPDATE` other than setting the seal columns (`ChainSequence`, `PreviousHash`, `Hash`, `SealedAt`) from NULL by the sealer role, and shall reject every `DELETE`. | P0 | BRQ-12 | US-10-01, US-10-03 |
 | FR-10-005 | The system shall provide no application function, API, or scheduled job that deletes or purges `AuditLog` entries; retention periods are pending REG-05 (BR-G-34). | P0 | BRQ-12 | US-10-01 |
-| FR-10-006 | The system shall maintain the sensitive-operation catalog as a code-defined registry of event codes (exposed by `GET /api/v1/audit/event-types` with localized names), shall reject at write time any audit event code not present in the registry, and the build shall fail when any registered event code lacks at least one integration test asserting its emission. | P0 | BRQ-12 | US-10-02 |
+| FR-10-006 | The system shall maintain the sensitive-operation catalog as a code-defined registry of event codes (exposed by `GET /api/v1/audit/event-types` with localized names), shall fail the build (an automated test scans the source) when the code writes an event code that is not in the registry, and the build shall fail when any registered event code lacks at least one integration test asserting its emission. (Amended 2026-12-24: checked by a test instead of at write time. Server and web application use the same names, `auditEvents.json`.) | P0 | BRQ-12 | US-10-02 |
 | FR-10-007 | The system shall record a `PATIENTS.MEDICAL_DATA_READ` audit entry (patient id, data sections read, purpose code if provided) for every API response that returns patient medical data or prescription content, written in a transaction committed before the response is sent; if the entry cannot be written the request shall fail with HTTP 503 and no medical data shall be returned (BR-G-29). | P0 | BRQ-08, BRQ-12 | US-10-02 |
 | FR-10-008 | The system shall record an `ORG.SUPPORT_ACCESS_USED` audit entry for every API request executed under a support access grant, including grant id, platform administrator id, HTTP method, route template, and response status. | P0 | BRQ-12 | US-10-02 |
 | FR-10-009 | The system shall seal committed audit entries into a hash chain per chain key (organization id, or `platform` for platform-level events) by assigning a gapless `ChainSequence` starting at 1, `PreviousHash` (64 zeros for sequence 1), and `Hash` = SHA-256 of the canonical serialization (§8.5) concatenated with `PreviousHash`; p95 sealing lag shall be ≤ 60 s after commit. | P0 | BRQ-12 | US-10-03 |
 | FR-10-010 | The system shall verify each organization's chain nightly (02:30 `Africa/Cairo`) from the last verified checkpoint and on demand via `POST /api/v1/audit/chain/verifications` (permission `audit.chain.verify`, at most one running verification per organization), recording each run in `AuditChainVerification` with range verified, entries checked, result, and first failing sequence. | P0 | BRQ-12 | US-10-03 |
 | FR-10-011 | When verification detects a mismatch, gap, or unsealed entry older than 15 minutes, the system shall record `AUDIT.CHAIN_VERIFICATION_FAILED` (platform chain and organization chain), create an `AUDIT_CHAIN_INTEGRITY_FAILURE` notification for all active Owners of the organization, and raise a platform operations alert within 5 minutes of detection. | P0 | BRQ-12, BRQ-14 | US-10-03 |
-| FR-10-012 | The system shall provide audit search `GET /api/v1/audit/logs` with filters: date range (required, maximum 366 days), event codes, category, actor user, actor type, branch, entity type + entity id, correlation id, outcome; cursor pagination (`limit` default 50, max 200) ordered newest first; and an entry detail endpoint returning the diff, metadata, and seal status (`Unsealed`, `Sealed`, `Verified`). | P0 | BRQ-12 | US-10-04 |
+| FR-10-012 | The system shall provide audit search `GET /api/v1/audit/logs` with filters: date range (required, maximum 366 whole days in the time zone of the filtered or default branch), event codes, category, actor user, actor type, branch, entity type + entity id, correlation id, outcome; cursor pagination (`limit` default 50, max 200) ordered newest first; and an entry detail endpoint returning the diff, metadata, and seal status (`Unsealed`, `Sealed`, `Verified`; always `Unsealed` while the hash chain is deferred, D-11). | P0 | BRQ-12 | US-10-04 |
 | FR-10-013 | The system shall restrict audit search results to entries of the caller's organization; callers without organization-wide scope shall see only entries whose `BranchId` is in their assigned branches and shall not see entries with a null `BranchId`. | P0 | BRQ-12, BRQ-02 | US-10-04 |
 | FR-10-014 | The system shall export audit search results asynchronously as CSV (UTF-8 with BOM) or JSON Lines, up to 1,000,000 entries per export, store the file as a `FileObject` downloadable via a pre-signed URL valid for 24 h, record `AUDIT.LOGS_EXPORTED` with the filter used, and notify the requester with an `EXPORT_READY` notification. | P1 | BRQ-12 | US-10-05 |
 | FR-10-015 | The system shall record an `ApiActionLog` entry for every authenticated `POST`, `PUT`, `PATCH`, and `DELETE` API request capturing timestamp, organization, branch (from route), user, HTTP method, route template, response status, duration in ms, correlation id, IP, and user agent, excluding request/response bodies and query string values; entries are written asynchronously in batches with at most 5 s of entries at risk on process crash. | P1 | BRQ-01, BRQ-12 | US-10-06 |
@@ -136,11 +152,11 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | FR-10-017 | The system shall evaluate suspicious-activity rules daily per branch business date — voids per cashier above `SuspiciousVoidsPerCashierPerDay`, discount overrides per approver or per cashier above `SuspiciousDiscountOverridesPerDay`, successful logins inside the after-hours window (`AuditAfterHoursStart`–`AuditAfterHoursEnd`, branch time zone), and ≥ 5 failed logins for one user within 15 minutes — expose results at `GET /api/v1/audit/reports/suspicious-activity` (permission `audit.reports.read`) with links to source audit entries, and create one `SUSPICIOUS_ACTIVITY_DETECTED` notification per organization per business date when ≥ 1 finding exists. | P2 | BRQ-12 | US-10-07 |
 | FR-10-018 | The system shall persist each notification as a `Notification` (type, severity `Info`/`Warning`/`Critical`, organization, branch nullable, title and body localization keys plus parameters, linked entity type and id, dedup key, created at) with one `NotificationRecipient` per recipient user holding status `Unread`, `Read`, or `Dismissed`; notification text shall be rendered in the viewer's language at display time. | P0 | BRQ-11 | US-10-08 |
 | FR-10-019 | The system shall resolve recipients at creation time as users who are `Active`, hold `notifications.read`, are assigned to the notification's branch (or have organization-wide scope), hold the type's required permission (§8.2), and match the effective rule (roles or explicit users) for that type and branch; a notification with zero resolved recipients shall still be persisted and counted in metrics. | P0 | BRQ-11, BRQ-01 | US-10-08 |
-| FR-10-020 | The system shall seed, for every new organization, a default organization-level rule for each notification type with the default recipient roles listed in §8.2. | P0 | BRQ-11 | US-10-08 |
+| FR-10-020 | The system shall apply, for every organization, a default rule for each notification type with the default recipient roles listed in §8.2. In the first release the rules live in code (`NotificationRoutes`); the `NotificationRule` table arrives with editable rules (US-10-11). | P0 | BRQ-11 | US-10-08 |
 | FR-10-021 | The system shall provide `GET /api/v1/notifications` returning only the caller's own recipient records, filterable by status (default `Unread` and `Read`), type, branch, and `since` cursor, cursor-paginated (`limit` default 20, max 100), newest first. | P0 | BRQ-11 | US-10-08 |
 | FR-10-022 | The system shall provide `GET /api/v1/notifications/unread-count` returning the count of the caller's `Unread` recipient records, total and per branch. | P0 | BRQ-11 | US-10-08 |
 | FR-10-023 | The system shall allow the recipient to mark one notification read, mark all (optionally filtered by branch/type) read, and dismiss one notification; transitions are `Unread→Read`, `Unread→Dismissed`, `Read→Dismissed`; repeated requests for an already-applied transition shall return 204 without change. | P0 | BRQ-11 | US-10-08 |
-| FR-10-024 | The system shall delete notifications and their recipient records whose `CreatedAt` is older than 90 days via a daily job at 03:00 `Africa/Cairo`, processing in batches of 5,000 rows. | P0 | BRQ-11 | US-10-08 |
+| FR-10-024 | The system shall delete notifications and their recipient records whose `CreatedAt` is older than 90 days via a daily job (`platform.notification-purge`, once every 24 hours), processing in batches of 5,000 rows. | P0 | BRQ-11 | US-10-08 |
 | FR-10-025 | The system shall create a `LOW_STOCK` notification when the SPEC-04 integration event reports that a medicine's sellable quantity in a branch fell to or below its reorder minimum, at most one per (organization, branch, medicine) within any rolling 24 h window, enforced atomically under concurrent events, and only when the branch setting `LowStockNotificationsEnabled` is true. (amended 2026-12-24: low means **below** the minimum, as SPEC-04 FR-04-046 defines it.) | P0 | BRQ-11 | US-10-09 |
 | FR-10-026 | The system shall create, from the SPEC-04 daily expiry scan result, at most one `NEAR_EXPIRY` notification and at most one `EXPIRED_DETECTED` notification per branch per business date, each summarizing the count of newly affected batches and their inventory valuation and linking to the corresponding report, only when the branch setting `ExpiryNotificationsEnabled` is true and the count ≥ 1. (amended 2026-12-24: while the setting is off batches stay unreported, so they are reported when it is turned on.) | P0 | BRQ-11, BRQ-04 | US-10-09 |
 | FR-10-027 | The system shall create notifications for `PO_APPROVED`, `PO_RECEIVED`, `TRANSFER_REQUESTED`, `TRANSFER_DISPATCHED`, `TRANSFER_RECEIVED`, `ADJUSTMENT_PENDING_APPROVAL`, `CASH_VARIANCE_ABOVE_THRESHOLD`, `RECONCILIATION_DRIFT_DETECTED`, `OCR_EXTRACTION_READY`, and `EXPORT_READY` from the corresponding integration events (§8.2), processing each event id at most once. | P1 | BRQ-11 | US-10-10 |
@@ -155,9 +171,9 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | FR-10-036 | The system shall send customer refill reminders by SMS or WhatsApp only to patients with an active `PatientConsent` for refill reminders on that channel (SPEC-07), only when `CustomerRemindersEnabled` is true, never between 21:00 and 09:00 branch local time, with an opt-out instruction in every message, logging each attempt in `CustomerNotification`; medicine names are included only when `RefillReminderIncludeMedicineName` is true (REG-04). | P3 | BRQ-08, BRQ-11 | US-10-16 |
 | FR-10-037 | The system shall define every setting in a code-defined registry (§8.4) with key, scope, data type, default, constraints, owner spec, and edit permission, and shall reject writes with unknown keys, wrong types, or values violating constraints. | P0 | BRQ-15 | US-10-17 |
 | FR-10-038 | The system shall resolve each setting's effective value as branch override (for keys whose scope allows branch override) → organization value → registry default, and return the source (`Branch`, `Organization`, `Default`) with each value. | P0 | BRQ-15, BRQ-02 | US-10-17 |
-| FR-10-039 | The system shall audit every setting change (`SETTINGS.ORGANIZATION_SETTING_CHANGED` / `SETTINGS.BRANCH_SETTING_CHANGED`) with key, before, and after in the same transaction, protect updates with `ETag`/`If-Match` (412 on mismatch), and make changed values effective on the same application instance immediately and on other instances within 30 s. | P0 | BRQ-12, BRQ-15 | US-10-17 |
+| FR-10-039 | The system shall audit every setting change (`SETTINGS.ORGANIZATION_SETTING_CHANGED` / `SETTINGS.BRANCH_SETTING_CHANGED`) with key, before, and after in the same transaction, protect updates with `ETag`/`If-Match` (412 on mismatch), and make changed values effective immediately (values are read from the database on every use; with several instances and a cache the limit is 30 s). | P0 | BRQ-12, BRQ-15 | US-10-17 |
 | FR-10-040 | The system shall provide organization settings read (`GET /api/v1/settings/organization`, any authenticated member, effective values) and update (`PATCH`, permission `settings.organization.manage`) for the organization-scope keys in §8.4, with a settings UI grouped by owner area. | P0 | BRQ-15 | US-10-18 |
-| FR-10-041 | The system shall reject a change of `Currency` with `SETTINGS.CURRENCY_LOCKED` once the organization has at least one posted financial document (sale, goods receipt, supplier invoice, supplier payment, or expense). | P0 | BRQ-10, BRQ-15 | US-10-18 |
+| FR-10-041 | The system shall reject a change of `Currency` with `SETTINGS.CURRENCY_LOCKED` once the organization has at least one posted financial document (sale, goods receipt, supplier invoice, supplier payment, or expense). (`EGP` is the only accepted value in the first release, so any other value is refused with `SETTINGS.INVALID_VALUE`.) | P0 | BRQ-10, BRQ-15 | US-10-18 |
 | FR-10-042 | The system shall provide branch settings read (`GET /api/v1/branches/{branchId}/settings`, users assigned to the branch) and update/remove-override (`PATCH`, `DELETE …/{key}`, permission `settings.branch.manage` for that branch), showing for each key the effective value, the source, and the organization value it would inherit. | P0 | BRQ-15, BRQ-02 | US-10-19 |
 | FR-10-043 | The system shall persist per-user preferences (`Language`: `ar`/`en`/null = organization default; `Theme`: `Light`/`Dark`/`System`, default `System`) server-side in `UserPreference`, cache them in browser local storage for pre-login rendering, and apply the server value on every login on any device; effective language = user preference → organization `DefaultLanguage` → `ar`. | P0 | BRQ-13 | US-10-20 |
 | FR-10-044 | The frontend shall source every user-visible string from i18next resources organized in namespaces (§8.6) loaded per route, and the CI build shall fail if any key exists in one of `ar`/`en` but not the other or if a lint rule detects a hard-coded user-visible string literal in JSX. | P0 | BRQ-13 | US-10-21 |
@@ -179,10 +195,10 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 |---|---|---|
 | BR-10-001 | Every operation in the sensitive-operation catalog (§8.3) writes exactly one audit entry per affected aggregate in the business transaction; a failed audit write fails the operation. | BR-G-16, BR-G-19 |
 | BR-10-002 | `AuditLog` entries are never updated (except one-time sealing of NULL seal columns) or deleted by any application user, job, or API. | BR-G-25, BR-G-34 |
-| BR-10-003 | Audit entries for failed security operations (e.g., `IDENTITY.LOGIN_FAILED`) are written in their own transaction because no business transaction commits. | BR-G-16 |
+| BR-10-003 | Audit entries for failed security operations (e.g., `IDENTITY.OVERRIDE_DENIED`) are written in their own transaction because no business transaction commits. Successful and failed logins are stored in `identity.login_attempts`, not in the audit log; the lockout is audited (SPEC-01 §8.3, decision 2026-12-24). | BR-G-16 |
 | BR-10-004 | Each organization has exactly one audit hash chain; platform-level events (no organization) belong to the `platform` chain. Chain order is seal order, not `OccurredAt` order. | ADR-008 |
 | BR-10-005 | Reads of patient medical data and prescription content fail closed if the access audit cannot be recorded. | BR-G-29 |
-| BR-10-006 | Audit diffs never contain secrets; medical field values are stored only as SHA-256 hashes. | NFR-G-10, BRQ-08 |
+| BR-10-006 | Audit diffs never contain secrets or values of medical fields. For medical changes only the names of the changed fields are stored, without hashes, because short values are easily guessed from a hash (amended 2026-12-24, OD-10-04). | NFR-G-10, BRQ-08 |
 | BR-10-007 | Notifications are informational; no business decision (sale, allocation, approval) depends on a notification being delivered or read. | Real-time baseline §7 |
 | BR-10-008 | A user receives a notification only if, at creation time, they could open the linked entity (branch assignment + type's required permission). | BR-G-17 |
 | BR-10-009 | Notification titles, bodies, and real-time payloads never contain patient names, contact details, or medical data. | BRQ-08, NFR-G-10 |
@@ -227,7 +243,23 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | `RestoreDrillRecord` **(new)** | Id, PerformedAt, PerformedBy, BackupUsedAt, TargetEnvironment, RecoveryPointAchieved, MeasuredRtoMinutes, Result (`Passed`/`Failed`), Notes | Platform-level. |
 | `FileObject` | per ADR-006 | Exports. |
 
+**Tables of the first release (2026-12-24).** The entities above are the full design; this is what exists.
+
+| Table | Columns that differ from the entity |
+|---|---|
+| `platform.audit_logs` | `id`, `organization_id`, `branch_id`, `actor_user_id`, `action` (the event code), `entity_type`, `entity_id`, `before_json`, `after_json` (of an update only the changed fields), `correlation_id`, `occurred_at`, `actor_type` (`User`, or `System` for jobs, which have no `actor_user_id`), `ip_address`, `user_agent`. Category and outcome are properties of the event code in the code catalog `AuditEvents`, not columns. No partitions, no seal columns (D-11). Address and browser are taken from the request by the audit writer itself (`RequestSource`), so no module can forget them. There is no free `Metadata` column; the detail endpoint returns `ipAddress` and `userAgent`. If the entry cannot be written, the change is rolled back and the answer is 500 `AUDIT.WRITE_FAILED`. Triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`, also for the table owner |
+| `platform.notifications` | Type, parameters, branch, linked entity, `created_at`. Severity and text keys come from `NotificationRoutes`; no rendered text and no source event id |
+| `platform.notification_recipients` | As designed, plus a copy of `created_at` for the index of the list |
+| `platform.notification_dedup` | `organization_id`, `dedup_key`, `last_created_at` |
+| `platform.user_preferences` | No row means: language of the organization, theme of the device |
+| `platform.job_runs` | One row per job with its last run (`BackgroundJobRun` keeps a history; D-15) |
+| `platform.emails` | Outgoing e-mails, §8.8 |
+| `platform.idempotency_records` | Results of operations with an `Idempotency-Key` (API-DESIGN §9) |
+| `org.organization_settings`, `org.branch_settings` | Key/value rows, §8.4 |
+
 ### 8.2 Notification type catalog
+
+In the first release only the types that are raised exist: `LOW_STOCK`, `NEAR_EXPIRY`, `EXPIRED_DETECTED`, `CASH_VARIANCE_ABOVE_THRESHOLD`, `CASH_SESSION_FORCE_CLOSED`, `CASH_SESSION_STILL_OPEN`, `RECONCILIATION_DRIFT_DETECTED`. Roles, required permission, severity and allowed parameters of each type are in code (`NotificationRoutes`). Another module publishes `NotificationRequested` (BuildingBlocks) with its open transaction; Platform stores the notification for the right users in that transaction, so it exists only if the business change is committed. An unknown type or parameter is a programming error and fails the operation. Every de-duplication key works for a rolling 24 hours, enforced by one atomic statement; a key per business date contains the date.
 
 | Type | Trigger (source) | Default recipient roles | Required permission for recipient | Severity | De-duplication | Priority |
 |---|---|---|---|---|---|---|
@@ -240,7 +272,10 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | `TRANSFER_DISPATCHED` | SPEC-04: transfer → `InTransit` | holders of `inventory.transfers.receive` in destination branch | `inventory.transfers.receive` | Info | 1 per source event | P1 |
 | `TRANSFER_RECEIVED` | SPEC-04: transfer → `Received` / `PartiallyReceived` | requester and approver (explicit), source MANAGER | `inventory.stock.read` | Info (Warning when partial) | 1 per source event | P1 |
 | `ADJUSTMENT_PENDING_APPROVAL` | SPEC-04: stock adjustment / write-off / stocktake → `PendingApproval` | holders of the matching `.approve` permission in branch, excluding submitter | matching `inventory.*.approve` | Warning | 1 per source event | P1 |
-| `CASH_VARIANCE_ABOVE_THRESHOLD` | SPEC-06: cash session closed with abs(variance) > `CashVarianceNotificationThreshold` | MANAGER, ACCOUNTANT, OWNER | `sales.cash-sessions.manage` | Warning | 1 per cash session | P1 |
+| `CASH_VARIANCE_ABOVE_THRESHOLD` | SPEC-06: cash session closed with abs(variance) > `CashVarianceTolerance` (default 5.00; US-06-10-AC3). `CashVarianceNotificationThreshold` has no effect until US-10-10 | MANAGER, ACCOUNTANT, OWNER | `sales.cash-sessions.manage` | Warning | 1 per cash session | P1 |
+| `CASH_SESSION_FORCE_CLOSED` **(added 2026-12-24)** | SPEC-06: a manager closed the session of somebody else (FR-06-027) | owner of the session only (explicit) | `sales.cash-sessions.open-close` | Warning | 1 per close | P1 |
+| `CASH_SESSION_STILL_OPEN` **(added 2026-12-24)** | SPEC-06 hourly job: a session is open for more than 24 h (OD-06-12) | MANAGER, OWNER | `sales.cash-sessions.manage` | Warning | 1 per session per rolling 24 h | P1 |
+| `ATTACHMENT_INFECTED` | SPEC-08: the malware scan found an infected attachment (added 2026-12-24) | uploading user (explicit) | `prescriptions.prescriptions.read` | Critical | 1 per attachment | P0 |
 | `RETURN_PENDING_APPROVAL` | SPEC-06: sales return saved as `PendingApproval` (US-06-22) | MANAGER, OWNER | `sales.returns.approve` | Warning | 1 per return | P1 |
 | `RETURN_REJECTED` | SPEC-06: sales return rejected (US-06-22) | creator of the return (explicit) | `sales.returns.create` | Warning | 1 per return | P1 |
 | `RECONCILIATION_DRIFT_DETECTED` | SPEC-04 nightly reconciliation finds balance ≠ Σ movements | OWNER, MANAGER (mandatory) | `inventory.stock.read` | Critical | 1 per branch per run, only for new differences (amended 2026-12-24) | P1 |
@@ -274,12 +309,12 @@ Example notification list item and SignalR `notificationCreated` payload (identi
 
 ### 8.3 Sensitive-operation catalog (authoritative for BR-G-16)
 
-Every entry captures the common envelope (FR-10-002). "Diff" = field-level before/after (FR-10-003). Retention classes: **SEC** (security), **FIN** (financial/inventory), **PHI** (patient/prescription), **CFG** (configuration/administration). All classes: no application purge in v1; retention periods pending REG-05.
+Every entry captures the common envelope (FR-10-002). "Diff" = field-level before/after (FR-10-003). Retention classes: **SEC** (security), **FIN** (financial/inventory), **PHI** (patient/prescription), **CFG** (configuration/administration). All classes: no application purge in v1; retention periods pending REG-05. The code catalog `AuditEvents` holds the codes that the application writes, with the class as category `Security`, `Financial`, `Medical` or `Configuration`; codes of later releases are added with their feature.
 
 | # | Event code | Owner spec | Trigger | Specific captured fields | Retention |
 |---|---|---|---|---|---|
-| 1 | `IDENTITY.LOGIN_SUCCEEDED` | SPEC-01 | Successful login | user id, method, session id | SEC |
-| 2 | `IDENTITY.LOGIN_FAILED` | SPEC-01 | Failed login | normalized login identifier (SHA-256 if no matching user), reason code (`InvalidCredentials`, `Locked`, `Deactivated`), attempt count | SEC |
+| 1 | `IDENTITY.LOGIN_SUCCEEDED` | SPEC-01 | Successful login (recorded in `login_attempts` instead, BR-10-003) | user id, method, session id | SEC |
+| 2 | `IDENTITY.LOGIN_FAILED` | SPEC-01 | Failed login (recorded in `login_attempts` instead, BR-10-003) | normalized login identifier (SHA-256 if no matching user), reason code (`InvalidCredentials`, `Locked`, `Deactivated`), attempt count | SEC |
 | 3 | `IDENTITY.ACCOUNT_LOCKED` | SPEC-01 | Lockout threshold reached | user id, lockout end | SEC |
 | 4 | `IDENTITY.PASSWORD_RESET_REQUESTED` | SPEC-01 | Forgot-password request | user id (if exists), delivery channel | SEC |
 | 5 | `IDENTITY.PASSWORD_RESET_COMPLETED` | SPEC-01 | Reset via token or by admin (`identity.users.reset-password`) | target user id, performed by self/admin | SEC |
@@ -293,6 +328,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 13 | `IDENTITY.SESSION_REVOKED` | SPEC-01 | Session/refresh family revoked | user id, session id, reason | SEC |
 | 14 | `IDENTITY.REFRESH_TOKEN_REUSE_DETECTED` | SPEC-01 | Rotated token reused (CS-12) | user id, family id | SEC |
 | 15 | `ORG.BRANCH_ASSIGNMENT_CHANGED` | SPEC-02 | User branch assignment changed | user id, branches added/removed, org-wide scope flag diff | SEC |
+| 15a | `ORG.ORGANIZATION_PROVISIONED` | SPEC-02 | Organization created by the bootstrap command | organization name, branch code, owner id | CFG |
 | 16 | `ORG.ORGANIZATION_UPDATED` | SPEC-02 | Organization profile changed | diff | CFG |
 | 17 | `ORG.BRANCH_CREATED` / `ORG.BRANCH_UPDATED` / `ORG.BRANCH_DEACTIVATED` | SPEC-02 | Branch lifecycle | branch id, diff | CFG |
 | 18 | `ORG.SUPPORT_ACCESS_GRANTED` / `ORG.SUPPORT_ACCESS_REVOKED` | SPEC-02 | Owner grants/revokes support access | grant id, platform admin id, scope, expires at | SEC |
@@ -312,6 +348,8 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 28 | `INVENTORY.BATCH_METADATA_UPDATED` | SPEC-04 | Batch number/expiry corrected | batch id, diff | FIN |
 | 29 | `INVENTORY.FEFO_OVERRIDDEN` | SPEC-04/06 | Non-FEFO batch selected | document id, chosen batch, FEFO batch | FIN |
 | 30 | `INVENTORY.RECONCILIATION_DRIFT_DETECTED` | SPEC-04 | Nightly reconciliation mismatch (System actor) | branch id, batches affected, drift summary | FIN |
+| 30a | `PROCUREMENT.SUPPLIER_CREATED` / `_UPDATED` / `_DEACTIVATED` / `_REACTIVATED` | SPEC-05 | Supplier master data | supplier id, diff, reason | FIN |
+| 30b | `PROCUREMENT.SUPPLIER_CONTACT_ADDED` / `_UPDATED` / `_REMOVED` | SPEC-05 | Supplier contacts (a removed contact is kept only here) | supplier id, contact before and after | FIN |
 | 31 | `PROCUREMENT.PO_APPROVED` / `PROCUREMENT.PO_CANCELLED` | SPEC-05 | PO approval/cancellation | PO id/number, total, approver | FIN |
 | 32 | `PROCUREMENT.RECEIPT_POSTED` / `PROCUREMENT.RECEIPT_REVERSED` | SPEC-05 | Goods receipt posted/reversed | receipt id/number, lines count, value, PO id? | FIN |
 | 33 | `PROCUREMENT.SUPPLIER_INVOICE_POSTED` | SPEC-05 | Supplier invoice posted | invoice id, supplier id, total | FIN |
@@ -329,16 +367,20 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 45 | `FINANCE.EXPENSE_RECORDED` / `FINANCE.EXPENSE_CHANGED` | SPEC-09 | Expense create/change | expense id, diff | FIN |
 | 46 | `FINANCE.REPORT_EXPORTED` | SPEC-09 | Report exported | report type, filter, row count | CFG |
 | 47 | `PATIENTS.MEDICAL_DATA_READ` | SPEC-07 / SPEC-10 | Any read returning medical data or prescription content | patient id, sections read | PHI |
-| 48 | `PATIENTS.MEDICAL_DATA_CHANGED` | SPEC-07 | Allergy/condition/history change | patient id, changed field names, hashed values | PHI |
+| 48 | `PATIENTS.MEDICAL_DATA_CHANGED` | SPEC-07 | Allergy/condition/history change | patient id, changed field names (no values and no hashes) | PHI |
 | 49 | `PATIENTS.PROFILE_CHANGED` | SPEC-07 | Personal data change | patient id, changed field names | PHI |
 | 50 | `PATIENTS.CONSENT_CHANGED` | SPEC-07 | Consent given/withdrawn | patient id, consent type, channel, new state | PHI |
 | 51 | `PATIENTS.DATA_EXPORTED` / `PATIENTS.ANONYMIZED` | SPEC-07 | Subject export / anonymization | patient id, file id? | PHI |
+| 51a | `PATIENTS.ACCESS_LOG_VIEWED` | SPEC-07 | Access log of a patient viewed | patient id, filter | PHI |
 | 52 | `PRESCRIPTIONS.VERIFIED` / `PRESCRIPTIONS.CANCELLED` | SPEC-08 | Prescription verification/cancellation | prescription id, pharmacist id, items count | PHI |
 | 52a | `PRESCRIPTIONS.CREATED` / `_UPDATED` / `_SUBMITTED` | SPEC-08 | Prescription registered; header or items edited, item resolved; submitted (FR-08-024) | prescription id, item id?, changed field names | PHI |
 | 52b | `PRESCRIPTIONS.PRESCRIBER_CREATED` / `_UPDATED` / `_DEACTIVATED` | SPEC-08 | Prescriber master data | prescriber id, diff | CFG |
 | 52c | `PRESCRIPTIONS.ATTACHMENT_ADDED` / `_REMOVED` / `_VIEWED` | SPEC-08 | Attachment uploaded, removed or opened (FR-08-013, FR-08-024) | prescription id, attachment id | PHI |
+| 52d | `PRESCRIPTIONS.ATTACHMENT_INFECTED` | SPEC-08 | Malware found by the scan; the file is deleted (FR-08-012). Actor: the system | prescription id, attachment id, name of the malware | PHI |
 | 53 | `PRESCRIPTIONS.DISPENSED` | SPEC-08 | Dispensing event | prescription item id, sale line id, batch id, quantity, pharmacist id | PHI |
 | 54 | `PRESCRIPTIONS.CONTROLLED_DISPENSED` | SPEC-08 | Controlled-medicine dispensing (REG-02) | as #53 + register entry id | PHI |
+| 54a | `PRESCRIPTIONS.CONTROLLED_REGISTER_EXPORTED` | SPEC-08 | Register of controlled medicines exported | branch id, period, medicine id?, format, row count | PHI |
+| 54b | `SALES.RX_ONLY_SOLD_WITHOUT_PRESCRIPTION` | SPEC-08 | Prescription-only line sold without a prescription while `EnforcePrescriptionForRxOnly` is off (FR-08-035) | sale id, invoice number, sale line id, medicine id, quantity | PHI |
 | 55 | `PRESCRIPTIONS.OCR_SUGGESTION_ACCEPTED` | SPEC-08 | Pharmacist accepts/edits OCR suggestions | extraction id, fields accepted/modified/rejected counts | PHI |
 | 56 | `SETTINGS.ORGANIZATION_SETTING_CHANGED` / `SETTINGS.BRANCH_SETTING_CHANGED` | SPEC-10 | Settings change | key, before, after, branch id? | CFG |
 | 57 | `NOTIFICATIONS.RULE_CHANGED` | SPEC-10 | Notification rule changed | type, branch id?, diff | CFG |
@@ -360,6 +402,47 @@ Owner specs may add events; any addition must be registered here (via change to 
 
 ### 8.4 Settings catalog
 
+This table is the registry (`SettingsRegistry`) as of 2026-12-24. A key that is not listed as built is refused with `SETTINGS.UNKNOWN_KEY`; every module adds its keys together with the feature that uses them. Money values are decimal strings with at most 2 decimals. The table row of a value is written only when it is set; a missing row means the default.
+
+| Key | Scope | Default | Constraints | Defined by |
+|---|---|---|---|---|
+| `Currency` | Organization | `EGP` | only `EGP` | SPEC-10 |
+| `DefaultLanguage` | Organization | `ar` | `ar`, `en` | SPEC-10 |
+| `DigitStyle` | Organization | `Latn` | `Latn`, `Arab` | SPEC-10 |
+| `DateFormat` | Organization | `dd/MM/yyyy` | `dd/MM/yyyy`, `yyyy-MM-dd` | SPEC-10 |
+| `TimeFormat` | Organization | `H12` | `H12`, `H24` | SPEC-10 |
+| `MedicineNameDisplay` | Organization | `EnglishPrimary` | `EnglishPrimary`, `UiLanguagePrimary` | SPEC-10 |
+| `PricesIncludeTax` | Organization | `true` | bool | SPEC-06 |
+| `RoleDiscountLimits` | Organization | OWNER 100, MANAGER 20, PHARMACIST 10, CASHIER 5, others 0 | one percentage 0–100 for every system role | SPEC-06 |
+| `ManagerOverrideTtlSeconds` | Organization | `120` | 30–600 | SPEC-06 |
+| `ReturnWindowDays` | Organization | `14` | 0–365 | SPEC-06 |
+| `AllowDirectRestockOnReturn` | Organization | `false` | bool | SPEC-06 |
+| `ReturnApprovalThresholdAmount` | Branch | `1000.00` | ≥ 0 | SPEC-06 |
+| `CashVarianceTolerance` | Branch | `5.00` | ≥ 0 | SPEC-06 |
+| `AutoPrintReceipt` | Branch | `true` | bool | SPEC-06 |
+| `DefaultReceiptFormat` | Branch | `Thermal80mm` | `Thermal80mm`, `A4` | SPEC-06 |
+| `ReceiptLanguage` | Branch | `ar` | `ar`, `en` | SPEC-06 |
+| `ReceiptFooterAr`, `ReceiptFooterEn` | Branch | empty | ≤ 500 characters | SPEC-02 |
+| `EnforcePrescriptionForRxOnly` | Organization | `true` | bool | SPEC-08 |
+| `PrescriptionValidityDays` | Organization | `30` | 1–365 | SPEC-08 |
+| `PrescriptionAttachmentMaxSizeMb`, `PrescriptionAttachmentMaxCount` | Organization | `10` | 1–20 | SPEC-08 |
+| `RequireAttachmentForVerification` | Organization | `false` | bool | SPEC-08 |
+| `RequireConsentForMedicalData` | Organization | `true` | bool | SPEC-07 |
+| `AllergyAlertMode` | Organization | `Warn` | `Warn`, `Block` | SPEC-07 |
+| `CollectNationalId` | Organization | `false` | bool; no effect before US-07-13 | SPEC-07 |
+| `CashVarianceNotificationThreshold` | OrgWithBranchOverride | `50.00` | 0–100000; no effect before US-10-10 | SPEC-10 |
+| `LowStockNotificationsEnabled`, `ExpiryNotificationsEnabled` | Branch | `true` | bool | SPEC-10 |
+| `AllowBranchPriceOverride` | Organization | `true` | bool | SPEC-03 |
+| `PriceChangeConfirmThresholdPercent` | Organization | `20` | 1–1000 | SPEC-03 |
+| `NearExpiryThresholdDays` | OrgWithBranchOverride | `90` | 1–730 | SPEC-02/04 |
+| `DoNotSellWindowDays` | OrgWithBranchOverride | `0` | 0–365, ≤ near-expiry threshold in every branch | SPEC-02/04 |
+| `AdjustmentApprovalThresholdAmount` | OrgWithBranchOverride | `1000.00` | 0–10,000,000 | SPEC-02/04 |
+| `TransfersOutEnabled`, `TransfersInEnabled` | Branch | `true` | bool; no effect with one branch (D-17) | SPEC-02 |
+
+The time zone is not a setting: it is a field of the branch profile, which protects its changes (SPEC-02 BR-02-005).
+
+**Full catalog, including keys of later releases:**
+
 Scope: `Organization` (organization only), `Branch` (branch only; default from registry), `OrgWithBranchOverride` (organization value, optionally overridden per branch), `Platform` (deployment configuration; not editable through the API).
 
 | Key | Scope | Type | Default | Constraints | Owner spec | Edit permission |
@@ -368,6 +451,7 @@ Scope: `Organization` (organization only), `Branch` (branch only; default from r
 | `DefaultLanguage` | Organization | enum `ar`,`en` | `ar` | — | SPEC-10 | `settings.organization.manage` |
 | `DigitStyle` | Organization | enum `Latn`,`Arab` | `Latn` | Applies to `ar` UI only | SPEC-10 | `settings.organization.manage` |
 | `DateFormat` | Organization | enum `dd/MM/yyyy`,`yyyy-MM-dd` | `dd/MM/yyyy` | — | SPEC-10 | `settings.organization.manage` |
+| `ReportWeekStartDay` | Organization | enum `Saturday`,`Sunday` | `Saturday` | OD-09-02 | SPEC-09 | `settings.organization.manage` |
 | `TimeFormat` | Organization | enum `H12`,`H24` | `H12` | — | SPEC-10 | `settings.organization.manage` |
 | `MedicineNameDisplay` | Organization | enum `EnglishPrimary`,`UiLanguagePrimary` | `EnglishPrimary` | — | SPEC-10 | `settings.organization.manage` |
 | `EnforcePrescriptionForRxOnly` | Organization | bool | `true` | REG-01 | SPEC-08 | `settings.organization.manage` |
@@ -381,10 +465,9 @@ Scope: `Organization` (organization only), `Branch` (branch only; default from r
 | `AuditAfterHoursStart` / `AuditAfterHoursEnd` | OrgWithBranchOverride | time `HH:mm` | `23:00` / `07:00` | Start ≠ End | SPEC-10 | as above |
 | `CustomerRemindersEnabled` | Organization | bool | `false` | P3; requires provider configured | SPEC-10 | `settings.organization.manage` |
 | `RefillReminderIncludeMedicineName` | Organization | bool | `false` | P3; REG-04 | SPEC-10 | `settings.organization.manage` |
-| `TimeZone` | Branch | IANA zone | `Africa/Cairo` | Valid IANA id | SPEC-02 | `settings.branch.manage` |
-| `NearExpiryThresholdDays` | Branch | int | `90` | 1–730 (SPEC-04 authoritative) | SPEC-04 | `settings.branch.manage` |
-| `DoNotSellWindowDays` | Branch | int | `0` | 0–365 (SPEC-04 authoritative) | SPEC-04 | `settings.branch.manage` |
-| `AdjustmentApprovalThresholdAmount` | Branch | money `numeric(19,2)` | `1000.00` | ≥ 0.00 | SPEC-04 | `settings.branch.manage` |
+| `NearExpiryThresholdDays` | OrgWithBranchOverride | int | `90` | 1–730 (SPEC-04 authoritative) | SPEC-04 | `settings.branch.manage` |
+| `DoNotSellWindowDays` | OrgWithBranchOverride | int | `0` | 0–365 (SPEC-04 authoritative) | SPEC-04 | `settings.branch.manage` |
+| `AdjustmentApprovalThresholdAmount` | OrgWithBranchOverride | money `numeric(19,2)` | `1000.00` | ≥ 0.00 | SPEC-04 | `settings.branch.manage` |
 | `LowStockNotificationsEnabled` | Branch | bool | `true` | — | SPEC-10 | `settings.branch.manage` |
 | `ExpiryNotificationsEnabled` | Branch | bool | `true` | — | SPEC-10 | `settings.branch.manage` |
 | `SupportedCurrencies` | Platform | ISO code list | `[EGP]` | — | SPEC-10 | deployment config |
@@ -393,19 +476,21 @@ Scope: `Organization` (organization only), `Branch` (branch only; default from r
 
 Other specs may register additional keys in this registry following the same columns; the owner spec defines meaning, default, and constraints; this spec provides storage, validation, resolution, and audit.
 
-Example effective branch settings response:
+Example effective branch settings response (one ETag protects all settings of the level):
 
 ```json
 {
   "branchId": "0193a0aa-1111-7000-8000-000000000001",
-  "etag": "W/\"8812\"",
+  "eTag": "\"5f1c2ab98d3e4f60\"",
   "items": [
-    { "key": "NearExpiryThresholdDays", "value": 60, "source": "Branch", "inheritedValue": null, "overridable": true },
+    { "key": "NearExpiryThresholdDays", "value": 60, "source": "Branch", "inheritedValue": 90, "overridable": true },
     { "key": "CashVarianceNotificationThreshold", "value": "50.00", "source": "Organization", "inheritedValue": "50.00", "overridable": true },
-    { "key": "TimeZone", "value": "Africa/Cairo", "source": "Default", "inheritedValue": null, "overridable": true }
+    { "key": "PricesIncludeTax", "value": true, "source": "Default", "inheritedValue": true, "overridable": false }
   ]
 }
 ```
+
+Example change: `PATCH /api/v1/branches/{branchId}/settings` with `If-Match` and `{ "values": { "NearExpiryThresholdDays": 60 } }`. Settings that are not listed stay as they are.
 
 ### 8.5 Audit hash canonical serialization
 
@@ -413,7 +498,7 @@ UTF-8 JSON, keys sorted lexicographically, no insignificant whitespace, timestam
 
 ### 8.6 i18next namespaces
 
-`common`, `errors`, `validation`, `auth`, `navigation`, `pos`, `catalog`, `inventory`, `procurement`, `patients`, `prescriptions`, `finance`, `reports`, `notifications`, `audit`, `settings`, `platform`. Key format: `namespace:area.key` in camelCase. `common`, `errors`, `validation`, `navigation` load at start-up; others load with their route. Fallback language: `en` for missing keys at runtime (CI prevents this in release builds).
+One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.json`. Built: `common`, `errors` (one flat list of every server error code), `navigation`, `auth`, `users`, `organization`, `settings`, `audit`, `auditEvents` (names of the event codes), `notifications`, `catalog`, `suppliers`, `patients`, `cash`. New modules add their own. Key format: `namespace:area.key` in camelCase. `common` and `errors` are loaded at the start; every other file when the first component is shown that names it in `useTranslation` (FR-10-044, 2026-12-24). A test fails when a component uses a file that it does not name. The server embeds `errors` and `auditEvents` for its own answers (FR-10-049). Fallback language: `en` for missing keys at runtime (CI prevents this in release builds).
 
 ### 8.7 RTL/LTR mirroring rules
 
@@ -429,21 +514,52 @@ UTF-8 JSON, keys sorted lexicographically, no insignificant whitespace, timestam
 | Charts | Time axis remains left-to-right in both directions; legends and labels follow UI direction (OD-10-08). |
 | Printed documents (invoices, receipts) | Direction follows the organization `DefaultLanguage`, light palette. |
 
+### 8.8 Outgoing e-mail and background jobs
+
+**E-mail queue.** Identity e-mails (reset link, invitation, notices of a changed password and of a refresh token that was used twice) are written to `platform.emails` in the transaction of the business change and sent by the job `platform.send-emails`. The first release has no other e-mails (FR-10-034 is P2).
+
+| Aspect | Behavior |
+|---|---|
+| Row | Recipient, subject, body, status `Queued`, `Sent` or `Failed`, attempts, next attempt, last error |
+| Sending | Checked every 30 seconds, one after the other; after a failure the rest waits for the next check |
+| Retries | An attempt is counted before sending. Waits 1, 2, 4 … 64, then 120 minutes; `Failed` after 20 attempts, which covers more than 24 hours |
+| Privacy | The body can contain a single-use link, so it is erased as soon as the e-mail is sent or given up |
+| Without SMTP | E-mails stay queued and nothing fails |
+
+| Configuration key | Default | Meaning |
+|---|---|---|
+| `Email:SmtpHost` | none | Mail server; without it nothing is sent |
+| `Email:SmtpPort`, `Email:UseTls` | `587`, `true` | Connection |
+| `Email:SmtpUser`, `Email:SmtpPassword` | none | Sign-in, when the server needs it |
+| `Email:From` | `pharmacy@localhost` | Sender address |
+| `App:PublicUrl` | none | Address of the web application, start of every link. Required when `Email:SmtpHost` is set; otherwise the API does not start |
+
+**Background jobs** (`IBackgroundJob`, ADR-007) run in the API process, one after the other. The host wakes up every 30 seconds and runs every job whose interval has passed since its last start; a failed job is recorded and logged, never stops the others, and runs again after its interval.
+
+| Job | Interval | Work |
+|---|---|---|
+| `platform.send-emails` | every check | E-mail queue |
+| `platform.idempotency-cleanup` | 1 hour | Deletes idempotency records older than 24 hours |
+| `platform.notification-purge` | 24 hours | FR-10-024 |
+| `prescriptions.expiry` | 30 minutes | SPEC-08 FR-08-027 |
+| `identity.sign-in-cleanup` | 24 hours | SPEC-01 NFR-01-013 |
+| `sales.open-session-notice` | 1 hour | SPEC-06 §13 case 24 |
+
 ## 9. Validation Rules
 
 | ID | Field / Object | Rule | Error code |
 |---|---|---|---|
 | VR-10-001 | Audit search `from`/`to` | Both required; `from` ≤ `to`; range ≤ 366 days | `AUDIT.INVALID_DATE_RANGE` |
-| VR-10-002 | Audit search `limit` | 1–200 | `COMMON.VALIDATION_FAILED` |
+| VR-10-002 | Audit search `limit`, `cursor` | 1–200 (default 50); cursor from an earlier answer | `COMMON.LIMIT_INVALID`, `COMMON.CURSOR_INVALID` |
 | VR-10-003 | Audit search `eventCodes` | Each code exists in the registry | `AUDIT.UNKNOWN_EVENT_CODE` |
-| VR-10-004 | Audit search `branchId` | Branch in caller's scope | `COMMON.FORBIDDEN` (403) |
+| VR-10-004 | Audit search `branchId` | Branch in caller's scope | `IDENTITY.BRANCH_ACCESS_DENIED` (403), `ORG.BRANCH_NOT_FOUND` (404) |
 | VR-10-005 | Audit export | Estimated row count ≤ 1,000,000 | `AUDIT.EXPORT_TOO_LARGE` |
 | VR-10-006 | Audit export `format` | `csv` or `jsonl` | `COMMON.VALIDATION_FAILED` |
 | VR-10-007 | Chain verification request | No verification `Running` for the organization | `AUDIT.VERIFICATION_ALREADY_RUNNING` (409) |
 | VR-10-008 | API activity search range | ≤ 31 days | `AUDIT.INVALID_DATE_RANGE` |
 | VR-10-009 | Notification id (read/dismiss) | Recipient record exists for caller | `NOTIFICATIONS.NOT_FOUND` (404) |
 | VR-10-010 | Notification status transition | Allowed transitions only (BR-10-015) | `NOTIFICATIONS.INVALID_STATUS_TRANSITION` (409) |
-| VR-10-011 | Notification list `limit` | 1–100 | `COMMON.VALIDATION_FAILED` |
+| VR-10-011 | Notification list `limit`, `status` | 1–100 (default 20); known status | `COMMON.LIMIT_INVALID`, `COMMON.VALUE_INVALID` |
 | VR-10-012 | Rule `type` | Exists in type catalog | `NOTIFICATIONS.UNKNOWN_TYPE` |
 | VR-10-013 | Rule `recipientRoles` / `recipientUserIds` | Roles exist in organization; users active, in organization, assigned to the branch (for branch rules) | `NOTIFICATIONS.INVALID_RECIPIENT` |
 | VR-10-014 | Rule for mandatory type | `enabled = true` and Owners included | `NOTIFICATIONS.MANDATORY_TYPE` |
@@ -455,7 +571,9 @@ UTF-8 JSON, keys sorted lexicographically, no insignificant whitespace, timestam
 | VR-10-020 | Branch override | Key scope is `Branch` or `OrgWithBranchOverride` | `SETTINGS.NOT_OVERRIDABLE` |
 | VR-10-021 | Organization override of `Branch`-only key / `Platform` key via API | Not allowed | `SETTINGS.READ_ONLY` |
 | VR-10-022 | `Currency` change | No posted financial document exists | `SETTINGS.CURRENCY_LOCKED` (409) |
-| VR-10-023 | Settings update | `If-Match` present and current | `COMMON.PRECONDITION_REQUIRED` (428) / `COMMON.PRECONDITION_FAILED` (412) |
+| VR-10-029 | Settings update body | `values` has at least one key | `COMMON.REQUIRED` |
+| VR-10-030 | `DoNotSellWindowDays` | At most `NearExpiryThresholdDays`, for the organization and in every branch (SPEC-02 VR-02-015) | `ORG.SETTING_CONFLICT` |
+| VR-10-023 | Settings update | `If-Match` present and current | `COMMON.PRECONDITION_REQUIRED` (428) / `COMMON.CONCURRENCY_CONFLICT` (412) |
 | VR-10-024 | User preference `language` | `ar`, `en`, or null | `SETTINGS.UNSUPPORTED_LANGUAGE` |
 | VR-10-025 | User preference `theme` | `Light`, `Dark`, `System` | `SETTINGS.INVALID_THEME` |
 | VR-10-026 | Restore drill record | `performedAt` ≤ now; `measuredRtoMinutes` ≥ 0; `result` in `Passed`/`Failed` | `COMMON.VALIDATION_FAILED` |
@@ -463,6 +581,8 @@ UTF-8 JSON, keys sorted lexicographically, no insignificant whitespace, timestam
 | VR-10-028 | Numeric input normalization | Eastern Arabic digits (U+0660–U+0669) and Arabic decimal separator (U+066B) converted to ASCII before validation | (client-side; server rejects non-ASCII numerics with `COMMON.VALIDATION_FAILED`) |
 
 ## 10. API Requirements
+
+Built in the first release: notifications (list, count, read, read-all, dismiss), audit (event types, search, detail), settings, own preferences and `/health/live`. The others come with their stories.
 
 All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept-Language`). No endpoint in this spec requires `Idempotency-Key` (none is in the mandatory list); state transitions on notifications are naturally idempotent.
 
@@ -501,7 +621,7 @@ All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept
 | GET | `/api/v1/branches/{branchId}/settings` | Effective branch settings with source | assigned to branch | N/A |
 | PATCH | `/api/v1/branches/{branchId}/settings` | Set branch overrides (`If-Match`) | `settings.branch.manage` | ETag |
 | DELETE | `/api/v1/branches/{branchId}/settings/{key}` | Remove branch override | `settings.branch.manage` | Natural |
-| GET | `/api/v1/me/preferences` | Own preferences | authenticated | N/A |
+| GET | `/api/v1/me/preferences` | Own preferences and the effective language; also allowed while a password change is required | authenticated | N/A |
 | PUT | `/api/v1/me/preferences` | Update own preferences | authenticated | Natural |
 | GET | `/health/live`, `/health/ready` | Liveness / readiness | anonymous (NFR-G-07) | N/A |
 | GET | `/api/v1/platform/health` | Dependency detail | `settings.operations.read` | N/A |
@@ -531,7 +651,7 @@ SignalR server → client messages: `notificationCreated` (§8.2 payload), `unre
 | Situation | HTTP | Code |
 |---|---|---|
 | Audit write fails during business transaction | 500 (business operation rolled back) | `AUDIT.WRITE_FAILED` |
-| Medical-data read cannot be audited | 503 | `AUDIT.ACCESS_LOG_UNAVAILABLE` |
+| Medical-data read cannot be audited | 503 | `PATIENTS.ACCESS_LOG_UNAVAILABLE` |
 | Unknown audit event code at write (developer defect) | 500 | `AUDIT.UNKNOWN_EVENT_CODE` |
 | Invalid audit date range | 400 | `AUDIT.INVALID_DATE_RANGE` |
 | Export too large | 422 | `AUDIT.EXPORT_TOO_LARGE` |
@@ -544,18 +664,20 @@ SignalR server → client messages: `notificationCreated` (§8.2 payload), `unre
 | Invalid announcement | 422 | `NOTIFICATIONS.INVALID_ANNOUNCEMENT` |
 | Reminder without consent | 422 | `NOTIFICATIONS.CONSENT_MISSING` |
 | Unknown setting key | 400 | `SETTINGS.UNKNOWN_KEY` |
-| Invalid setting value | 422 | `SETTINGS.INVALID_VALUE` |
-| Branch override of non-overridable key | 422 | `SETTINGS.NOT_OVERRIDABLE` |
-| Write to read-only/platform key | 422 | `SETTINGS.READ_ONLY` |
+| Invalid setting value | 400 | `SETTINGS.INVALID_VALUE` |
+| Branch override of non-overridable key | 400 | `SETTINGS.NOT_OVERRIDABLE` |
+| Write to read-only/platform key | 400 | `SETTINGS.READ_ONLY` |
 | Currency locked | 409 | `SETTINGS.CURRENCY_LOCKED` |
-| Unsupported language / invalid theme | 422 | `SETTINGS.UNSUPPORTED_LANGUAGE` / `SETTINGS.INVALID_THEME` |
+| Unsupported language / invalid theme | 400 | `SETTINGS.UNSUPPORTED_LANGUAGE` / `SETTINGS.INVALID_THEME` |
 | Data export already running | 409 | `SETTINGS.EXPORT_ALREADY_RUNNING` |
 | Missing `If-Match` | 428 | `COMMON.PRECONDITION_REQUIRED` |
-| Stale `If-Match` | 412 | `COMMON.PRECONDITION_FAILED` |
-| Missing permission / branch not assigned | 403 | `COMMON.FORBIDDEN` |
+| Stale `If-Match` | 412 | `COMMON.CONCURRENCY_CONFLICT` |
+| Missing permission / branch not assigned | 403 | `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Resource in another organization | 404 | `COMMON.NOT_FOUND` |
 
-Background failures (notification creation, email send, sealing, verification, exports) never surface to the end user as HTTP errors; they are recorded in `BackgroundJobRun`, retried per job policy, and alerted per FR-10-053.
+Setting and preference codes are field codes: the top-level code is `COMMON.VALIDATION_FAILED`, and `errors` has the code under the setting key or field. In the first release a notification is created in the business transaction, so a failure there fails the operation.
+
+Background failures (email send, sealing, verification, exports) never surface to the end user as HTTP errors; they are recorded in `BackgroundJobRun`, retried per job policy, and alerted per FR-10-053.
 
 ## 13. Edge Cases
 
@@ -638,7 +760,7 @@ Integration event names above are proposals; the owning specs are authoritative 
 - The application DB role cannot update or delete audit rows; the sealer runs with a separate role restricted to seal columns (FR-10-004). Chain tampering by a superuser is detectable, not preventable (OD-10-02 proposes external anchoring).
 - SignalR access tokens passed in the WebSocket query string are redacted from all logs (NFR-G-10); hub connections are re-authorized on reconnect.
 - Notification content and emails exclude patient data (BR-10-009); summary money amounts (e.g., near-expiry valuation, cash variance) reach only users holding the type's required permission (BR-10-008).
-- Medical values in audit diffs are hashed (OD-10-04); medical data reads are always access-logged (BR-G-29).
+- Audit entries of medical changes hold field names only (OD-10-04); medical data reads are always access-logged (BR-G-29).
 - IP addresses and user agents in audit and API logs are personal data of staff; access is restricted to `audit.logs.read` (REG-04).
 - Exports are encrypted at rest in object storage, delivered via pre-signed URLs (≤ 24 h), and audited.
 - Customer messaging requires channel-specific consent, honors withdrawal, includes opt-out instructions, and minimizes content (REG-04); provider data-processing terms are pending (OD-10-05).
@@ -663,7 +785,7 @@ Integration event names above are proposals; the owning specs are authoritative 
 | OD-10-01 | Single-organization restore within the shared database | (a) Not supported; whole-DB restore to a staging instance and manual extraction of one organization's rows; (b) build a per-organization logical export/import tool; (c) database-per-organization for premium tier | (a) for v1, documented runbook; revisit with (b) after P3 data export exists |
 | OD-10-02 | Audit chain sealing mode and external anchoring | Asynchronous sealer (chosen) vs synchronous per-organization lock at commit; optional daily publication of chain heads to write-once storage | Async sealer; external anchoring P2 |
 | OD-10-03 | Audit and API log retention periods and archival tier | Per REG-05 | No purge of audit in v1; API logs 180 days |
-| OD-10-04 | Patient medical values in audit diffs | SHA-256 hash (chosen) vs encrypted plaintext with key restricted to Owners | Hash, pending REG-04 |
+| OD-10-04 | Patient medical values in audit diffs | SHA-256 hash vs encrypted plaintext with key restricted to Owners vs field names only (chosen) | **Resolved 2026-12-24:** field names only, because short values are easily guessed from a hash; review with REG-04 |
 | OD-10-05 | Email, SMS, WhatsApp providers | To be selected (data location, cost, Arabic support) | Provider-agnostic interface; SMTP reference for email |
 | OD-10-06 | SignalR scale-out when > 1 app instance | Redis backplane vs managed SignalR service vs sticky sessions only | Redis backplane when the second instance is added |
 | OD-10-07 | Default language and digit style for new Egyptian organizations | `ar` + `Latn` (chosen) vs `ar` + `Arab` | Validate with pilot pharmacies |

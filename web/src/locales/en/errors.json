@@ -287,5 +287,19 @@
   "PATIENTS.ALLERGY_ACKNOWLEDGEMENT_REQUIRED": "The patient is allergic to an ingredient of a medicine. This must be acknowledged first.",
   "PATIENTS.ALLERGY_BLOCKED": "The patient is allergic to an ingredient of a medicine. It cannot be sold to this patient.",
   "PATIENTS.ALLERGY_ACK_REASON_REQUIRED": "Choose a reason. For another reason, explain it with 5 to 500 characters.",
-  "PATIENTS.INVALID_ALLERGY_CHECK": "The allergies cannot be checked for these medicines."
+  "PATIENTS.INVALID_ALLERGY_CHECK": "The allergies cannot be checked for these medicines.",
+  "REPORTS.CASH_SESSION_NOT_FOUND": "The cash session was not found.",
+  "REPORTS.FUTURE_DATE_NOT_ALLOWED": "The date cannot be after today.",
+  "REPORTS.INVALID_DATE_RANGE": "Choose a first date and a last date that is not before it.",
+  "REPORTS.INVALID_EXPIRY_WINDOW": "Choose 1 to 730 days.",
+  "REPORTS.INVALID_GROUP_BY": "This report cannot be grouped like that.",
+  "REPORTS.INVALID_PAGINATION": "The page or the order is not valid.",
+  "REPORTS.INVALID_PRESET": "Choose a ready period or two dates, not both.",
+  "REPORTS.QUERY_TIMEOUT": "The report took too long. Choose a shorter period.",
+  "REPORTS.RANGE_REQUIRES_EXPORT": "The report is too large. Choose a shorter period: at most 366 days, and 5,000 rows in a file.",
+  "REPORTS.UNSUPPORTED_FORMAT": "This file format is not available.",
+  "COMMON.DUPLICATE": "This value is repeated.",
+  "IDENTITY.ORIGIN_NOT_ALLOWED": "The request did not come from the pharmacy application. Open it at its usual address and try again.",
+  "COMMON.METHOD_NOT_ALLOWED": "This is not possible here.",
+  "AUDIT.WRITE_FAILED": "The change was not saved because it could not be recorded in the audit log. Tell the person who looks after the system."
 }

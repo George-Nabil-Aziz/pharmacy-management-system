@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api/client';
+import { loadTexts } from '../../i18n';
 import { printPage } from '../../lib/print';
 import { InvoicePaper } from './InvoicePaper';
 import { salesPath, type Invoice } from './sales';
@@ -25,6 +26,7 @@ export function useInvoicePrinting(branchId: string) {
     try {
       const printed = await apiFetch<Invoice>(`${salesPath(branchId)}/${saleId}/prints`, { method: 'POST', body: choice, idempotencyKey: attempt.current.key });
       attempt.current = null;
+      await loadTexts(printed.language, 'invoice');
       setInvoice(printed);
       return true;
     } catch (error) {

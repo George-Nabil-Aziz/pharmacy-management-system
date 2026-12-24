@@ -16,6 +16,34 @@ This document defines the security architecture: threat model, authentication, a
 
 ---
 
+## 0. As Built in the First Release (2026-12-24)
+
+Controls that run today, and where they differ from the design below. Controls that a requirement asks for and that are missing are tracked in [SDD-GAPS.md](../roadmap/SDD-GAPS.md); deferred ones in [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
+| Control | As built | Differs from |
+|---|---|---|
+| Principals | Organization users only. No platform administrators, no support sessions, no MFA | §3.1, §3.6, §15 (D-01, D-10) |
+| Access token | ES256, 15 minutes, issuer and audience `pharmacy`, claims `sub`, `org`, `sid`, `jti`, `iat`, `nbf`, `exp`; clock skew 30 s; one key from `Auth:SigningKeyPem`, no `kid`, no rotation | §3.3 (D-12) |
+| Refresh token | Opaque 256-bit value, SHA-256 hash stored, rotated on every use, reuse ends the session, is audited as `IDENTITY.REFRESH_TOKEN_REUSE_DETECTED` and sends the user an e-mail. Cookie `pms_refresh`, `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` | §3.4 (cookie name) |
+| CSRF | `SameSite=Strict`, narrow path, `POST` only, header `X-Requested-With` (missing: 400), and `Origin` or `Referer` equal to `App:PublicUrl` or to the host of the request (otherwise 403 `IDENTITY.ORIGIN_NOT_ALLOWED`). The API sends no CORS headers at all | §3.4 |
+| Session and rights | Loaded from the database on every request: session, user status, roles, branches. Every change is effective on the next request (better than the 60 s limit). A security event revokes the sessions; the token carries no stamp | §3.5, §4.1 |
+| Lockout | 5 failures → 15 minutes, per e-mail address, also for unknown addresses. Stops new sign-ins and approvals; open sessions go on | §3.2 |
+| Rate limits | Login, forgot password, token redemption, refresh (30 a minute per address), manager override, patient search, and 300 requests a minute per user over all endpoints. In memory of the one process | §3.2, §5.2 |
+| Passwords | 12,000 blocked passwords from a public collection (file with source and licence in the Identity module); weaker hashes are renewed at sign-in | §3.2 |
+| Permissions | Defined in code for the six system roles (SPEC-01 §5.3). Every endpoint declares a policy; one without a policy is denied to everybody, and a test checks every endpoint against every role and against a foreign branch | §4.1 |
+| Organization isolation | `organization_id` from the signed-in user in every query and composite foreign key. No RLS and no global filter for plain SQL | §4.2 (D-02, D-03) |
+| Database role | One role that owns the schema | §4.2 |
+| Manager override | One-time, bound to organization, branch, requester, permission and a SHA-256 hash of the operation (for a discount: the cart). Issue, denial and use are audited (`IDENTITY.OVERRIDE_*`, SPEC-10 §8.3) | §3.7 |
+| Files | Type checked by the first bytes, 10 MB limit, stored outside the web root under `Files:RootPath` with an opaque name, served only by an authorized endpoint with `no-store` and `nosniff`. No re-encoding. **No malware scanner:** files are marked `NotScanned` (OD-G-01; decide before go-live) | §7 (D-06) |
+| Medical data | Access log is written before the answer; if that fails, nothing is returned. `Cache-Control: no-store`. The audit log keeps the names of changed medical fields, never their values | §8.2, §13 |
+| Encryption in columns | Not used. National id is not collected; allergy texts and prescription notes are plain text, protected by permissions, access log and disk encryption | §8.3 |
+| Audit log | Same transaction as the change; triggers reject update, delete and truncate. IP address, browser and actor type on every row. No hash chain | §13 (D-11) |
+| Browser headers | Every API answer has the headers of §10.1, with the policy `default-src 'none'; frame-ancestors 'none'`, and `Strict-Transport-Security` over HTTPS. The built web application carries its content security policy in the page itself; the web server adds the other headers (DEPLOYMENT-ARCHITECTURE §4.1) | §10.1 |
+| Secrets | `ConnectionStrings:Default`, `Auth:SigningKeyPem`, `Email:SmtpPassword` from configuration or environment, never in the repository (development has throw-away values) | §11 |
+| Alerts | None automatic; failed sign-ins and denied overrides are visible in the audit log and login history | §14 |
+
+---
+
 ## 1. Security Principles
 
 1. **Deny by default.** Every endpoint requires an authenticated principal and a declared permission policy; the build fails when a non-anonymous endpoint lacks one (FR-01-023, SYSTEM-ARCHITECTURE AT-08).
@@ -164,7 +192,7 @@ sequenceDiagram
         API->>DB: mark RT1 rotated, INSERT RT2 (same family), touch session
         API-->>SPA: 200 new access token, Set-Cookie RT2
     else RT1 already rotated or revoked (reuse)
-        API->>DB: revoke whole family and session, audit identity.refresh-token.reuse-detected (own committed tx)
+        API->>DB: revoke whole family and session, audit IDENTITY.REFRESH_TOKEN_REUSE_DETECTED (own committed tx)
         API-->>SPA: 401 IDENTITY.REFRESH_TOKEN_REUSED, clear cookie
         Note over API: Access tokens of the session rejected within 60 s via sid check (CS-12)
     end
@@ -178,13 +206,13 @@ Concurrent refresh from several tabs: the SPA performs single-flight refresh wit
 
 | Cookie | Attributes |
 |---|---|
-| Refresh (org) | `__Host-` prefix is not usable because a `Path` is required; name `pms_rt`; `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`; no `Domain`; `Max-Age` = remaining sliding lifetime |
+| Refresh (org) | `__Host-` prefix is not usable because a `Path` is required; name `pms_refresh` (amended 2026-12-24); `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`; no `Domain`; `Max-Age` = remaining sliding lifetime |
 | Refresh (platform) | `pms_prt`; same attributes with `Path=/api/v1/platform/auth` |
 
 The refresh token is the only credential sent automatically by the browser, so only the refresh/logout endpoints are CSRF-relevant. Controls (layered):
 
 1. `SameSite=Strict` and the narrow cookie path.
-2. `POST` only; requests must carry the custom header `X-Requested-With: pms-web` (forces a CORS preflight for cross-origin callers; SPEC-01 §17).
+2. `POST` only; requests must carry the custom header `X-Requested-With` (the web application sends `XMLHttpRequest`, amended 2026-12-24; forces a CORS preflight for cross-origin callers; SPEC-01 §17).
 3. `Origin` (or `Referer` when `Origin` is absent) must match the configured SPA origin allow-list; otherwise 403 without touching the token.
 4. CORS: the API allows only the configured SPA origins, `credentials: true` only for `/api/v1/auth/*` and `/api/v1/platform/auth/*`.
 
@@ -228,7 +256,7 @@ Effective access = permission (union of the user's roles) AND branch scope (rout
 
 **403 vs 404 semantics:** the organization boundary is never disclosed (404 for any other-organization id, same body and timing as a non-existent id); within the organization, missing permission or branch scope returns 403 with a stable code.
 
-### 4.2 Tenant isolation layers (all present from the first release, ADR-002 amended)
+### 4.2 Tenant isolation layers (target for several organizations; first release: see §0)
 
 ```mermaid
 flowchart TB
@@ -311,7 +339,7 @@ Implements ADR-006.
 | Allow-list | Prescription images and supplier documents: JPEG, PNG, PDF; imports: CSV (UTF-8), XLSX. Type decided by magic-byte sniffing, never by extension or client `Content-Type` |
 | Size limits | 10 MB images/PDF, 5 MB inventory/catalog import files (SPEC-04 FR-04-034), 20 MB other imports |
 | Content hardening | Images re-encoded server-side (strips EXIF, including GPS metadata, and polyglot payloads) before `Active`; PDFs with JavaScript or embedded files rejected; XLSX parsed without formula evaluation and without external entity resolution |
-| Malware scanning | ClamAV sidecar (OD-G-01 default candidate); files remain `Scanning` and undownloadable until clean; infected → `Quarantined`, alert, audit |
+| Malware scanning | As built (2026-12-24, OD-G-01): ClamAV daemon over TCP when `MalwareScanner:Host` is set; files are `Pending` and cannot be opened until `Clean`; `Infected` → file deleted, uploader notified, `PRESCRIPTIONS.ATTACHMENT_INFECTED` audited; no answer for 10 minutes → `ScanFailed`. An outage never opens a file. Without a scanner files are `NotScanned` and can be opened: a risk the owner accepts for the first release, with a warning at the start. Prescription attachments are the only uploads that are stored today |
 | Keys and names | Object key `{organizationId}/{purpose}/{yyyy}/{mm}/{fileObjectId}`; original file name stored sanitized for display only |
 | Download | Authorization per owning entity (patient-related files additionally access-logged, BR-G-29) → pre-signed GET ≤ 5 min (exports: 15 min, SPEC-07), `Content-Disposition: attachment` for non-images, `X-Content-Type-Options: nosniff` |
 | Buckets | Private, no public ACL or policy, server-side encryption, versioning on, separate credentials per environment with prefix-scoped permissions |
@@ -391,6 +419,8 @@ Implements NFR-G-10, NFR-01-011, SPEC-07 NFR-07-008.
 
 Notes: Vite builds are configured to emit no inline scripts; the pre-paint language/theme script is an external file (SYSTEM-ARCHITECTURE §13.7). Tailwind output is a static stylesheet, so `style-src 'self'` holds; components must not rely on inline `style` attributes that CSP would block (CSP Level 3 `style-src-attr` may be relaxed only if a measured need exists). CSP violations are reported to a `report-to` endpoint in staging.
 
+**As built (2026-12-24).** `vite build` writes this policy into `index.html`: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'self'`. Pictures and PDF files of prescriptions are blobs. `frame-ancestors` works only as a header, so the web server sets it. The development server of Vite has no policy, because it needs scripts inside the page. Code must not create `<style>` elements; `lib/print.ts` uses a constructed style sheet.
+
 ### 10.2 Client-side rules
 
 Access token in memory only (Zustand, not persisted); patient, prescription and token data never written to `localStorage`/`sessionStorage`; POS cart persistence in `sessionStorage` contains medicine ids, quantities and prices only, plus a patient id when linked (no names or medical data); all caches and stores cleared on logout and on `sessionRevoked`; no third-party scripts, analytics or fonts from external origins in v1.
@@ -436,7 +466,7 @@ Implements BR-G-16, ADR-008 and SPEC-10 FR-10-001..016 (normative).
 | Aspect | Design |
 |---|---|
 | Write path | Explicit audit events for every entry in the SPEC-10 sensitive-operation catalog plus interceptor-captured field diffs, inserted into `platform.audit_logs` **in the business transaction**. Denied overrides and refresh-token reuse write in their own committed transaction because the triggering request fails (BR-01-018) |
-| Content | Envelope: event code, category, outcome, actor user/type, support grant id, entity, branch, IP, user agent, correlation id; diff of changed fields only; secrets never stored; medical values stored as SHA-256 hashes (FR-10-003) |
+| Content | Envelope: event code, category, outcome, actor user/type, support grant id, entity, branch, IP, user agent, correlation id; diff of changed fields only; secrets never stored; for medical fields only the field name is stored (amended 2026-12-24, FR-10-003) |
 | Immutability | App role `INSERT/SELECT` only; trigger rejects `DELETE` and any `UPDATE` except one-time setting of seal columns by the sealer role (FR-10-004); no purge in v1 (FR-10-005) |
 | Chain | One chain per organization plus a `platform` chain (BR-10-004). Asynchronous sealer every 10 s seals committed rows in visibility order: `ChainSequence` gapless from 1, `PreviousHash` (64 zeros for 1), `Hash = hex(SHA-256(canonical ‖ PreviousHash))`, `AuditChainHead` updated in the same transaction; canonical serialization per SPEC-10 §8.5; chain order = seal order; p95 sealing lag ≤ 60 s (FR-10-009, NFR-10-006) |
 | Verification | Nightly 02:30 `Africa/Cairo` from the last checkpoint and on demand (`audit.chain.verify`); failure conditions: hash mismatch, sequence gap, unsealed entry older than 15 min → `AUDIT.CHAIN_VERIFICATION_FAILED`, mandatory Owner notification, ops alert ≤ 5 min (FR-10-010, FR-10-011) |
@@ -459,7 +489,7 @@ ADR-008 (amended 2026-11-10), DATABASE-DESIGN §3.10 and §10 and SYSTEM-ARCHITE
 | Audit chain verification failed or unsealed > 15 min | Any | Critical alert, Owner notification |
 | Reconciliation drift | Any new finding | Critical alert (INVENTORY-ARCHITECTURE §9) |
 | Support session started | Any | Owner notification and audit |
-| Malware detected in upload | Any | Alert, file quarantined |
+| Malware detected in upload | Any | Uploader notified, audit entry, file deleted (§7) |
 | `pms_platform` role use outside platform endpoints/jobs | Any | Critical alert |
 
 ---

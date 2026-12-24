@@ -58,7 +58,8 @@ export async function apiFetchWithEtag<T = unknown>(path: string, init: ApiReque
   const headers = new Headers(extraHeaders);
   headers.set('Accept', 'application/json, application/problem+json');
   if (body !== undefined) headers.set('Content-Type', 'application/json');
-  if (language) headers.set('Accept-Language', language);
+  // The language of the page: the server's own text is shown for a code that this version has no text for (FR-10-049).
+  headers.set('Accept-Language', language ?? document.documentElement.lang);
   if (ifMatch) headers.set('If-Match', ifMatch);
   if (idempotencyKey) headers.set('Idempotency-Key', idempotencyKey);
 

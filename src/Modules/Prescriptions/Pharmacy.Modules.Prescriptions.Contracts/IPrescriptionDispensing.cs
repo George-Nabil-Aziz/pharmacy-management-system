@@ -42,9 +42,13 @@ public interface IPrescriptionDispensing
     Task<DispensingCheck> LockAsync(DbTransaction transaction, DispensingContext context, Guid? patientId, IReadOnlyList<LinkedLine> lines, CancellationToken cancellationToken);
 
     /// <summary>Records what a sale dispensed, with the entries of the controlled register. Call it after the stock is posted.</summary>
-    /// <param name="onHand">Stock of the branch after the sale for every controlled medicine, in base units.</param>
+    /// <param name="readOnHand">
+    /// Reads the stock of the branch for every controlled medicine of the sale, in base units. It is called only when the register
+    /// needs it, and after the register was locked: read earlier, it could miss what a simultaneous sale or void of the same
+    /// medicine took from or gave to another batch, and the register cannot be corrected later.
+    /// </param>
     Task RecordAsync(
-        DbTransaction transaction, DispensingContext context, DispensingPlan plan, Guid saleId, string saleNumber, IReadOnlyList<DispensedBatch> batches, IReadOnlyDictionary<Guid, int> onHand, CancellationToken cancellationToken);
+        DbTransaction transaction, DispensingContext context, DispensingPlan plan, Guid saleId, string saleNumber, IReadOnlyList<DispensedBatch> batches, Func<Task<IReadOnlyDictionary<Guid, int>>> readOnHand, CancellationToken cancellationToken);
 
     /// <summary>Locks the prescriptions and items that a sale dispensed, before the stock of its void is locked.</summary>
     Task LockSaleAsync(DbTransaction transaction, Guid organizationId, Guid saleId, CancellationToken cancellationToken);
@@ -53,6 +57,6 @@ public interface IPrescriptionDispensing
     /// Takes back everything a voided sale dispensed, with compensating records and register entries (FR-08-037). Does nothing
     /// for a sale without a prescription. Call <see cref="LockSaleAsync"/> first.
     /// </summary>
-    /// <param name="onHand">Stock of the branch after the void for every controlled medicine, in base units.</param>
-    Task ReverseAsync(DbTransaction transaction, DispensingContext context, Guid saleId, string saleNumber, IReadOnlyDictionary<Guid, int> onHand, CancellationToken cancellationToken);
+    /// <param name="readOnHand">As for <see cref="RecordAsync"/>, with the stock after the void.</param>
+    Task ReverseAsync(DbTransaction transaction, DispensingContext context, Guid saleId, string saleNumber, Func<Task<IReadOnlyDictionary<Guid, int>>> readOnHand, CancellationToken cancellationToken);
 }

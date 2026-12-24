@@ -1,6 +1,6 @@
 # US-02-14: Platform Administration of Organizations (List, Suspend, Reactivate)
 
-> **Status: Deferred (single-pharmacy scope, 2026-11-11)** — Platform administration of organizations is needed only with more than one organization. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-01. The story content below is unchanged and will be implemented when the item is added back.
+
 
 
 
@@ -13,8 +13,22 @@
 >
 > - **D-01 Multiple organizations / platform administration** — affects acceptance criteria AC1, AC5, AC7: only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects test scenarios TS-02-075: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
-> - **D-15 Hangfire job server** — affects preconditions, rules or notes: jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. Job behavior (schedule, idempotency) is unchanged.
+> - **D-15 Hangfire job server** — affects preconditions, rules or notes: jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. A job runs at an interval instead of at a fixed time of day; it stays idempotent.
 <!-- scope-note:end -->
+
+
+
+
+
+> **Status: Deferred (single-pharmacy scope, 2026-11-11)** — Platform administration of organizations is needed only with more than one organization. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-01. The story content below is unchanged and will be implemented when the item is added back.
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -65,12 +79,12 @@ Operational control of the SaaS (for example non-payment or security incident) w
 ### US-02-14-AC6: Organization users denied platform routes
 - **Given** an Org A Owner
 - **When** they call `POST /api/v1/platform/organizations/{OrgA}/suspend`
-- **Then** the response is 403 `COMMON.FORBIDDEN`.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ### US-02-14-AC7: Missing reason
 - **Given** a platform administrator
 - **When** they suspend with a 5-character reason
-- **Then** the response is 422 `COMMON.VALIDATION_FAILED` with `ORG.REASON_REQUIRED`.
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `ORG.REASON_REQUIRED`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-02-022, VR-02-024.
@@ -84,7 +98,7 @@ Operational control of the SaaS (for example non-payment or security incident) w
 | Suspended organization user request / login | 403 `ORG.ORGANIZATION_SUSPENDED` |
 | Invalid status transition | 409 `ORG.INVALID_STATUS_TRANSITION` |
 | Short reason | 422 `ORG.REASON_REQUIRED` |
-| Organization token on platform route | 403 `COMMON.FORBIDDEN` |
+| Organization token on platform route | 403 `IDENTITY.PERMISSION_DENIED` |
 | Platform token on tenant route | 404 `COMMON.NOT_FOUND` |
 | Unknown organization id | 404 `COMMON.NOT_FOUND` |
 

@@ -20,5 +20,6 @@
   "prescriber": "Prescriber",
   "prescription": "Prescription",
   "sale": "Invoice",
-  "pharmacist": "Pharmacist"
+  "pharmacist": "Pharmacist",
+  "print": "Print"
 }

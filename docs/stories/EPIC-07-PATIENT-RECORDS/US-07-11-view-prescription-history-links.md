@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-07-078: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -40,7 +54,7 @@ Connects the patient record to SPEC-08 without duplicating prescription data.
 ### US-07-11-AC2: Both permissions required
 - **Given** a user with `patients.medical.read` but without `prescriptions.prescriptions.read`
 - **When** they request the list
-- **Then** the response is 403 `COMMON.FORBIDDEN` and no access-log row is written
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` and no access-log row is written (amended 2026-12-24: common error codes)
 
 ### US-07-11-AC3: Read-only links
 - **Given** the list response
@@ -62,7 +76,7 @@ Optional `status` filter values from the canonical Prescription status enum; pag
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Invalid status filter | 400 `COMMON.VALIDATION_FAILED` |
-| Missing either permission | 403 `COMMON.FORBIDDEN` |
+| Missing either permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Access-log failure | 503 `PATIENTS.ACCESS_LOG_UNAVAILABLE` |
 | Other organization | 404 `PATIENTS.NOT_FOUND` |
 

@@ -1,6 +1,6 @@
 # Test Cases — EPIC-06 Sales & Point of Sale
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-17 from the story files in `docs/stories/EPIC-06-SALES-POS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-24 from the story files in `docs/stories/EPIC-06-SALES-POS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -215,7 +215,7 @@
 1. the user calls `GET /branches/{branchId}/pos/medicines/search?q=pana`
 
 *Expected results*
-1. the response is 200 with ≤ 20 items, name-prefix matches ranked before ingredient-prefix and contains matches, and a search for `6221234567890` returns "Panadol 500mg" first as an exact barcode match
+1. the response is 200 with ≤ 20 items, name-prefix matches ranked before words inside a name and these before ingredients (amended 2026-12-24: ranking of the catalog search), and a search for `6221234567890` returns "Panadol 500mg" first as an exact barcode match
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -358,7 +358,7 @@
 1. the user calls the search endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-06-01-AC7 — Cross-branch and cross-organization isolation**
 
@@ -369,7 +369,7 @@
 1. the user searches with branch B's id, and separately searches a term matching only a medicine of organization Y
 
 *Expected results*
-1. the branch B call returns 403 `COMMON.FORBIDDEN` (CS-07) and the organization Y medicine is never returned (CS-08)
+1. the branch B call returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07) and the organization Y medicine is never returned (CS-08) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -397,7 +397,7 @@
 1. the user calls `GET /branches/{branchId}/pos/medicines/search?q=pana`
 
 *Expected results*
-1. the response is 200 with ≤ 20 items, name-prefix matches ranked before ingredient-prefix and contains matches, and a search for `6221234567890` returns "Panadol 500mg" first as an exact barcode match
+1. the response is 200 with ≤ 20 items, name-prefix matches ranked before words inside a name and these before ingredients (amended 2026-12-24: ranking of the catalog search), and a search for `6221234567890` returns "Panadol 500mg" first as an exact barcode match
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -542,8 +542,8 @@
 1. the barcode endpoint is called
 
 *Expected results*
-1. the first returns 403 `COMMON.FORBIDDEN`
-2. the second returns 404 `SALES.BARCODE_NOT_FOUND` without revealing the other organization (CS-08)
+1. the first returns 403 `IDENTITY.PERMISSION_DENIED`
+2. the second returns 404 `SALES.BARCODE_NOT_FOUND` without revealing the other organization (CS-08) (amended 2026-12-24: common error codes)
 
 **US-06-02-AC6 — Cross-branch denied**
 
@@ -554,7 +554,7 @@
 1. the user calls `GET /branches/{branchB}/pos/medicines/by-barcode/{code}`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` (CS-07)
+1. the response is 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -835,8 +835,8 @@
 1. they call the quote endpoint for branch A and branch B respectively
 
 *Expected results*
-1. both receive 403 `COMMON.FORBIDDEN`
-2. a medicine id of another organization in the cart yields 422 `SALES.MEDICINE_NOT_SELLABLE` without revealing it (CS-08)
+1. both receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. a medicine id of another organization in the cart yields 422 `SALES.MEDICINE_NOT_SELLABLE` without revealing it (CS-08) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1151,7 +1151,7 @@
 1. the user completes a sale containing any discount > 0
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` and the POS hides discount controls for that user
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` and the POS hides discount controls for that user (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1176,15 +1176,15 @@
 **US-06-07-AC1 — Override issued**
 
 *Preconditions / test data*
-1. cashier C requests a `Discount` override of 10% and manager M (MANAGER limit 20%) enters valid credentials at C's POS
+1. cashier C requests a `DiscountAboveLimit` override of 10% and manager M (MANAGER limit 20%) enters valid credentials at C's POS
 
 *Steps*
-1. `POST /branches/{branchId}/pos/overrides` is called
+1. `POST /branches/{branchId}/auth/override` is called
 
 *Expected results*
-1. the response is 201 with an override id, scope `Discount`, approved max 10.00%, expiry now + 120 s, bound to C and the branch
-2. an audit entry `ManagerOverrideIssued` is written
-3. M's credentials are not stored client-side
+1. the response is 200 with `managerOverrideId` and expiry now + 120 s, bound to C, the branch and the hash of cart id and 10.00%
+2. an audit entry `IDENTITY.OVERRIDE_GRANTED` is written
+3. M's credentials are not stored client-side (amended 2026-12-24: SPEC-01 endpoint, context hash of SPEC-06 §8.5)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1268,7 +1268,7 @@
 1. M approves 25% for C, or C attempts to approve own request with C's own credentials
 
 *Expected results*
-1. the first returns 422 `SALES.OVERRIDE_INVALID` (exceeds approver limit) and the second 422 `SALES.OVERRIDE_SELF_NOT_ALLOWED`
+1. the first is refused with 422 `SALES.OVERRIDE_INVALID` when the quote or the sale uses it (exceeds approver limit) and the second at once with 403 `IDENTITY.OVERRIDE_DENIED` (amended 2026-12-24: Identity sees only the hash, so the percentage is checked by Sales)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1296,7 +1296,7 @@
 1. the override is requested
 
 *Expected results*
-1. the response is 422 `SALES.OVERRIDE_AUTH_FAILED`, the failed attempt counts toward the approver's lockout (SPEC-01), C's session remains valid, and after 5 failed requests in 5 minutes by C further requests return 429
+1. the response is 403 `IDENTITY.OVERRIDE_DENIED`, the failed attempt counts toward the approver's lockout (SPEC-01), C's session remains valid, and after 5 failed requests in 5 minutes by C further requests return 429
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1352,7 +1352,7 @@
 1. the override endpoint is called
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` (CS-07)
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1520,8 +1520,8 @@
 1. they open a session in branch A and branch B respectively
 
 *Expected results*
-1. both receive 403 `COMMON.FORBIDDEN` (CS-07)
-2. a branch id of another organization returns 404 `COMMON.NOT_FOUND` (CS-08)
+1. both receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07)
+2. a branch id of another organization returns 404 `ORG.BRANCH_NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1660,8 +1660,8 @@
 1. they post a movement to S
 
 *Expected results*
-1. both receive 403 `COMMON.FORBIDDEN`
-2. a session id of another organization returns 404 `COMMON.NOT_FOUND`
+1. both receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. a session id of another organization returns 404 `COMMON.NOT_FOUND` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1720,7 +1720,8 @@
 
 *Expected results*
 1. the response contains no expected cash, variance, or totals by method
-2. a holder of `sales.cash-sessions.manage` can see an X-report
+2. a holder of `sales.cash-sessions.manage` can see an X-report of another user's session, never of the own open one (amended 2026-12-24: the count is blind for managers too
+3. the own open session gives 403 `IDENTITY.PERMISSION_DENIED`)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1800,7 +1801,8 @@
 1. S is closed
 
 *Steps*
-1. C requests the Z-report (80 mm, ar)
+1. C requests the Z-report (amended 2026-12-24: the endpoint has no format or language
+2. the web application prints it)
 
 *Expected results*
 1. it shows session user and times, sale count, gross sales, discounts, returns, net sales, tax by rate, totals per payment method, refunds per method, voids (count, amount), cash in/out, float, expected, counted, variance, all consistent with stored documents
@@ -1860,8 +1862,8 @@
 
 *Expected results*
 1. D receives 403 `SALES.CASH_SESSION_NOT_OWNED`
-2. the other receives 403 `COMMON.FORBIDDEN`
-3. another organization's session id returns 404
+2. the other receives 403 `IDENTITY.PERMISSION_DENIED`
+3. another organization's session id returns 404 (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1885,7 +1887,8 @@
 1. S is closed
 
 *Steps*
-1. C requests the Z-report (80 mm, ar)
+1. C requests the Z-report (amended 2026-12-24: the endpoint has no format or language
+2. the web application prints it)
 
 *Expected results*
 1. it shows session user and times, sale count, gross sales, discounts, returns, net sales, tax by rate, totals per payment method, refunds per method, voids (count, amount), cash in/out, float, expected, counted, variance, all consistent with stored documents
@@ -2030,8 +2033,8 @@
 1. each calls force-close on S
 
 *Expected results*
-1. both receive 403 `COMMON.FORBIDDEN` (CS-07)
-2. a session of another organization returns 404 `COMMON.NOT_FOUND` (CS-08)
+1. both receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07)
+2. a session of another organization returns 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -2267,8 +2270,8 @@
 1. each submits a sale to branch A
 
 *Expected results*
-1. the first two receive 403 `COMMON.FORBIDDEN` (CS-07)
-2. the third receives 422 `SALES.MEDICINE_NOT_SELLABLE` and no data of the other organization is revealed (CS-08)
+1. the first two receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07)
+2. the third receives 422 `SALES.MEDICINE_NOT_SELLABLE` and no data of the other organization is revealed (CS-08) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3052,8 +3055,8 @@
 1. they request a print
 
 *Expected results*
-1. the first two receive 403 `COMMON.FORBIDDEN` (CS-07)
-2. the third 404 `COMMON.NOT_FOUND` (CS-08)
+1. the first two receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07)
+2. the third 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3166,8 +3169,8 @@
 1. they request a reprint
 
 *Expected results*
-1. the first receives 403 `COMMON.FORBIDDEN`
-2. the second 404 `COMMON.NOT_FOUND` (CS-08)
+1. the first receives 403 `IDENTITY.PERMISSION_DENIED`
+2. the second 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3308,7 +3311,7 @@
 1. they search or open detail
 
 *Expected results*
-1. 403 `COMMON.FORBIDDEN`, 403 `COMMON.FORBIDDEN` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08) respectively
+1. 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08) respectively (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3448,7 +3451,7 @@
 
 *Expected results*
 1. the first returns the detail with cost fields omitted
-2. the second returns 403 `COMMON.FORBIDDEN`
+2. the second returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3623,8 +3626,8 @@
 1. each requests void
 
 *Expected results*
-1. the cashier receives 403 `COMMON.FORBIDDEN`
-2. the manager 400 `COMMON.VALIDATION_FAILED`
+1. the cashier receives 403 `IDENTITY.PERMISSION_DENIED`
+2. the manager 400 `COMMON.VALIDATION_FAILED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3653,7 +3656,7 @@
 1. they void X in branch A / the foreign sale
 
 *Expected results*
-1. 403 `COMMON.FORBIDDEN` (CS-07) and 404 `COMMON.NOT_FOUND` (CS-08)
+1. 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07) and 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3887,7 +3890,7 @@
 1. each submits a return
 
 *Expected results*
-1. 403 `COMMON.FORBIDDEN`, 403 `COMMON.FORBIDDEN` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08)
+1. 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -4114,7 +4117,7 @@
 1. they approve
 
 *Expected results*
-1. 403 `COMMON.FORBIDDEN`, 403 `COMMON.FORBIDDEN` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08)
+1. 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -4424,7 +4427,7 @@
 
 *Expected results*
 1. the `SalesReturn` movement is posted in the return transaction
-2. with the setting false the request returns 400 `COMMON.VALIDATION_FAILED` and a cashier without `sales.returns.inspect` gets 403 `COMMON.FORBIDDEN`
+2. with the setting false the request returns 400 `COMMON.VALIDATION_FAILED` and a cashier without `sales.returns.inspect` gets 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -4453,7 +4456,7 @@
 1. they call the queue or set a disposition
 
 *Expected results*
-1. 403 `COMMON.FORBIDDEN`, 403 `COMMON.FORBIDDEN` (CS-07), 404 `COMMON.NOT_FOUND` (CS-08)
+1. 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -4511,7 +4514,7 @@
 
 *Expected results*
 1. the patient is created via SPEC-07 and linked to the cart
-2. a user without `patients.profiles.manage` does not see the quick-create action and the SPEC-07 endpoint returns 403 `COMMON.FORBIDDEN`
+2. a user without `patients.profiles.manage` does not see the quick-create action and the SPEC-07 endpoint returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -4538,7 +4541,8 @@
 1. a pharmacist (with `patients.medical.read`) adds it
 
 *Expected results*
-1. `POST /pos/allergy-check` returns the match, the POS shows a warning that must be acknowledged, the line stores `AllergyWarningAcknowledgedBy`, the read is access-logged, and the sale is not blocked
+1. `POST /pos/allergy-check` returns the match, the POS shows a warning that must be acknowledged, the line stores `AllergyWarningAcknowledgedBy`, the read is access-logged, and the sale is not blocked (amended 2026-12-25: the acknowledgement is required before the sale is recorded and is stored with it, as US-07-07 says
+2. the endpoint is the one of SPEC-07 §10)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -4565,7 +4569,8 @@
 1. the allergy check endpoint is called
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`, the POS shows "Allergy check requires a pharmacist", and the sale proceeds
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`, the POS shows "Allergy check requires a pharmacist", and the sale proceeds (amended 2026-12-25: US-07-07-AC4 and AC6 win
+2. the cashier sees the ingredient without details, and the sale proceeds after a pharmacist approved it) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -4802,9 +4807,9 @@
 1. they submit / load
 
 *Expected results*
-1. C receives 403 `COMMON.FORBIDDEN`
+1. C receives 403 `IDENTITY.PERMISSION_DENIED`
 2. the foreign prescription 404 `COMMON.NOT_FOUND` (CS-08)
-3. the unassigned user 403 `COMMON.FORBIDDEN` (CS-07)
+3. the unassigned user 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -4943,7 +4948,7 @@
 1. the cashier completes a partial dispensing sale
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -5055,7 +5060,7 @@
 1. the manager changes `LoyaltyEarnRate`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -5310,7 +5315,7 @@
 1. they request a snapshot
 
 *Expected results*
-1. 403 `COMMON.FORBIDDEN` and 404 `COMMON.NOT_FOUND` (CS-08)
+1. 403 `IDENTITY.PERMISSION_DENIED` and 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 

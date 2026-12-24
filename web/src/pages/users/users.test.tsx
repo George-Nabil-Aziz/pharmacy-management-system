@@ -187,12 +187,13 @@ describe('roles', () => {
     api.on('GET /permissions', () => ({
       body: [
         { module: 'identity', permissions: [{ code: 'identity.users.read', nameEn: 'View users', nameAr: 'عرض المستخدمين' }] },
-        { module: 'sales', permissions: [{ code: 'sales.pos.sell', nameEn: 'Sell at the POS', nameAr: 'البيع من نقطة البيع' }] },
+        { module: 'sales', permissions: [{ code: 'sales.pos.sell', nameEn: 'Sell at the POS', nameAr: 'البيع من نقطة البيع', descriptionEn: 'Complete sales', descriptionAr: 'إتمام البيع' }] },
       ],
     }));
     openAs('/settings/roles', { permissions: reader });
     await userEvent.selectOptions(await screen.findByLabelText('Role'), 'Cashier');
     expect(within(await screen.findByRole('region', { name: 'Sales' })).getByText('Sell at the POS')).toBeInTheDocument();
+    expect(screen.getByText('Complete sales')).toBeInTheDocument();
     expect(screen.queryByText('View users')).not.toBeInTheDocument();
   });
 });

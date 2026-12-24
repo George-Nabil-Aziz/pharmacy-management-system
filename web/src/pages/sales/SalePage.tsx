@@ -34,7 +34,7 @@ export function SalePage() {
 }
 
 function SaleView({ branchId, sale }: { branchId: string; sale: Sale }) {
-  const { t } = useTranslation('sales');
+  const { t } = useTranslation(['sales', 'returns']);
   const format = useFormatSettings();
   const queries = useQueryClient();
   const entityPath = useEntityPath();
@@ -202,7 +202,7 @@ function SaleView({ branchId, sale }: { branchId: string; sale: Sale }) {
 }
 
 function Lines({ lines, withCosts }: { lines: SaleLine[]; withCosts: boolean }) {
-  const { t } = useTranslation('sales');
+  const { t } = useTranslation(['sales', 'returns']);
   const format = useFormatSettings();
   const number = (value: number) => formatNumber(value, format);
   const money = (value: number, decimals: 2 | 4 = 2) => <bdi>{formatMoney(value, format, decimals)}</bdi>;
@@ -261,7 +261,7 @@ function Lines({ lines, withCosts }: { lines: SaleLine[]; withCosts: boolean }) 
 }
 
 function PrintDialog({ busy, failure, onPrint, onClose }: { busy: boolean; failure: unknown; onPrint: (choice: PrintChoice) => Promise<unknown>; onClose: () => void }) {
-  const { t } = useTranslation('sales');
+  const { t } = useTranslation(['sales', 'returns']);
   const [choice, setChoice] = useState<Required<PrintChoice>>({ format: 'A4', language: useFormatSettings().language });
   return (
     <FormDialog

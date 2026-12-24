@@ -65,6 +65,19 @@ Operations that this module must support:
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -73,12 +86,14 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | Item | Name | Requirements in this spec that mention it | First-release behavior |
 |---|---|---|---|
 | D-03 | Cross-organization isolation checks (CS-08, 404) | — (rules, data or notes only) | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
-| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a locally installed PostgreSQL 17 using a configured connection string and a per-run test database (D-05). |
+| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a real PostgreSQL (17 or later; `tools/db-local` brings one) with a private database per test class (D-05). |
 | D-13 | Transactional outbox / asynchronous integration events | FR-04-027 | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
 | D-17 | Single branch (decided 2026-11-11) | see affected stories | the pharmacy has ONE branch: stock transfers between branches, multi-branch stock visibility and rebalancing, branch deactivation, transfer policy and organization-level (cross-branch) reporting are deferred. `branch_id` stays on every branch-scoped table and branch authorization stays in the code (one branch), so several branches can be added back later. |
 <!-- scope-note:end -->
 
 ## 5. Actors and Permissions
+
+> **Role grants (2026-12-24):** the grants in force are those of SPEC-01 §5.3, defined in code. Where a table below names a role that SPEC-01 §5.3 does not, the grant is not active until the owner decides (OD-01-10; list in [SDD-GAPS.md](../roadmap/SDD-GAPS.md)).
 
 | Actor | Description |
 |---|---|
@@ -377,6 +392,14 @@ Every operation: (1) asserts tenant context; (2) is called after the document's 
 
 New `BranchSettings` fields (owned by SPEC-02, consumed here): `AdjustmentApprovalThresholdAmount` numeric(19,2) default 1,000.00 (OD-04-03), `OpeningBalanceLocked` bool default false. Existing: `NearExpiryThresholdDays` (90), `DoNotSellWindowDays` (0), time zone.
 
+**As built (2026-12-24).** Tables `inventory.batches`, `inventory.batch_balances` and `inventory.stock_movements`; the documents (opening balances, adjustments, write-offs, reorder settings) are described with their tasks. Differences from the table above:
+
+- The receipt key of a batch is medicine, batch number, expiry date, unit cost and supplier in one branch (`ux_batches_receipt_key`; an empty supplier counts as a value). There is no `SourceBatchId` and no recall reference, because transfers and recalls are later features. `quarantined_at` and its reason exist and block selling; the workflow that sets them is US-04-17.
+- `reserved` exists, is respected everywhere and stays 0 until transfers and supplier returns are built.
+- The ledger is one ordinary table, not partitioned. Triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`.
+- Movement types: `Receipt`, `ReceiptReversal`, `Sale`, `SaleVoid`, `SalesReturn`, `AdjustmentIncrease`, `AdjustmentDecrease`, `WriteOffDamaged`, `WriteOffExpired`, `OpeningBalance`. The type decides the sign and the source document.
+- The contracts of §6.2 and §6.4 are `IInventoryAllocation` (`AllocateAsync`, `PreviewAsync`, `GetSellableAsync`) and `IInventoryLedger` (`PrepareAsync`, `ReceiveAsync`, `IssueAsync`, `ReturnAsync`). They join the caller's transaction. No outbox message is written.
+
 ### 8.2 Transfer state machine
 
 ```mermaid
@@ -426,6 +449,8 @@ Adjustment / write-off: `Draft → PendingApproval → Posted | Rejected`, or `D
 | Stocktake exclusion | `NotAccessible`, `CountedInOtherStocktake`, `Other` |
 
 ### 8.5 Integration events (outbox, `Inventory.*.v1`)
+
+> **As built (2026-12-24):** none of these events exists, because nothing in the first release would consume them (D-13). Jobs read the balances themselves.
 
 `StockMovementsPosted`, `StockLevelLowDetected`, `StockLevelRestored`, `BatchNearExpiryDetected`, `BatchExpired`, `BatchQuarantined`, `BatchReleased`, `TransferStatusChanged`, `InventoryDocumentPendingApproval`, `ReconciliationDriftDetected`. Payloads carry ids, quantities, and statuses only — never unit costs or values; authorized consumers query costs through the reporting contracts.
 

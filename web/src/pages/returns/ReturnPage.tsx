@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { apiFetch } from '../../api/client';
 import { useCan, useSession } from '../../auth/session';
+import { loadTexts } from '../../i18n';
 import { formatDateTime, formatMoney, formatNumber } from '../../lib/format';
 import { localName } from '../../lib/localName';
 import { printPage } from '../../lib/print';
@@ -36,7 +37,7 @@ export function ReturnPage() {
 }
 
 function ReturnView({ branchId, data: r }: { branchId: string; data: SalesReturn }) {
-  const { t } = useTranslation('returns');
+  const { t } = useTranslation(['returns', 'sales']);
   const format = useFormatSettings();
   const queries = useQueryClient();
   const keyFor = useIdempotencyKey();
@@ -220,6 +221,7 @@ function useReturnPrinting(branchId: string, returnId: string) {
     try {
       const printed = await apiFetch<ReturnReceipt>(`${returnsPath(branchId)}/${returnId}/prints`, { method: 'POST', body: {}, idempotencyKey: key.current });
       key.current = null;
+      await loadTexts(printed.language, 'invoice');
       setReceipt(printed);
       await queries.invalidateQueries({ queryKey: [...returnsKey(branchId), 'detail', returnId] });
     } catch (error) {

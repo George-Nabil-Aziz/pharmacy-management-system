@@ -1,13 +1,24 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.Modules.Identity.Infrastructure;
 using Pharmacy.TestKit;
 
 namespace Pharmacy.IntegrationTests;
+
+/// <summary>The real time, unless a test sets another one.</summary>
+public sealed class TestClock : TimeProvider
+{
+    public DateTimeOffset? Now { get; set; }
+
+    public override DateTimeOffset GetUtcNow() => Now ?? base.GetUtcNow();
+}
 
 /// <summary>Host wired to the fixture database (migrations already applied by the fixture).</summary>
 public sealed class ApiFactory(PostgreSqlFixture db) : WebApplicationFactory<Program>
@@ -15,12 +26,17 @@ public sealed class ApiFactory(PostgreSqlFixture db) : WebApplicationFactory<Pro
     /// <summary>The private folder for uploaded files of this host.</summary>
     public string FilesPath { get; } = Path.Combine(Path.GetTempPath(), "pms-files-" + Guid.NewGuid().ToString("N"));
 
+    /// <summary>The clock of this host, for tests that need another day.</summary>
+    public TestClock Clock { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", db.ConnectionString);
         builder.UseSetting("Files:RootPath", FilesPath);
+        builder.UseSetting("RateLimits:RequestsPerUserPerMinute", "100000"); // one user calls hundreds of endpoints here; the limit has its own test
         builder.UseSetting("Serilog:MinimumLevel", "Warning"); // writing a line per request slows the suite down
+        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
     }
 
     protected override void Dispose(bool disposing)
@@ -59,6 +75,8 @@ public sealed class AuthEndpointsTests : IClassFixture<PostgreSqlFixture>, IDisp
     private static HttpRequestMessage Post(string url, object? body = null, string? cookie = null, string? bearer = null, string? ip = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = body is null ? null : JsonContent.Create(body) };
+        request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+        request.Headers.Add("Origin", "http://localhost");
         if (cookie is not null) request.Headers.Add("Cookie", cookie);
         if (bearer is not null) request.Headers.Authorization = new("Bearer", bearer);
         if (ip is not null) request.Headers.Add("X-Test-Remote-Ip", ip);
@@ -93,7 +111,7 @@ public sealed class AuthEndpointsTests : IClassFixture<PostgreSqlFixture>, IDisp
         cookie.Should().Contain("httponly").And.Contain("secure").And.Contain("samesite=strict").And.Contain("path=/api/v1/auth");
     }
 
-    [Fact] // US-01-02-AC3 / AC4
+    [Fact] // US-01-02-AC4: without a token; the other bad tokens follow below
     public async Task Me_requires_a_valid_access_token()
     {
         var email = await NewUserAsync();
@@ -112,6 +130,46 @@ public sealed class AuthEndpointsTests : IClassFixture<PostgreSqlFixture>, IDisp
         anonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await CodeOf(anonymous)).Should().Be("IDENTITY.UNAUTHENTICATED");
         anonymous.Headers.WwwAuthenticate.ToString().Should().StartWith("Bearer");
+    }
+
+    [Theory] // US-01-02-AC4, TS-01-011
+    [InlineData("expired")]
+    [InlineData("unknown key")]
+    [InlineData("garbage")]
+    public async Task Me_refuses_tokens_that_are_not_valid(string kind)
+    {
+        var email = await NewUserAsync();
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        await using var factory = _factory.WithWebHostBuilder(b => b.UseSetting("Auth:SigningKeyPem", key.ExportPkcs8PrivateKeyPem()));
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        var login = await (await client.SendAsync(Post("/api/v1/auth/login", new { email, password = Password }))).Content.ReadFromJsonAsync<JsonElement>();
+        var valid = new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(login.GetProperty("accessToken").GetString());
+        var (user, organization, session) = (Guid.Parse(valid.Subject), Guid.Parse(valid.GetClaim("org").Value), Guid.Parse(valid.GetClaim("sid").Value));
+        using var otherKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        string Token(ECDsa signedWith, TimeProvider clock) => new TokenService(signedWith, IdentityModule.Issuer, clock).CreateAccessToken(user, organization, session);
+        async Task<HttpResponseMessage> MeAsync(string token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/auth/me");
+            request.Headers.Authorization = new("Bearer", token);
+            return await client.SendAsync(request);
+        }
+
+        (await MeAsync(Token(key, TimeProvider.System))).StatusCode.Should().Be(HttpStatusCode.OK, "the same token is fine when nothing is wrong with it");
+        var refused = await MeAsync(kind switch
+        {
+            "expired" => Token(key, new EarlierClock()),
+            "unknown key" => Token(otherKey, TimeProvider.System),
+            _ => "abc.def.ghi",
+        });
+
+        refused.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await CodeOf(refused)).Should().Be("IDENTITY.UNAUTHENTICATED");
+        refused.Headers.WwwAuthenticate.ToString().Should().Be("Bearer");
+    }
+
+    private sealed class EarlierClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow.AddMinutes(-16); // 15 minutes of life and 30 seconds of tolerance
     }
 
     [Fact] // US-01-03-AC1, AC2 over HTTP (CS-12)
@@ -182,7 +240,7 @@ public sealed class AuthEndpointsTests : IClassFixture<PostgreSqlFixture>, IDisp
         limited.Headers.RetryAfter.Should().NotBeNull();
     }
 
-    [Fact] // US-01-05-AC1 / AC5 over HTTP
+    [Fact] // US-01-05-AC1, US-01-05-AC5 over HTTP
     public async Task Change_password_requires_authentication_and_returns_204()
     {
         var email = await NewUserAsync();

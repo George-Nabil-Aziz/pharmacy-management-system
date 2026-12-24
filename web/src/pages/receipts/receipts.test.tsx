@@ -93,7 +93,10 @@ describe('draft editor', () => {
     const supplierInput = await screen.findByRole('combobox', { name: 'Supplier' });
     await waitFor(() => expect(supplierInput).toHaveFocus());
     await userEvent.type(supplierInput, 'united');
+    // The list of the empty field goes away when the search for the typed text starts.
+    await waitFor(() => expect(api.requests.some((r) => r.name === 'GET /suppliers' && JSON.stringify(r).includes('united'))).toBe(true));
     await userEvent.click(await screen.findByRole('option', { name: 'United Pharmacists' }));
+    await waitFor(() => expect(supplierInput).toHaveValue('United Pharmacists'));
     await userEvent.keyboard('{Enter}DN-5531{Enter}{Enter}');
     expect(screen.getByLabelText("Supplier's delivery note")).toHaveValue('DN-5531');
     expect(screen.getByLabelText('Delivery date')).toHaveFocus();

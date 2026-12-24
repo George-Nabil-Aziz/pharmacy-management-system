@@ -1,6 +1,6 @@
 # Test Cases — EPIC-09 Finance and Reporting
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-17 from the story files in `docs/stories/EPIC-09-FINANCE-REPORTING/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-24 from the story files in `docs/stories/EPIC-09-FINANCE-REPORTING/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -239,7 +239,7 @@
 1. each is sent
 
 *Expected results*
-1. the API returns 400 `REPORTS.INVALID_DATE_RANGE`, 400 `REPORTS.FUTURE_DATE_NOT_ALLOWED`, and 400 `REPORTS.INVALID_PRESET` respectively
+1. the API returns 400 `REPORTS.INVALID_DATE_RANGE`, 400 `REPORTS.FUTURE_DATE_NOT_ALLOWED`, and 400 `REPORTS.INVALID_PRESET` respectively (amended 2026-12-24: 400 `COMMON.VALIDATION_FAILED` with these codes under the field)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -268,7 +268,7 @@
 1. `M1` requests `page=2&pageSize=10`
 
 *Expected results*
-1. `items` has 10 rows, `totalCount = 30`, `totals.netSales = "300.00"`, and `meta` contains `generatedAt`, `timeZone = "Africa/Cairo"`, `currency = "EGP"`, and `dataAsOf`
+1. `items` has 10 rows, `totalCount = 30`, `totals.netSales = 300.00`, and `meta` contains `generatedAt`, `timeZone = "Africa/Cairo"`, `currency = "EGP"`, and `dataAsOf`
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -298,7 +298,7 @@
 1. `M1` requests `/api/v1/branches/{ALX01}/reports/sales/daily`
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and the response body contains no report data
+1. the API returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` and the response body contains no report data (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -358,7 +358,7 @@
 1. `C1` requests the daily sales report for `CAI01`
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN`
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -595,7 +595,7 @@
 1. `M1` requests a rebuild for `CAI01`, and `OWN1` requests a rebuild for `B9`
 
 *Expected results*
-1. the first returns 403 `COMMON.FORBIDDEN` and the second returns 404 `COMMON.NOT_FOUND`
+1. the first returns 403 `IDENTITY.PERMISSION_DENIED` and the second returns 404 `COMMON.NOT_FOUND` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -742,7 +742,7 @@
 1. `INV1` requests the daily sales report
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN`
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -772,7 +772,7 @@
 1. `M1` requests the report for `ALX01` (same organization) and for `B9` (other organization)
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and 404 `COMMON.NOT_FOUND` respectively
+1. the API returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` and 404 `COMMON.NOT_FOUND` respectively (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -802,7 +802,7 @@
 1. `M1` requests the report for `ALX01` (same organization) and for `B9` (other organization)
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and 404 `COMMON.NOT_FOUND` respectively
+1. the API returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` and 404 `COMMON.NOT_FOUND` respectively (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -979,7 +979,7 @@
 1. `PH1` requests the analysis for `CAI01` and `M1` requests it for `ALX01`
 
 *Expected results*
-1. both return 403 `COMMON.FORBIDDEN`
+1. both return 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1210,7 +1210,7 @@
 1. `M2` requests the profit report
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN`
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1240,7 +1240,7 @@
 1. `OWN1` requests the profit report for `B9` and `M1` requests it for `ALX01`
 
 *Expected results*
-1. the API returns 404 `COMMON.NOT_FOUND` and 403 `COMMON.FORBIDDEN` respectively
+1. the API returns 404 `COMMON.NOT_FOUND` and 403 `IDENTITY.BRANCH_ACCESS_DENIED` respectively (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1357,7 +1357,7 @@
 1. `INV1` requests the returns report
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN`
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1387,7 +1387,7 @@
 1. `M1` requests the report for `ALX01` and for other-organization branch `B9`
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and 404 `COMMON.NOT_FOUND`
+1. the API returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` and 404 `COMMON.NOT_FOUND` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1418,7 +1418,8 @@
 1. `M1` requests `GET /branches/{CAI01}/reports/cash-sessions/{CS1}`
 
 *Expected results*
-1. the report has `type = "Z"`, `openingFloat = 500.00`, `cashSales = 480.00`, `cashRefunds = 100.00`, `cashIn = 0.00`, `cashOut = 0.00`, `expensePayouts = 150.00`, `expectedCash = 730.00`, `countedCash = 725.00`, `variance = -5.00`, non-cash `Card = 114.00`, `saleCount = 2`, `voidCount = 1`, `returnCount = 1`
+1. the report has `type = "Z"`, `openingFloat = 500.00`, `cashSales = 530.00`, `cashVoids = 50.00` (amended 2026-12-24: cash of voided sales is shown separately, not subtracted), `cashRefunds = 100.00`, `cashIn = 0.00`, `cashOut = 0.00`, `expensePayouts = 150.00`, `expectedCash = 730.00`, `countedCash = 725.00`, `variance = -5.00`, non-cash `Card = 114.00`, `saleCount = 2`, `voidCount = 1`, `returnCount = 1` (amended 2026-12-24: the figures of the sales are in `sales`, the counted cash and the variance in `session.closing`
+2. `expensePayouts` comes with US-09-15, V1)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1499,10 +1500,11 @@
 1. session `CS2` of `C1` is `Open` with opening float 300.00 and one cash sale of 120.00
 
 *Steps*
-1. `C1` requests the report for `CS2`
+1. a Manager requests the report for `CS2`, and `C1` requests the same (amended 2026-12-24: the count is blind for the owner of a session, SPEC-06 §11)
 
 *Expected results*
-1. the report has `type = "X"`, `final = false`, `expectedCash = 420.00`, and contains no `countedCash` or `variance` fields
+1. the Manager gets a report with `type = "X"`, `final = false`, `expectedCash = 420.00`, and no `countedCash` or `variance` fields
+2. `C1` gets 403 `IDENTITY.PERMISSION_DENIED`
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1530,7 +1532,7 @@
 1. `C2` requests the report for `CS1` (owned by `C1`)
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN`
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1618,7 +1620,7 @@
 1. `M1` requests `/branches/{ALX01}/reports/cash-sessions/{CS9}`
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN`
+1. the API returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1807,7 +1809,7 @@
 1. `C1` requests the valuation
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN`
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1838,7 +1840,7 @@
 1. `M1` requests valuation for `ALX01` and for other-organization branch `B9`
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and 404 `COMMON.NOT_FOUND`
+1. the API returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` and 404 `COMMON.NOT_FOUND` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1927,7 +1929,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2047,7 +2049,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2167,7 +2169,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2287,7 +2289,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2407,7 +2409,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2527,7 +2529,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2647,7 +2649,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2767,7 +2769,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2887,7 +2889,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -3007,7 +3009,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -3127,7 +3129,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -3247,7 +3249,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -3367,7 +3369,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -3487,7 +3489,7 @@
 1. they request or change this capability
 
 *Expected results*
-1. the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+1. the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 

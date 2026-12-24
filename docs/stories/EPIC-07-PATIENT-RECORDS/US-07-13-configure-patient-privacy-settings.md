@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-07-090: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -40,7 +54,7 @@ Keeps privacy-sensitive behaviour configurable with safe defaults: consent requi
 ### US-07-13-AC2: Permission denied
 - **Given** a pharmacist without `settings.organization.manage`
 - **When** they PUT the settings
-- **Then** the response is 403 `COMMON.FORBIDDEN` and settings are unchanged
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` and settings are unchanged (amended 2026-12-24: common error codes)
 
 ### US-07-13-AC3: National ID accepted and masked when ON
 - **Given** `CollectNationalId` is ON
@@ -55,12 +69,12 @@ Keeps privacy-sensitive behaviour configurable with safe defaults: consent requi
 ### US-07-13-AC5: Invalid national ID
 - **Given** `CollectNationalId` is ON
 - **When** `nationalId` "2900101123" (10 digits) is saved
-- **Then** the response is 400 `PATIENTS.INVALID_NATIONAL_ID`
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_NATIONAL_ID` (amended 2026-12-24: field code)
 
 ### US-07-13-AC6: Switching OFF hides existing values
 - **Given** P has a stored national ID and the owner sets `CollectNationalId` OFF
 - **When** any user GETs P or calls reveal
-- **Then** no national ID field (masked or full) is returned and reveal returns 400 `PATIENTS.NATIONAL_ID_DISABLED`; stored ciphertext is retained
+- **Then** no national ID field (masked or full) is returned and reveal returns 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.NATIONAL_ID_DISABLED`; stored ciphertext is retained (amended 2026-12-24: field code)
 
 ### US-07-13-AC7: Cross-organization reveal (CS-08)
 - **Given** P belongs to organization A
@@ -77,9 +91,9 @@ VR-07-007, VR-07-008; `AllergyAlertMode` ∈ {`Warn`, `Block`}; booleans for the
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Unknown alert mode | 400 `COMMON.VALIDATION_FAILED` |
-| Invalid national ID | 400 `PATIENTS.INVALID_NATIONAL_ID` |
-| Reveal while OFF | 400 `PATIENTS.NATIONAL_ID_DISABLED` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Invalid national ID | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_NATIONAL_ID` |
+| Reveal while OFF | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.NATIONAL_ID_DISABLED` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `PATIENTS.NOT_FOUND` |
 
 ## Edge Cases

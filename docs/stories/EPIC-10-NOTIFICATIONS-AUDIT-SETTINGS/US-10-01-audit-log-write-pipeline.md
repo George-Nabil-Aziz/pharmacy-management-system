@@ -2,16 +2,30 @@
 
 
 
-
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-11 Audit hash chain and verification** — affects acceptance criteria AC8: the first release keeps an append-only audit log without the hash chain, sealer and verification endpoint (D-11).
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -58,7 +72,7 @@ Provides the foundation for BRQ-12 (auditable, tamper-evident operations). Every
 ### US-10-01-AC5: Medical values hashed
 - **Given** a pharmacist changes a patient allergy from "Penicillin" to "Penicillin, Sulfa"
 - **When** `PATIENTS.MEDICAL_DATA_CHANGED` is written
-- **Then** `Changes` lists the field name with SHA-256 hashes of the before and after values and no plaintext medical value
+- **Then** the entry lists the names of the changed fields and contains neither the values nor hashes of them (amended 2026-12-24: short values are easily guessed from a hash, OD-10-04)
 
 ### US-10-01-AC6: Append-only enforced at database level (negative)
 - **Given** a connection using the application database role
@@ -66,9 +80,9 @@ Provides the foundation for BRQ-12 (auditable, tamper-evident operations). Every
 - **Then** the statement fails with a permission/trigger error and the row is unchanged
 
 ### US-10-01-AC7: Failed security operations are audited in their own transaction
-- **Given** a login attempt with a wrong password
-- **When** the login request completes with 401
-- **Then** one `IDENTITY.LOGIN_FAILED` entry with reason `InvalidCredentials` is committed even though no business transaction committed
+- **Given** a manager override that is refused, and separately a login attempt with a wrong password (amended 2026-12-24)
+- **When** the requests complete with 403 and 401
+- **Then** one `IDENTITY.OVERRIDE_DENIED` entry with the reason is committed even though the request failed; the failed login is stored in `identity.login_attempts` with its code and writes no audit entry (SPEC-01 §8.3)
 
 ### US-10-01-AC8: No purge capability
 - **Given** the complete API route inventory and the registered recurring jobs

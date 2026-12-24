@@ -35,6 +35,7 @@ public sealed class PasswordResetTests(TestPharmacy pharmacy) : IClassFixture<Te
         (await pharmacy.ScalarAsync<long>("SELECT count(*) FROM identity.user_tokens WHERE user_id = @u AND invalidated_at IS NOT NULL", ("u", user.Id))).Should().Be(1);
         (await pharmacy.ScalarAsync<bool>("SELECT expires_at - issued_at = interval '30 minutes' AND token_hash <> @t FROM identity.user_tokens WHERE user_id = @u AND invalidated_at IS NULL",
             ("u", user.Id), ("t", second))).Should().BeTrue("only the hash is stored");
+        (await pharmacy.AuditCountAsync("IDENTITY.PASSWORD_RESET_REQUESTED", user.Id)).Should().Be(2);
         (await ResetAsync(first)).Code.Should().Be("IDENTITY.TOKEN_INVALID_OR_EXPIRED");
     }
 

@@ -28,6 +28,12 @@ public sealed class AttemptLimiter(TimeProvider clock)
     /// <summary>Using a token from an e-mail: 10 per hour per IP.</summary>
     public TimeSpan? RedeemToken(string ip) => TryAcquire(new AttemptLimit($"redeem:{ip}", 10, Hour));
 
+    /// <summary>Renewing the session: 30 per minute per IP (API-DESIGN §10).</summary>
+    public TimeSpan? Refresh(string ip) => TryAcquire(new AttemptLimit($"refresh:{ip}", 30, Minute));
+
+    /// <summary>All requests of a signed-in user together.</summary>
+    public TimeSpan? Request(string userId, int perMinute) => TryAcquire(new AttemptLimit($"user:{userId}", perMinute, Minute));
+
     /// <summary>Refused manager overrides: 5 in 5 minutes per requesting user (SPEC-06 §12, US-06-07-AC5).</summary>
     public static AttemptLimit DeniedOverrides(Guid requesterId) => new($"override:{requesterId}", 5, TimeSpan.FromMinutes(5));
 

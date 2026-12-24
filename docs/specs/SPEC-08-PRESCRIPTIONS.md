@@ -58,6 +58,22 @@ In scope:
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -67,10 +83,10 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 |---|---|---|---|
 | D-01 | Multiple organizations / platform administration | — (rules, data or notes only) | only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01. |
 | D-03 | Cross-organization isolation checks (CS-08, 404) | — (rules, data or notes only) | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
-| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a locally installed PostgreSQL 17 using a configured connection string and a per-run test database (D-05). |
+| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a real PostgreSQL (17 or later; `tools/db-local` brings one) with a private database per test class (D-05). |
 | D-06 | MinIO / S3 object storage | FR-08-013 | files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06. |
 | D-11 | Audit hash chain and verification | — (rules, data or notes only) | the first release keeps an append-only audit log without the hash chain, sealer and verification endpoint (D-11). |
-| D-15 | Hangfire job server | — (rules, data or notes only) | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. Job behavior (schedule, idempotency) is unchanged. |
+| D-15 | Hangfire job server | — (rules, data or notes only) | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. A job runs at an interval instead of at a fixed time of day; it stays idempotent. |
 <!-- scope-note:end -->
 
 ## 5. Actors and Permissions
@@ -91,14 +107,14 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 
 | Permission | Status | Purpose | Default roles |
 |---|---|---|---|
-| `prescriptions.prescriptions.read` | Canonical | List/view prescriptions, attachments, history, labels; read prescribers | OWNER, MANAGER, PHARMACIST |
-| `prescriptions.prescriptions.create` | Canonical | Create/edit draft prescriptions and items, upload attachments, submit, create prescriber inline, request OCR and decide OCR suggestions | OWNER, MANAGER, PHARMACIST, CASHIER |
+| `prescriptions.prescriptions.read` | Canonical | List/view prescriptions, attachments, history, labels; read prescribers | OWNER, MANAGER, PHARMACIST, CASHIER |
+| `prescriptions.prescriptions.create` | Canonical | Create/edit draft prescriptions and items, upload attachments, submit, create prescriber inline, request OCR and decide OCR suggestions | OWNER, PHARMACIST, CASHIER |
 | `prescriptions.prescriptions.verify` | Canonical | Verify, resolve free-text items, record substitutions, acknowledge allergy alerts, start refills | OWNER, PHARMACIST |
-| `prescriptions.prescriptions.cancel` | Canonical | Cancel prescriptions | OWNER, MANAGER, PHARMACIST |
+| `prescriptions.prescriptions.cancel` | Canonical | Cancel prescriptions | OWNER, PHARMACIST |
 | `prescriptions.dispense` | Canonical | Link sale lines to prescription items (dispensing), load dispensing context | OWNER, PHARMACIST |
 | `prescriptions.controlled.dispense` | Canonical | Dispense controlled medicines (BR-G-22) | PHARMACIST (OWNER only if the owner is a pharmacist; see OD-08-10) |
-| `prescriptions.prescribers.manage` | **New** | Update and deactivate prescriber records | OWNER, MANAGER, PHARMACIST |
-| `prescriptions.controlled-register.read` | **New** | Read and export the controlled-medicine register | OWNER, MANAGER, PHARMACIST |
+| `prescriptions.prescribers.manage` | **New** | Update and deactivate prescriber records | OWNER (more roles: open, SDD-GAPS) |
+| `prescriptions.controlled-register.read` | **New** | Read and export the controlled-medicine register | OWNER, PHARMACIST (owner decision 2026-12-24); proposed also MANAGER (open, SDD-GAPS) |
 | `prescriptions.interactions.override` | **New** | Override Contraindicated/Major drug interaction alerts with reason (P3) | PHARMACIST |
 | `settings.organization.manage` | Canonical | Update prescription settings | OWNER |
 | `sales.pos.sell` / `sales.sales.void` | Canonical (SPEC-06) | Required alongside `prescriptions.dispense` to complete/void the sale | per SPEC-06 |
@@ -110,31 +126,31 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 |---|---|---|---|---|
 | FR-08-001 | The system shall provide the organization setting `PrescriptionValidityDays` (integer 1–365, default 30) and snapshot its value onto each prescription at creation as `ValidityDays`; later setting changes shall not alter existing prescriptions. | P1 | BRQ-09, BRQ-15 | US-08-01 |
 | FR-08-002 | The system shall provide the organization settings `PrescriptionAttachmentMaxSizeMb` (integer 1–20, default 10), `PrescriptionAttachmentMaxCount` (integer 1–20, default 10) and `RequireAttachmentForVerification` (boolean, default OFF). | P1 | BRQ-09, BRQ-15 | US-08-01 |
-| FR-08-003 | The system shall provide the organization feature toggles `AllowGenericSubstitution` (default OFF), `RequireConsentForSubstitution` (default ON), `AllowPrescriptionRefills` (default OFF), `OcrEnabled` (default OFF) and `DrugInteractionChecksEnabled` (default OFF), and shall reject enabling `OcrEnabled` or `DrugInteractionChecksEnabled` with `PRESCRIPTIONS.PROVIDER_NOT_CONFIGURED` when no provider is configured for the deployment. Every settings change shall be audited with old and new values. | P1 | BRQ-09, BRQ-15, BRQ-12 | US-08-01 |
+| FR-08-003 | The system shall provide the organization feature toggles `AllowGenericSubstitution` (default OFF), `RequireConsentForSubstitution` (default ON), `AllowPrescriptionRefills` (default OFF), `OcrEnabled` (default OFF) and `DrugInteractionChecksEnabled` (default OFF), and shall reject enabling `OcrEnabled` or `DrugInteractionChecksEnabled` with `PRESCRIPTIONS.PROVIDER_NOT_CONFIGURED` when no provider is configured for the deployment. Every settings change shall be audited with old and new values. In the first release these toggles do not exist: each key is added to the registry with its feature, and until then it is refused as unknown (400 `SETTINGS.UNKNOWN_KEY`). | P1 | BRQ-09, BRQ-15, BRQ-12 | US-08-01 |
 | FR-08-004 | The system shall maintain organization-level `Prescriber` records (FullName required 2–150 chars; Specialty, ClinicName, Phone, LicenseNumber optional), support create, update, deactivate, and search by name, phone, or license number prefix returning ≤ 20 results, and shall label `LicenseNumber` as "unverified" in every UI and API response (`licenseVerified: false`). | P1 | BRQ-09 | US-08-02 |
 | FR-08-005 | The system shall create a prescription in status `Draft` in the branch given in the route and assign a human-readable number `{BranchCode}-RX-{yyyy}-{seq6}` unique per branch per calendar year. | P0 | BRQ-09, BRQ-02 | US-08-03 |
 | FR-08-006 | The system shall capture prescription header fields: optional `PatientId` (active patient of the same organization), `PrescriberId` (existing active prescriber) or an inline new prescriber, `PrescriptionDate` (≤ branch business date), and `Notes` (≤ 1,000 chars), and shall compute `ExpiresOn = PrescriptionDate + ValidityDays`; the prescription is valid through `ExpiresOn` inclusive. | P0 | BRQ-09 | US-08-03 |
 | FR-08-007 | The system shall allow header and item edits only in `Draft`, `PendingVerification`, and `Verified` without any dispensing, using `If-Match`; an edit to a `Verified` prescription shall return it to `PendingVerification` and clear its verification; any edit after the first dispensing shall be rejected with `PRESCRIPTIONS.IMMUTABLE_AFTER_DISPENSING`. | P0 | BRQ-09, BRQ-12 | US-08-03, US-08-04 |
 | FR-08-008 | The system shall add prescription items that reference exactly one of an active catalog `MedicineId` or a `FreeTextMedicineName` (2–200 chars), with a maximum of 30 active items per prescription; removing an item in an editable status shall mark it `IsRemoved = true` and keep the row. | P0 | BRQ-09 | US-08-04 |
 | FR-08-009 | The system shall capture per item: `Dosage` (≤ 100 chars), `Frequency` (≤ 100 chars), `DurationDays` (1–365, optional), `Route` (enum `Oral`, `Topical`, `Injection`, `Inhalation`, `Ophthalmic`, `Otic`, `Nasal`, `Rectal`, `Vaginal`, `Other`), `Instructions` (≤ 500 chars), `PrescribedQuantity` (integer 1–9,999) and `PrescribedUnit` (`Pack` or `BaseUnit`). | P0 | BRQ-09 | US-08-04 |
-| FR-08-010 | The system shall compute and store `PrescribedQuantityBaseUnits` (= quantity × `PackSize` for `Pack`, = quantity for `BaseUnit`) once the item has a catalog medicine, and maintain `DispensedQuantityBaseUnits` (net of reversals) and `RemainingQuantityBaseUnits` = max(0, prescribed − dispensed). | P0 | BRQ-09 | US-08-04 |
-| FR-08-011 | The system shall accept attachment uploads of type JPEG, PNG, PDF, or HEIC detected by file signature (magic bytes), not by extension alone, up to `PrescriptionAttachmentMaxSizeMb` and `PrescriptionAttachmentMaxCount` active attachments per prescription, storing the object in a private bucket and its metadata (content type, size, SHA-256) in `FileObject` linked by `PrescriptionAttachment`. | P0 | BRQ-09, BRQ-08 | US-08-05 |
-| FR-08-012 | The system shall submit every uploaded attachment to the malware scanning abstraction and track `ScanStatus` (`Pending`, `Clean`, `Infected`, `ScanFailed`, `NotScanned`); an `Infected` object shall be removed from the bucket within 60 s of the verdict while its metadata is kept, and the uploader shall be notified; `NotScanned` shall be permitted only when the deployment environment is not Production. | P0 | BRQ-09, BRQ-12 | US-08-05 |
-| FR-08-013 | The system shall issue a pre-signed GET URL with a lifetime of 300 s for an attachment only after authorizing the caller (permission, branch, organization) and only when `ScanStatus` is `Clean` (or `NotScanned` outside Production), and shall record each issuance in `AuditLog` and, when the prescription has a patient, in `PatientAccessLog`. | P0 | BRQ-09, BRQ-08, BRQ-12 | US-08-06 |
-| FR-08-014 | The system shall allow attachments to be added in any status except `Cancelled` and `Expired`, allow unlinking (`IsRemoved = true`, `FileObject` retained) only before verification, and reject unlinking after the prescription has been verified with `PRESCRIPTIONS.ATTACHMENT_LOCKED`. | P1 | BRQ-09, BRQ-12 | US-08-05 |
+| FR-08-010 | The system shall compute and store `PrescribedQuantityBaseUnits` (= quantity × `PackSize` for `Pack`, = quantity for `BaseUnit`) once the item has a catalog medicine, and maintain `DispensedQuantityBaseUnits` (net of reversals) and `RemainingQuantityBaseUnits` = max(0, prescribed − dispensed), which the database derives; both computed quantities are null while the item is free text. | P0 | BRQ-09 | US-08-04 |
+| FR-08-011 | The system shall accept attachment uploads of type JPEG, PNG, PDF, or HEIC detected by file signature (magic bytes), not by extension alone, up to `PrescriptionAttachmentMaxSizeMb` and `PrescriptionAttachmentMaxCount` active attachments per prescription, storing the file in the private file storage (`IFileStorage`, ADR-006) and its metadata (content type found in the content, size, SHA-256) with the attachment. | P0 | BRQ-09, BRQ-08 | US-08-05 |
+| FR-08-012 | The system shall submit every uploaded attachment to the malware scanning abstraction and track `ScanStatus` (`Pending`, `Clean`, `Infected`, `ScanFailed`, `NotScanned`); an `Infected` file shall be removed from the storage within 60 s of the verdict while its metadata is kept, and the uploader shall be notified; `NotScanned` shall be permitted only when no scanner is configured (amended 2026-12-24, OD-G-01: the owner accepts this for the first release when the server cannot carry ClamAV; the start-up log warns in Production). | P0 | BRQ-09, BRQ-12 | US-08-05 |
+| FR-08-013 | The system shall deliver the content of an attachment only after authorizing the caller (permission, branch, organization) and only when `ScanStatus` is `Clean` (or `NotScanned` while no scanner is configured, FR-08-012), and shall record each opening in `AuditLog` and, when the prescription has a patient, in `PatientAccessLog`. The first release streams the file from an authorized endpoint; a pre-signed URL with a lifetime of 300 s comes with object storage (D-06). | P0 | BRQ-09, BRQ-08, BRQ-12 | US-08-06 |
+| FR-08-014 | The system shall allow attachments to be added in any status except `Cancelled` and `Expired`, allow unlinking (`IsRemoved = true`, file retained) only before verification, and reject unlinking after the prescription has been verified with `PRESCRIPTIONS.ATTACHMENT_LOCKED`. | P1 | BRQ-09, BRQ-12 | US-08-05 |
 | FR-08-015 | The system shall transition `Draft → PendingVerification` on submit only when the prescription has ≥ 1 active item, a prescriber, and a `PrescriptionDate` that is not later than the business date and not earlier than (business date − `ValidityDays`). | P0 | BRQ-09 | US-08-07 |
 | FR-08-016 | The system shall require a patient at submit and at verification when any active item references a medicine with `IsControlled = true`, or a medicine with `IsPrescriptionOnly = true` while `EnforcePrescriptionForRxOnly` is ON; otherwise a patient is optional. | P0 | BRQ-09, BRQ-08 | US-08-07 |
 | FR-08-017 | The system shall transition `PendingVerification → Verified` only by a user holding `prescriptions.prescriptions.verify` in the prescription's branch, storing `VerifiedBy`, `VerifiedAt`, `ChecklistVersion`, and the checklist acknowledgements. | P0 | BRQ-09, BRQ-01 | US-08-08 |
 | FR-08-018 | The system shall require at verification the acknowledgement of every checklist entry of the active checklist version (v1: prescriber and date legible; patient identity matches; attachment content matches the registered items when an attachment exists) and an explicit per-item verification flag for every active item, rejecting otherwise with `PRESCRIPTIONS.CHECKLIST_INCOMPLETE`. | P0 | BRQ-09 | US-08-08 |
-| FR-08-019 | The system shall reject verification while any active item is free-text, and shall let a verifier resolve a free-text item to an active catalog medicine, retaining the original free text and recording `ResolvedBy` and `ResolvedAt`. | P0 | BRQ-09, BRQ-03 | US-08-08 |
+| FR-08-019 | The system shall reject verification while any active item is free-text, and shall let a verifier resolve a free-text item to an active catalog medicine, in `Draft` or `PendingVerification`, retaining the original free text and recording `ResolvedBy` and `ResolvedAt`. | P0 | BRQ-09, BRQ-03 | US-08-08 |
 | FR-08-020 | The system shall require ≥ 1 attachment with `ScanStatus = Clean` at verification when `RequireAttachmentForVerification` is ON or any active item is a controlled medicine, rejecting otherwise with `PRESCRIPTIONS.ATTACHMENT_REQUIRED`. | P0 | BRQ-09 | US-08-08 |
 | FR-08-021 | The system shall list prescriptions of a branch with filters (status, prescription date range, created date range, patient, prescriber, number, `hasRemaining`) and offset pagination (default 25, max 100), returning only summary fields (number, date, status, patient display name, prescriber name, item count, remaining item count). | P1 | BRQ-09 | US-08-09 |
-| FR-08-022 | The system shall return prescription detail including items with prescribed, dispensed, and remaining quantities, attachments metadata, and dispensing records (sale number, batch number, expiry date, quantity, pharmacist, date/time), and shall write a `PatientAccessLog` entry for every detail read of a prescription that has a patient (BR-G-29). | P1 | BRQ-09, BRQ-08 | US-08-09 |
+| FR-08-022 | The system shall return prescription detail including items with prescribed, dispensed, and remaining quantities, attachments metadata, and dispensing records (sale number, batch number, expiry date, quantity, pharmacist, date/time), and shall write a `PatientAccessLog` entry for every answer that shows a prescription with a patient, the answers to changes and the status history included (BR-G-29); lists are not logged. | P1 | BRQ-09, BRQ-08 | US-08-09 |
 | FR-08-023 | The system shall record every status transition in an immutable `PrescriptionStatusHistory` row (from, to, user or `System`, timestamp UTC, reason) and expose it in the detail view. | P1 | BRQ-09, BRQ-12 | US-08-09 |
 | FR-08-024 | The system shall write an `AuditLog` entry in the same transaction for: create, header/item edit, submit, verify, item resolution, cancel, attachment upload/unlink, substitution, alert override, refill start, OCR suggestion decision, and controlled-register export (BR-G-16). | P0 | BRQ-12 | US-08-03, US-08-08, US-08-10 |
 | FR-08-025 | The system shall list a patient's prescriptions across the branches the caller is assigned to (or all branches for organization-wide scope), excluding branches outside the caller's scope without revealing their existence. | P1 | BRQ-08, BRQ-09 | US-08-09 |
 | FR-08-026 | The system shall cancel a prescription from `Draft`, `PendingVerification`, `Verified`, or `PartiallyDispensed` with a mandatory reason (5–500 chars), retain all existing dispensing records, and reject any further dispensing. | P1 | BRQ-09 | US-08-10 |
-| FR-08-027 | The system shall run a daily expiry job at 00:30 branch local time that sets `Expired` on prescriptions in `Draft`, `PendingVerification`, `Verified`, or `PartiallyDispensed` whose `ExpiresOn` < branch business date, records a `BackgroundJobRun`, writes status history with actor `System`, and is idempotent when re-run on the same date. | P1 | BRQ-09 | US-08-11 |
+| FR-08-027 | The system shall run an expiry job (`prescriptions.expiry`, every 30 minutes, so a branch is handled within 30 minutes after its midnight; amended 2026-12-24 from once a day at 00:30, because the job scheduler knows intervals only) that sets `Expired` on prescriptions in `Draft`, `PendingVerification`, `Verified`, or `PartiallyDispensed` whose `ExpiresOn` < branch business date, records its run (`platform.job_runs`: start, end, outcome; the number of expired prescriptions is in the log and in the status history), writes status history with actor `System`, and is idempotent when re-run on the same date. | P1 | BRQ-09 | US-08-11 |
 | FR-08-028 | The system shall evaluate `ExpiresOn` against the branch business date during every dispensing validation, independent of whether the expiry job has run, and reject expired prescriptions with `PRESCRIPTIONS.EXPIRED`. | P0 | BRQ-09 | US-08-11, US-08-12 |
 | FR-08-029 | The system shall provide a dispensing context for a prescription in `Verified` or `PartiallyDispensed` returning, per active item, the medicine, prescribed/dispensed/remaining base units, approved substitutes, the Rx-only/controlled flags, and any open alerts, for the POS to add lines to the cart. | P0 | BRQ-09, BRQ-07 | US-08-12 |
 | FR-08-030 | The system shall accept an optional `prescriptionItemId` on each sale line at sale completion (SPEC-06) and, inside the sale transaction, validate: same organization and branch, prescription status `Verified` or `PartiallyDispensed`, not expired, line medicine equals the item medicine or an approved substitute, line quantity in base units ≤ remaining, and the completing user holds `prescriptions.dispense`; any failure rejects the whole sale. | P0 | BRQ-09, BRQ-05 | US-08-12 |
@@ -180,9 +196,9 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | BR-08-015 | When `EnforcePrescriptionForRxOnly` is ON, a sale containing a prescription-only medicine line without a valid prescription link is rejected in full. | BR-G-21, REG-01 |
 | BR-08-016 | Prescriptions, items, attachments metadata, dispensing records, OCR extractions, and register entries are never hard-deleted by application users. | BR-G-34, REG-05 |
 | BR-08-017 | Corrections to dispensing and to the controlled register are made only by compensating entries. | BR-G-25 |
-| BR-08-018 | Attachment content is served only via short-lived pre-signed URLs after authorization and only when the scan verdict permits it. | ADR-006 |
+| BR-08-018 | Attachment content is served only by the authorized content endpoint (with object storage: via short-lived pre-signed URLs) and only when the scan status permits it. | ADR-006 |
 | BR-08-019 | A substitution requires a pharmacist decision, a reason, and a patient-consent flag; substitution policy is pending REG-08. | REG-08 |
-| BR-08-020 | Every read of prescription detail or attachment of a prescription with a patient is access-logged. | BR-G-29 |
+| BR-08-020 | Every answer that shows a prescription with a patient, or one of its attachments, is access-logged in the same transaction; without the log entry the answer is 503 `PATIENTS.ACCESS_LOG_UNAVAILABLE` and a change is rolled back. | BR-G-29 |
 | BR-08-021 | Refills are disabled by default and allowed only when enabled by the organization; refill legality is pending REG-01. | REG-01 |
 | BR-08-022 | `Cancelled` and `Expired` are terminal. `FullyDispensed` leaves only by refill start or by void reversal. | — |
 
@@ -221,8 +237,8 @@ Schema `prescriptions`. All tables carry `Id uuid` (UUIDv7), `OrganizationId`, a
 |---|---|---|
 | `Prescriber` | FullName, NormalizedName, Specialty?, ClinicName?, Phone?, LicenseNumber?, IsActive | Org-level master data; soft-deactivated (BR-G-33) |
 | `Prescription` | BranchId, Number, Status, PatientId?, PrescriberId, PrescriberNameSnapshot, PrescriberLicenseSnapshot?, PrescriptionDate (date), ValidityDays, ExpiresOn (date), Notes?, VerifiedBy?, VerifiedAt?, ChecklistVersion?, ChecklistAcknowledgements (jsonb)?, RefillsAllowed (default 0), RefillsUsed, CurrentFillNumber (default 0), CancelReason?, CancelledBy?, CancelledAt?, RowVersion | Unique (OrganizationId, BranchId, Number) |
-| `PrescriptionItem` | PrescriptionId, LineNo, MedicineId?, FreeTextMedicineName?, ResolvedBy?, ResolvedAt?, Dosage?, Frequency?, DurationDays?, Route?, Instructions?, PrescribedQuantity, PrescribedUnit, PrescribedQuantityBaseUnits?, DispensedQuantityBaseUnits (default 0), RemainingQuantityBaseUnits, ItemVerifiedBy?, ItemVerifiedAt?, IsRemoved, RowVersion | Check: `MedicineId IS NOT NULL OR FreeTextMedicineName IS NOT NULL`; `DispensedQuantityBaseUnits >= 0`; `RemainingQuantityBaseUnits >= 0` |
-| `PrescriptionAttachment` | PrescriptionId, FileObjectId, ContentType, SizeBytes, Sha256, ScanStatus, ScanCompletedAt?, IsRemoved, UploadedBy | Object key never exposed |
+| `PrescriptionItem` | PrescriptionId, LineNo, MedicineId?, FreeTextMedicineName?, ResolvedBy?, ResolvedAt?, Dosage?, Frequency?, DurationDays?, Route?, Instructions?, PrescribedQuantity, PrescribedUnit, PrescribedQuantityBaseUnits?, DispensedQuantityBaseUnits (default 0), RemainingQuantityBaseUnits (generated), IsRemoved | One ETag for the prescription and its items. `itemVerifiedBy`/`itemVerifiedAt` in answers are those of the prescription, because all items are confirmed together. Check: `MedicineId IS NOT NULL OR FreeTextMedicineName IS NOT NULL`; `DispensedQuantityBaseUnits >= 0`; `RemainingQuantityBaseUnits >= 0` |
+| `PrescriptionAttachment` | PrescriptionId, FileId, ContentType, SizeBytes, Sha256, ScanStatus, ScanRequestedAt?, ScanAttemptedAt?, ScanCompletedAt?, FileDeletedAt? (infected files), IsRemoved, UploadedBy, UploadedAt | The file details are stored here; there is no `FileObject` table until a second module stores files. The file id is never exposed |
 | `PrescriptionStatusHistory` (**new**) | PrescriptionId, FromStatus?, ToStatus, ChangedBy (user id or null for System), ChangedAt, Reason? | Append-only |
 | `DispensingRecord` | BranchId, PrescriptionId, PrescriptionItemId, SaleId, SaleLineId, SaleLineAllocationId, BatchId, PrescribedMedicineId, DispensedMedicineId, SubstitutionId?, QuantityBaseUnits (signed; negative for reversal), RoundingExcessBaseUnits (default 0), RoundingReason?, PharmacistUserId, DispensedAt, BusinessDate, FillNumber, ReversesDispensingRecordId? | Append-only |
 | `PrescriptionItemSubstitution` (**new**, P2) | PrescriptionItemId, SubstituteMedicineId, SubstituteQuantityBaseUnits, Reason, ReasonText?, PatientConsentObtained, IsCatalogAlternative, ApprovedBy, ApprovedAt, IsActive | One active substitution per item |
@@ -230,7 +246,9 @@ Schema `prescriptions`. All tables carry `Id uuid` (UUIDv7), `OrganizationId`, a
 | `OcrExtraction` (P3) | PrescriptionId, PrescriptionAttachmentId, Status (`Queued`, `Processing`, `Completed`, `Failed`), ProviderName, ProviderVersion?, Attempts, FailureCode?, Fields (jsonb: [{fieldKey, suggestedValue, confidence, decision `Pending`/`Accepted`/`Edited`/`Rejected`, finalValue?, decidedBy?, decidedAt?}]), RequestedBy, CompletedAt? | Raw provider payload not stored in logs |
 | `ControlledMedicineRegisterEntry` | BranchId, EntryNumber, EntryType (`Dispensing`, `Reversal`), OccurredAt, BusinessDate, MedicineId, MedicineNameSnapshot, StrengthSnapshot, BatchId, BatchNumberSnapshot, QuantityBaseUnits (signed), BalanceAfterBaseUnits, PatientId, PatientNameSnapshot, PrescriberNameSnapshot, PrescriberLicenseSnapshot?, PrescriptionId, PrescriptionNumber, SaleId, SaleNumber, PharmacistUserId, DispensingRecordId, ReversesEntryId? | Append-only; numbered via `DocumentSequence` |
 
-Settings added to `OrganizationSettings`: `PrescriptionValidityDays`, `PrescriptionAttachmentMaxSizeMb`, `PrescriptionAttachmentMaxCount`, `RequireAttachmentForVerification`, `AllowGenericSubstitution`, `RequireConsentForSubstitution`, `AllowPrescriptionRefills`, `OcrEnabled`, `OcrLowConfidenceThreshold` (0.50–0.99, default 0.80), `DrugInteractionChecksEnabled`, `DispensingLabelSize` (default `50x30mm`). `EnforcePrescriptionForRxOnly` is canonical (BR-G-21).
+Settings in the SPEC-10 registry in the first release: `PrescriptionValidityDays`, `PrescriptionAttachmentMaxSizeMb`, `PrescriptionAttachmentMaxCount`, `RequireAttachmentForVerification` and `EnforcePrescriptionForRxOnly`. Notes, dosage and instructions are stored as plain text, for the reasons and with the protection described in SPEC-07 §8.
+
+Settings that come with their feature: `AllowGenericSubstitution`, `RequireConsentForSubstitution`, `AllowPrescriptionRefills`, `OcrEnabled`, `OcrLowConfidenceThreshold` (0.50–0.99, default 0.80), `DrugInteractionChecksEnabled`, `DispensingLabelSize` (default `50x30mm`). `EnforcePrescriptionForRxOnly` is canonical (BR-G-21).
 
 Indexes (minimum): `prescriptions(OrganizationId, BranchId, Status, PrescriptionDate desc)`, `prescriptions(OrganizationId, PatientId)`, `prescription_items(PrescriptionId)`, `dispensing_records(PrescriptionItemId)`, `dispensing_records(SaleId)`, `controlled_medicine_register_entries(OrganizationId, BranchId, BusinessDate, EntryNumber)`, `prescribers(OrganizationId, NormalizedName)`.
 
@@ -250,9 +268,9 @@ Sale line contract extension (owned by SPEC-06, consumed here):
 
 | ID | Field / Object | Rule | Error code |
 |---|---|---|---|
-| VR-08-001 | Setting `PrescriptionValidityDays` | Integer 1–365 | `PRESCRIPTIONS.SETTING_OUT_OF_RANGE` |
-| VR-08-002 | Settings `PrescriptionAttachmentMaxSizeMb` / `MaxCount` | Integer 1–20 each | `PRESCRIPTIONS.SETTING_OUT_OF_RANGE` |
-| VR-08-003 | Setting `OcrLowConfidenceThreshold` | Decimal 0.50–0.99, 2 decimals | `PRESCRIPTIONS.SETTING_OUT_OF_RANGE` |
+| VR-08-001 | Setting `PrescriptionValidityDays` | Integer 1–365 | `SETTINGS.INVALID_VALUE` |
+| VR-08-002 | Settings `PrescriptionAttachmentMaxSizeMb` / `MaxCount` | Integer 1–20 each | `SETTINGS.INVALID_VALUE` |
+| VR-08-003 | Setting `OcrLowConfidenceThreshold` | Decimal 0.50–0.99, 2 decimals | `SETTINGS.INVALID_VALUE` |
 | VR-08-004 | Toggle `OcrEnabled` / `DrugInteractionChecksEnabled` = true | Provider configured in deployment | `PRESCRIPTIONS.PROVIDER_NOT_CONFIGURED` |
 | VR-08-005 | Prescriber.FullName | Required, 2–150 chars after trim | `PRESCRIPTIONS.PRESCRIBER_NAME_REQUIRED` |
 | VR-08-006 | Prescriber.Phone / LicenseNumber / Specialty / ClinicName | ≤ 30 / ≤ 50 / ≤ 100 / ≤ 150 chars | `PRESCRIPTIONS.FIELD_TOO_LONG` |
@@ -261,7 +279,7 @@ Sale line contract extension (owned by SPEC-06, consumed here):
 | VR-08-009 | Prescription.PrescriptionDate | ≤ branch business date | `PRESCRIPTIONS.DATE_IN_FUTURE` |
 | VR-08-010 | Prescription.PrescriptionDate | `PrescriptionDate + ValidityDays ≥ business date` | `PRESCRIPTIONS.ALREADY_EXPIRED` |
 | VR-08-011 | Prescription.Notes | ≤ 1,000 chars | `PRESCRIPTIONS.FIELD_TOO_LONG` |
-| VR-08-012 | Update request | `If-Match` equals current ETag | `PRESCRIPTIONS.VERSION_MISMATCH` (412) |
+| VR-08-012 | Update request | `If-Match` equals current ETag | `COMMON.CONCURRENCY_CONFLICT` (412) |
 | VR-08-013 | Item | Exactly one of MedicineId / FreeTextMedicineName | `PRESCRIPTIONS.ITEM_MEDICINE_XOR_TEXT` |
 | VR-08-014 | Item.MedicineId | Exists in org catalog and `Active` | `PRESCRIPTIONS.MEDICINE_INVALID` |
 | VR-08-015 | Item.FreeTextMedicineName | 2–200 chars after trim | `PRESCRIPTIONS.FIELD_TOO_LONG` |
@@ -291,22 +309,28 @@ Sale line contract extension (owned by SPEC-06, consumed here):
 | VR-08-039 | OCR field decision | Field decision currently `Pending` | `PRESCRIPTIONS.OCR_FIELD_ALREADY_DECIDED` |
 | VR-08-040 | Controlled register query | `to − from ≤ 366` days, `from ≤ to` | `PRESCRIPTIONS.REGISTER_RANGE_TOO_LARGE` |
 
-All validation errors are RFC 9457 Problem Details with HTTP 422 unless another status is stated; field-level errors appear in `errors`.
+| VR-08-041 | PATCH body | Only fields of the resource that may change | `PRESCRIPTIONS.FIELD_READ_ONLY` |
+| VR-08-042 | List filters | `from ≤ to`, known status, `pageSize` ≤ 100 | `PRESCRIPTIONS.QUERY_INVALID` |
+
+Status of these errors (amended 2026-12-24, the conventions of all modules):
+
+- What is wrong with a request field on its own is 400 `COMMON.VALIDATION_FAILED` with the code under its field in `errors`: `PRESCRIBER_NAME_REQUIRED`, `FIELD_TOO_LONG`, `ITEM_MEDICINE_XOR_TEXT`, `QUANTITY_INVALID`, `ROUTE_INVALID`, `CANCEL_REASON_REQUIRED`, `FIELD_READ_ONLY`, `QUERY_INVALID`.
+- What depends on stored data or on the date is 422 with that code, unless another status is stated.
+- `CHECKLIST_INCOMPLETE` names every missing entry in `errors`: `checklist.<entry>`, `itemAcknowledgements.<itemId>`, `checklistVersion`.
 
 ## 10. API Requirements
 
-Base: `/api/v1`. Branch-scoped paths prefixed with `/branches/{branchId}`. All mutating requests on mutable resources use `If-Match`.
+Base: `/api/v1`. Branch-scoped paths prefixed with `/branches/{branchId}`. All mutating requests on mutable resources use `If-Match`. There is one ETag per prescription for header, items and actions; every change renews it. A PATCH changes only the fields that are sent; null clears a field.
 
 | Method | Path | Purpose | Permission | Idempotency |
 |---|---|---|---|---|
-| GET | `/settings/prescriptions` | Read prescription settings | `prescriptions.prescriptions.read` | n/a |
-| PUT | `/settings/prescriptions` | Update prescription settings | `settings.organization.manage` | If-Match |
+| GET, PATCH | `/settings/organization` | Prescription settings are part of the settings API of SPEC-10 (replaces `/settings/prescriptions`) | Read: Authenticated; change: `settings.organization.manage` | If-Match |
 | GET | `/prescribers?q=&page=&pageSize=` | Search prescribers | `prescriptions.prescriptions.read` | n/a |
-| POST | `/prescribers` | Create prescriber | `prescriptions.prescriptions.create` | Optional `Idempotency-Key` |
+| POST | `/prescribers` | Create prescriber (a probable duplicate gives 201 with `warnings`) | `prescriptions.prescriptions.create` | No |
 | PATCH | `/prescribers/{prescriberId}` | Update prescriber | `prescriptions.prescribers.manage` | If-Match |
 | POST | `/prescribers/{prescriberId}/deactivate` | Deactivate prescriber | `prescriptions.prescribers.manage` | If-Match |
 | GET | `/branches/{branchId}/prescriptions` | List/search | `prescriptions.prescriptions.read` | n/a |
-| POST | `/branches/{branchId}/prescriptions` | Create draft (header + optional items) | `prescriptions.prescriptions.create` | Optional `Idempotency-Key` |
+| POST | `/branches/{branchId}/prescriptions` | Create draft (header + optional items) | `prescriptions.prescriptions.create` | **Required** (a double click must not use two numbers) |
 | GET | `/branches/{branchId}/prescriptions/{id}` | Detail (access-logged) | `prescriptions.prescriptions.read` | n/a |
 | PATCH | `/branches/{branchId}/prescriptions/{id}` | Edit header | `prescriptions.prescriptions.create` | If-Match |
 | POST | `/branches/{branchId}/prescriptions/{id}/items` | Add item | `prescriptions.prescriptions.create` | If-Match (prescription) |
@@ -317,11 +341,11 @@ Base: `/api/v1`. Branch-scoped paths prefixed with `/branches/{branchId}`. All m
 | POST | `/branches/{branchId}/prescriptions/{id}/verify` | PendingVerification → Verified | `prescriptions.prescriptions.verify` | If-Match |
 | POST | `/branches/{branchId}/prescriptions/{id}/cancel` | Cancel | `prescriptions.prescriptions.cancel` | If-Match |
 | GET | `/branches/{branchId}/prescriptions/{id}/history` | Status history | `prescriptions.prescriptions.read` | n/a |
-| POST | `/branches/{branchId}/prescriptions/{id}/attachments` | Upload (multipart/form-data) | `prescriptions.prescriptions.create` | Optional `Idempotency-Key` |
+| POST | `/branches/{branchId}/prescriptions/{id}/attachments` | Upload (multipart/form-data, field `file`) | `prescriptions.prescriptions.create` | No |
 | GET | `/branches/{branchId}/prescriptions/{id}/attachments` | List attachment metadata | `prescriptions.prescriptions.read` | n/a |
-| POST | `/branches/{branchId}/prescriptions/{id}/attachments/{attachmentId}/access-url` | Issue pre-signed URL (300 s) | `prescriptions.prescriptions.read` | n/a |
+| GET | `/branches/{branchId}/prescriptions/{id}/attachments/{attachmentId}/content` | The file itself: `inline`, `nosniff`, `Cache-Control: no-store`; logged (replaces `access-url`, which comes back with D-06) | `prescriptions.prescriptions.read` | n/a |
 | DELETE | `/branches/{branchId}/prescriptions/{id}/attachments/{attachmentId}` | Unlink before verification | `prescriptions.prescriptions.create` | n/a |
-| GET | `/branches/{branchId}/prescriptions/{id}/dispensing-context` | Items/remaining/alerts for POS | `prescriptions.dispense` | n/a |
+| GET | `/branches/{branchId}/prescriptions/{id}/dispensing-context` | Items, remaining quantities, prices, stock and suggested quantity for the POS; served by Sales (2026-12-25) | `prescriptions.dispense` | n/a |
 | POST | `/branches/{branchId}/sales` (SPEC-06) | Sale completion incl. dispensing | `sales.pos.sell` + `prescriptions.dispense` (+ `prescriptions.controlled.dispense`) | **Required** |
 | POST | `/branches/{branchId}/sales/{saleId}/void` (SPEC-06) | Void incl. dispensing reversal | `sales.sales.void` | **Required** |
 | GET | `/branches/{branchId}/sales/{saleId}/dispensing-labels?lang=ar\|en\|both` | Labels PDF (P2) | `prescriptions.prescriptions.read` | n/a |
@@ -333,7 +357,7 @@ Base: `/api/v1`. Branch-scoped paths prefixed with `/branches/{branchId}`. All m
 | GET | `/branches/{branchId}/prescriptions/{id}/ocr-extractions/{extractionId}` | Read OCR suggestions | `prescriptions.prescriptions.read` | n/a |
 | POST | `/branches/{branchId}/prescriptions/{id}/ocr-extractions/{extractionId}/fields/{fieldKey}/decision` | Accept / edit / reject a suggestion | `prescriptions.prescriptions.create` | If-Match |
 | GET | `/branches/{branchId}/controlled-register?from=&to=&medicineId=&cursor=&limit=` | Read register | `prescriptions.controlled-register.read` | n/a |
-| POST | `/branches/{branchId}/controlled-register/exports` | Export CSV/PDF | `prescriptions.controlled-register.read` | Optional `Idempotency-Key` |
+| POST | `/branches/{branchId}/controlled-register/exports` | Export: a CSV file, or with `pdf` the entries that the web app prints into a PDF (2026-12-25) | `prescriptions.controlled-register.read` | n/a |
 | GET | `/patients/{patientId}/prescriptions` | Patient's prescriptions across permitted branches | `prescriptions.prescriptions.read` + `patients.profiles.read` | n/a |
 
 Example — verify request:
@@ -369,11 +393,11 @@ No values in this example are clinical data; the provider is the sole source of 
 
 ## 11. Authorization Requirements
 
-1. Every endpoint enforces permission, branch assignment, and organization on the backend (BR-G-17). Cross-organization identifiers return 404 `PRESCRIPTIONS.NOT_FOUND`; a branch outside the caller's assignment returns 403 `COMMON.FORBIDDEN` (CS-07, CS-08).
+1. Every endpoint enforces permission, branch assignment, and organization on the backend (BR-G-17). Cross-organization identifiers return 404 `PRESCRIPTIONS.NOT_FOUND`; a branch outside the caller's assignment returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07, CS-08).
 2. A prescription id whose `BranchId` differs from the route `branchId` returns 404 `PRESCRIPTIONS.NOT_FOUND`.
 3. Sale completion with prescription-linked lines requires `sales.pos.sell` and `prescriptions.dispense`; with controlled lines additionally `prescriptions.controlled.dispense` (403 `PRESCRIPTIONS.CONTROLLED_DISPENSE_FORBIDDEN`, whole sale rejected).
 4. The pharmacist recorded on `DispensingRecord` is the authenticated user who completes the sale; no "on behalf of" field exists in v1.
-5. Pre-signed URLs are generated only after authorization; the URL itself carries no additional authorization and expires after 300 s.
+5. A file has no other address than the content endpoint, which checks the permission and the branch on every request. With object storage (D-06), pre-signed URLs are generated only after authorization and expire after 300 s.
 6. `PLATFORM_ADMIN` has no access unless a valid `SupportAccessGrant` exists (SPEC-02); support access to attachments is denied in v1 even with a grant (pending REG-04).
 
 ## 12. Error Handling
@@ -381,27 +405,30 @@ No values in this example are clinical data; the provider is the sole source of 
 | HTTP | Code | When |
 |---|---|---|
 | 400 | (framework) | Malformed JSON / multipart |
-| 403 | `COMMON.FORBIDDEN` | Missing permission or branch not assigned |
+| 403 | `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` | Missing permission or branch not assigned |
 | 403 | `PRESCRIPTIONS.CONTROLLED_DISPENSE_FORBIDDEN` | Controlled line without `prescriptions.controlled.dispense` |
 | 404 | `PRESCRIPTIONS.NOT_FOUND` | Prescription/item/attachment/extraction not found in org+branch |
 | 409 | `PRESCRIPTIONS.INVALID_STATUS_TRANSITION` | Action not allowed in current status |
 | 409 | `PRESCRIPTIONS.IMMUTABLE_AFTER_DISPENSING` | Edit after first dispensing |
-| 409 | `PRESCRIPTIONS.ATTACHMENT_NOT_AVAILABLE` | URL requested while scan `Pending`/`Infected`/`ScanFailed` |
+| 409 | `PRESCRIPTIONS.ATTACHMENT_NOT_AVAILABLE` | Opened while scan `Pending`/`Infected`/`ScanFailed` |
 | 409 | `PRESCRIPTIONS.ATTACHMENT_LOCKED` | Unlink after verification |
 | 409 | `PRESCRIPTIONS.OCR_FIELD_ALREADY_DECIDED` | Second decision on same OCR field |
-| 412 | `PRESCRIPTIONS.VERSION_MISMATCH` | `If-Match` mismatch |
+| 412 | `COMMON.CONCURRENCY_CONFLICT` | `If-Match` mismatch |
 | 413 | `PRESCRIPTIONS.ATTACHMENT_TOO_LARGE` | Size limit |
 | 415 | `PRESCRIPTIONS.ATTACHMENT_TYPE_NOT_ALLOWED` | Type not allowed |
+| 400 | `COMMON.VALIDATION_FAILED` + field codes of §9 | Field validation |
 | 422 | Codes in §9 | Business validation |
+| 428 | `COMMON.PRECONDITION_REQUIRED` | `If-Match` missing |
 | 422 | `COMMON.IDEMPOTENCY_KEY_REUSED` | Same key, different payload |
 | 503 | `PRESCRIPTIONS.PROVIDER_UNAVAILABLE` | Storage or scanner unavailable on upload (upload not persisted) |
+| 503 | `PATIENTS.ACCESS_LOG_UNAVAILABLE` | The access could not be recorded; nothing is shown or changed |
 
 Dispensing errors raised inside sale completion abort the whole sale transaction (BR-G-19): no sale, no stock movement, no dispensing record, no register entry. The Problem Details `errors` map identifies the failing line as `lines[n].prescriptionItemId`.
 
 ## 13. Edge Cases
 
 1. Patient buys 1 of 3 prescribed packs on day 1, 2 on day 10 (CS-04) → two sales, two (or more, per batch) dispensing records, final status `FullyDispensed`.
-2. Second visit after `ExpiresOn` but before the nightly job → dispensing rejected `PRESCRIPTIONS.EXPIRED`; job later sets `Expired`.
+2. Second visit after `ExpiresOn` but before the expiry job has run → dispensing rejected `PRESCRIPTIONS.EXPIRED`; job later sets `Expired`.
 3. Two pharmacists dispense the same remaining quantity concurrently → one sale succeeds, the other fails `PRESCRIPTIONS.QUANTITY_EXCEEDS_REMAINING`.
 4. One sale line allocates from two batches (FEFO) → two dispensing records for one sale line.
 5. Two sale lines in one sale reference the same item → the sum is validated against remaining.
@@ -411,7 +438,7 @@ Dispensing errors raised inside sale completion abort the whole sale transaction
 9. Prescription with patient, sale started without patient → sale patient is set automatically from the prescription.
 10. Sale voided after prescription `Expired` → quantities reversed, status remains `Expired`.
 11. Sale voided after prescription `Cancelled` → quantities reversed, status remains `Cancelled`.
-12. Upload succeeds but scanner never responds → `ScanStatus` becomes `ScanFailed` after 10 min; attachment cannot be viewed; user may re-upload.
+12. Upload succeeds but scanner never responds → `ScanStatus` becomes `ScanFailed` after 10 min; attachment cannot be viewed; user may re-upload. A file that the scanner cannot check at all (too large or too complex for it) fails at once.
 13. HEIC uploaded from iPhone → stored as-is; preview conversion pending OD-08-04.
 14. OCR suggests a medicine not in the catalog → suggestion can only populate a free-text item, which still must be resolved before verification.
 15. Interaction provider down at verification → banner "Interaction check unavailable"; verification proceeds; dispensing context re-checks.
@@ -467,12 +494,14 @@ Dispensing errors raised inside sale completion abort the whole sale transaction
 ## 17. Security and Privacy Considerations
 
 1. Prescription data is patient health data: access is permission- and branch-scoped, detail and attachment reads are access-logged (BR-G-29), and logs exclude clinical text (NFR-08-011).
-2. Attachments: private buckets, random object keys unrelated to patient data, content-type verification by signature, malware scanning before viewing, short-lived pre-signed URLs, `Content-Disposition: inline` with sanitized file name, no client-side caching headers (`Cache-Control: no-store`).
+2. Attachments: private storage outside the web root, random file ids unrelated to patient data, content-type verification by signature, malware scanning before viewing, authorized and logged opening (pre-signed URLs with D-06), `Content-Disposition: inline` with a generated file name, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`.
+   - Scanning (2026-12-24): the job `prescriptions.attachment-scan` sends each new file to ClamAV within about 30 seconds of the upload, outside the upload transaction. Only the exact answer "OK" for the complete file makes it `Clean`. `Infected`: the file is deleted, the uploader gets the notification `ATTACHMENT_INFECTED`, and `PRESCRIPTIONS.ATTACHMENT_INFECTED` is audited. Files stored before the scanner was switched on are closed (shown as `Pending`) until they are scanned too.
+   - Without a scanner (OD-G-01) uploads are stored as `NotScanned` and can be opened, also in production. In place are then the signature check for JPEG, PNG, PDF and HEIC, size and count limits, and the points above.
 3. EXIF metadata (including GPS) is retained in the stored original; a stripped copy for viewing is pending OD-08-04.
 4. OCR and interaction providers are third-party processors; no data is sent until the provider is selected and the privacy review (REG-10, REG-04) is complete; toggles default OFF.
 5. Only the minimum fields needed are sent to providers (attachment image for OCR; ingredient identifiers only — no patient identifiers — for interaction checks).
-6. Controlled register entries snapshot patient and prescriber names; access requires a dedicated permission and exports are audited.
-7. Audit entries are written in the same transaction as the change (BR-G-16) and are hash-chained (ADR-008).
+6. Controlled register entries snapshot patient and prescriber names; access requires a dedicated permission, exports are audited, and every answer writes one access log entry per patient in it (2026-12-25).
+7. Audit entries are written in the same transaction as the change (BR-G-16); the hash chain is deferred (D-11).
 8. No feature in this module is presented as diagnosis, prescribing, or clinical approval; alert screens carry the disclaimer: "Decision support only. Information depends on the configured reference source and may be incomplete. The pharmacist remains responsible for the dispensing decision."
 
 ## 18. Testing Considerations
@@ -482,7 +511,7 @@ Dispensing errors raised inside sale completion abort the whole sale transaction
 3. CS-07/CS-08 tests on every endpoint group (branch → 403, organization → 404).
 4. Atomicity: fault injection after dispensing record insert proves full rollback of sale, movements, dispensing records, register entries (CS-10 analogue).
 5. Idempotent retry of sale completion with prescription lines produces one set of dispensing records (CS-11).
-6. Malware scanning tested with the EICAR test file; OCR and interaction providers tested with fake adapters only — no real clinical data in test fixtures.
+6. Malware scanning tested against a local server that speaks the protocol of clamd and gives the answer of the EICAR test file; a real ClamAV is a manual check ([DEPLOYMENT-ARCHITECTURE](../architecture/DEPLOYMENT-ARCHITECTURE.md) §4.2, MC-07); OCR and interaction providers tested with fake adapters only — no real clinical data in test fixtures.
 7. Expiry tested around the branch time zone boundary (`Africa/Cairo`, 23:59 / 00:00 / 00:30).
 
 ## 19. Open Decisions
@@ -493,7 +522,7 @@ Dispensing errors raised inside sale completion abort the whole sale transaction
 | OD-08-02 | Should a sales return of a dispensed line restore the prescription's remaining quantity? (linked REG-11) | No restoration |
 | OD-08-03 | Four-eyes rule: must the verifier differ from the registrant (at least for controlled medicines)? | Same user allowed |
 | OD-08-04 | HEIC preview conversion and EXIF-stripped viewing copy. | Original served; HEIC may not preview in all browsers |
-| OD-08-05 | Malware scanning engine (self-hosted vs managed service). | Abstraction only; `NotScanned` outside Production |
+| OD-08-05 | Malware scanning engine (self-hosted vs managed service). | **Resolved 2026-12-24:** ClamAV on the own server (OD-G-01); without one files are `NotScanned` |
 | OD-08-06 | OCR provider selection, data location, processor terms (REG-10, REG-04). | OCR disabled |
 | OD-08-07 | Licensed drug interaction source and mapping of catalog ingredients to source codes (REG-09). | Interaction checks disabled |
 | OD-08-08 | Dispensing label sizes and printer support beyond 50×30 mm PDF. | 50×30 mm PDF |

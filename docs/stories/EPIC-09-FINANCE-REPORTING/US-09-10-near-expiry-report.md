@@ -6,12 +6,26 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
-> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.
+> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-09-066: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -47,7 +61,7 @@ Delivers the capability defined by FR-09-028 with scoped results and measurable 
 ### US-09-10-AC3: Permission denied
 - **Given** a caller lacks `reports.inventory.read` or is assigned to a different branch in the same organization
 - **When** they request or change this capability
-- **Then** the API returns 403 `COMMON.FORBIDDEN` and returns no restricted data.
+- **Then** the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and returns no restricted data. (amended 2026-12-24: common error codes)
 
 ### US-09-10-AC4: Cross-organization isolation
 - **Given** the requested organization-owned resource belongs to another organization
@@ -66,11 +80,13 @@ Delivers the capability defined by FR-09-028 with scoped results and measurable 
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Invalid value / forbidden transition defined by FR-09-028 | 400 with the applicable `REPORTS.INVALID_DATE_RANGE` or `REPORTS.INVALID_GROUP_BY` code defined in SPEC-09 |
-| Missing permission or branch assignment | 403 `COMMON.FORBIDDEN` |
+| Missing permission or branch assignment | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Resource belongs to another organization | 404 `COMMON.NOT_FOUND` |
-| Stale `If-Match`, when applicable | 412 `COMMON.PRECONDITION_FAILED` |
+| Stale `If-Match`, when applicable | 412 `COMMON.CONCURRENCY_CONFLICT` |
 
 ## Edge Cases
+- `days` outside 1–730 is 400 with `REPORTS.INVALID_EXPIRY_WINDOW` under the field.
+- A batch that expires today has expired. Quarantined batches are listed with their class.
 - Empty result sets return no rows and correctly defined zero totals.
 - Concurrent duplicate event delivery is deduplicated when the FR requires idempotency.
 - Business-date calculations use the branch time zone; immutable ledgers are corrected by compensating entries.

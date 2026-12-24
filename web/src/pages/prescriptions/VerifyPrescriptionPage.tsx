@@ -14,6 +14,7 @@ import { Check } from './Check';
 import { PrescriptionFacts } from './PrescriptionFacts';
 import { isViewable, prescriptionKey, prescriptionsPage, prescriptionsPath, type Prescription, type PrescriptionItem } from './prescriptions';
 import { useAttachmentName } from './useAttachmentName';
+import { useScanProgress } from './useScanProgress';
 import { VerifyItem } from './VerifyItem';
 
 /** The pharmacist compares the picture with the items and confirms each of them (US-08-08). */
@@ -23,6 +24,7 @@ export function VerifyPrescriptionPage() {
   const path = `${prescriptionsPath(branchId)}/${prescriptionId}`;
   const page = `${prescriptionsPage(branchId)}/${prescriptionId}`;
   const { query, reload, saved } = useRecord<Prescription>(prescriptionKey(branchId, prescriptionId), path);
+  useScanProgress(path, query.data?.data, () => query.refetch());
   return (
     <QueryView query={query}>
       {(record) => (
@@ -62,6 +64,7 @@ function Pictures({ path, prescription: p }: { path: string; prescription: Presc
   return (
     <Section title={t('attachments.title')}>
       {!chosen && <Alert tone="warning">{t('verify.noPicture')}</Alert>}
+      {p.attachments.some((a) => a.scanStatus === 'Pending') && <p className="my-2 text-sm text-muted">{t('attachments.scanHelp.Pending')}</p>}
       {chosen && (
         <div className="space-y-3">
           {files.length > 1 && (
@@ -102,7 +105,7 @@ function Verification({ path, page, record: { data: p, etag }, onSaved, onReload
 
   const names = confirmed.etag === etag ? confirmed.names : [];
   const outdated = confirmed.etag !== etag && confirmed.names.length > 0;
-  const checks = ['prescriberAndDateLegible', 'patientIdentityMatches', ...(p.attachments.length > 0 ? ['attachmentMatchesItems'] : [])];
+  const checks = ['prescriberAndDateLegible', 'patientIdentityMatches', ...(p.attachments.some(isViewable) ? ['attachmentMatchesItems'] : [])];
   const missing = [...checks, ...p.items.map((i) => i.id)].filter((name) => !names.includes(name));
   const check = (name: string) => ({
     checked: names.includes(name),
@@ -125,7 +128,7 @@ function Verification({ path, page, record: { data: p, etag }, onSaved, onReload
     try {
       const body = {
         checklistVersion: CHECKLIST_VERSION,
-        checklist: { prescriberAndDateLegible: true, patientIdentityMatches: true, attachmentMatchesItems: p.attachments.length > 0 },
+        checklist: { prescriberAndDateLegible: true, patientIdentityMatches: true, attachmentMatchesItems: p.attachments.some(isViewable) },
         itemAcknowledgements: p.items.map((i) => ({ itemId: i.id, verified: true })),
       };
       onSaved(await apiFetchWithEtag<Prescription>(`${path}/verify`, { method: 'POST', body, ifMatch: etag ?? undefined }));

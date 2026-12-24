@@ -17,6 +17,15 @@ public static class NotificationType
     /// <summary>Parameters: cashierName, variance, businessDate.</summary>
     public const string CashVarianceAboveThreshold = "CASH_VARIANCE_ABOVE_THRESHOLD";
 
+    /// <summary>To the owner of the session only. Parameters: managerName, businessDate.</summary>
+    public const string CashSessionForceClosed = "CASH_SESSION_FORCE_CLOSED";
+
+    /// <summary>Parameters: cashierName, businessDate (when it was opened).</summary>
+    public const string CashSessionStillOpen = "CASH_SESSION_STILL_OPEN";
+
+    /// <summary>To the uploader only. Parameters: prescriptionNumber.</summary>
+    public const string AttachmentInfected = "ATTACHMENT_INFECTED";
+
     /// <summary>Parameters: userName, invoiceNumber, amount.</summary>
     public const string ReturnPendingApproval = "RETURN_PENDING_APPROVAL";
 

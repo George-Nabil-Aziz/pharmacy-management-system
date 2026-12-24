@@ -13,6 +13,11 @@ public sealed class RolesTests(TestPharmacy pharmacy) : IClassFixture<TestPharma
         response.Status.Should().Be(200);
         var permissions = response.Body.EnumerateArray().SelectMany(g => g.GetProperty("permissions").EnumerateArray()).ToList();
         permissions.Select(p => p.GetProperty("code").GetString()).Should().BeEquivalentTo(PermissionCatalog.OrganizationPermissions.Select(p => p.Code));
+        foreach (var name in new[] { "module", "nameEn", "nameAr", "descriptionEn", "descriptionAr" })
+        {
+            permissions.Should().OnlyContain(p => p.GetProperty(name).GetString()!.Length > 0, name);
+        }
+
         permissions.Where(p => p.GetProperty("isOverrideEligible").GetBoolean()).Select(p => p.GetProperty("code").GetString())
             .Should().BeEquivalentTo("sales.discounts.override", "sales.sales.void", "sales.returns.approve");
     }

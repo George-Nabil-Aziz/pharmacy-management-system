@@ -70,7 +70,7 @@ const schema = z.object({ fullName: requiredText, mobilePhone: requiredText });
 
 /** Name and phone are enough at the counter (FR-07-022); the rest can be added later. */
 function NewPatientDialog({ onAdded, onClose }: { onAdded: (patient: Patient) => void; onClose: () => void }) {
-  const { t } = useTranslation('patients');
+  const { t } = useTranslation(['patients', 'pos']);
   const { field, onSubmit, failure, busy } = useApiForm(schema, { fullName: '', mobilePhone: '' }, async (values) => onAdded(await apiFetch<Patient>('/patients', { method: 'POST', body: values })));
   return (
     <FormDialog title={t('pos:patient.add')} onSubmit={onSubmit} failure={failure} busy={busy} onClose={onClose} submitLabel={t('create')}>

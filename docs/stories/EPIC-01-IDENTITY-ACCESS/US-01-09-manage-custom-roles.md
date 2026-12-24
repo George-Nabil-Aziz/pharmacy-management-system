@@ -6,11 +6,24 @@
 
 
 
+
+
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -37,7 +50,7 @@ Pharmacies differ (e.g., a senior cashier who may approve returns); custom roles
 ### US-01-09-AC1: Create a custom role
 - **Given** an Owner
 - **When** she posts `/api/v1/roles` with `nameEn = "Senior Cashier"`, `nameAr = "كاشير أول"`, description, and permissions `[sales.pos.sell, sales.sales.read, sales.returns.create, sales.returns.approve]`
-- **Then** the response is 201 with the role id and an `ETag`, `IsSystem = false`, and audit event `identity.role.created` records the permission list.
+- **Then** the response is 201 with the role id and an `ETag`, `IsSystem = false`, and audit event `IDENTITY.ROLE_PERMISSIONS_CHANGED` records the permission list. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-09-AC2: Clone a system role
 - **Given** an Owner
@@ -47,7 +60,7 @@ Pharmacies differ (e.g., a senior cashier who may approve returns); custom roles
 ### US-01-09-AC3: Update with optimistic concurrency and prompt effect
 - **Given** custom role `R` held by user `U`, with current ETag `E1`
 - **When** the Owner sends `PUT /api/v1/roles/{R}` with `If-Match: E1` removing `sales.returns.approve`
-- **Then** the response is 200 with a new ETag, audit event `identity.role.updated` contains before/after permission lists
+- **Then** the response is 200 with a new ETag, audit event `IDENTITY.ROLE_PERMISSIONS_CHANGED` contains before/after permission lists (amended 2026-12-24: SPEC-10 event code)
 - **And** `U`'s next request on the same node is evaluated without `sales.returns.approve`, and on all nodes within ≤ 60 s.
 
 ### US-01-09-AC4: Stale ETag is rejected
@@ -58,7 +71,7 @@ Pharmacies differ (e.g., a senior cashier who may approve returns); custom roles
 ### US-01-09-AC5: Delete only unused roles
 - **Given** custom role `R1` held by 1 user and custom role `R2` held by none
 - **When** the Owner deletes `R1` and then `R2`
-- **Then** `R1` returns 409 `IDENTITY.ROLE_IN_USE` and `R2` returns 204 with audit event `identity.role.deleted`.
+- **Then** `R1` returns 409 `IDENTITY.ROLE_IN_USE` and `R2` returns 204 with audit event `IDENTITY.ROLE_PERMISSIONS_CHANGED`. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-09-AC6: Privilege escalation is blocked
 - **Given** a user holding `MANAGER` plus a custom role granting `identity.roles.manage`, and not holding `settings.organization.manage`

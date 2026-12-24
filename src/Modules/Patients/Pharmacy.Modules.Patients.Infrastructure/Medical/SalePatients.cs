@@ -17,6 +17,8 @@ public sealed class SalePatients(Db db, MedicalAccessLog accessLog, ICatalogQuer
     private static readonly Error AcknowledgementRequired = new("PATIENTS.ALLERGY_ACKNOWLEDGEMENT_REQUIRED", "The patient is allergic to an ingredient of a medicine. This must be acknowledged first.", ErrorKind.Unprocessable);
     private static readonly Error Blocked = new("PATIENTS.ALLERGY_BLOCKED", "The patient is allergic to an ingredient of a medicine. It cannot be sold to this patient.", ErrorKind.Unprocessable);
 
+    private static readonly Error NotCheckable = Errors.Validation(("medicineIds", "PATIENTS.INVALID_ALLERGY_CHECK"));
+
     private sealed record Allergy(Guid Id, Guid? IngredientId, string Severity, string? Reaction);
 
     private sealed record Found(IReadOnlyList<AllergyMatch> Matches, int FreeTexts);
@@ -32,7 +34,7 @@ public sealed class SalePatients(Db db, MedicalAccessLog accessLog, ICatalogQuer
             var medicines = ids.Count is >= 1 and <= MaxMedicines ? await catalog.GetMedicinesAsync(access.OrganizationId, null, ids, s.Transaction, s.Ct) : null;
             if (medicines is null || medicines.Count < ids.Count)
             {
-                return Result<AllergyCheck>.Failure(Errors.Validation(("medicineIds", "PATIENTS.INVALID_ALLERGY_CHECK")));
+                return Result<AllergyCheck>.Failure(NotCheckable);
             }
 
             var patient = await LockAndLogAsync(s, access, patientId);
@@ -52,6 +54,7 @@ public sealed class SalePatients(Db db, MedicalAccessLog accessLog, ICatalogQuer
         DbTransaction transaction, SaleAccess access, Guid patientId, IReadOnlyCollection<Guid> medicineIds, IReadOnlyList<AllergyAcknowledgement?> acknowledgements, string mode, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(access);
+        ArgumentNullException.ThrowIfNull(medicineIds);
         ArgumentNullException.ThrowIfNull(acknowledgements);
         if (InvalidReasons(acknowledgements) is { } invalid)
         {
@@ -66,7 +69,13 @@ public sealed class SalePatients(Db db, MedicalAccessLog accessLog, ICatalogQuer
         }
 
         // Severity and reaction are never part of an error (SPEC-07 §12); the POS asks for the check again to show them.
-        var medicines = await catalog.GetMedicinesAsync(access.OrganizationId, null, medicineIds, transaction, cancellationToken);
+        var ids = medicineIds.Distinct().ToList();
+        var medicines = await catalog.GetMedicinesAsync(access.OrganizationId, null, ids, transaction, cancellationToken);
+        if (medicines.Count < ids.Count)
+        {
+            return Refused(NotCheckable); // nothing may be sold that was not compared with the allergies
+        }
+
         var matches = (await FindAsync(s, access.OrganizationId, patientId, medicines, withDetail: false)).Matches;
         var given = acknowledgements.OfType<AllergyAcknowledgement>().ToLookup(a => (a.MedicineId, a.AllergyId));
         var open = mode == Block ? matches : [.. matches.Where(m => !given[(m.MedicineId, m.AllergyId)].Any())];

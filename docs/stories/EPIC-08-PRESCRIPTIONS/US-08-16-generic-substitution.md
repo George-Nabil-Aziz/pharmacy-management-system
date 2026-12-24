@@ -54,7 +54,7 @@ Avoids lost sales and patient return visits when the prescribed brand is unavail
 ### US-08-16-AC6: Permission denied
 - **Given** a Cashier without `prescriptions.prescriptions.verify`
 - **When** the Cashier posts a substitution
-- **Then** the response is 403 `COMMON.FORBIDDEN`.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ### US-08-16-AC7: Non-listed substitute shows warning
 - **Given** active medicine H that is not a `MedicineAlternative` of M
@@ -75,7 +75,7 @@ Avoids lost sales and patient return visits when the prescribed brand is unavail
 | Missing reason text for Other | 422 `PRESCRIPTIONS.SUBSTITUTION_REASON_REQUIRED` |
 | Consent false when required | 422 `PRESCRIPTIONS.CONSENT_REQUIRED` |
 | Status not Verified/PartiallyDispensed | 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Recording a new substitution deactivates the previous active one for the item.

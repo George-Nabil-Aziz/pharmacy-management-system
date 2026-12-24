@@ -1,8 +1,10 @@
 # Pharmacy Management System — Documentation
 
-Documentation-phase deliverables for a multi-organization, multi-branch Pharmacy Management System (ASP.NET Core .NET 10 modular monolith + React/TypeScript + PostgreSQL 17). Nothing in this folder is application code.
+Software design documents of the Pharmacy Management System (ASP.NET Core .NET 10 modular monolith, React and TypeScript, PostgreSQL 17 or later). Nothing in this folder is application code.
 
-**Status (2026-11-11): documentation phase complete; validation clean; Phase 0 implementation in progress.**
+**Status (2026-12-24): implementation in progress.** Built and described as built: Identity, Organization, Platform (audit, notifications, preferences, settings, e-mail queue, jobs), Catalog, suppliers, Patients, Prescriptions without dispensing and cash sessions, all with their screens; the stock ledger with FEFO, goods receipts, quote, POS search, sale completion, receipts and sales history on the server. Being built: stock documents and jobs, voids and returns, the screens of receipts and POS. Then follow dispensing and reports. What the built parts still lack is in [roadmap/SDD-GAPS.md](roadmap/SDD-GAPS.md).
+
+**How to read:** the specifications and stories describe the required behavior, with `(amended 2026-12-24: …)` where a decision changed it. The architecture documents start with an "As built" section; the rest is the target design. Decisions and their reasons are in [ASSUMPTIONS-AND-OPEN-DECISIONS.md](ASSUMPTIONS-AND-OPEN-DECISIONS.md) §2.
 
 **Scope decision 2026-11-11:** the first release serves **one pharmacy** on a server **without Docker**. Everything removed or simplified is recorded, with add-back steps, in [roadmap/DEFERRED-SCOPE.md](roadmap/DEFERRED-SCOPE.md) and [ADR-011](architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md). Decided: single branch (D-17); patients and prescriptions from day one (D-18). No scope questions are open.
 
@@ -12,6 +14,8 @@ Documentation-phase deliverables for a multi-organization, multi-branch Pharmacy
 2. [PROJECT-VISION.md](PROJECT-VISION.md), then [MASTER-SDD.md](MASTER-SDD.md).
 3. [roadmap/RELEASE-PLAN.md](roadmap/RELEASE-PLAN.md) for MVP / V1 / Future, then [roadmap/IMPLEMENTATION-ROADMAP.md](roadmap/IMPLEMENTATION-ROADMAP.md).
 4. [superpowers/plans/2026-11-10-implementation-execution-plan.md](superpowers/plans/2026-11-10-implementation-execution-plan.md) for the task breakdown, and [phase-0-foundation](superpowers/plans/2026-11-10-phase-0-foundation.md) for the first tasks step by step.
+5. To write code: [IMPLEMENTATION-CONVENTIONS.md](IMPLEMENTATION-CONVENTIONS.md) and [architecture/SYSTEM-ARCHITECTURE.md](architecture/SYSTEM-ARCHITECTURE.md) §0.
+6. To see progress: [roadmap/STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) (criteria named by a test), [roadmap/SDD-GAPS.md](roadmap/SDD-GAPS.md) (what is missing) and [test-plans/MANUAL-CHECKS.md](test-plans/MANUAL-CHECKS.md) (what a person checks before go-live).
 
 Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD.md`, `3. Specs & Stories Roadmap.md`, `4. Superpowers Workflow Prompt.md`.
 
@@ -25,6 +29,7 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 | `node scripts/docs/gen-registers.mjs` | Regenerates the module open-decision register in ASSUMPTIONS-AND-OPEN-DECISIONS |
 | `node scripts/docs/gen-scope-notes.mjs` | Writes the single-pharmacy *Scope note* into every spec (§4.1) and affected story; idempotent |
 | `node scripts/docs/gen-test-cases.mjs` | Regenerates the detailed test-case catalog [test-cases/](test-cases/README.md) (one case per TS scenario) from the stories |
+| `node scripts/docs/story-coverage.mjs` | Shows which acceptance criteria are named by a test; `--missing` lists those that are not, `--write` regenerates [STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) |
 
 ## Key numbers (verified by the validation script)
 
@@ -32,24 +37,22 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 |---|---|
 | Specifications | 10 |
 | Epics | 10 |
-| User stories | 223 (MVP 131 · V1 58 · Future 34) |
+| User stories | 223 (MVP 130 · V1 51 · Future 42) |
 | Functional requirements | 509 |
-| Business rules | 35 global + 243 module |
+| Business rules | 35 global + 246 module |
 | Non-functional requirements | 10 global + 114 module |
 | Acceptance criteria (Given/When/Then) | 1,258 |
 | Test scenarios / detailed test cases | 1,231 (all 13 critical scenarios covered) — catalog in [test-cases/](test-cases/README.md) |
-| ADRs | 10 (ADR-002, 005 and 008 amended 2026-11-10) |
-| Open decisions | 112 module + 8 global (each with a default) |
+| ADRs | 11 (ADR-001, 002 and 005 to 010 amended, last on 2026-12-24) |
+| Open decisions | 114 module + 8 global (each with a default) |
 | Assumptions / risks | 30 / 25 |
 
 ## Execution rules for future work
 
-- Run at most one authoring agent at a time (usage-limit protection).
 - Never recreate completed files. Run the validation script before and after changes.
 - Specifications are authoritative for module behavior. Architecture documents and ADRs must follow them, and any change is recorded as an amendment.
-- Product-owner decisions recorded 2026-11-10:
-  - 2026-11-10: PostgreSQL RLS enabled from the MVP — **superseded 2026-11-11** by the single-pharmacy decision (RLS deferred, `organization_id` kept; ADR-011);
-  - no git repository yet; commit steps in the plans start when the owner approves.
+- Product-owner decision of 2026-11-10: PostgreSQL RLS enabled from the MVP — **superseded 2026-11-11** by the single-pharmacy decision (RLS deferred, `organization_id` kept; ADR-011).
+- Several agents may work at the same time, each on its own branch ([CONTINUE-PROMPT.md](CONTINUE-PROMPT.md)).
 
 ## Progress checklist
 
@@ -74,7 +77,7 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 
 ### Architecture
 - [x] SYSTEM, DATABASE, API, SECURITY, INVENTORY, DEPLOYMENT architecture
-- [x] ADR-001 … ADR-010
+- [x] ADR-001 … ADR-011 (as-built amendments 2026-12-24)
 - [x] Consistency review across specs, architecture and ADRs. Resolved 2026-11-10:
   - lock timeout;
   - audit sealing;
@@ -107,10 +110,18 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 - [x] T-0.8 frontend shell (i18next ar/en, RTL/LTR, themes, Tailwind)
 - [x] T-0.10 business calendar (Cairo business date, expiry, do-not-sell window)
 - [x] Local PostgreSQL without Docker: `tools/db-local` (embedded-postgres, port 5434; `npm run start` there)
-- [ ] T-0.6 idempotency — **moved to Phase 5** (T-5.5): the record must be written in the same transaction as the sale/posting, otherwise a lost response could block a retry for 24 h; it is built together with the first posting endpoint
-- [x] T-0.9 run/test scripts (`scripts/dev/run.ps1`, `scripts/dev/test-all.ps1`, verified locally) + CI workflow (not yet run on GitHub)
+- [x] T-0.6 idempotency — built with the cash sessions: the record is written in the transaction of the operation
+- [x] T-0.9 run/test scripts (`scripts/dev/run.ps1`, `scripts/dev/test-all.ps1`, verified locally) + CI workflow
 - [x] T-0.11 logging + redaction + correlation id · T-0.12 background jobs · T-0.13 file storage · T-0.14 settings registry
-- [x] T-0.15 frontend API client (typed fetch, problem details → ApiError/field errors, TanStack Query defaults); OpenAPI type generation added when the API exposes endpoints
+- [x] T-0.15 frontend API client (typed fetch, problem details → ApiError/field errors, TanStack Query defaults); no OpenAPI document yet
+
+### Implementation progress (modules)
+- [x] Identity: sign-in, sessions, passwords, invitations, users, roles, manager override
+- [x] Organization, branches, settings, document numbers
+- [x] Platform: audit search, notifications, preferences, e-mail queue, jobs
+- [x] Catalog; suppliers; patients; prescriptions until expiry; cash sessions; quote and POS search
+- [x] Stock ledger, batches, FEFO; goods receipts; sale completion, receipts and history (server)
+- [ ] Stock documents and jobs; voids and returns; dispensing; reports; screens of receipts and POS
 
 ### Open items
 - [x] PostgreSQL for development and tests: bundled (tools/db-local); no install and no Docker needed

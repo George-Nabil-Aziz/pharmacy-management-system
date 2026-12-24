@@ -8,7 +8,7 @@ namespace Pharmacy.IntegrationTests;
 
 public sealed class DocumentNumberTests(PostgreSqlFixture db) : IClassFixture<PostgreSqlFixture>
 {
-    [Fact] // TS-02-044 pattern, BR-G-24
+    [Fact] // US-02-08-AC2, US-02-08-AC3, TS-02-043, TS-02-044 pattern, BR-G-24
     public async Task Parallel_postings_with_rollbacks_produce_gapless_unique_numbers()
     {
         var org = Guid.CreateVersion7();
@@ -39,7 +39,7 @@ public sealed class DocumentNumberTests(PostgreSqlFixture db) : IClassFixture<Po
         sequence.Should().HaveCount(180);
     }
 
-    [Fact]
+    [Fact] // US-02-08-AC1
     public async Task Number_format_is_branch_type_year_and_six_digit_sequence()
     {
         var org = Guid.CreateVersion7();

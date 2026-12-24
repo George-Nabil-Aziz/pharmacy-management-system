@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
+import { apiFetch } from '../../api/client';
 import { apiFetchBlob } from '../../api/files';
+import { useSession } from '../../auth/session';
 import { dayIn, formatDateTime, formatNumber } from '../../lib/format';
+import { printPage } from '../../lib/print';
+import { saveFile } from '../../lib/saveFile';
 import { useCursorList } from '../../lib/useCursorList';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useUrlFilters } from '../../lib/useUrlFilters';
@@ -15,25 +19,8 @@ import { MedicineName } from '../../ui/MedicineName';
 import { PageHeader } from '../../ui/PageHeader';
 import { LoadMore, QueryView } from '../../ui/QueryView';
 import { useMedicineChoices } from '../catalog/useMedicineChoices';
-
-interface RegisterEntry {
-  id: string;
-  entryNumber: string;
-  entryType: 'Dispensing' | 'Reversal';
-  occurredAt: string;
-  medicineNameEn: string;
-  medicineNameAr: string | null;
-  strengthText: string | null;
-  batchNumber: string;
-  quantityBaseUnits: number;
-  balanceAfterBaseUnits: number;
-  patientName: string;
-  prescriberName: string;
-  prescriberLicense: string | null;
-  prescriptionNumber: string;
-  saleNumber: string;
-  pharmacistName: string;
-}
+import type { RegisterEntry } from './register';
+import { RegisterPaper, type PrintedRegister } from './RegisterPaper';
 
 /** The register of controlled medicines of a branch (US-08-15). Every answer names patients, so the server logs it. */
 export function RegisterPage() {
@@ -42,33 +29,39 @@ export function RegisterPage() {
   const format = useFormatSettings();
   const medicines = useMedicineChoices();
   const { get, set } = useUrlFilters();
+  const branchName = useSession((s) => s.me!.branches.find((b) => b.id === branchId)?.name ?? '');
+  const [printed, setPrinted] = useState<PrintedRegister | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
   const filters = { from: get('from') || dayIn(format.timeZone, -30), to: get('to') || dayIn(format.timeZone), medicineId: get('medicineId') };
   const path = `/branches/${branchId}/controlled-register`;
   const entries = useCursorList<RegisterEntry>([['branch', branchId], 'controlled-register'], path, filters);
 
-  const save = async () => {
+  /** Both take the whole period, not only the rows on the screen, and both are audited. */
+  const take = async (kind: 'csv' | 'pdf') => {
+    const body = { format: kind, from: filters.from, to: filters.to, medicineId: filters.medicineId || null, lang: format.language };
     setBusy(true);
     setFailure(null);
     try {
-      const file = await apiFetchBlob(`${path}/exports`, { format: 'csv', from: filters.from, to: filters.to, medicineId: filters.medicineId || null, lang: format.language });
-      const address = URL.createObjectURL(file);
-      const link = document.createElement('a');
-      link.href = address;
-      link.download = `controlled-register_${filters.from}_${filters.to}.csv`;
-      link.click();
-      URL.revokeObjectURL(address);
+      if (kind === 'csv') saveFile(await apiFetchBlob(`${path}/exports`, body), `controlled-register_${filters.from}_${filters.to}.csv`);
+      else setPrinted({ from: filters.from, to: filters.to, branchName, items: (await apiFetch<{ items: RegisterEntry[] }>(`${path}/exports`, { method: 'POST', body })).items });
     } catch (error) {
       setFailure(error);
     } finally {
       setBusy(false);
     }
   };
+  useEffect(() => {
+    if (printed) printPage('A4');
+  }, [printed]);
   return (
     <>
+      <div className="print:hidden">
       <PageHeader title={t('title')}>
-        <Button variant="secondary" busy={busy} onClick={() => void save()}>
+        <Button variant="secondary" busy={busy} onClick={() => void take('pdf')}>
+          {t('print')}
+        </Button>
+        <Button variant="secondary" busy={busy} onClick={() => void take('csv')}>
           {t('export')}
         </Button>
       </PageHeader>
@@ -120,6 +113,8 @@ export function RegisterPage() {
         )}
       </QueryView>
       <LoadMore query={entries} />
+      </div>
+      {printed && <RegisterPaper register={printed} />}
     </>
   );
 }

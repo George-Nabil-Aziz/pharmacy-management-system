@@ -6,11 +6,26 @@
 
 
 
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC10; test scenarios TS-03-049: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -35,7 +50,7 @@ Many Egyptian packs carry an EAN-13 barcode, some medicines have several pack va
 ### US-03-06-AC1: Add a valid GTIN as first (primary) barcode
 - **Given** medicine X has no barcodes
 - **When** the user POSTs `/api/v1/catalog/medicines/{X}/barcodes` with `code = "5901234123457"`, `format = "Gtin"`
-- **Then** the response is 201, the barcode has `isPrimary = true`, `source = "Manual"`, `normalizedCode = "05901234123457"`, and a `BarcodeAdded` audit entry is written.
+- **Then** the response is 201, the barcode has `isPrimary = true`, `source = "Manual"`, `normalizedCode = "05901234123457"`, and a `CATALOG.BARCODE_ADDED` audit entry is written.
 
 ### US-03-06-AC2: Invalid check digit rejected
 - **Given** medicine X
@@ -75,7 +90,7 @@ Many Egyptian packs carry an EAN-13 barcode, some medicines have several pack va
 ### US-03-06-AC9: Permission denied
 - **Given** a Cashier without `catalog.medicines.update`
 - **When** they POST a barcode to X
-- **Then** the response is 403 `COMMON.FORBIDDEN`.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ### US-03-06-AC10: Cross-organization
 - **Given** medicine W of another organization has barcode `4006381333931`
@@ -98,7 +113,7 @@ Add/remove/set primary: `catalog.medicines.update`. Lookup: `catalog.medicines.r
 | More than 10 | 422 `CATALOG.BARCODE_LIMIT_EXCEEDED` |
 | Lookup miss | 404 `CATALOG.BARCODE_NOT_FOUND` |
 | Barcode id not on this medicine | 404 `CATALOG.BARCODE_NOT_FOUND` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization medicine | 404 `CATALOG.MEDICINE_NOT_FOUND` |
 
 ## Edge Cases

@@ -6,12 +6,26 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC6; test scenarios TS-09-023: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-06 MinIO / S3 object storage** — affects acceptance criteria AC3: files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -57,12 +71,12 @@ The daily sales report is the primary MVP management report; it defines revenue 
 ### US-09-03-AC5: Permission denied
 - **Given** user `INV1` (`INVENTORY`) assigned to `CAI01` lacks `reports.sales.read`
 - **When** `INV1` requests the daily sales report
-- **Then** the API returns 403 `COMMON.FORBIDDEN`
+- **Then** the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-09-03-AC6: Cross-branch and cross-organization
 - **Given** `M1` is assigned only to `CAI01`
 - **When** `M1` requests the report for `ALX01` (same organization) and for `B9` (other organization)
-- **Then** the API returns 403 `COMMON.FORBIDDEN` and 404 `COMMON.NOT_FOUND` respectively
+- **Then** the API returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` and 404 `COMMON.NOT_FOUND` respectively (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-09-001 … VR-09-005, VR-09-007 (via US-09-01).
@@ -75,8 +89,8 @@ The daily sales report is the primary MVP management report; it defines revenue 
 |---|---|
 | `from` > `to` | 400 `REPORTS.INVALID_DATE_RANGE` |
 | Period > 366 days | 422 `REPORTS.RANGE_REQUIRES_EXPORT` |
-| No permission | 403 `COMMON.FORBIDDEN` |
-| Other organization's branch | 404 `COMMON.NOT_FOUND` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
+| Other organization's branch | 404 `ORG.BRANCH_NOT_FOUND` |
 | Query exceeds 30 s | 503 `REPORTS.QUERY_TIMEOUT` |
 
 ## Edge Cases

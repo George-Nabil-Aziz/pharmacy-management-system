@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.Modules.Identity.Domain;
 using static Pharmacy.IntegrationTests.SaleData;
 
@@ -47,6 +48,42 @@ public sealed class ControlledRegisterTests(TestPharmacy pharmacy) : InventoryTe
         (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM platform.audit_logs WHERE action = 'PRESCRIPTIONS.CONTROLLED_DISPENSED' AND after_json->>'registerEntryId' = @e", ("e", first.Text("id")!))).Should().Be(1);
     }
 
+    [Fact] // US-08-15-AC1, AC3: the void gives back to an empty batch, which the sale from the other batch does not lock
+    public async Task A_void_and_a_sale_from_different_batches_write_a_continuous_balance()
+    {
+        var (first, second) = (await Pharmacy.DrawerAsync(SystemRoles.Pharmacist), await Pharmacy.DrawerAsync(SystemRoles.Pharmacist));
+        var today = PrescriptionData.Today;
+        var medicine = await Pharmacy.InStockAsync(0, prescriptionClass: "Controlled");
+        await Pharmacy.BatchAsync(medicine, 10, today.AddDays(60));
+        await Pharmacy.BatchAsync(medicine, 10, today.AddDays(200));
+        var rx = await Pharmacy.VerifiedAsync(await Pharmacy.PatientAsync(), PrescriptionData.Item(medicine, 1));
+        var other = await Pharmacy.VerifiedAsync(await Pharmacy.PatientAsync(), PrescriptionData.Item(medicine, 1));
+        var sold = await first.SoldAsync(10, rx.Dispense(medicine)); // empties the first batch
+
+        // Both have posted their stock and wait for the number of the register at the same time.
+        Task<ApiResponse>[] both = [];
+        await Db.TransactAsync(async s =>
+        {
+            await s.ExecuteAsync("SELECT 1 FROM org.document_sequences WHERE doc_type = 'CMR' FOR UPDATE");
+            both = [Pharmacy.VoidAsync(Pharmacy.Owner, sold.Id), second.SellAsync(5, [other.Dispense(medicine, 5, "BaseUnit")])];
+            await Task.Delay(1200);
+            both.Should().OnlyContain(t => !t.IsCompleted);
+            return Result.Success();
+        });
+        (await Task.WhenAll(both)).Select(r => r.Status).Should().Equal(200, 201);
+
+        var entries = (await first.User.GetAsync(RegisterUrl(today, today, $"&medicineId={medicine}")))["items"].EnumerateArray()
+            .Select(e => (Quantity: e.GetProperty("quantityBaseUnits").GetInt32(), Balance: e.GetProperty("balanceAfterBaseUnits").GetInt32())).ToList();
+        entries.Should().HaveCount(3);
+        var stock = 20;
+        foreach (var (quantity, balance) in entries)
+        {
+            balance.Should().Be(stock -= quantity, "each entry continues the balance of the one before it");
+        }
+
+        stock.Should().Be(15);
+    }
+
     [Fact] // US-08-15-AC4, AC5, TS-08-089, TS-08-090, BR-G-29
     public async Task The_register_is_paged_and_exported()
     {
@@ -67,6 +104,10 @@ public sealed class ControlledRegisterTests(TestPharmacy pharmacy) : InventoryTe
         export.Status.Should().Be(200, export.Text);
         export.Text.Trim().Split("\r\n").Should().HaveCount(4).And.Subject.Skip(1).Should().OnlyContain(line => line.Contains("Mona Export"));
         (await Pharmacy.ScalarAsync<string>("SELECT after_json->>'rowCount' FROM platform.audit_logs WHERE action = 'PRESCRIPTIONS.CONTROLLED_REGISTER_EXPORTED' AND actor_user_id = @u", ("u", pharmacist.User.Id))).Should().Be("3");
+
+        var paper = await pharmacist.User.PostAsync($"/api/v1/branches/{Pharmacy.BranchId}/controlled-register/exports", new { format = "pdf", from = today.Iso(), to = today.Iso(), medicineId = medicine });
+        paper["items"].GetArrayLength().Should().Be(3, "the web app prints them");
+        (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM platform.audit_logs WHERE action = 'PRESCRIPTIONS.CONTROLLED_REGISTER_EXPORTED' AND actor_user_id = @u AND after_json->>'format' = 'pdf'", ("u", pharmacist.User.Id))).Should().Be(1);
 
         foreach (var url in new[] { RegisterUrl(today.AddDays(-367), today), RegisterUrl(today, today.AddDays(-1)) })
         {
@@ -104,7 +145,7 @@ public sealed class ControlledRegisterTests(TestPharmacy pharmacy) : InventoryTe
         var today = PrescriptionData.Today;
         (await cashier.GetAsync(RegisterUrl(today, today))).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
         (await pharmacist.User.GetAsync(RegisterUrl(today, today).Replace(Pharmacy.BranchId.ToString(), Pharmacy.OtherBranchId.ToString(), StringComparison.Ordinal))).Code.Should().Be("IDENTITY.BRANCH_ACCESS_DENIED");
-        (await Pharmacy.Owner.DeleteAsync(RegisterUrl(today, today))).Status.Should().BeOneOf([403, 405], "there is no such endpoint, and what has no policy is denied");
+        (await Pharmacy.Owner.DeleteAsync(RegisterUrl(today, today))).Status.Should().Be(405);
 
         var medicine = await Pharmacy.InStockAsync(100, prescriptionClass: "Controlled");
         await pharmacist.SoldAsync(10, (await Pharmacy.VerifiedAsync(await Pharmacy.PatientAsync(), PrescriptionData.Item(medicine))).Dispense(medicine));

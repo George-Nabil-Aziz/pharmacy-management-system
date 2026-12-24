@@ -5,12 +5,25 @@
 
 
 
+
+
+
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
-> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.
+> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC3; test scenarios TS-01-083: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
 
 
 | Field | Value |
@@ -51,7 +64,7 @@ Re-authentication preserves individual accountability while avoiding a shared or
 
 ## Validation Rules
 - `permission` must be override-eligible; `contextHash` is exactly 64 hexadecimal characters; context type is from the SPEC-06 list; reason is at most 200 characters (VR-01-018, VR-01-019).
-- Tokens have at least 256 bits of entropy and are stored only as hashes (BR-01-021).
+- `managerOverrideId` is a normal id, not a secret: only the requesting user can use it, in the same branch and for the same permission, context type and context hash (BR-01-021, amended 2026-12-24).
 
 ## Authorization Rules
 - Requester: `sales.pos.sell` and Branch assignment. Overrider: requested override permission and Branch scope; must be a different Active User.
@@ -62,10 +75,10 @@ Re-authentication preserves individual accountability while avoiding a shared or
 |---|---|
 | Requester missing permission or Branch assignment | 403 `IDENTITY.PERMISSION_DENIED` / `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Invalid/ineligible overrider or self-override | 403 `IDENTITY.OVERRIDE_DENIED` |
-| Grant expired, consumed, or context mismatch | 403 `IDENTITY.OVERRIDE_GRANT_INVALID` |
+| Grant expired, consumed, or context mismatch | The documented error of the consuming operation (Sales: 422 `SALES.OVERRIDE_INVALID`), otherwise 403 `IDENTITY.OVERRIDE_GRANT_INVALID` (amended 2026-12-24) |
 | Other Organization resource | 404 `COMMON.NOT_FOUND` |
 | Invalid context hash or permission code | 400 `COMMON.VALIDATION_FAILED` |
-| Rate limit exceeded | 429 `COMMON.RATE_LIMITED` |
+| More than 5 refused overrides of the same requester in 5 minutes (granted ones do not count, amended 2026-12-24) | 429 `COMMON.RATE_LIMITED` |
 
 ## Edge Cases
 - Wrong overrider passwords increment the overrider's lockout counter; the response remains generic.

@@ -287,5 +287,19 @@
   "PATIENTS.ALLERGY_ACKNOWLEDGEMENT_REQUIRED": "لدى المريض حساسية من مادة فعالة في أحد الأدوية. يجب تأكيد الاطلاع على ذلك أولًا.",
   "PATIENTS.ALLERGY_BLOCKED": "لدى المريض حساسية من مادة فعالة في أحد الأدوية. لا يمكن بيعه لهذا المريض.",
   "PATIENTS.ALLERGY_ACK_REASON_REQUIRED": "اختر السبب. وإذا كان سببًا آخر فاشرحه في 5 إلى 500 حرف.",
-  "PATIENTS.INVALID_ALLERGY_CHECK": "لا يمكن فحص الحساسية لهذه الأدوية."
+  "PATIENTS.INVALID_ALLERGY_CHECK": "لا يمكن فحص الحساسية لهذه الأدوية.",
+  "REPORTS.CASH_SESSION_NOT_FOUND": "جلسة الخزينة غير موجودة.",
+  "REPORTS.FUTURE_DATE_NOT_ALLOWED": "لا يمكن أن يكون التاريخ بعد اليوم.",
+  "REPORTS.INVALID_DATE_RANGE": "اختر تاريخ بداية وتاريخ نهاية لا يسبقه.",
+  "REPORTS.INVALID_EXPIRY_WINDOW": "اختر عدد أيام من 1 إلى 730.",
+  "REPORTS.INVALID_GROUP_BY": "لا يمكن تجميع هذا التقرير بهذه الطريقة.",
+  "REPORTS.INVALID_PAGINATION": "الصفحة أو الترتيب غير صحيح.",
+  "REPORTS.INVALID_PRESET": "اختر فترة جاهزة أو تاريخين، وليس الاثنين معًا.",
+  "REPORTS.QUERY_TIMEOUT": "استغرق التقرير وقتًا طويلًا. اختر فترة أقصر.",
+  "REPORTS.RANGE_REQUIRES_EXPORT": "التقرير كبير جدًا. اختر فترة أقصر: 366 يومًا على الأكثر، و5,000 صف في الملف.",
+  "REPORTS.UNSUPPORTED_FORMAT": "صيغة الملف غير متاحة.",
+  "COMMON.DUPLICATE": "هذه القيمة مكررة.",
+  "IDENTITY.ORIGIN_NOT_ALLOWED": "لم يصل الطلب من تطبيق الصيدلية. افتح التطبيق من عنوانه المعتاد وحاول مرة أخرى.",
+  "COMMON.METHOD_NOT_ALLOWED": "هذه العملية غير ممكنة هنا.",
+  "AUDIT.WRITE_FAILED": "لم يُحفظ التغيير لأنه تعذّر تسجيله في سجل التدقيق. أبلغ المسؤول عن النظام."
 }

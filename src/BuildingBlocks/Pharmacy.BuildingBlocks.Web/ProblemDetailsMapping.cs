@@ -4,7 +4,7 @@ using Pharmacy.BuildingBlocks.Domain;
 
 namespace Pharmacy.BuildingBlocks.Web;
 
-/// <summary>Maps <see cref="Error"/> to RFC 9457 Problem Details with extensions code, traceId and errors.</summary>
+/// <summary>Maps <see cref="Error"/> to RFC 9457 Problem Details with extensions code, traceId and errors, and a title in the language of the request.</summary>
 public static class ProblemDetailsMapping
 {
     public static int StatusFor(ErrorKind kind) => kind switch
@@ -22,6 +22,7 @@ public static class ProblemDetailsMapping
         ErrorKind.Unavailable => StatusCodes.Status503ServiceUnavailable,
         ErrorKind.PayloadTooLarge => StatusCodes.Status413PayloadTooLarge,
         ErrorKind.UnsupportedMediaType => StatusCodes.Status415UnsupportedMediaType,
+        ErrorKind.MethodNotAllowed => StatusCodes.Status405MethodNotAllowed,
         _ => StatusCodes.Status500InternalServerError,
     };
 
@@ -30,7 +31,7 @@ public static class ProblemDetailsMapping
         ArgumentNullException.ThrowIfNull(error);
         ArgumentNullException.ThrowIfNull(context);
 
-        var problem = new ProblemDetails { Status = StatusFor(error.Kind), Title = error.Message };
+        var problem = new ProblemDetails { Status = StatusFor(error.Kind), Title = ServerTexts.Message(context, error) };
         problem.Extensions["code"] = error.Code;
         problem.Extensions["traceId"] = context.TraceIdentifier;
         if (error.FieldErrors is not null)

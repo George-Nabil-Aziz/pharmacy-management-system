@@ -30,7 +30,7 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 3. Explicit overrides are listed in §3. They win over rules 1–2.
 
 **MVP definition (safety-first minimum):**
-- **Tenancy and access:** single organization, provisioned by bootstrap command; 1–2 branches. Tenant isolation is complete from day one: tenant context, EF filters, **RLS enabled and forced**, branch authorization, and the cross-org test suite.
+- **Tenancy and access:** single organization, provisioned by bootstrap command; one branch (D-17). Every table and query carries the organization, and branch authorization is complete; RLS and the cross-organization test suite are deferred (D-02, D-03; amended 2026-12-24).
 - **Identity:** login, refresh rotation with reuse detection, password policy and reset, lockout, system roles, user invitation, activation and deactivation, sessions, POS manager override.
 - **Catalog:** reference data, medicines with barcodes, pack and split-pack, Rx classification, pricing with branch override, Arabic/English search.
 - **Inventory:**
@@ -350,13 +350,14 @@ Future features are started only when their go/no-go criteria in [ADVANCED-FEATU
 1. All MVP stories meet the [Definition of Done](DEFINITION-OF-DONE.md).
 2. Quality gates G1–G13 ([MASTER-TEST-STRATEGY §7](../test-plans/MASTER-TEST-STRATEGY.md)) pass at the MVP load profile.
 3. E2E MVP journeys (E2E-01…E2E-19, E2E-C1, E2E-C2) pass in Arabic and English.
-4. Penetration test has no open Critical/High findings. RLS and the isolation suite are green.
+4. Penetration test has no open Critical/High findings. RLS and the isolation suite are green (amended 2026-12-24: both deferred with D-02 and D-03; the role and branch matrix over all endpoints is green instead).
 5. Opening balances are imported and reconciled for the pilot branch. A physical count matches the system at ≥ 99.5% of lines.
 6. The backup and PITR restore drill is completed (RPO ≤ 15 min, RTO ≤ 4 h).
 7. Every *Blocking for go-live* REG item (REG-01, 02, 04, 05, 06, 07, 08, 11) has a recorded professional confirmation, and settings are configured accordingly.
 8. Pharmacist SME UAT sign-off covers dispensing, returns, controlled medicines and Arabic receipts.
 9. Operational runbook, on-call contact, and rollback procedure are rehearsed on staging.
 10. Users are trained: cashiers, pharmacists, manager, owner.
+11. Every row of [SDD-GAPS.md](SDD-GAPS.md) is built, tested or deferred by the owner, and every check of [MANUAL-CHECKS.md](../test-plans/MANUAL-CHECKS.md) passed on the real server. This includes the malware scanner decision (OD-G-01).
 
 ## 8. Release cadence after MVP
 

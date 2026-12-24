@@ -6,12 +6,26 @@
 
 
 
+
+
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-01 Multiple organizations / platform administration** — affects acceptance criteria AC6: only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.
+> - **D-10 Multi-factor authentication** — affects acceptance criteria AC1: MFA is added before the system is exposed outside the pharmacy network (D-10).
 > - **D-12 Signing-key rotation schedule** — affects preconditions, rules or notes: one signing key held in configuration, rotated manually (D-12).
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -39,7 +53,7 @@ Individual accounts are the basis of accountability for every sale, dispensing, 
 - **Given** an `Active` user `mona@example.eg` with a valid password
 - **When** she posts `/api/v1/auth/login` with ` Mona@Example.eg ` (mixed case, surrounding spaces) and the correct password
 - **Then** the response is 200 with `accessToken`, `expiresIn = 900`, `sessionId`, `mfaRequired = false`
-- **And** the access token contains `sub`, `org`, `sid`, `stamp`, `amr = ["pwd"]` and expires 15 minutes after issue
+- **And** the access token contains `sub`, `org`, `sid`, `jti` and expires 15 minutes after issue (amended 2026-12-24: no `stamp`, because the session is checked in the database on every request; `amr` comes with MFA)
 - **And** a `Set-Cookie` refresh token with `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` is returned
 - **And** a `UserSession` and a `RefreshToken` with a new `FamilyId` exist, `LastLoginAt` is updated, and a `LoginAttempt` with outcome `Succeeded` is recorded.
 
@@ -52,7 +66,7 @@ Individual accounts are the basis of accountability for every sale, dispensing, 
 ### US-01-02-AC3: Current principal is returned by /auth/me
 - **Given** a logged-in `PHARMACIST` assigned to branches `CAI01` (default) and `GIZ01`
 - **When** she calls `GET /api/v1/auth/me` with her access token
-- **Then** the response is 200 with her user id, full name, organization id and name, roles `[PHARMACIST]`, the effective permission codes of that role, both branches with `CAI01` flagged default, `hasOrganizationWideScope = false`, `mustChangePassword = false`, and `restriction = null`.
+- **Then** the response is 200 with her user id, full name, organization id and name, roles `[PHARMACIST]`, the effective permission codes of that role, both branches with `CAI01` flagged default, `allBranches = false`, `mustChangePassword = false`, and `restriction = null`.
 
 ### US-01-02-AC4: Unauthenticated call to /auth/me is rejected
 - **Given** no access token, an expired access token, or a token signed with an unknown key

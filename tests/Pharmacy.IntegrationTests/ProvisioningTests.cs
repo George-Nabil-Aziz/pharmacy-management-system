@@ -81,6 +81,42 @@ public sealed class ProvisioningTests(PostgreSqlFixture db) : IClassFixture<Post
         (await CountAsync("org.branches")).Should().Be(branches);
     }
 
+    [Theory] // US-02-04-AC3: the failure comes after the organization and the branch were written
+    [InlineData("identity.users")]
+    [InlineData("identity.user_roles")]
+    [InlineData("catalog.tax_categories")]
+    [InlineData("platform.audit_logs")]
+    public async Task A_failure_in_the_middle_leaves_nothing(string table)
+    {
+        string[] tables = ["org.organizations", "org.branches", "identity.users", "identity.roles", "identity.user_roles", "catalog.dosage_forms", "catalog.tax_categories", "platform.audit_logs"];
+        var before = new List<long>();
+        foreach (var t in tables) before.Add(await CountAsync(t));
+        await ExecuteAsync($"CREATE FUNCTION public.fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected fault'; END; $$; CREATE TRIGGER fail AFTER INSERT ON {table} FOR EACH ROW EXECUTE FUNCTION public.fail()");
+        try
+        {
+            await FluentActions.Awaiting(() => Provisioner.ProvisionAsync(Definition(), allowAdditionalOrganization: true)).Should().ThrowAsync<Exception>();
+        }
+        finally
+        {
+            await ExecuteAsync("DROP FUNCTION public.fail() CASCADE");
+        }
+
+        var after = new List<long>();
+        foreach (var t in tables) after.Add(await CountAsync(t));
+        after.Should().Equal(before);
+        (await Provisioner.ProvisionAsync(Definition(), allowAdditionalOrganization: true)).IsSuccess.Should().BeTrue("the next attempt works");
+    }
+
+    private async Task ExecuteAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(db.ConnectionString);
+        await connection.OpenAsync();
+#pragma warning disable CA2100
+        await using var command = new NpgsqlCommand(sql, connection);
+#pragma warning restore CA2100
+        await command.ExecuteNonQueryAsync();
+    }
+
     [Fact]
     public async Task A_weak_temporary_password_is_refused()
     {

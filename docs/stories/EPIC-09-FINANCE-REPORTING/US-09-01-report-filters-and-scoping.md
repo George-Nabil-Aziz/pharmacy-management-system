@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-09-007: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -52,17 +66,17 @@ A single, shared report query framework guarantees that every report counts the 
 ### US-09-01-AC4: Invalid parameters rejected (negative)
 - **Given** a request with `from=2026-11-09&to=2026-11-01`, a request with `to=2026-11-10`, and a request with both `preset=Today` and `from`
 - **When** each is sent
-- **Then** the API returns 400 `REPORTS.INVALID_DATE_RANGE`, 400 `REPORTS.FUTURE_DATE_NOT_ALLOWED`, and 400 `REPORTS.INVALID_PRESET` respectively
+- **Then** the API returns 400 `REPORTS.INVALID_DATE_RANGE`, 400 `REPORTS.FUTURE_DATE_NOT_ALLOWED`, and 400 `REPORTS.INVALID_PRESET` respectively (amended 2026-12-24: 400 `COMMON.VALIDATION_FAILED` with these codes under the field)
 
 ### US-09-01-AC5: Totals independent of page
 - **Given** a daily sales report for 2026-10-11 … 2026-11-09 (30 days) with 10.00 net sales on each day
 - **When** `M1` requests `page=2&pageSize=10`
-- **Then** `items` has 10 rows, `totalCount = 30`, `totals.netSales = "300.00"`, and `meta` contains `generatedAt`, `timeZone = "Africa/Cairo"`, `currency = "EGP"`, and `dataAsOf`
+- **Then** `items` has 10 rows, `totalCount = 30`, `totals.netSales = 300.00`, and `meta` contains `generatedAt`, `timeZone = "Africa/Cairo"`, `currency = "EGP"`, and `dataAsOf`
 
 ### US-09-01-AC6: Cross-branch access denied (CS-07)
 - **Given** `M1` is assigned only to `CAI01`
 - **When** `M1` requests `/api/v1/branches/{ALX01}/reports/sales/daily`
-- **Then** the API returns 403 `COMMON.FORBIDDEN` and the response body contains no report data
+- **Then** the API returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` and the response body contains no report data (amended 2026-12-24: common error codes)
 
 ### US-09-01-AC7: Cross-organization access hidden (CS-08)
 - **Given** branch `B9` belongs to organization `ORG-B`
@@ -72,7 +86,7 @@ A single, shared report query framework guarantees that every report counts the 
 ### US-09-01-AC8: Permission denied
 - **Given** user `C1` (role `CASHIER`) assigned to `CAI01` without `reports.sales.read`
 - **When** `C1` requests the daily sales report for `CAI01`
-- **Then** the API returns 403 `COMMON.FORBIDDEN`
+- **Then** the API returns 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-09-001, VR-09-002, VR-09-003, VR-09-005, VR-09-007.
@@ -90,10 +104,11 @@ A single, shared report query framework guarantees that every report counts the 
 | `pageSize = 101` | 400 `REPORTS.INVALID_PAGINATION` |
 | 678-day single-branch period | 422 `REPORTS.RANGE_REQUIRES_EXPORT` |
 | 32-day org-level detail report | 422 `REPORTS.RANGE_REQUIRES_EXPORT` |
-| Unassigned branch | 403 `COMMON.FORBIDDEN` |
-| Other organization's branch | 404 `COMMON.NOT_FOUND` |
+| Unassigned branch | 403 `IDENTITY.BRANCH_ACCESS_DENIED` |
+| Other organization's branch | 404 `ORG.BRANCH_NOT_FOUND` |
 
 ## Edge Cases
+- First release (2026-12-24): there are no organization-level reports, and a deactivated branch is in nobody's scope (D-17).
 - Period of exactly 366 days is accepted; 367 days is rejected.
 - `preset=ThisYear` on 2026-01-01 resolves to 2026-01-01/2026-01-01.
 - Branches in different time zones: org-level period applies each branch's own business date.

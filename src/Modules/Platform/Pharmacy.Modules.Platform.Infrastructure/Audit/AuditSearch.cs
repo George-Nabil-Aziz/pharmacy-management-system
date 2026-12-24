@@ -14,25 +14,27 @@ namespace Pharmacy.Modules.Platform.Infrastructure.Audit;
 /// <param name="EventCodes">One or more codes, repeated or separated by commas.</param>
 public sealed record AuditFilter(
     DateOnly? From, DateOnly? To, string[]? EventCodes, string? Category, string? Outcome, Guid? ActorUserId, Guid? BranchId,
-    string? EntityType, Guid? EntityId, string? CorrelationId, string? Cursor, int? Limit);
+    string? EntityType, Guid? EntityId, string? CorrelationId, string? ActorType, string? Cursor, int? Limit);
 
+/// <param name="ActorType">User, or System for background jobs, which have no user.</param>
 /// <param name="ActorActive">False when the user was deactivated since.</param>
 public sealed record AuditItem(
-    Guid Id, string EventCode, string? Category, string Outcome, Guid? BranchId, Guid ActorUserId, string? ActorName, bool ActorActive,
+    Guid Id, string EventCode, string? Category, string Outcome, Guid? BranchId, string ActorType, Guid? ActorUserId, string? ActorName, bool ActorActive,
     string EntityType, Guid EntityId, string CorrelationId, DateTimeOffset OccurredAt);
 
 public sealed record AuditChange(JsonElement? Before, JsonElement? After);
 
 /// <param name="Changes">The changed fields only.</param>
+/// <param name="IpAddress">Where the request came from; null for jobs and for entries before this was recorded.</param>
 /// <param name="SealStatus">Always "Unsealed": the hash chain is deferred (DEFERRED-SCOPE D-11).</param>
-public sealed record AuditDetail(AuditItem Entry, IReadOnlyDictionary<string, AuditChange> Changes, string SealStatus = "Unsealed");
+public sealed record AuditDetail(AuditItem Entry, IReadOnlyDictionary<string, AuditChange> Changes, string? IpAddress, string? UserAgent, string SealStatus = "Unsealed");
 
 /// <summary>Search in the audit log (US-10-04). Users without organization-wide scope see only entries of their own branches (FR-10-013).</summary>
 public sealed class AuditSearch(Db db, IUserDirectory users)
 {
-    private const string Select = "SELECT id, action, branch_id, actor_user_id, entity_type, entity_id, correlation_id, occurred_at, before_json::text, after_json::text FROM platform.audit_logs WHERE organization_id = @o";
+    private const string Select = "SELECT id, action, branch_id, actor_user_id, entity_type, entity_id, correlation_id, occurred_at, before_json::text, after_json::text, actor_type, host(ip_address), user_agent FROM platform.audit_logs WHERE organization_id = @o";
 
-    private sealed record Row(Guid Id, string Action, Guid? BranchId, Guid ActorUserId, string EntityType, Guid EntityId, string CorrelationId, DateTimeOffset OccurredAt, string? Before, string? After);
+    private sealed record Row(Guid Id, string Action, Guid? BranchId, Guid? ActorUserId, string EntityType, Guid EntityId, string CorrelationId, DateTimeOffset OccurredAt, string? Before, string? After, string ActorType, string? IpAddress, string? UserAgent);
 
     public async Task<Result<CursorPage<AuditItem>>> SearchAsync(Actor actor, AuditFilter filter, CancellationToken cancellationToken)
     {
@@ -47,6 +49,11 @@ public sealed class AuditSearch(Db db, IUserDirectory users)
         if (limit is < 1 or > 200)
         {
             return Fail(Errors.Validation(("limit", "COMMON.LIMIT_INVALID")));
+        }
+
+        if (filter.ActorType is not (null or "User" or "System"))
+        {
+            return Fail(Errors.Validation(("actorType", "COMMON.VALUE_INVALID")));
         }
 
         var cursor = Cursor.From(filter.Cursor);
@@ -78,6 +85,7 @@ public sealed class AuditSearch(Db db, IUserDirectory users)
              AND (@all OR branch_id = ANY(@branches))
              AND (@codes::text[] IS NULL OR action = ANY(@codes))
              AND (@actor::uuid IS NULL OR actor_user_id = @actor)
+             AND (@actorType::text IS NULL OR actor_type = @actorType)
              AND (@branch::uuid IS NULL OR branch_id = @branch)
              AND (@entityType::text IS NULL OR entity_type = @entityType)
              AND (@entityId::uuid IS NULL OR entity_id = @entityId)
@@ -85,7 +93,7 @@ public sealed class AuditSearch(Db db, IUserDirectory users)
              AND (@at::timestamptz IS NULL OR (occurred_at, id) < (@at, @id))
             ORDER BY occurred_at DESC, id DESC LIMIT @limit
             """, Map, ("o", actor.OrganizationId), ("from", from), ("end", to.AddDays(1)), ("zone", zone), ("all", actor.AllBranches), ("branches", actor.Branches.Select(b => b.Id).ToArray()),
-            ("codes", wanted), ("actor", filter.ActorUserId), ("branch", filter.BranchId), ("entityType", filter.EntityType), ("entityId", filter.EntityId), ("correlation", filter.CorrelationId),
+            ("codes", wanted), ("actor", filter.ActorUserId), ("actorType", filter.ActorType), ("branch", filter.BranchId), ("entityType", filter.EntityType), ("entityId", filter.EntityId), ("correlation", filter.CorrelationId),
             ("at", cursor.Value?.At), ("id", cursor.Value?.Id), ("limit", limit + 1));
         var names = await NamesAsync(actor.OrganizationId, cancellationToken);
         return Result<CursorPage<AuditItem>>.Success(CursorPage<AuditItem>.From([.. rows.Select(r => Item(r, names))], limit, i => new Cursor(i.OccurredAt, i.Id)));
@@ -106,7 +114,7 @@ public sealed class AuditSearch(Db db, IUserDirectory users)
             return Result<AuditDetail>.Failure(AccessDenied);
         }
 
-        return Result<AuditDetail>.Success(new AuditDetail(Item(row, await NamesAsync(actor.OrganizationId, cancellationToken)), Diff(row.Before, row.After)));
+        return Result<AuditDetail>.Success(new AuditDetail(Item(row, await NamesAsync(actor.OrganizationId, cancellationToken)), Diff(row.Before, row.After), row.IpAddress, row.UserAgent));
     }
 
     private static Error AccessDenied => new("IDENTITY.BRANCH_ACCESS_DENIED", "You do not have access to this branch.", ErrorKind.Forbidden);
@@ -123,8 +131,8 @@ public sealed class AuditSearch(Db db, IUserDirectory users)
     private static AuditItem Item(Row r, Dictionary<Guid, UserInfo> users)
     {
         var known = AuditEvents.All.GetValueOrDefault(r.Action);
-        var user = users.GetValueOrDefault(r.ActorUserId);
-        return new AuditItem(r.Id, r.Action, known?.Category, known?.Outcome ?? "Succeeded", r.BranchId, r.ActorUserId, user?.FullName, user?.IsActive ?? false, r.EntityType, r.EntityId, r.CorrelationId, r.OccurredAt);
+        var user = r.ActorUserId is { } id ? users.GetValueOrDefault(id) : null;
+        return new AuditItem(r.Id, r.Action, known?.Category, known?.Outcome ?? "Succeeded", r.BranchId, r.ActorType, r.ActorUserId, user?.FullName, user?.IsActive ?? false, r.EntityType, r.EntityId, r.CorrelationId, r.OccurredAt);
     }
 
     private static Dictionary<string, AuditChange> Diff(string? beforeJson, string? afterJson)
@@ -136,8 +144,18 @@ public sealed class AuditSearch(Db db, IUserDirectory users)
             .ToDictionary(c => c.Key, c => c.Change);
     }
 
-    private static Dictionary<string, JsonElement> Fields(string? json) => json is null ? [] : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
+    private static Dictionary<string, JsonElement> Fields(string? json)
+    {
+        var value = json is null ? default : JsonSerializer.Deserialize<JsonElement>(json);
+        return value.ValueKind switch
+        {
+            JsonValueKind.Undefined or JsonValueKind.Null => [],
+            JsonValueKind.Object => value.EnumerateObject().ToDictionary(p => p.Name, p => p.Value),
+            _ => new() { ["items"] = value }, // entries of barcodes before 2026-12-24 are lists, and an entry is never changed
+        };
+    }
 
-    private static Row Map(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetGuid(2), r.GetGuid(3), r.GetString(4), r.GetGuid(5), r.GetString(6),
-        r.GetFieldValue<DateTimeOffset>(7), r.IsDBNull(8) ? null : r.GetString(8), r.IsDBNull(9) ? null : r.GetString(9));
+    private static Row Map(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetGuid(2), r.IsDBNull(3) ? null : r.GetGuid(3), r.GetString(4), r.GetGuid(5), r.GetString(6),
+        r.GetFieldValue<DateTimeOffset>(7), r.IsDBNull(8) ? null : r.GetString(8), r.IsDBNull(9) ? null : r.GetString(9),
+        r.GetString(10), r.IsDBNull(11) ? null : r.GetString(11), r.IsDBNull(12) ? null : r.GetString(12));
 }

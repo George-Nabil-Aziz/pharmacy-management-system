@@ -4,11 +4,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Each phase gets its own detailed, step-level plan (written with superpowers:writing-plans) **before** the phase starts. Phase 0 is already detailed: [2026-11-10-phase-0-foundation.md](2026-11-10-phase-0-foundation.md).
 
-**Goal:** Deliver the MVP (134 stories, RELEASE-PLAN §4) and then V1 as small, ordered, independently testable tasks.
+> **As built (2026-12-24):** how the code is really written is in [IMPLEMENTATION-CONVENTIONS.md](../../IMPLEMENTATION-CONVENTIONS.md) and SYSTEM-ARCHITECTURE §0. Where the task tables name a mechanism that ADR-011 removed (RLS, Testcontainers, Hangfire, MinIO, outbox, OpenAPI client), the simpler one is what the task delivers.
 
-**Architecture:** ASP.NET Core .NET 10 modular monolith with Clean Architecture modules; PostgreSQL 17 with RLS enabled from the first migration; React + TypeScript frontend. Details are in `docs/architecture/*` and ADR-001…ADR-010.
+**Goal:** Deliver the MVP (130 stories, RELEASE-PLAN §4) and then V1 as small, ordered, independently testable tasks.
 
-**Tech Stack:** .NET 10, EF Core 10 + Npgsql, PostgreSQL 17, FluentValidation, Serilog, OpenTelemetry, Hangfire, MinIO/S3, SignalR (V1), React 18, TypeScript, Vite, Tailwind, TanStack Query, Zustand, React Hook Form, Zod, i18next, xUnit, Testcontainers, NetArchTest, Vitest, RTL, Playwright, k6.
+**Architecture:** ASP.NET Core .NET 10 modular monolith with Clean Architecture modules; PostgreSQL 17 or later, without row-level security (D-02); React + TypeScript frontend. Details are in `docs/architecture/*` and ADR-001…ADR-010.
+
+**Tech Stack (as built 2026-12-24):** .NET 10, plain SQL on Npgsql (EF Core only in Organization), PostgreSQL 17 or later, Serilog, React 19, TypeScript, Vite, Tailwind, TanStack Query, Zustand, React Hook Form, Zod, i18next, xUnit, NetArchTest, Vitest, React Testing Library. Playwright comes with the end-to-end tests.
 
 **Spec:**
 - [docs/MASTER-SDD.md](../../MASTER-SDD.md);
@@ -20,30 +22,30 @@
 ## Global Constraints
 
 - Every task satisfies the story-level [Definition of Done](../../roadmap/DEFINITION-OF-DONE.md) (D1–D29) for the stories it implements.
-- **Tenant isolation:** every tenant table has `organization_id NOT NULL` plus an EF global filter plus RLS (`ENABLE` + `FORCE` + policy) created **in the same migration** (ADR-002 amended 2026-11-10). Every endpoint has a permission policy, and branch routes carry branch authorization. Other organization → 404; other branch or missing permission → 403.
+- **Tenant isolation:** every tenant table has `organization_id NOT NULL` and composite foreign keys with it, and every query filters on it (no RLS, D-02). Every endpoint has a permission policy, and branch routes carry branch authorization. Other organization → 404 (D-03); other branch or missing permission → 403.
 - **Stock changes:** only through the Inventory posting service. `StockMovement` and `BatchBalance` are written in the same transaction as the document. Locks are taken in BatchId order with `lock_timeout` 3 s, which returns 503 `COMMON.LOCK_TIMEOUT` with `Retry-After: 1`.
 - **Money:** `decimal`/`numeric` only; unit 4 dp; document 2 dp; `MidpointRounding.AwayFromZero` at line level (BR-G-18).
 - **Idempotency:** `Idempotency-Key` is required on the endpoints listed in conventions §7 and API-DESIGN §9.
 - **Audit:** every sensitive operation in the SPEC-10 catalog is audited in the same transaction.
 - **Frontend:** no hard-coded strings (i18next `ar` + `en`); logical CSS properties; keyboard-operable POS.
-- **Tests:** test names or traits carry TS/CS IDs. The integration tests use PostgreSQL 17 Testcontainers with RLS on.
-- **No git repository yet** (owner decision 2026-11-10). Commit steps start once the owner approves repository creation.
+- **Tests:** the comment of a test names the criteria and scenarios it covers. The integration tests use a real PostgreSQL server, with one database per test class.
+- **Git:** work happens on `work/*` branches; `main` is changed only by merges that pass every check (`docs/CONTINUE-PROMPT.md`).
 
 ## Progress
 
-Updated 2026-12-24. Which acceptance criteria have a test is measured by `node scripts/docs/story-coverage.mjs` ([STORY-COVERAGE.md](../../roadmap/STORY-COVERAGE.md)). R1 is complete only when every criterion of the MVP stories has a test, is deferred in [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md), or has a written manual check.
+Updated 2026-12-25. Which acceptance criteria have a test is measured by `node scripts/docs/story-coverage.mjs` ([STORY-COVERAGE.md](../../roadmap/STORY-COVERAGE.md)). R1 is complete only when every criterion of the MVP stories has a test, is deferred in [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md), or has a written manual check.
 
 | Phase | Merged | Open |
 |---|---|---|
 | 0 | T-0.1 to T-0.15 | — |
 | 1 | T-1.1 to T-1.5, T-1.7 to T-1.13 | end-to-end tests E2E-01, E2E-02 |
-| 2 | T-2.1 to T-2.6 | T-2.7 (in progress) |
-| 3 | — | T-3.1 to T-3.10 (in progress) |
-| 4 | T-4.1 | T-4.2 to T-4.4 (in progress) |
-| 5 | T-5.1, T-5.3 | T-5.4 to T-5.7 (in progress), T-5.2 screen, T-5.8 and T-5.9 (backend done, on work/sale), T-5.10 |
-| 6 | T-6.1, T-6.2, T-6.4 to T-6.6 | T-6.3, T-6.7 |
-| 7 | — | all |
-| 8 | T-8.1, T-8.3 | T-8.2 (with T-3.9) |
+| 2 | T-2.1 to T-2.7 | — |
+| 3 | T-3.1 to T-3.10 | — |
+| 4 | T-4.1 to T-4.4 | — |
+| 5 | T-5.1 to T-5.10 with all screens | end-to-end tests of T-5.10 (E2E-05 to E2E-10, E2E-14) |
+| 6 | T-6.1 to T-6.7 | end-to-end tests E2E-11, E2E-12 |
+| 7 | T-7.1 to T-7.5 with their screens | end-to-end test E2E-15 |
+| 8 | T-8.1 to T-8.3 | — |
 | 9 | — | all |
 
 ## How to read the task tables

@@ -10,7 +10,7 @@ export async function apiFetchBlob(path: string, body?: unknown): Promise<Blob> 
   const response = await withAccessToken((accessToken) =>
     fetch(`${API_BASE_URL}${path}`, {
       ...send,
-      headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+      headers: { 'Accept-Language': document.documentElement.lang, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
       credentials: 'include',
       cache: 'no-store',
     }),
@@ -28,6 +28,7 @@ export async function apiUpload<T>(path: string, file: File, onProgress: (sent: 
         const request = new XMLHttpRequest();
         request.open('POST', `${API_BASE_URL}${path}`);
         request.setRequestHeader('Accept', 'application/json, application/problem+json');
+        request.setRequestHeader('Accept-Language', document.documentElement.lang);
         if (accessToken) request.setRequestHeader('Authorization', `Bearer ${accessToken}`);
         request.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
         request.onload = () => resolve({ status: request.status, text: request.responseText });

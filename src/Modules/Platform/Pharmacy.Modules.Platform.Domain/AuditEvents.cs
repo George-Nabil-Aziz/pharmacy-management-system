@@ -5,6 +5,24 @@ public sealed record AuditEvent(string Code, string Category)
 {
     /// <summary>Rows are written together with the change, so only the events that record a refusal have failed.</summary>
     public string Outcome => Code is "IDENTITY.LOGIN_FAILED" or "IDENTITY.OVERRIDE_DENIED" ? "Failed" : "Succeeded";
+
+    /// <summary>The specification that defines the event.</summary>
+    public string OwnerSpec => Code.Split('.')[0] switch
+    {
+        "IDENTITY" => "SPEC-01",
+        "ORG" => "SPEC-02",
+        "CATALOG" => "SPEC-03",
+        "INVENTORY" => "SPEC-04",
+        "PROCUREMENT" => "SPEC-05",
+        "SALES" => "SPEC-06",
+        "PATIENTS" => "SPEC-07",
+        "PRESCRIPTIONS" => "SPEC-08",
+        "FINANCE" => "SPEC-09",
+        _ => "SPEC-10",
+    };
+
+    /// <summary>How long entries are kept (SPEC-10 §8.3); today all of them are kept for good.</summary>
+    public string RetentionClass => Category switch { "Security" => "SEC", "Financial" => "FIN", "Medical" => "PHI", _ => "CFG" };
 }
 
 /// <summary>
@@ -45,7 +63,7 @@ public static class AuditEvents
             "FINANCE.CASH_MOVEMENT_RECORDED", "FINANCE.EXPENSE_RECORDED", "FINANCE.EXPENSE_CHANGED"),
         Events("Medical",
             "PATIENTS.MEDICAL_DATA_READ", "PATIENTS.MEDICAL_DATA_CHANGED", "PATIENTS.PROFILE_CHANGED", "PATIENTS.CONSENT_CHANGED", "PATIENTS.DATA_EXPORTED", "PATIENTS.ANONYMIZED", "PATIENTS.ACCESS_LOG_VIEWED",
-            "PRESCRIPTIONS.CREATED", "PRESCRIPTIONS.UPDATED", "PRESCRIPTIONS.ATTACHMENT_ADDED", "PRESCRIPTIONS.ATTACHMENT_REMOVED", "PRESCRIPTIONS.ATTACHMENT_VIEWED",
+            "PRESCRIPTIONS.CREATED", "PRESCRIPTIONS.UPDATED", "PRESCRIPTIONS.ATTACHMENT_ADDED", "PRESCRIPTIONS.ATTACHMENT_REMOVED", "PRESCRIPTIONS.ATTACHMENT_VIEWED", "PRESCRIPTIONS.ATTACHMENT_INFECTED",
             "PRESCRIPTIONS.SUBMITTED", "PRESCRIPTIONS.VERIFIED", "PRESCRIPTIONS.CANCELLED", "PRESCRIPTIONS.DISPENSED", "PRESCRIPTIONS.CONTROLLED_DISPENSED",
             "PRESCRIPTIONS.CONTROLLED_REGISTER_EXPORTED", "SALES.RX_ONLY_SOLD_WITHOUT_PRESCRIPTION"),
     }.SelectMany(e => e).ToDictionary(e => e.Code, StringComparer.Ordinal);

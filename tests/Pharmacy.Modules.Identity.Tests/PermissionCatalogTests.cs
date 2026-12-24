@@ -44,11 +44,19 @@ public class PermissionCatalogTests
     public void Every_permission_has_english_and_arabic_names()
         => PermissionCatalog.All.Should().OnlyContain(p => p.NameEn.Length > 0 && p.NameAr.Length > 0 && p.Module.Length > 0);
 
+    [Fact] // US-01-08-AC1
+    public void Every_permission_has_its_own_description_in_both_languages()
+    {
+        PermissionCatalog.All.Should().OnlyContain(p => p.DescriptionEn.Length > 10 && p.DescriptionAr.Length > 10 && p.DescriptionAr.Any(c => c >= '\u0600'));
+        PermissionCatalog.All.Select(p => p.DescriptionEn).Should().OnlyHaveUniqueItems();
+        PermissionCatalog.All.Select(p => p.DescriptionAr).Should().OnlyHaveUniqueItems();
+    }
+
     [Fact]
     public void Codes_are_unique()
         => PermissionCatalog.All.Select(p => p.Code).Should().OnlyHaveUniqueItems();
 
-    [Fact] // US-01-08-AC2: OWNER holds every organization permission; platform-only permissions belong to platform users only (conventions §5.2.1)
+    [Fact] // US-01-08-AC2, US-01-08-AC5: a permission that a release adds reaches OWNER by itself; the other roles name theirs. OWNER holds every organization permission; platform-only permissions belong to platform users only (conventions §5.2.1)
     public void Owner_holds_every_organization_permission()
         => SystemRoles.PermissionsOf("OWNER").Should().BeEquivalentTo(PermissionCatalog.All.Where(p => !p.IsPlatformOnly).Select(p => p.Code));
 

@@ -35,6 +35,20 @@ export interface CashReport {
   cashIn: number;
   cashOut: number;
   expectedCash: number;
+  /** Voided sales are only in the figures of the voids. Returns belong to the session that paid the refund. */
+  sales: {
+    saleCount: number;
+    /** With tax, before returns. */
+    totalAmount: number;
+    voidCount: number;
+    voidAmount: number;
+    returnCount: number;
+    /** With tax. */
+    returnTotalAmount: number;
+    /** Without tax, after returns. */
+    netSalesAmount: number;
+    payments: { method: string; received: number; voided: number; refunded: number }[];
+  };
 }
 
 export const cashPath = (branchId: string) => `/branches/${branchId}/cash-sessions`;

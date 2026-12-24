@@ -29,41 +29,41 @@ Legal name, tax registration number, and contact data feed printed documents (SP
 ### US-02-05-AC2: Update profile with concurrency
 - **Given** an Owner holding the current `ETag`
 - **When** they `PUT /api/v1/organization` with `If-Match` and a new `legalName`
-- **Then** the response is 200 with a new `ETag`, and an audit entry `org.organization.updated` records old and new values.
+- **Then** the response is 200 with a new `ETag`, and an audit entry `ORG.ORGANIZATION_UPDATED` records old and new values.
 
 ### US-02-05-AC3: Stale ETag rejected
 - **Given** the profile was changed by another user after the caller read it
 - **When** the caller submits `PUT` with the old `ETag`
-- **Then** the response is 412 `COMMON.PRECONDITION_FAILED` and nothing changes.
+- **Then** the response is 412 `COMMON.CONCURRENCY_CONFLICT` and nothing changes. (amended 2026-12-24: common error codes)
 
 ### US-02-05-AC4: Invalid tax registration number
 - **Given** an Owner
 - **When** they submit `taxRegistrationNumber` = `12345AB`
-- **Then** the response is 422 `COMMON.VALIDATION_FAILED` with `ORG.TAX_REGISTRATION_NUMBER_INVALID`.
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `ORG.TAX_REGISTRATION_NUMBER_INVALID`. (amended 2026-12-24: common error codes)
 
 ### US-02-05-AC5: Update organization settings
 - **Given** a user with `settings.organization.manage`
-- **When** they `PUT /api/v1/organization/settings` with `defaultLanguage = "en"` and `If-Match`
-- **Then** the response is 200, the audit entry records old `ar` and new `en`, and `currencyCode` remains `EGP` even if a different value is submitted (422 `ORG.SETTING_OUT_OF_RANGE` for any value other than `EGP`).
+- **When** they `PATCH /api/v1/settings/organization` with `defaultLanguage = "en"` and `If-Match`
+- **Then** the response is 200, the audit entry records old `ar` and new `en`, and `Currency` remains `EGP` even if a different value is submitted (400 `SETTINGS.INVALID_VALUE` for any value other than `EGP`). (amended 2026-12-24: one settings API and its codes, SPEC-10)
 
 ### US-02-05-AC6: Permission denied
 - **Given** a Pharmacist (no `org.organization.update`, no `settings.organization.manage`)
-- **When** they call `PUT /api/v1/organization` or `PUT /api/v1/organization/settings`
-- **Then** both return 403 `COMMON.FORBIDDEN`.
+- **When** they call `PUT /api/v1/organization` or `PATCH /api/v1/settings/organization`
+- **Then** both return 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-02-001..006, VR-02-014 (for settings), `If-Match` required (428 `COMMON.PRECONDITION_REQUIRED` when absent).
 
 ## Authorization Rules
-- Read: `org.organization.read`. Profile update: `org.organization.update`. Settings update: `settings.organization.manage`.
+- Profile read: `org.organization.read` (Owner and Manager). Settings read: any signed-in user. Profile update: `org.organization.update`. Settings update: `settings.organization.manage`.
 
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Invalid field | 422 `COMMON.VALIDATION_FAILED` (field codes) |
+| Invalid field | 400 `COMMON.VALIDATION_FAILED` (field codes) |
 | Missing `If-Match` | 428 `COMMON.PRECONDITION_REQUIRED` |
-| Stale `If-Match` | 412 `COMMON.PRECONDITION_FAILED` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| Stale `If-Match` | 412 `COMMON.CONCURRENCY_CONFLICT` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Organization suspended | 403 `ORG.ORGANIZATION_SUSPENDED` |
 
 ## Edge Cases

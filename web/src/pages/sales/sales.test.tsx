@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '../../i18n';
 import { api, openAs, stubApi } from '../../test/app';
 import type { Invoice, Sale, SaleLine, SaleListItem } from './sales';
 
@@ -102,6 +103,16 @@ describe('printed invoice', () => {
     expect(text).not.toContain('A1B2C3D4');
     expect(text).not.toContain('4242');
     expect(document.documentElement.dataset.paper).toBe('Thermal80mm');
+  });
+
+  // FR-10-044: only the files of the interface are there, and only in its language
+  it('loads its texts in the language of the paper before it prints', async () => {
+    for (const lng of ['ar', 'en']) i18n.removeResourceBundle(lng, 'invoice');
+    api.on(`POST ${SALES}/s1/prints`, () => ({ status: 201, body: invoice() }));
+    openAs(`${PAGE}/s1`, { permissions: reader });
+    await userEvent.click(await screen.findByRole('button', { name: 'Print a copy' }));
+    expect(await paper('فاتورة بيع')).toHaveTextContent('ضريبة 14%');
+    await waitFor(() => expect(print).toHaveBeenCalledOnce());
   });
 
   // US-06-16-AC2, TS-06-096

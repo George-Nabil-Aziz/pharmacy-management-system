@@ -1,6 +1,6 @@
 # Test Cases — EPIC-05 Suppliers & Procurement
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-17 from the story files in `docs/stories/EPIC-05-SUPPLIERS-PROCUREMENT/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-24 from the story files in `docs/stories/EPIC-05-SUPPLIERS-PROCUREMENT/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -255,7 +255,7 @@
 1. the Cashier POSTs `/api/v1/suppliers`, and a Manager of the first organization GETs `/api/v1/suppliers/{otherOrgSupplierId}`
 
 *Expected results*
-1. the Cashier receives 403 `COMMON.FORBIDDEN`, the Manager receives 404 `COMMON.NOT_FOUND`, and no data from the other organization is returned
+1. the Cashier receives 403 `IDENTITY.PERMISSION_DENIED`, the Manager receives 404 `COMMON.NOT_FOUND`, and no data from the other organization is returned (amended 2026-12-24: common error codes)
 
 **US-05-01-AC6 — Field validation**
 
@@ -410,7 +410,7 @@
 1. a user calls `/reactivate`, or calls `/deactivate` with reason "old", or an Inventory Staff user without `procurement.suppliers.manage` calls `/deactivate`
 
 *Expected results*
-1. the responses are, respectively, 409 `PROCUREMENT.SUPPLIER_STATUS_UNCHANGED`, 400 `COMMON.VALIDATION_FAILED` with field error `PROCUREMENT.REASON_REQUIRED`, and 403 `COMMON.FORBIDDEN`, and the supplier's status is unchanged in all three cases
+1. the responses are, respectively, 409 `PROCUREMENT.SUPPLIER_STATUS_UNCHANGED`, 400 `COMMON.VALIDATION_FAILED` with field error `PROCUREMENT.REASON_REQUIRED`, and 403 `IDENTITY.PERMISSION_DENIED`, and the supplier's status is unchanged in all three cases (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -557,7 +557,7 @@
 1. the Pharmacist POSTs a contact, and any user GETs or PUTs the other organization's contact id
 
 *Expected results*
-1. the Pharmacist receives 403 `COMMON.FORBIDDEN` and the other-organization requests return 404 `COMMON.NOT_FOUND`
+1. the Pharmacist receives 403 `IDENTITY.PERMISSION_DENIED` and the other-organization requests return 404 `COMMON.NOT_FOUND` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -719,7 +719,7 @@
 1. the Cashier creates a receipt in CAI01, and the Inventory user creates a receipt in branch ALX01
 
 *Expected results*
-1. both receive 403 `COMMON.FORBIDDEN` and no receipt is created
+1. both receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and no receipt is created (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1043,7 +1043,7 @@
 1. each posts the CAI01 receipt (or the other-organization id)
 
 *Expected results*
-1. the responses are 403 `COMMON.FORBIDDEN`, 403 `COMMON.FORBIDDEN`, and 404 `COMMON.NOT_FOUND`, and nothing is posted
+1. the responses are 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED`, and 404 `COMMON.NOT_FOUND`, and nothing is posted (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1130,7 +1130,7 @@
 1. the client retries with the same `Idempotency-Key`, another user reverses with a new key, and an Inventory user without `procurement.receipts.reverse` attempts the reversal of another Posted receipt
 
 *Expected results*
-1. the retry returns the original 200 response with no additional movements (CS-11), the second request returns 409 `PROCUREMENT.RECEIPT_NOT_POSTED`, and the Inventory user receives 403 `COMMON.FORBIDDEN`
+1. the retry returns the original 200 response with no additional movements (CS-11), the second request returns 409 `PROCUREMENT.RECEIPT_NOT_POSTED`, and the Inventory user receives 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1200,7 +1200,7 @@
 1. the client retries with the same `Idempotency-Key`, another user reverses with a new key, and an Inventory user without `procurement.receipts.reverse` attempts the reversal of another Posted receipt
 
 *Expected results*
-1. the retry returns the original 200 response with no additional movements (CS-11), the second request returns 409 `PROCUREMENT.RECEIPT_NOT_POSTED`, and the Inventory user receives 403 `COMMON.FORBIDDEN`
+1. the retry returns the original 200 response with no additional movements (CS-11), the second request returns 409 `PROCUREMENT.RECEIPT_NOT_POSTED`, and the Inventory user receives 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1311,7 +1311,7 @@
 1. each calls GET `/api/v1/purchase-history?supplierId={S1}`
 
 *Expected results*
-1. the Manager receives 403 `COMMON.FORBIDDEN` and the Owner receives rows from all branches with a branch column
+1. the Manager receives 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and the Owner receives rows from all branches with a branch column (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1340,7 +1340,7 @@
 1. the first user lists receipts of ALX01 and the Cashier lists receipts of CAI01
 
 *Expected results*
-1. both receive 403 `COMMON.FORBIDDEN`
+1. both receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1431,8 +1431,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1554,8 +1554,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1675,8 +1675,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1803,8 +1803,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1929,8 +1929,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -2059,8 +2059,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -2184,8 +2184,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -2315,8 +2315,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -2441,8 +2441,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -2565,8 +2565,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -2688,8 +2688,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -2812,8 +2812,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -2900,8 +2900,8 @@
 **US-05-21-AC2 — Validation and negative case**
 
 *Preconditions / test data*
-1. missing export permission returns 403 COMMON.FORBIDDEN
-2. cross-org supplier returns 404 COMMON.NOT_FOUND
+1. missing export permission returns 403 `IDENTITY.PERMISSION_DENIED`
+2. cross-org supplier returns 404 `COMMON.NOT_FOUND`
 
 *Steps*
 1. the system validates the request at the required state transition
@@ -2936,8 +2936,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3060,8 +3060,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3187,8 +3187,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3311,8 +3311,8 @@
 1. the user calls the branch-scoped endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. no protected data or change is returned.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`
+2. no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 

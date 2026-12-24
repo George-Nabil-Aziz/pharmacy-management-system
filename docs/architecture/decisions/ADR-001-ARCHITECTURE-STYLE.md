@@ -1,5 +1,7 @@
 # ADR-001: Architecture Style — Modular Monolith with Clean Architecture per Module
 
+> **Amended 2026-12-24 (as built):** the modules, their schemas and the contracts-only rule are unchanged. Each module has three projects (`Domain`, `Contracts`, `Infrastructure`); use cases are service classes in `Infrastructure`, without a mediator or a separate application layer. Data access is plain SQL on one shared connection and transaction; only Organization uses an EF Core context. See [SYSTEM-ARCHITECTURE.md](../SYSTEM-ARCHITECTURE.md) §0.
+
 | Field | Value |
 |---|---|
 | Status | Accepted |

@@ -6,12 +6,26 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-07-108: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-06 MinIO / S3 object storage** — affects acceptance criteria AC3; test scenarios TS-07-105: files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -61,7 +75,7 @@ Enables a documented, repeatable response to patient access requests without man
 ### US-07-16-AC6: Permission denied
 - **Given** a pharmacist without `patients.data.export`
 - **When** they request an export
-- **Then** the response is 403 `COMMON.FORBIDDEN`
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-07-16-AC7: Cross-organization (CS-08)
 - **Given** P belongs to organization A
@@ -80,7 +94,7 @@ Enables a documented, repeatable response to patient access requests without man
 | Export not ready | 409 `PATIENTS.EXPORT_NOT_READY` |
 | Export expired | 410 `PATIENTS.EXPORT_EXPIRED` |
 | Job failure | Export `Failed`; GET returns status `Failed`; owner notified (SPEC-10) |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `PATIENTS.NOT_FOUND` |
 
 ## Edge Cases

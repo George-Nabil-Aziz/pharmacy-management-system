@@ -27,7 +27,8 @@ public static class PrescriptionsModule
             .AddSingleton<ControlledRegister>()
             .AddSingleton<IPrescriptionDispensing, PrescriptionDispensing>()
             .AddSingleton<IDispensablePrescriptions, DispensablePrescriptions>()
-            .AddSingleton<IBackgroundJob, ExpiryJob>();
+            .AddSingleton<IBackgroundJob, ExpiryJob>()
+            .AddSingleton<IBackgroundJob, AttachmentScanJob>();
 
     public static IEndpointRouteBuilder MapPrescriptionsEndpoints(this IEndpointRouteBuilder app)
         => app.MapPrescriberEndpoints().MapPrescriptionEndpoints().MapWorkflowEndpoints().MapAttachmentEndpoints().MapRegisterEndpoints();

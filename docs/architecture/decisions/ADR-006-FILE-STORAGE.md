@@ -4,13 +4,15 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted — amended 2026-11-11, 2026-12-24 |
 | Date | 2026-11-09 |
 | Deciders | Solution architect, security lead, DevOps lead |
 | Related BRQs | BRQ-08, BRQ-09, BRQ-12, BRQ-14 |
 | Related REG | REG-04, REG-05, REG-10 |
 | Related ADRs | ADR-001, ADR-002, ADR-008 |
 | Supersedes | — |
+
+> **Amended 2026-12-24 (as built):** the folder is `Files:RootPath` (required; the API does not start without it). A file is stored as `<first two hex digits>/<id>`; name, type, size and scan status are columns of the owning table, not of a shared `file_objects` table. Upload is one `multipart/form-data` request to the owning resource. Reading is an authorized endpoint that streams the file; there are no signed URLs and no pending uploads. The folder belongs to the backup. A malware scanner is not chosen yet (OD-G-01).
 
 ## 1. Context
 
@@ -48,7 +50,7 @@ Adopt **Option C**:
 3. **Object keys** are opaque: `{organizationId}/{purpose}/{yyyy}/{mm}/{fileObjectId}` — never user-supplied names.
 4. **Upload flow:** client requests upload → API authorizes and creates `FileObject(Pending)` → API returns a pre-signed PUT URL (≤ 5 min, content-type and max size constrained) **or** streams small files through the API → client confirms → API verifies object existence, size, hash and magic-byte type → status `Active` and links to the owning entity in the business transaction. Orphaned `Pending` objects are purged by a Hangfire job after 24 h.
 5. **Download flow:** API authorizes (permission + branch scope + organization; patient-data access logged per BR-G-29) → returns a pre-signed GET URL (≤ 5 min) with `Content-Disposition: attachment` for non-image types.
-6. **Validation:** allow-list per purpose (initially JPEG, PNG, PDF for prescriptions/invoices; CSV/XLSX for imports); size limits per purpose (initially 10 MB images/PDF, 20 MB imports); malware scanning hook designed (provider selection is open decision OD-G-01; ClamAV in a sidecar container is the default candidate) and enabled in the hardening phase.
+6. **Validation:** allow-list per purpose (initially JPEG, PNG, PDF for prescriptions/invoices; CSV/XLSX for imports); size limits per purpose (initially 10 MB images/PDF, 20 MB imports); malware scanning hook designed (provider selection is open decision OD-G-01; ClamAV in a sidecar container is the default candidate) and enabled in the hardening phase. As built (2026-12-24): `IMalwareScanner` beside `IFileStorage`, with a client of the ClamAV daemon; optional by configuration (OD-G-01).
 7. **Security:** buckets private, no public ACLs; server-side encryption enabled; TLS in transit; separate credentials per environment.
 8. **Deletion:** application users cannot hard-delete files linked to retained records (BR-G-34); deletion is a retention-job action after REG-05 periods are confirmed.
 

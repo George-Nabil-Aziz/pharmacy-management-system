@@ -101,6 +101,7 @@ public sealed class PrescribersTests(TestPharmacy pharmacy) : IClassFixture<Test
 
         var deactivated = await pharmacy.Owner.PostAsync($"{url}/deactivate", ifMatch: updated.ETag);
         deactivated["isActive"].GetBoolean().Should().BeFalse();
+        (await pharmacy.AuditCountAsync("PRESCRIPTIONS.PRESCRIBER_DEACTIVATED", created.Id)).Should().Be(1);
         (await pharmacy.Owner.PostAsync($"{url}/deactivate", ifMatch: deactivated.ETag)).Code.Should().Be("PRESCRIPTIONS.INVALID_STATUS_TRANSITION");
     }
 

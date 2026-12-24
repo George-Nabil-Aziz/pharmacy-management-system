@@ -5,13 +5,27 @@
 
 
 
+
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
-> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.
+> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-06 MinIO / S3 object storage** — affects acceptance criteria AC2: files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
 
 
 | Field | Value |
@@ -53,7 +67,7 @@ Consistent exports support analysis while limiting cost disclosure and preventin
 ### US-03-16-AC4: Deny unauthorized and foreign-Organization export jobs
 - **Given** a caller without export permission or a job id from another Organization
 - **When** they request an export or retrieve its job/link
-- **Then** missing permission returns 403 `COMMON.FORBIDDEN` and the foreign job returns 404 with no download link.
+- **Then** missing permission returns 403 `IDENTITY.PERMISSION_DENIED` and the foreign job returns 404 with no download link. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - Export format is CSV or XLSX; filters must match the list API schema.
@@ -66,7 +80,7 @@ Consistent exports support analysis while limiting cost disclosure and preventin
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Missing export permission | 403 `COMMON.FORBIDDEN` |
+| Missing export permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Invalid format/filter | 400 `COMMON.VALIDATION_FAILED` |
 | Foreign or missing export job | 404 `COMMON.NOT_FOUND` |
 

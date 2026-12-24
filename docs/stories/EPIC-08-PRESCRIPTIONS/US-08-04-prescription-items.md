@@ -38,12 +38,12 @@ Item-level quantities are the basis of partial dispensing (BR-G-15) and remainin
 ### US-08-04-AC3: Medicine and free text are mutually exclusive
 - **Given** a Draft prescription
 - **When** the user posts an item with both `medicineId` and `freeTextMedicineName`, or with neither
-- **Then** the response is 422 `PRESCRIPTIONS.ITEM_MEDICINE_XOR_TEXT`.
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.ITEM_MEDICINE_XOR_TEXT`. (amended 2026-12-24: field code)
 
 ### US-08-04-AC4: Quantity and item limit validation
 - **Given** a Draft prescription with 30 active items
 - **When** the user adds a 31st item, or adds an item with `prescribedQuantity = 0`
-- **Then** the responses are 422 `PRESCRIPTIONS.ITEM_LIMIT_REACHED` and 422 `PRESCRIPTIONS.QUANTITY_INVALID` respectively.
+- **Then** the responses are 422 `PRESCRIPTIONS.ITEM_LIMIT_REACHED` and 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.QUANTITY_INVALID` respectively. (amended 2026-12-24: field code)
 
 ### US-08-04-AC5: Remove item is soft
 - **Given** a PendingVerification prescription with 2 items
@@ -58,7 +58,7 @@ Item-level quantities are the basis of partial dispensing (BR-G-15) and remainin
 ### US-08-04-AC7: Permission denied and immutability
 - **Given** a user without `prescriptions.prescriptions.create`, and separately a `PartiallyDispensed` prescription
 - **When** the first user adds an item, and an authorized user edits an item of the partially dispensed prescription
-- **Then** the responses are 403 `COMMON.FORBIDDEN` and 409 `PRESCRIPTIONS.IMMUTABLE_AFTER_DISPENSING`.
+- **Then** the responses are 403 `IDENTITY.PERMISSION_DENIED` and 409 `PRESCRIPTIONS.IMMUTABLE_AFTER_DISPENSING`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-08-012 to VR-08-018.
@@ -69,13 +69,13 @@ Item-level quantities are the basis of partial dispensing (BR-G-15) and remainin
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Both/neither medicine and text | 422 `PRESCRIPTIONS.ITEM_MEDICINE_XOR_TEXT` |
+| Both/neither medicine and text | 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.ITEM_MEDICINE_XOR_TEXT` |
 | Inactive or unknown medicine | 422 `PRESCRIPTIONS.MEDICINE_INVALID` |
-| Quantity 0 or > 9,999 | 422 `PRESCRIPTIONS.QUANTITY_INVALID` |
-| Invalid route value | 422 `PRESCRIPTIONS.ROUTE_INVALID` |
+| Quantity 0 or > 9,999 | 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.QUANTITY_INVALID` |
+| Invalid route value | 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.ROUTE_INVALID` |
 | 31st item | 422 `PRESCRIPTIONS.ITEM_LIMIT_REACHED` |
 | Edit after dispensing | 409 `PRESCRIPTIONS.IMMUTABLE_AFTER_DISPENSING` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - `prescribedUnit = BaseUnit` for a medicine with `AllowSplitPack = false` is accepted; pack rounding is handled at dispensing (US-08-12).
