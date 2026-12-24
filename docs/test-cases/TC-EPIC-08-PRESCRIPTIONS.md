@@ -156,10 +156,10 @@
 1. a newly created organization
 
 *Steps*
-1. a user with `prescriptions.prescriptions.read` calls `GET /api/v1/settings/prescriptions`
+1. a signed-in user calls `GET /api/v1/settings/organization` (amended 2026-12-24: one settings API, SPEC-10)
 
 *Expected results*
-1. the response is 200 with `prescriptionValidityDays = 30`, `prescriptionAttachmentMaxSizeMb = 10`, `prescriptionAttachmentMaxCount = 10`, `requireAttachmentForVerification = false`, `allowGenericSubstitution = false`, `requireConsentForSubstitution = true`, `allowPrescriptionRefills = false`, `ocrEnabled = false`, `ocrLowConfidenceThreshold = 0.80`, `drugInteractionChecksEnabled = false`, and an `ETag` header.
+1. the response is 200 with `PrescriptionValidityDays = 30`, `PrescriptionAttachmentMaxSizeMb = 10`, `PrescriptionAttachmentMaxCount = 10`, `RequireAttachmentForVerification = false`, `EnforcePrescriptionForRxOnly = true`, and an `ETag` header. The keys of substitution, refills, OCR and interaction checks are added with their feature.
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -184,7 +184,7 @@
 1. an Owner holding `settings.organization.manage` and the current `ETag`
 
 *Steps*
-1. the Owner sets `prescriptionValidityDays = 14` via `PUT /api/v1/settings/prescriptions` with `If-Match`
+1. the Owner sets `PrescriptionValidityDays = 14` via `PATCH /api/v1/settings/organization` with `If-Match`
 
 *Expected results*
 1. the response is 200, new prescriptions get `ValidityDays = 14`, prescriptions created earlier keep their snapshotted value, and an `AuditLog` entry records old value 30 and new value 14.
@@ -212,10 +212,10 @@
 1. an Owner
 
 *Steps*
-1. the Owner submits `prescriptionValidityDays = 0`, `prescriptionAttachmentMaxSizeMb = 25`, or `ocrLowConfidenceThreshold = 0.30`
+1. the Owner submits `PrescriptionValidityDays = 0` or `PrescriptionAttachmentMaxSizeMb = 25`
 
 *Expected results*
-1. the response is 422 `PRESCRIPTIONS.SETTING_OUT_OF_RANGE` with the offending field in `errors`, and no setting changes.
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `SETTINGS.INVALID_VALUE` for the offending key in `errors`, and no setting changes. (amended 2026-12-24: SPEC-10 codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -240,10 +240,11 @@
 1. the deployment has no OCR provider and no drug interaction source configured
 
 *Steps*
-1. the Owner sets `ocrEnabled = true` or `drugInteractionChecksEnabled = true`
+1. the Owner sets `OcrEnabled = true` or `DrugInteractionChecksEnabled = true`
 
 *Expected results*
-1. the response is 422 `PRESCRIPTIONS.PROVIDER_NOT_CONFIGURED` and the toggle remains `false`.
+1. the change is refused and the feature stays off: in the first release the key is unknown (400 `COMMON.VALIDATION_FAILED` with `SETTINGS.UNKNOWN_KEY`)
+2. once the feature exists, 422 `PRESCRIPTIONS.PROVIDER_NOT_CONFIGURED`. (amended 2026-12-24)
 
 **US-08-01-AC5 — Permission denied**
 
@@ -251,7 +252,7 @@
 1. a Pharmacist without `settings.organization.manage`
 
 *Steps*
-1. the Pharmacist calls `PUT /api/v1/settings/prescriptions`
+1. the Pharmacist calls `PATCH /api/v1/settings/organization`
 
 *Expected results*
 1. the response is 403 `IDENTITY.PERMISSION_DENIED` and no audit entry for a change is written. (amended 2026-12-24: common error codes)
@@ -338,7 +339,7 @@
 1. the user posts a prescriber with `fullName = " "`
 
 *Expected results*
-1. the response is 422 `PRESCRIPTIONS.PRESCRIBER_NAME_REQUIRED` and nothing is stored.
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.PRESCRIBER_NAME_REQUIRED` and nothing is stored. (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -673,7 +674,7 @@
 1. the user posts an item with both `medicineId` and `freeTextMedicineName`, or with neither
 
 *Expected results*
-1. the response is 422 `PRESCRIPTIONS.ITEM_MEDICINE_XOR_TEXT`.
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.ITEM_MEDICINE_XOR_TEXT`. (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -700,7 +701,7 @@
 1. the user adds a 31st item, or adds an item with `prescribedQuantity = 0`
 
 *Expected results*
-1. the responses are 422 `PRESCRIPTIONS.ITEM_LIMIT_REACHED` and 422 `PRESCRIPTIONS.QUANTITY_INVALID` respectively.
+1. the responses are 422 `PRESCRIPTIONS.ITEM_LIMIT_REACHED` and 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.QUANTITY_INVALID` respectively. (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -796,9 +797,9 @@
 1. a user with `prescriptions.prescriptions.create` uploads a 3 MiB JPEG as `multipart/form-data` to `.../prescriptions/{id}/attachments`
 
 *Expected results*
-1. the response is 201 with `attachmentId`, `contentType = "image/jpeg"`, `sizeBytes`, `sha256`, `scanStatus = "Pending"`
-2. the object is in a private bucket under a random key
-3. a `FileObject` row and an `AuditLog` entry exist.
+1. the response is 201 with `attachmentId`, `contentType = "image/jpeg"`, `sizeBytes`, `sha256`, `scanStatus`
+2. the file is in the private file storage under a random id
+3. the attachment row with its details and an `AuditLog` entry exist. (amended 2026-12-24: `scanStatus = "NotScanned"` while there is no scanner)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -995,10 +996,11 @@
 1. an attachment with `scanStatus = Clean` on a prescription with a patient
 
 *Steps*
-1. a user with `prescriptions.prescriptions.read` assigned to the branch calls `POST .../attachments/{attachmentId}/access-url`
+1. a user with `prescriptions.prescriptions.read` assigned to the branch calls `GET .../attachments/{attachmentId}/content` (amended 2026-12-24: the file is streamed by this endpoint
+2. the 300-second link comes with object storage, D-06)
 
 *Expected results*
-1. the response is 200 with `{ "url": "...", "expiresAt": "<now + 300 s>" }`, the URL returns the object with `Content-Disposition: inline` and `Cache-Control: no-store`, and one `AuditLog` entry and one `PatientAccessLog` entry are written.
+1. the response is 200 with the file, `Content-Disposition: inline`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`, and one `AuditLog` entry and one `PatientAccessLog` entry are written.
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1026,7 +1028,8 @@
 1. the URL is requested at T + 301 s
 
 *Expected results*
-1. the storage service rejects the request (HTTP 403 from storage) and no content is returned.
+1. the storage service rejects the request (HTTP 403 from storage) and no content is returned. (amended 2026-12-24: applies with D-06
+2. until then there is no link, and the content endpoint needs a valid access token on every request)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1050,10 +1053,10 @@
 1. attachments with `scanStatus` `Pending`, `Infected`, and `ScanFailed`
 
 *Steps*
-1. the user requests an access URL for each
+1. the user opens each of them
 
 *Expected results*
-1. each response is 409 `PRESCRIPTIONS.ATTACHMENT_NOT_AVAILABLE` and no URL is generated.
+1. each response is 409 `PRESCRIPTIONS.ATTACHMENT_NOT_AVAILABLE` and no content is returned.
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1305,7 +1308,7 @@
 1. the pharmacist submits `patientIdentityMatches = false` or acknowledges only 1 of 2 items
 
 *Expected results*
-1. the response is 422 `PRESCRIPTIONS.CHECKLIST_INCOMPLETE` listing the missing entries and the status remains `PendingVerification`.
+1. the response is 422 `PRESCRIPTIONS.CHECKLIST_INCOMPLETE` listing the missing entries in `errors` (`checklist.<entry>`, `itemAcknowledgements.<itemId>`, `checklistVersion`) and the status remains `PendingVerification`.
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1731,7 +1734,7 @@
 1. the user cancels the first with `reason = "x"`, and cancels the second with a valid reason
 
 *Expected results*
-1. the responses are 422 `PRESCRIPTIONS.CANCEL_REASON_REQUIRED` and 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION`.
+1. the responses are 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.CANCEL_REASON_REQUIRED` and 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION`. (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1823,10 +1826,10 @@
 1. prescriptions with `ExpiresOn = 2026-11-08` in statuses Draft, PendingVerification, Verified, PartiallyDispensed, and FullyDispensed
 
 *Steps*
-1. the job runs at 00:30 `Africa/Cairo` on business date 2026-11-09
+1. the job runs on business date 2026-11-09 (amended 2026-12-24: every 30 minutes instead of at 00:30, so within 30 minutes after midnight of the branch)
 
 *Expected results*
-1. the first four become `Expired` with history actor `System` and reason `Validity ended`, the FullyDispensed one is unchanged, and a `BackgroundJobRun` row records the count (4).
+1. the first four become `Expired` with history actor `System` and reason `Validity ended`, the FullyDispensed one is unchanged, `platform.job_runs` records the run, and the count (4) is in the log and in the status history.
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1907,7 +1910,7 @@
 1. it is triggered again for the same date
 
 *Expected results*
-1. no additional history rows are written and the `BackgroundJobRun` records 0 changes.
+1. no additional history rows are written and nothing changes.
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1936,7 +1939,7 @@
 1. the user attempts to set status `Expired` via `PATCH .../prescriptions/{id}` with `{ "status": "Expired" }`
 
 *Expected results*
-1. the response is 422 `PRESCRIPTIONS.FIELD_READ_ONLY` with a field error on `status` and the status is unchanged.
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.FIELD_READ_ONLY` on `status` and the status is unchanged. (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1960,10 +1963,10 @@
 1. prescriptions with `ExpiresOn = 2026-11-08` in statuses Draft, PendingVerification, Verified, PartiallyDispensed, and FullyDispensed
 
 *Steps*
-1. the job runs at 00:30 `Africa/Cairo` on business date 2026-11-09
+1. the job runs on business date 2026-11-09 (amended 2026-12-24: every 30 minutes instead of at 00:30, so within 30 minutes after midnight of the branch)
 
 *Expected results*
-1. the first four become `Expired` with history actor `System` and reason `Validity ended`, the FullyDispensed one is unchanged, and a `BackgroundJobRun` row records the count (4).
+1. the first four become `Expired` with history actor `System` and reason `Validity ended`, the FullyDispensed one is unchanged, `platform.job_runs` records the run, and the count (4) is in the log and in the status history.
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3174,7 +3177,7 @@
 1. labels are requested with `lang=fr`
 
 *Expected results*
-1. the response is 422 `PRESCRIPTIONS.QUERY_INVALID`.
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.QUERY_INVALID`. (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 

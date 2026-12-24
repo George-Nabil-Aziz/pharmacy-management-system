@@ -1,13 +1,16 @@
 # US-08-09: Search, View, and Track Prescription History
 
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC6; test scenarios TS-08-051: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
 
 
 
@@ -82,11 +85,11 @@ Supports multi-visit dispensing (CS-04) and prescription-to-sale traceability (B
 |---|---|
 | Unassigned branch / no permission | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Prescription not in route branch / other org | 404 `PRESCRIPTIONS.NOT_FOUND` |
-| `pageSize = 101` or `from > to` | 422 `PRESCRIPTIONS.QUERY_INVALID` with field error |
+| `pageSize = 101` or `from > to` | 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.QUERY_INVALID` with field error |
 
 ## Edge Cases
 - Search by number is exact match; search by patient uses patient id selected via SPEC-07 lookup.
-- List reads are not access-logged (no clinical data); detail reads are.
+- List reads are not access-logged (no clinical data); detail reads are, and so is reading the status history, because its reasons are free text about a patient (2026-12-24).
 
 ## Testing Notes
 | Test ID | Type | Scenario | Covers |

@@ -48,7 +48,7 @@ Reduces dosing errors at home and supports bilingual patients (BRQ-13).
 ### US-08-18-AC5: Invalid language
 - **Given** a dispensing sale
 - **When** labels are requested with `lang=fr`
-- **Then** the response is 422 `PRESCRIPTIONS.QUERY_INVALID`.
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.QUERY_INVALID`. (amended 2026-12-24: field code)
 
 ## Validation Rules
 - `lang` ∈ {`ar`, `en`, `both`} (default = user's UI language).
@@ -60,7 +60,7 @@ Reduces dosing errors at home and supports bilingual patients (BRQ-13).
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | No dispensing records on sale | 422 `PRESCRIPTIONS.NO_DISPENSING_RECORDS` |
-| Invalid `lang` | 422 `PRESCRIPTIONS.QUERY_INVALID` |
+| Invalid `lang` | 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.QUERY_INVALID` |
 | No permission / unassigned branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Voided sale | 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION` |
 

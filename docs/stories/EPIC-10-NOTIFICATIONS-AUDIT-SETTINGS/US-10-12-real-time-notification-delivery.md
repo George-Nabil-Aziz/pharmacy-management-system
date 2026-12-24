@@ -3,6 +3,8 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -77,7 +79,7 @@ Delivers the capability defined by FR-10-029, FR-10-030, FR-10-031 with scoped r
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Invalid value / forbidden transition defined by FR-10-029, FR-10-030, FR-10-031 | 422 `SETTINGS.INVALID_VALUE` for invalid setting values, or the applicable `COMMON.VALIDATION_FAILED` code defined in SPEC-10 |
+| Invalid value / forbidden transition defined by FR-10-029, FR-10-030, FR-10-031 | 400 `SETTINGS.INVALID_VALUE` for invalid setting values, or the applicable `COMMON.VALIDATION_FAILED` code defined in SPEC-10 |
 | Missing permission or branch assignment | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Resource belongs to another organization | 404 `COMMON.NOT_FOUND` |
 | Stale `If-Match`, when applicable | 412 `COMMON.CONCURRENCY_CONFLICT` |

@@ -81,6 +81,8 @@ Patients are **organization-level** records: one patient profile is visible acro
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 

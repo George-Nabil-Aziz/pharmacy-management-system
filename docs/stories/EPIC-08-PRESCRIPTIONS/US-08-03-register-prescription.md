@@ -1,13 +1,16 @@
 # US-08-03: Register a Draft Prescription
 
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-08-015: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
 
 
 
@@ -98,6 +101,8 @@ Creates the traceable record that every later verification and dispensing step r
 ## Edge Cases
 - Prescription date equal to business date − validity days is accepted (valid through `ExpiresOn` inclusive, which equals the business date).
 - Business date is computed in the branch time zone (default `Africa/Cairo`); a request at 23:59 local on 2026-11-09 uses 2026-11-09.
+- Registering requires an `Idempotency-Key` (amended 2026-12-24; missing → 400 `COMMON.IDEMPOTENCY_KEY_REQUIRED`): a double click must not use two numbers.
+- There is one ETag for the prescription with its items; every change renews it.
 - Retry with the same `Idempotency-Key` returns the same prescription and does not consume a second number.
 
 ## Testing Notes

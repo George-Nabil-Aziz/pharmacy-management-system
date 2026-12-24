@@ -247,7 +247,7 @@ Every open decision has a default that the documentation and stories already fol
 | OD-10-01 | [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | Single-organization restore within the shared database | (a) for v1, documented runbook; revisit with (b) after P3 data export exists |
 | OD-10-02 | [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | Audit chain sealing mode and external anchoring | Async sealer; external anchoring P2 |
 | OD-10-03 | [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | Audit and API log retention periods and archival tier | No purge of audit in v1; API logs 180 days |
-| OD-10-04 | [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | Patient medical values in audit diffs | Hash, pending REG-04 |
+| OD-10-04 | [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | Patient medical values in audit diffs | **Resolved 2026-12-24:** field names only, because short values are easily guessed from a hash; review with REG-04 |
 | OD-10-05 | [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | Email, SMS, WhatsApp providers | Provider-agnostic interface; SMTP reference for email |
 | OD-10-06 | [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | SignalR scale-out when > 1 app instance | Redis backplane when the second instance is added |
 | OD-10-07 | [SPEC-10](specs/SPEC-10-NOTIFICATIONS-AUDIT-SETTINGS.md) | Default language and digit style for new Egyptian organizations | Validate with pilot pharmacies |

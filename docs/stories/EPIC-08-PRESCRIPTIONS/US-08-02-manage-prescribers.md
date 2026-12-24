@@ -3,6 +3,8 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -54,7 +56,7 @@ Reusing prescriber records avoids re-typing, enables contacting the clinic about
 ### US-08-02-AC3: Name required
 - **Given** a user with `prescriptions.prescriptions.create`
 - **When** the user posts a prescriber with `fullName = " "` 
-- **Then** the response is 422 `PRESCRIPTIONS.PRESCRIBER_NAME_REQUIRED` and nothing is stored.
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.PRESCRIBER_NAME_REQUIRED` and nothing is stored. (amended 2026-12-24: field code)
 
 ### US-08-02-AC4: Update and deactivate require manage permission
 - **Given** a Cashier with `prescriptions.prescriptions.create` but without `prescriptions.prescribers.manage`
@@ -81,8 +83,8 @@ Reusing prescriber records avoids re-typing, enables contacting the clinic about
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Blank name | 422 `PRESCRIPTIONS.PRESCRIBER_NAME_REQUIRED` |
-| Field too long | 422 `PRESCRIPTIONS.FIELD_TOO_LONG` |
+| Blank name | 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.PRESCRIBER_NAME_REQUIRED` |
+| Field too long | 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.FIELD_TOO_LONG` |
 | Update without manage permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization's prescriber | 404 `PRESCRIPTIONS.NOT_FOUND` |
 | Stale `If-Match` on update | 412 `COMMON.CONCURRENCY_CONFLICT` |

@@ -33,7 +33,7 @@ Enforces that a licensed pharmacist checks every item before dispensing (BR-G-14
 ### US-08-08-AC2: Incomplete checklist rejected
 - **Given** a PendingVerification prescription with 2 items
 - **When** the pharmacist submits `patientIdentityMatches = false` or acknowledges only 1 of 2 items
-- **Then** the response is 422 `PRESCRIPTIONS.CHECKLIST_INCOMPLETE` listing the missing entries and the status remains `PendingVerification`.
+- **Then** the response is 422 `PRESCRIPTIONS.CHECKLIST_INCOMPLETE` listing the missing entries in `errors` (`checklist.<entry>`, `itemAcknowledgements.<itemId>`, `checklistVersion`) and the status remains `PendingVerification`.
 
 ### US-08-08-AC3: Free-text item must be resolved
 - **Given** a PendingVerification prescription with a free-text item "Augmentin 1g"
@@ -80,6 +80,8 @@ Enforces that a licensed pharmacist checks every item before dispensing (BR-G-14
 
 ## Edge Cases
 - Prescription passes `ExpiresOn` while pending → verify returns 422 `PRESCRIPTIONS.EXPIRED`.
+- A free-text item can also be resolved while the prescription is a draft (2026-12-24).
+- `itemVerifiedBy`/`itemVerifiedAt` are those of the prescription, because all items are confirmed together (2026-12-24).
 - Checklist entry `attachmentMatchesItems` is required only when ≥ 1 active attachment exists.
 - When allergy/interaction features are enabled (US-08-17, US-08-22), open alerts must be acknowledged before verify (`PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED`).
 

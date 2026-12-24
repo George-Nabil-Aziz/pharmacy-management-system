@@ -1,13 +1,17 @@
 # US-10-04: Audit Log Search and Filter
-
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC6; test scenarios TS-10-025: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
+> - **D-11 Audit hash chain and verification** — affects acceptance criteria AC3: the first release keeps an append-only audit log without the hash chain, sealer and verification endpoint (D-11).
 <!-- scope-note:end -->
+
+
+
+
+
+
+
 
 
 
@@ -54,7 +58,7 @@ Makes the audit trail usable for daily supervision (e.g., price changes, voids) 
 ### US-10-04-AC3: Entry detail with diff and seal status
 - **Given** a sealed and verified `CATALOG.PRICE_CHANGED` entry
 - **When** the Owner calls `GET /api/v1/audit/logs/{id}`
-- **Then** the response includes the diff `{ "price": { "before": "45.0000", "after": "47.5000" } }`, metadata, correlation id, and `sealStatus = Verified`
+- **Then** the response includes the diff `{ "price": { "before": "45.0000", "after": "47.5000" } }`, metadata, correlation id, and `sealStatus = Verified` (amended 2026-12-24: always `Unsealed` while the hash chain is deferred, D-11)
 
 ### US-10-04-AC4: Branch scoping for branch-scoped users
 - **Given** a Branch Manager assigned only to branch `CAI01` with `audit.logs.read`
@@ -98,6 +102,7 @@ Makes the audit trail usable for daily supervision (e.g., price changes, voids) 
 
 ## Edge Cases
 - Unsealed entries appear in results with `sealStatus = Unsealed`.
+- `from` and `to` are whole days in the time zone of the filtered or default branch (2026-12-24).
 - Searching by `correlationId` returns all entries of one request across modules.
 - Entries of deactivated users show the user's name with a "deactivated" marker.
 

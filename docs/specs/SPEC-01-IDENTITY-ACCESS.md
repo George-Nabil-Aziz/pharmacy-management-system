@@ -65,6 +65,9 @@ A pharmacy organization in Egypt typically runs one to several branches staffed 
 
 
 
+
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -184,7 +187,7 @@ The matrix is code (`SystemRoles`), not data: a release changes the permissions 
 
 **Implementation notes (2026-12-24)**
 
-- Password reset and invitation tokens share one table; e-mails are queued in `platform.emails` in the same transaction and sent by a background job (SPEC-10 §8.6). Without SMTP settings they stay queued and nothing fails.
+- Password reset and invitation tokens share one table; e-mails are queued in `platform.emails` in the same transaction and sent by a background job (SPEC-10 §8.8). Without SMTP settings they stay queued and nothing fails.
 - The first Owner is created by the command `provision <file.json>` (SPEC-02), with a temporary password that must be changed at the first sign-in.
 - Rate limits are counted in memory, which is correct for one application instance (D-07).
 - Requirements of this section that the code does not meet yet are listed in [SDD-GAPS.md](../roadmap/SDD-GAPS.md).

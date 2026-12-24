@@ -1,13 +1,16 @@
 # US-08-05: Upload Prescription Attachments with Malware Scanning
 
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
 
 
 
@@ -45,7 +48,7 @@ The image is the primary evidence for verification and for controlled-medicine d
 ### US-08-05-AC1: Upload accepted and queued for scan
 - **Given** a Draft prescription with 0 attachments and `PrescriptionAttachmentMaxSizeMb = 10`
 - **When** a user with `prescriptions.prescriptions.create` uploads a 3 MiB JPEG as `multipart/form-data` to `.../prescriptions/{id}/attachments`
-- **Then** the response is 201 with `attachmentId`, `contentType = "image/jpeg"`, `sizeBytes`, `sha256`, `scanStatus = "Pending"`; the object is in a private bucket under a random key; a `FileObject` row and an `AuditLog` entry exist.
+- **Then** the response is 201 with `attachmentId`, `contentType = "image/jpeg"`, `sizeBytes`, `sha256`, `scanStatus`; the file is in the private file storage under a random id; the attachment row with its details and an `AuditLog` entry exist. (amended 2026-12-24: `scanStatus = "NotScanned"` while there is no scanner)
 
 ### US-08-05-AC2: Scan verdict Clean
 - **Given** an attachment with `scanStatus = Pending`
@@ -97,7 +100,7 @@ The image is the primary evidence for verification and for controlled-medicine d
 
 ## Edge Cases
 - Scanner gives no verdict within 10 minutes → `ScanFailed` via timeout job; user may re-upload.
-- Production deployment without a scanner configured fails the startup health check rather than storing `NotScanned` files.
+- **Open before go-live (2026-12-24):** the first release has no scanner, so AC2 and AC3 cannot be met. Files stay `NotScanned` and can be opened, also in production (A-29, OD-G-01). Once a scanner exists, a production deployment without one configured must fail at startup rather than store `NotScanned` files.
 - Identical file uploaded twice (same SHA-256) is accepted as a separate attachment and shows a duplicate hint.
 - Upload to a Verified prescription is allowed (adds evidence) and does not revert verification.
 
