@@ -18,8 +18,7 @@ public static class PatientsModule
             .AddSingleton<ConsentService>()
             .AddSingleton<IPatientConsents>(sp => sp.GetRequiredService<ConsentService>())
             .AddSingleton<MedicalAccessLog>()
-            .AddSingleton<AllergyService>()
-            .AddSingleton<IActiveIngredientLookup, TemporaryActiveIngredientLookup>();
+            .AddSingleton<AllergyService>();
 
     public static IEndpointRouteBuilder MapPatientsEndpoints(this IEndpointRouteBuilder app)
         => app.MapPatientEndpoints().MapMedicalEndpoints();

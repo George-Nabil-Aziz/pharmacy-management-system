@@ -3,6 +3,7 @@ using Npgsql;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.Modules.Catalog.Infrastructure;
 using Pharmacy.Modules.Identity.Domain;
 using Pharmacy.Modules.Identity.Infrastructure;
 using Pharmacy.Modules.Organization.Domain;
@@ -85,6 +86,7 @@ public sealed class OrganizationProvisioner(string connectionString, TimeProvide
         await RoleStore.SeedSystemRolesAsync(session, organizationId);
         await RoleStore.AssignSystemRoleAsync(session, organizationId, ownerId, SystemRoles.Owner);
         await session.ExecuteAsync("UPDATE identity.users SET all_branches = true WHERE id = @u", ("u", ownerId));
+        await CatalogSeed.SeedAsync(session, organizationId);
 
         var after = JsonSerializer.Serialize(new { organization = definition.Organization.Name, branch = definition.Branch.Code, ownerUserId = ownerId });
         await AuditWriter.WriteAsync(connection, tx, new AuditEntry(organizationId, branchId, ownerId, "ORG.ORGANIZATION_PROVISIONED", "Organization", organizationId,

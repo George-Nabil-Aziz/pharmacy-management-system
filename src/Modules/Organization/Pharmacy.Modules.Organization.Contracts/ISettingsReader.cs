@@ -39,6 +39,10 @@ public static class PharmacySettings
     public static readonly Setting<string> ReceiptFooterAr = new("ReceiptFooterAr");
     public static readonly Setting<string> ReceiptFooterEn = new("ReceiptFooterEn");
 
+    // Catalog prices (SPEC-03)
+    public static readonly Setting<bool> AllowBranchPriceOverride = new("AllowBranchPriceOverride");
+    public static readonly Setting<int> PriceChangeConfirmThresholdPercent = new("PriceChangeConfirmThresholdPercent");
+
     // Prescriptions (SPEC-08)
     public static readonly Setting<bool> EnforcePrescriptionForRxOnly = new("EnforcePrescriptionForRxOnly");
     public static readonly Setting<int> PrescriptionValidityDays = new("PrescriptionValidityDays");

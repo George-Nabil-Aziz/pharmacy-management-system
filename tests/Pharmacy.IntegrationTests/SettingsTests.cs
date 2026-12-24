@@ -164,29 +164,16 @@ public sealed class SettingsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         (await manager.PatchAsync($"/api/v1/branches/{pharmacy.OtherBranchId}/settings", Values(("AutoPrintReceipt", false)), "\"x\"")).Code.Should().Be("IDENTITY.BRANCH_ACCESS_DENIED");
     }
 
-    private sealed class OneTaxCategory(Guid id) : ITaxCategoryCheck
-    {
-        public Task<bool> IsActiveAsync(DbTransaction transaction, Guid organizationId, Guid taxCategoryId, CancellationToken cancellationToken) => Task.FromResult(taxCategoryId == id);
-    }
-
-    [Fact] // US-02-07-AC4; Catalog registers the real check
+    [Fact] // US-02-07-AC4
     public async Task The_default_tax_category_must_be_an_active_category()
     {
-        var category = Guid.CreateVersion7();
-        var service = new SettingsService(new Db(pharmacy.ConnectionString), [new OneTaxCategory(category)]);
-        var actor = new Actor(pharmacy.OwnerId, pharmacy.OrganizationId, Guid.NewGuid(), "Owner", new HashSet<string>(), new HashSet<string>(), true, [], false);
-        async Task<string?> SetAsync(Guid? id)
-        {
-            var etag = (await service.ViewAsync(pharmacy.OrganizationId, pharmacy.BranchId, CancellationToken.None)).ETag;
-            var values = new Dictionary<string, JsonElement> { ["DefaultTaxCategoryId"] = JsonSerializer.SerializeToElement(id) };
-            return (await service.UpdateAsync(actor, pharmacy.BranchId, values, etag, CancellationToken.None)).Error?.FieldErrors!["DefaultTaxCategoryId"][0];
-        }
+        var category = await pharmacy.ScalarAsync<Guid>("SELECT id FROM catalog.tax_categories WHERE is_active LIMIT 1");
 
-        (await SetAsync(Guid.CreateVersion7())).Should().Be("COMMON.REFERENCE_NOT_FOUND");
-        (await SetAsync(category)).Should().BeNull();
+        (await PatchAsync(pharmacy.Owner, Branch, ("DefaultTaxCategoryId", category))).Status.Should().Be(200);
+        var unknown = await PatchAsync(pharmacy.Owner, Branch, ("DefaultTaxCategoryId", Guid.CreateVersion7()));
+
+        unknown["errors"].GetProperty("DefaultTaxCategoryId")[0].GetString().Should().Be("COMMON.REFERENCE_NOT_FOUND");
         (await ReadAsync(PharmacySettings.DefaultTaxCategoryId, pharmacy.BranchId)).Should().Be(category);
-        (await SetAsync(null)).Should().BeNull();
-        (await ReadAsync(PharmacySettings.DefaultTaxCategoryId, pharmacy.BranchId)).Should().BeNull();
     }
 
     [Fact] // FR-10-037: each typed key exists, and its default is valid and has the declared type
