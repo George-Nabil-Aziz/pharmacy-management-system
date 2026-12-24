@@ -71,6 +71,8 @@
     "ExpiryNotificationsEnabled": "إشعارات قرب انتهاء الصلاحية",
     "NearExpiryThresholdDays": "يُعد الدواء قريب الانتهاء قبل (بالأيام)",
     "DoNotSellWindowDays": "إيقاف البيع قبل انتهاء الصلاحية (بالأيام)",
+    "MinRemainingShelfLifeDaysOnReceipt": "أقل صلاحية متبقية مقبولة من الموردين (بالأيام)",
+    "AllowReceiptWithoutPurchaseOrder": "استلام بضاعة بدون أمر شراء",
     "AdjustmentApprovalThresholdAmount": "قيمة التسوية المخزنية التي تحتاج موافقة",
     "TransfersOutEnabled": "السماح بالتحويل إلى فروع أخرى",
     "TransfersInEnabled": "السماح بالاستلام من فروع أخرى",
