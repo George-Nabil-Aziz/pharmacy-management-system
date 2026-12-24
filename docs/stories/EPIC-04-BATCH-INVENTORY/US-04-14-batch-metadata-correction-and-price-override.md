@@ -55,7 +55,7 @@ Go-live and receiving errors are common; safe correction protects FEFO and expir
 ### US-04-14-AC5: Validation and concurrency
 - **Given** a price of 0, an expiry `2026-02-30`, or a stale `If-Match`
 - **When** submitted
-- **Then** the responses are 422 `INVENTORY.SELLING_PRICE_INVALID`, 422 `INVENTORY.EXPIRY_DATE_INVALID`, and 412 `COMMON.CONCURRENCY_CONFLICT`
+- **Then** the responses are 400 with `INVENTORY.SELLING_PRICE_INVALID` under the field, 400 with `INVENTORY.EXPIRY_DATE_INVALID` under the field, and 412 `COMMON.CONCURRENCY_CONFLICT` (amended 2026-12-24: field errors are 400 `COMMON.VALIDATION_FAILED`)
 
 ### US-04-14-AC6: Cross-branch and cross-organization
 - **Given** a manager assigned to branch A only

@@ -34,13 +34,13 @@ Supplies "Inventory valuation = Σ(on-hand × batch unit cost)" (conventions §2
 ## Acceptance Criteria
 ### US-04-26-AC1: Nightly snapshot buckets
 - **Given** at end of business date 2026-11-09, medicine M in branch A has sellable batch 40 × 12.5000, near-expiry batch 10 × 13.0000, expired batch 3 × 11.0000, quarantined batch 7 × 12.0000
-- **When** the snapshot job runs at 00:30 on 2026-11-10
+- **When** the snapshot job runs at 00:30 on 2026-11-10 (amended 2026-12-24: after 01:30)
 - **Then** one `InventoryValuationSnapshot` row (A, 2026-11-09, M) stores quantities 40/10/3/7 and values 500.00/130.00/33.00/84.00, computed from movements with BusinessDate ≤ 2026-11-09
 
 ### US-04-26-AC2: In-transit attributed to source
 - **Given** 15 units × 12.5000 of M are in transit from A to C at end of day
 - **When** the snapshot runs
-- **Then** A's row has InTransitOutbound quantity 15 and value 187.50; C's row has no in-transit value
+- **Then** A's row has InTransitOutbound quantity 15 and value 187.50; C's row has no in-transit value (amended 2026-12-24: deferred with D-17)
 
 ### US-04-26-AC3: As-of valuation equals ledger
 - **Given** a user with `reports.inventory.read`
@@ -50,7 +50,7 @@ Supplies "Inventory valuation = Σ(on-hand × batch unit cost)" (conventions §2
 ### US-04-26-AC4: Idempotent rerun
 - **Given** the snapshot for (A, 2026-11-09) exists
 - **When** the job reruns for that date
-- **Then** rows are upserted with identical values and no duplicates exist
+- **Then** rows are upserted with identical values and no duplicates exist (amended 2026-12-24: the existing rows stay)
 
 ### US-04-26-AC5: Authorization
 - **Given** an inventory user without `reports.inventory.read`, an accountant not assigned to branch B without organization-wide scope, and a branch of another organization

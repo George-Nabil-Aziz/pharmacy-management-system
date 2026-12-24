@@ -33,9 +33,10 @@ internal static class StockData
         var ids = Enumerable.Range(0, count).Select(_ => Guid.CreateVersion7()).ToArray();
         await pharmacy.ExecuteAsync("""
             INSERT INTO catalog.medicines (id, organization_id, code, trade_name_en, normalized_name_en, search_text, category_id, dosage_form_id, tax_category_id, pack_size, base_unit_name_en, allow_split_pack)
-            SELECT n.id, m.organization_id, 'C' || right(replace(n.id::text, '-', ''), 18), m.trade_name_en, m.normalized_name_en, m.search_text, m.category_id, m.dosage_form_id, m.tax_category_id, m.pack_size, m.base_unit_name_en, m.allow_split_pack
+            SELECT n.id, m.organization_id, 'C' || upper(right(replace(n.id::text, '-', ''), 18)), m.trade_name_en, m.normalized_name_en, m.search_text, m.category_id, m.dosage_form_id, m.tax_category_id, m.pack_size, m.base_unit_name_en, m.allow_split_pack
             FROM catalog.medicines m, unnest(@ids) AS n (id) WHERE m.id = @original;
             INSERT INTO catalog.medicine_prices (organization_id, medicine_id, pack_price) SELECT @o, id, 72 FROM unnest(@ids) AS n (id);
+            ANALYZE catalog.medicines, catalog.medicine_prices;
             """, ("ids", ids), ("original", original.Id), ("o", pharmacy.OrganizationId));
         return ids;
     }

@@ -22,12 +22,45 @@ public static class InventoryErrors
         => new("INVENTORY.BATCH_EXPIRY_MISMATCH", "This batch number is known with another expiry date.", ErrorKind.Unprocessable,
             Extensions: new Dictionary<string, object?> { ["medicineId"] = medicineId, ["batchNumber"] = batchNumber, ["existingExpiryDate"] = existing });
 
+    public static readonly Error BatchMetadataLocked
+        = new("INVENTORY.BATCH_METADATA_LOCKED", "This batch already has movements. Correct it with a reclassification adjustment.", ErrorKind.Conflict);
+
+    public static readonly Error BatchExists = new("INVENTORY.BATCH_EXISTS", "The same batch exists already. Move the stock with a reclassification adjustment.", ErrorKind.Conflict);
+
     public static Error MedicineInactive(Guid medicineId)
         => new("INVENTORY.MEDICINE_INACTIVE", "An inactive medicine cannot get new stock.", ErrorKind.Unprocessable, Extensions: new Dictionary<string, object?> { ["medicineId"] = medicineId });
 
     /// <summary>The quantities of the document are wrong now, so it must be entered again.</summary>
     public static Error PackSizeChanged(Guid medicineId)
         => new("INVENTORY.PACK_SIZE_CHANGED", "The pack size of a medicine changed after the document was entered.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["medicineId"] = medicineId });
+
+    /// <summary>409: what the user wants is not possible in the present status of the document.</summary>
+    public static Error InvalidTransition(string status)
+        => new("INVENTORY.INVALID_STATE_TRANSITION", "This is not possible in the present status of the document.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["status"] = status });
+
+    public static readonly Error SelfApprovalNotAllowed = new("INVENTORY.SELF_APPROVAL_NOT_ALLOWED", "Another person has to decide about your document.", ErrorKind.Forbidden);
+
+    public static readonly Error ReclassificationInvalid
+        = new("INVENTORY.RECLASSIFICATION_INVALID", "A reclassification needs another batch number or expiry date of the same medicine.", ErrorKind.Unprocessable);
+
+    public static Error WriteOffNotExpired(Guid batchId)
+        => new("INVENTORY.WRITE_OFF_NOT_EXPIRED", "This batch has not expired.", ErrorKind.Unprocessable, Extensions: new Dictionary<string, object?> { ["batchId"] = batchId });
+
+    public static readonly Error NothingExpired = new("INVENTORY.NO_EXPIRED_STOCK", "No expired stock is left.", ErrorKind.Unprocessable);
+
+    public static readonly Error NothingToReconcile = new("INVENTORY.NOTHING_TO_RECONCILE", "There is no stock yet.", ErrorKind.Unprocessable);
+
+    public static readonly Error OpeningBalanceLocked = new("INVENTORY.OPENING_BALANCE_LOCKED", "The opening balances of this branch are closed.", ErrorKind.Conflict);
+
+    public static Error ImportFileInvalid(string reason)
+        => new("INVENTORY.IMPORT_FILE_INVALID", "The file cannot be imported.", ErrorKind.Validation, Extensions: new Dictionary<string, object?> { ["reason"] = reason });
+
+    public static Error ImportValidationFailed(IReadOnlyList<object> rowErrors, int total)
+        => new("INVENTORY.IMPORT_VALIDATION_FAILED", "Some rows are not valid. Nothing was imported.", ErrorKind.Unprocessable,
+            Extensions: new Dictionary<string, object?> { ["rowErrors"] = rowErrors, ["totalErrorCount"] = total });
+
+    /// <summary>Exports in the background come with the reports of V1.</summary>
+    public static readonly Error ExportTooLarge = new("INVENTORY.EXPORT_TOO_LARGE", "The export has more than 100,000 rows. Choose a shorter period.", ErrorKind.Unprocessable);
 
     public static readonly Error ReservationConflict = new("INVENTORY.RESERVATION_CONFLICT", "Part of this stock is reserved.", ErrorKind.Conflict);
 }

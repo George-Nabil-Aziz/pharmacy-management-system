@@ -423,6 +423,8 @@ Test coverage: TS-04-041, TS-04-042, TS-04-043, TS-04-144, TS-04-150, TS-04-159 
 
 ## 9. Reconciliation Job Design
 
+> **As built (2026-12-24).** The table is the target for large volumes. The first release checks all batches of the organization with **one** SQL statement (one snapshot, no locks), in the job `inventory.nightly` after 01:30 branch time and on demand. An advisory lock lets only one run work at a time, and a unique index allows one nightly run per business date. A finding is one row for as long as the difference lasts. There are no chunks, checkpoints or transfer checks (D-17). The full volume of NFR-04-006 is measured in the performance plan (T-9.2).
+
 | Attribute | Value |
 |---|---|
 | Job | `inventory.reconciliation` (Hangfire, ADR-007), daily 01:30 `Africa/Cairo` and on demand (FR-04-049) |
@@ -465,8 +467,8 @@ Because the receipt cost is rounded to 4 dp per base unit, `Σ(qty × UnitCost)`
 
 ### 10.3 Snapshots and as-of queries
 
-- `InventoryValuationSnapshot` (SPEC-04 FR-04-062) per branch, business date and medicine, produced at 00:30 branch local time for the previous business date; monthly partitions; only non-zero rows.
-- As-of valuation for an arbitrary past timestamp uses the ledger (`BalanceAfter` per batch at `OccurredAt ≤ T`) through `reporting.v_batch_valuation`; p95 ≤ 5 s for one branch (NFR-04-012). The supporting index is `(batch_id, occurred_at DESC, batch_sequence DESC)` on `stock_movements`.
+- `InventoryValuationSnapshot` (SPEC-04 FR-04-062) per branch, business date and medicine, produced at 00:30 branch local time for the previous business date; monthly partitions; only non-zero rows. (amended 2026-12-24: produced by `inventory.nightly` after 01:30 for every day since the last snapshot; not partitioned.)
+- As-of valuation for an arbitrary past timestamp uses the ledger (`BalanceAfter` per batch at `OccurredAt ≤ T`) through `reporting.v_batch_valuation` (amended 2026-12-24: through `IInventoryValuation`, as the sum of the movements up to T); p95 ≤ 5 s for one branch (NFR-04-012). The supporting index is `(batch_id, occurred_at DESC, batch_sequence DESC)` on `stock_movements`.
 - Cost fields appear in API responses only for holders of `reports.inventory.read` / `sales.sales.read-cost` and never in integration-event payloads (FR-04-030, SPEC-04 §8.5).
 
 ---
@@ -483,7 +485,7 @@ Because the receipt cost is rounded to 4 dp per base unit, `Σ(qty × UnitCost)`
 | Midnight boundary | At 00:00 branch local time a batch with `ExpiryDate` = the new date becomes non-sellable immediately, even before the 00:05 flagging job (E-02). A cart opened before midnight fails at completion (E-01) |
 | Daylight saving | Egypt observes DST (since 2023); business dates are always derived from local wall-clock date, so the 23-hour and 25-hour days need no special logic. Boundary tests inject the clock at 23:59:59 and 00:00:00 including a DST transition date (SPEC-04 §18) |
 | Branches in other zones | Each branch evaluates with its own zone; per-branch jobs run hourly and process branches whose local time passed the target (SYSTEM-ARCHITECTURE §12) |
-| Flagging job | `inventory.expiry-flagging` at 00:05 local; idempotent per `(branch, businessDate)`; updates status only; emits `BatchExpired` per newly expired batch with stock (FR-04-043) |
+| Flagging job | `inventory.expiry-flagging` at 00:05 local; idempotent per `(branch, businessDate)`; updates status only; emits `BatchExpired` per newly expired batch with stock (FR-04-043). (amended 2026-12-24: `inventory.expiry` runs every 30 minutes, emits no event and notifies after 06:00 at most once per type and business date) |
 | Returns into expired batches | A `SalesReturn` restock into an expired, do-not-sell-window or quarantined batch is rejected (`INVENTORY.BATCH_NOT_SELLABLE`; SPEC-06 `SALES.RESTOCK_NOT_ALLOWED`) and the line can only be `Discarded` (BR-04-032, BR-06-024, E-08). `SaleVoid` and `TransferReturn` into such a batch are accepted and the batch stays non-sellable |
 
 Test coverage (CS-02): TS-04-004, TS-04-023, TS-04-024, TS-04-036, TS-04-109; TS-06-067, TS-06-091, TS-06-145.

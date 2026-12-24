@@ -1,0 +1,317 @@
+using FluentAssertions;
+using Pharmacy.BuildingBlocks.Domain;
+using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
+
+namespace Pharmacy.IntegrationTests;
+
+/// <summary>US-04-11, US-04-12, US-04-13: adjustments and write-offs with approval by a second person.</summary>
+public sealed class InventoryCorrectionTests(TestPharmacy pharmacy) : InventoryTest(pharmacy)
+{
+    private static readonly string[] WrittenByPosting =
+        ["platform.idempotency_records", "inventory.stock_movements", "inventory.batch_balances", "org.document_sequences", "inventory.stock_documents", "platform.audit_logs"];
+
+    private string Adjustments => Url + "/adjustments";
+
+    private string WriteOffs => Url + "/write-offs";
+
+    private static string Key() => Guid.NewGuid().ToString();
+
+    private async Task<Guid> MedicineAsync(object? overrides = null) => (await Pharmacy.MedicineAsync(overrides)).Id;
+
+    private static object Correct(Guid batch, int quantity, string direction = "Decrease", string reason = "TheftOrLoss", string? note = null)
+        => new { batchId = batch, direction, quantity, reasonCode = reason, note };
+
+    private static object Damaged(Guid batch, int quantity) => new { batchId = batch, quantity, note = "Broken during delivery" };
+
+    private async Task<ApiResponse> DraftAsync(string path, object body, TestUser? user = null)
+    {
+        var draft = await (user ?? Pharmacy.Owner).PostAsync(path, body);
+        draft.Status.Should().Be(201, draft.Text);
+        return draft;
+    }
+
+    private Task<ApiResponse> AdjustAsync(params object[] lines) => DraftAsync(Adjustments, new { lines });
+
+    private async Task<ApiResponse> SubmitAsync(string path, Guid id, string? key = null, TestUser? user = null) => await (user ?? Pharmacy.Owner).PostAsync($"{path}/{id}/submit", key: key ?? Key());
+
+    private static (int Status, string? Code) Answer(ApiResponse response) => (response.Status, response.Code);
+
+    [Fact] // US-04-11-AC1, TS-04-075
+    public async Task A_small_adjustment_is_posted_at_once()
+    {
+        var batch = await Pharmacy.BatchAsync(await MedicineAsync(), 50);
+        var draft = await AdjustAsync(Correct(batch, 4));
+
+        var posted = await SubmitAsync(Adjustments, draft.Id);
+
+        posted.Status.Should().Be(200, posted.Text);
+        (posted["status"].GetString(), posted["value"].GetDecimal()).Should().Be(("Posted", 50m));
+        posted["number"].GetString().Should().MatchRegex(@"^CAI01-ADJ-20\d\d-\d{6}$");
+        (await Pharmacy.BalanceAsync(batch)).Should().Be((46, 0, 2L, "Active"));
+        (await Pharmacy.ScalarAsync<string>("SELECT type || ' ' || quantity_delta FROM inventory.stock_movements WHERE source_document_id = @d", ("d", draft.Id))).Should().Be("AdjustmentDecrease -4");
+        (await Pharmacy.AuditCountAsync("INVENTORY.ADJUSTMENT_POSTED", draft.Id)).Should().Be(1);
+        (await SubmitAsync(Adjustments, draft.Id)).Code.Should().Be("INVENTORY.INVALID_STATE_TRANSITION");
+        (await Pharmacy.Owner.GetAsync($"{Url}/movements?batchId={batch}&type=AdjustmentDecrease"))["items"][0].GetProperty("sourceDocumentNumber").GetString().Should().Be(posted["number"].GetString());
+    }
+
+    [Theory] // US-04-11-AC2, AC3, TS-04-076, TS-04-077, E-17
+    [InlineData("1000.00", "OTC", "Posted")]
+    [InlineData("1000.01", "OTC", "PendingApproval")]
+    [InlineData("10.00", "Controlled", "PendingApproval")]
+    public async Task The_value_and_controlled_medicines_decide_about_the_approval(string value, string prescriptionClass, string status)
+    {
+        var batch = await Pharmacy.BatchAsync(await MedicineAsync(new { prescriptionClass }), 5, cost: decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture));
+        var draft = await AdjustAsync(Correct(batch, 1));
+
+        var submitted = await SubmitAsync(Adjustments, draft.Id);
+
+        submitted["status"].GetString().Should().Be(status);
+        submitted["number"].GetString().Should().NotBeNull();
+        (await Pharmacy.BalanceAsync(batch)).OnHand.Should().Be(status == "Posted" ? 4 : 5);
+        (await Pharmacy.AuditCountAsync("INVENTORY.ADJUSTMENT_SUBMITTED", draft.Id)).Should().Be(status == "Posted" ? 0 : 1);
+    }
+
+    [Theory] // US-04-11-AC4, US-04-13-AC6, TS-04-078, TS-04-094, BR-04-015
+    [InlineData("StockAdjustment", "1")]
+    [InlineData("StockAdjustment", "5000")]
+    [InlineData("WriteOff", "1")]
+    public async Task More_than_the_available_stock_is_refused_and_the_draft_stays(string type, string cost)
+    {
+        var batch = await Pharmacy.BatchAsync(await MedicineAsync(), 10, cost: decimal.Parse(cost, System.Globalization.CultureInfo.InvariantCulture), reserved: 8);
+        var path = type == "WriteOff" ? WriteOffs : Adjustments;
+        var draft = type == "WriteOff" ? await DraftAsync(path, new { type = "Damaged", lines = new[] { Damaged(batch, 3) } }) : await AdjustAsync(Correct(batch, 3));
+
+        var refused = await SubmitAsync(path, draft.Id);
+
+        Answer(refused).Should().Be((409, "INVENTORY.INSUFFICIENT_STOCK"));
+        refused["shortages"][0].GetProperty("sellable").GetInt32().Should().Be(2);
+        (await Pharmacy.Owner.GetAsync($"{path}/{draft.Id}")).ETag.Should().Be(draft.ETag);
+    }
+
+    [Fact] // US-04-11-AC5, TS-04-079, VR-04-009, VR-04-012
+    public async Task Every_wrong_line_is_reported()
+    {
+        var batch = await Pharmacy.BatchAsync(await MedicineAsync(), 10);
+        var refused = await Pharmacy.Owner.PostAsync(Adjustments, new
+        {
+            lines = new object[]
+            {
+                Correct(batch, 1, reason: "Other", note: "fix"), Correct(Guid.NewGuid(), 0, "Up", "Gift"), Correct(batch, 1),
+                new { quantity = 1, reasonCode = "FoundStock" }, new { quantity = 1, reasonCode = "FoundStock", newBatch = new { medicineId = Guid.NewGuid(), batchNumber = "F9", expiry = "10/2031", unitCost = 6 } },
+            },
+        });
+
+        refused["errors"].EnumerateObject().Select(e => (e.Name, e.Value[0].GetString())).Should().Contain(("lines[2].batchId", "INVENTORY.DOCUMENT_LINES_INVALID"));
+        refused = await Pharmacy.Owner.PostAsync(Adjustments, new
+        {
+            lines = new object[]
+            {
+                Correct(batch, 1, reason: "Other", note: "fix"), Correct(Guid.NewGuid(), 0, "Up", "Gift"),
+                new { quantity = 1, reasonCode = "FoundStock" }, new { quantity = 1, reasonCode = "FoundStock", newBatch = new { medicineId = Guid.NewGuid(), batchNumber = "F9", expiry = "10/2031", unitCost = 6 } },
+            },
+        });
+        refused["errors"].EnumerateObject().Select(e => (e.Name, e.Value[0].GetString())).Should().BeEquivalentTo(new[]
+        {
+            ("lines[0].note", "INVENTORY.REASON_REQUIRED"), ("lines[1].batchId", "COMMON.NOT_FOUND"), ("lines[1].direction", "COMMON.INVALID_ENUM"), ("lines[1].quantity", "INVENTORY.INVALID_QUANTITY"),
+            ("lines[1].reasonCode", "COMMON.INVALID_ENUM"), ("lines[2].batchId", "COMMON.REQUIRED"), ("lines[3].newBatch.medicineId", "COMMON.NOT_FOUND"),
+        });
+        (await Pharmacy.Owner.PostAsync(Adjustments, new { })).FieldError("lines").Should().Be("INVENTORY.DOCUMENT_LINES_INVALID");
+    }
+
+    [Fact] // US-04-11-AC6, TS-04-080, BR-04-031, E-20
+    public async Task Found_stock_creates_or_increases_a_batch()
+    {
+        var medicine = await MedicineAsync();
+        await Pharmacy.ExecuteAsync("UPDATE catalog.medicines SET last_purchase_cost = 7.25 WHERE id = @m", ("m", medicine));
+        object Found(decimal? cost) => new { quantity = 12, reasonCode = "FoundStock", newBatch = new { medicineId = medicine, batchNumber = "f9", expiry = "10/2031", unitCost = cost } };
+
+        await SubmitAsync(Adjustments, (await AdjustAsync(Found(null))).Id);
+        await SubmitAsync(Adjustments, (await AdjustAsync(Found(7.25m), Found(8))).Id);
+
+        (await Pharmacy.Owner.GetAsync($"{Url}/batches?medicineId={medicine}"))["items"].EnumerateArray()
+            .Select(b => (b.GetProperty("batchNumber").GetString(), b.GetProperty("unitCost").GetDecimal(), b.GetProperty("onHand").GetInt32())).Should().Equal(("F9", 7.25m, 24), ("F9", 8m, 12));
+
+        var draft = await AdjustAsync(Found(9));
+        await Pharmacy.ExecuteAsync("UPDATE catalog.medicines SET status = 'Inactive' WHERE id = @m", ("m", medicine));
+        (await SubmitAsync(Adjustments, draft.Id)).Code.Should().Be("INVENTORY.MEDICINE_INACTIVE");
+        var known = await Pharmacy.ScalarAsync<Guid>("SELECT id FROM inventory.batches WHERE medicine_id = @m AND unit_cost = 8", ("m", medicine));
+        (await SubmitAsync(Adjustments, (await AdjustAsync(Correct(known, 1, "Increase", "CountCorrection"))).Id)).Status.Should().Be(200, "known stock can still be corrected");
+    }
+
+    [Fact] // US-04-11-AC7, TS-04-081, FR-04-038
+    public async Task A_reclassification_moves_the_stock_to_the_right_batch()
+    {
+        var today = (await Pharmacy.StockContextAsync()).BusinessDate;
+        var wrong = await Pharmacy.BatchAsync(await MedicineAsync(), 30, today.AddDays(40), 3, "X1", price: 95);
+        object Move(object newBatch) => new { batchId = wrong, quantity = 30, reasonCode = "Reclassification", newBatch };
+
+        (await Pharmacy.Owner.PostAsync(Adjustments, new { lines = new[] { Move(new { batchNumber = "x1" }) } })).FieldError("lines[0].newBatch").Should().Be("INVENTORY.RECLASSIFICATION_INVALID");
+        var draft = await AdjustAsync(Move(new { expiry = "07/2031" }));
+        var posted = await SubmitAsync(Adjustments, draft.Id);
+
+        (posted.Status, posted["value"].GetDecimal()).Should().Be((200, 180m), "it goes out of one batch and into another");
+        (await Pharmacy.BalanceAsync(wrong)).Should().Be((0, 0, 2L, "Depleted"));
+        (await Pharmacy.ScalarAsync<string>("""
+            SELECT b.batch_number || ' ' || b.expiry_date || ' ' || b.unit_cost || ' ' || b.selling_price_override || ' ' || l.on_hand FROM inventory.stock_movements m
+            JOIN inventory.batches b ON b.id = m.batch_id JOIN inventory.batch_balances l ON l.batch_id = b.id WHERE m.source_document_id = @d AND m.type = 'AdjustmentIncrease'
+            """, ("d", draft.Id))).Should().Be("X1 2031-07-31 3.0000 95.0000 30");
+    }
+
+    [Fact] // US-04-12-AC1, AC2, AC5, TS-04-083, TS-04-084, TS-04-087, BR-G-28
+    public async Task Another_person_approves_and_only_one_approval_counts()
+    {
+        var (keeper, manager, second) = (await Pharmacy.UserAsync("INVENTORY"), await Pharmacy.UserAsync("MANAGER"), await Pharmacy.UserAsync("MANAGER"));
+        var batch = await Pharmacy.BatchAsync(await MedicineAsync(), 100, cost: 480);
+        var draft = await DraftAsync(Adjustments, new { lines = new[] { Correct(batch, 5) } }, keeper);
+        await SubmitAsync(Adjustments, draft.Id, user: manager); // submitted by another person than the one who entered it
+        (await keeper.PostAsync($"{Adjustments}/{draft.Id}/approve", key: Key())).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+        Answer(await manager.PostAsync($"{Adjustments}/{draft.Id}/approve", key: Key())).Should().Be((403, "INVENTORY.SELF_APPROVAL_NOT_ALLOWED"));
+
+        var answers = await Task.WhenAll(new[] { second, Pharmacy.Owner }.Select(u => u.PostAsync($"{Adjustments}/{draft.Id}/approve", key: Key())));
+
+        answers.Select(a => a.Status).Should().BeEquivalentTo([200, 409]);
+        answers.Single(a => a.Status == 409).Code.Should().Be("INVENTORY.INVALID_STATE_TRANSITION");
+        answers.Single(a => a.Status == 200)["approvedBy"].GetGuid().Should().NotBe(manager.Id);
+        (await Pharmacy.BalanceAsync(batch)).Should().Be((95, 0, 2L, "Active"));
+        (await Pharmacy.AuditCountAsync("INVENTORY.ADJUSTMENT_APPROVED", draft.Id)).Should().Be(1);
+    }
+
+    [Fact] // US-04-12-AC3, TS-04-085
+    public async Task A_rejection_needs_a_reason_and_moves_nothing()
+    {
+        var manager = await Pharmacy.UserAsync("MANAGER");
+        var batch = await Pharmacy.BatchAsync(await MedicineAsync(), 100, cost: 480);
+        var draft = await AdjustAsync(Correct(batch, 5));
+        var submitted = await SubmitAsync(Adjustments, draft.Id);
+        Task<ApiResponse> Reject(string reason, string? etag) => manager.PostAsync($"{Adjustments}/{draft.Id}/reject", new { reason }, etag);
+
+        (await Reject("too short", submitted.ETag)).FieldError("reason").Should().Be("INVENTORY.REASON_REQUIRED");
+        (await Reject("Count shows no loss", null)).Status.Should().Be(428);
+        (await Reject("Count shows no loss", draft.ETag)).Status.Should().Be(412);
+        (await Pharmacy.Owner.PostAsync($"{Adjustments}/{draft.Id}/reject", new { reason = "Count shows no loss" }, submitted.ETag)).Code.Should().Be("INVENTORY.SELF_APPROVAL_NOT_ALLOWED");
+        var rejected = await Reject("Count shows no loss", submitted.ETag);
+
+        (rejected["status"].GetString(), rejected["number"].GetString(), rejected["rejectionReason"].GetString()).Should().Be(("Rejected", submitted["number"].GetString(), "Count shows no loss"));
+        (await Pharmacy.BalanceAsync(batch)).OnHand.Should().Be(100);
+        (await manager.PostAsync($"{Adjustments}/{draft.Id}/approve", key: Key())).Code.Should().Be("INVENTORY.INVALID_STATE_TRANSITION");
+    }
+
+    [Fact] // US-04-12-AC4, TS-04-086
+    public async Task An_approval_uses_the_stock_of_its_moment()
+    {
+        var medicine = await MedicineAsync();
+        var batch = await Pharmacy.BatchAsync(medicine, 6, cost: 480);
+        var draft = await AdjustAsync(Correct(batch, 5));
+        await SubmitAsync(Adjustments, draft.Id);
+        await Pharmacy.SellAsync(await Pharmacy.StockContextAsync(), StockData.Line(medicine, 3));
+
+        Answer(await (await Pharmacy.UserAsync("MANAGER")).PostAsync($"{Adjustments}/{draft.Id}/approve", key: Key())).Should().Be((409, "INVENTORY.INSUFFICIENT_STOCK"));
+        (await Pharmacy.Owner.GetAsync($"{Adjustments}/{draft.Id}"))["status"].GetString().Should().Be("PendingApproval");
+    }
+
+    [Fact] // US-04-13-AC1, AC5, TS-04-089, TS-04-093
+    public async Task Damaged_stock_is_written_off_also_from_a_quarantined_batch()
+    {
+        var medicine = await MedicineAsync();
+        var (batch, quarantined) = (await Pharmacy.BatchAsync(medicine, 30, cost: 8), await Pharmacy.BatchAsync(medicine, 12, cost: 1, quarantined: true));
+        (await Pharmacy.Owner.PostAsync(WriteOffs, new { type = "Damaged", lines = new[] { new { batchId = batch, quantity = 1 } } })).FieldError("lines[0].note").Should().Be("INVENTORY.REASON_REQUIRED");
+
+        var posted = await SubmitAsync(WriteOffs, (await DraftAsync(WriteOffs, new { type = "Damaged", lines = new[] { Damaged(batch, 5), Damaged(quarantined, 12) } })).Id);
+
+        (posted["status"].GetString(), posted["value"].GetDecimal()).Should().Be(("Posted", 52m));
+        posted["number"].GetString().Should().Contain("-WOF-");
+        (await Pharmacy.BalanceAsync(batch)).Should().Be((25, 0, 2L, "Active"));
+        (await Pharmacy.BalanceAsync(quarantined)).Should().Be((0, 0, 2L, "Quarantined"));
+        (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM inventory.stock_movements WHERE source_document_id = @d AND type = 'WriteOffDamaged' AND source_document_type = 'WriteOff'", ("d", posted.Id))).Should().Be(2);
+    }
+
+    [Fact] // US-04-13-AC2, AC3, AC4, TS-04-090 … TS-04-092
+    public async Task Expired_stock_is_collected_in_a_draft_and_written_off_after_approval()
+    {
+        var today = (await Pharmacy.StockContextAsync()).BusinessDate;
+        var medicine = await MedicineAsync();
+        var fresh = await Pharmacy.BatchAsync(medicine, 5, today.AddDays(1));
+        Answer(await Pharmacy.Owner.PostAsync(WriteOffs, new { type = "Expired", lines = new[] { new { batchId = fresh, quantity = 1 } } })).Should().Be((422, "INVENTORY.WRITE_OFF_NOT_EXPIRED"));
+        (await Pharmacy.Owner.PostAsync($"{WriteOffs}/expired-prefill")).Code.Should().Be("INVENTORY.NO_EXPIRED_STOCK");
+
+        var older = await Pharmacy.BatchAsync(medicine, 10, today.AddDays(-9), 200, reserved: 4);
+        await Pharmacy.BatchAsync(medicine, 7, today.AddDays(-5), reserved: 7);
+        var expired = await Pharmacy.BatchAsync(medicine, 9, today, 200);
+        var draft = await Pharmacy.Owner.PostAsync($"{WriteOffs}/expired-prefill");
+        (await Pharmacy.Owner.GetAsync($"{WriteOffs}/{draft.Id}"))["lines"].EnumerateArray().Select(l => (l.GetProperty("batchId").GetGuid(), l.GetProperty("quantity").GetInt32())).Should().Equal((older, 6), (expired, 9));
+
+        (await SubmitAsync(WriteOffs, draft.Id))["status"].GetString().Should().Be("PendingApproval");
+        var approved = await (await Pharmacy.UserAsync("MANAGER")).PostAsync($"{WriteOffs}/{draft.Id}/approve", key: Key());
+        approved["status"].GetString().Should().Be("Posted", approved.Text);
+        (await Pharmacy.BalanceAsync(expired)).Should().Be((0, 0, 2L, "Expired"));
+        (await Pharmacy.AuditCountAsync("INVENTORY.WRITE_OFF_SUBMITTED", draft.Id)).Should().Be(1);
+        (await Pharmacy.AuditCountAsync("INVENTORY.WRITE_OFF_APPROVED", draft.Id)).Should().Be(1);
+    }
+
+    [Fact] // US-04-13 edge case: the type of a draft can change; a document is found only under its own kind
+    public async Task A_draft_can_be_changed_but_not_mistaken_for_another_kind()
+    {
+        var batch = await Pharmacy.BatchAsync(await MedicineAsync(), 5, (await Pharmacy.StockContextAsync()).BusinessDate, 1);
+        var draft = await DraftAsync(WriteOffs, new { type = "Damaged", lines = new[] { Damaged(batch, 2) } });
+
+        var changed = await Pharmacy.Owner.PutAsync($"{WriteOffs}/{draft.Id}", new { type = "Expired", lines = new[] { new { batchId = batch, quantity = 5 } } }, draft.ETag);
+        (changed.Status, changed["writeOffType"].GetString()).Should().Be((200, "Expired"));
+        foreach (var response in new[] { await Pharmacy.Owner.GetAsync($"{Adjustments}/{draft.Id}"), await SubmitAsync(Adjustments, draft.Id), await SubmitAsync($"/api/v1/branches/{Pharmacy.OtherBranchId}/inventory/write-offs", draft.Id) })
+        {
+            Answer(response).Should().Be((404, "COMMON.NOT_FOUND"));
+        }
+
+        await SubmitAsync(WriteOffs, draft.Id);
+        (await Pharmacy.BalanceAsync(batch)).OnHand.Should().Be(0);
+    }
+
+    [Theory] // US-04-06-AC1, AC2, AC3, TS-04-039 … TS-04-042 (CS-10, CS-11)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_posting_happens_completely_and_once(bool approval)
+    {
+        var medicine = await MedicineAsync();
+        Guid[] batches = [await Pharmacy.BatchAsync(medicine, 5, cost: approval ? 900 : 1), await Pharmacy.BatchAsync(medicine, 5, cost: 1), await Pharmacy.BatchAsync(medicine, 5, cost: 1)];
+        var draft = await AdjustAsync([.. batches.Select(b => Correct(b, 2))]);
+        var (user, action, key) = (Pharmacy.Owner, "submit", Key());
+        if (approval)
+        {
+            (await SubmitAsync(Adjustments, draft.Id))["status"].GetString().Should().Be("PendingApproval");
+            (user, action) = (await Pharmacy.UserAsync("MANAGER"), "approve");
+        }
+
+        Task<ApiResponse> Post() => user.PostAsync($"{Adjustments}/{draft.Id}/{action}", key: key);
+        await Pharmacy.AssertNoTraceAsync([.. WrittenByPosting.Where(t => !approval || t != "org.document_sequences")], async () => (await Post()).Status.Should().Be(200));
+        await Pharmacy.DuringAsync("inventory.stock_movements", Faults.ConnectionLost, async () => (await Post()).Status.Should().Be(500), atCommit: true);
+
+        var posted = await Post();
+        posted.Status.Should().Be(200, posted.Text);
+        (await Post()).Text.Should().Be(posted.Text);
+        (await Pharmacy.MovementCountAsync(draft.Id)).Should().Be(3);
+        var other = await AdjustAsync(Correct(batches[0], 1));
+        (await user.PostAsync($"{Adjustments}/{other.Id}/submit", key: key)).Code.Should().Be("COMMON.IDEMPOTENCY_KEY_REUSED");
+    }
+
+    [Fact] // US-04-06-AC7, AC8, AC9, TS-04-045 … TS-04-047
+    public async Task Busy_data_answers_503_and_refused_users_leave_no_record()
+    {
+        var context = await Pharmacy.StockContextAsync();
+        var batch = await Pharmacy.BatchAsync(await MedicineAsync(), 5);
+        var draft = await AdjustAsync(Correct(batch, 1));
+        var key = Key();
+
+        await Db.TransactAsync(async s =>
+        {
+            await StockLedger.LockAsync(s, context, [batch]);
+            Answer(await SubmitAsync(Adjustments, draft.Id, key)).Should().Be((503, "COMMON.LOCK_TIMEOUT"));
+            return Result.Success();
+        });
+        await Pharmacy.DuringAsync("inventory.stock_movements", Faults.Deadlock(3), async () => Answer(await SubmitAsync(Adjustments, draft.Id, key)).Should().Be((503, "COMMON.TRANSIENT_CONFLICT")));
+
+        var cashier = await Pharmacy.UserAsync("CASHIER");
+        (await SubmitAsync(Adjustments, draft.Id, user: cashier)).Status.Should().Be(403);
+        (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM platform.idempotency_records WHERE user_id = @u", ("u", cashier.Id))).Should().Be(0);
+        (await SubmitAsync(Adjustments, draft.Id, key))["status"].GetString().Should().Be("Posted");
+        (await Pharmacy.Owner.PostAsync($"{Adjustments}/{draft.Id}/submit")).Code.Should().Be("COMMON.IDEMPOTENCY_KEY_REQUIRED");
+    }
+}

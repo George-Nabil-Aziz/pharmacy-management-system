@@ -98,6 +98,22 @@ public sealed class InventoryBatchTests(TestPharmacy pharmacy) : InventoryTest(p
         (seen.GetProperty("unitCost").GetDecimal(), seen.GetProperty("onHandValue").GetDecimal()).Should().Be((0.105m, 0.32m), "0.315 rounds away from zero");
     }
 
+    [Fact] // US-04-15-AC7, TS-04-108
+    public async Task The_near_expiry_list_shows_what_expires_first()
+    {
+        var today = (await Pharmacy.StockContextAsync()).BusinessDate;
+        var medicine = (await Pharmacy.MedicineAsync()).Id;
+        var near = await Pharmacy.BatchAsync(medicine, 1, today.AddDays(90));
+        var expired = await Pharmacy.BatchAsync(medicine, 1, today.AddDays(-1));
+        await Pharmacy.BatchAsync(medicine, 1, today.AddDays(91));
+        await Pharmacy.BatchAsync(medicine, 0, today.AddDays(5));
+
+        var cashier = await Pharmacy.UserAsync("CASHIER");
+        var list = await cashier.GetAsync($"{Url}/near-expiry?medicineId={medicine}");
+        list["items"].EnumerateArray().Select(b => b.GetProperty("id").GetGuid()).Should().Equal(expired, near);
+        list.Text.Should().NotContain("unitCost");
+    }
+
     [Fact] // US-04-01-AC7, TS-04-006; the permission and branch checks of every route are in AuthorizationTests
     public async Task A_batch_of_another_branch_is_not_found_through_this_one()
     {

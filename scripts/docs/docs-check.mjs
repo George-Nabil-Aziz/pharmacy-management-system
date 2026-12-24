@@ -14,7 +14,7 @@ const errors = [];
 const warnings = [];
 const err = (m) => errors.push(m);
 const warn = (m) => warnings.push(m);
-const rd = (p) => fs.readFileSync(p, 'utf8');
+const rd = (p) => fs.readFileSync(p, 'utf8').replaceAll('\r\n', '\n');
 const rel = (p) => path.relative(root, p).replaceAll('\\', '/');
 
 // ---------- 1. Required files ----------

@@ -37,7 +37,7 @@ Reduces expiry losses (BRQ-11) and keeps statuses consistent for reports and wri
 ### US-04-15-AC1: Expired flagging
 - **Given** branch A (Africa/Cairo) has batches E1 (expiry 2026-11-09, Active, OnHand 5) and E2 (expiry 2026-11-08, Depleted)
 - **When** the flagging job runs at 2026-11-09 00:05 local
-- **Then** E1 and E2 become `Expired`; one `Inventory.BatchExpired.v1` is emitted for E1 only (OnHand > 0); the run is recorded with key (job, A, 2026-11-09)
+- **Then** E1 and E2 become `Expired`; one `Inventory.BatchExpired.v1` is emitted for E1 only (OnHand > 0); the run is recorded with key (job, A, 2026-11-09) (amended 2026-12-24: no event per batch, the morning notification `EXPIRED_DETECTED` counts E1, and the job run is recorded in `platform.job_runs`)
 
 ### US-04-15-AC2: Idempotent rerun
 - **Given** the job already completed for (A, 2026-11-09)
@@ -52,12 +52,12 @@ Reduces expiry losses (BRQ-11) and keeps statuses consistent for reports and wri
 ### US-04-15-AC4: Near-expiry digest
 - **Given** NearExpiryThresholdDays 90, business date 2026-11-09, batches N1 (expiry 2027-01-15, OnHand 10), N2 (2027-02-07, OnHand 4), N3 (2027-02-08, OnHand 9), N4 (2026-12-01, OnHand 0)
 - **When** the near-expiry scan runs at 06:00 local
-- **Then** one `Inventory.BatchNearExpiryDetected.v1` for branch A lists N1 and N2 (N3 is beyond 90 days, N4 has no stock), each with `newlyEntered` true on the first run
+- **Then** one `Inventory.BatchNearExpiryDetected.v1` for branch A lists N1 and N2 (N3 is beyond 90 days, N4 has no stock), each with `newlyEntered` true on the first run (amended 2026-12-24: one `NEAR_EXPIRY` notification with batch count 2 and their value)
 
 ### US-04-15-AC5: Catch-up after a missed run
 - **Given** the scan did not run on 2026-11-10 and runs on 2026-11-11
 - **When** it executes
-- **Then** batches that entered the window on 2026-11-10 or 2026-11-11 are flagged `newlyEntered` true; batches already reported are flagged false
+- **Then** batches that entered the window on 2026-11-10 or 2026-11-11 are flagged `newlyEntered` true; batches already reported are flagged false (amended 2026-12-24: batches already reported are not counted again)
 
 ### US-04-15-AC6: Eligibility independent of the job (CS-02)
 - **Given** the flagging job failed and E1 (expiry = business date) still shows `Active`
