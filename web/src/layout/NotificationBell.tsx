@@ -71,7 +71,7 @@ function Panel({ id, canMarkAll, onLeave }: { id: string; canMarkAll: boolean; o
   const latest = useCursorList<Notification>([...NOTIFICATIONS, 'list'], '/notifications', { limit: 20 });
   const action = useNotificationActions();
   return (
-    <section id={id} aria-label={t('title')} tabIndex={-1} className="absolute end-0 z-10 mt-2 w-96 max-w-[calc(100vw-3rem)] rounded-lg border border-line bg-surface shadow-lg">
+    <section id={id} aria-label={t('title')} tabIndex={-1} className="z-10 mt-2 rounded-lg max-sm:fixed max-sm:inset-x-4 sm:absolute sm:end-0 sm:w-96 border border-line bg-surface shadow-lg">
       <div className="flex items-center justify-between gap-2 border-b border-line p-2">
         <Link to="/notifications" onClick={onLeave} className="px-2 text-accent underline">
           {t('showAll')}

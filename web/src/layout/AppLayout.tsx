@@ -30,9 +30,9 @@ export function AppLayout() {
         <p className="me-auto font-semibold">
           {t('appTitle', { ns: 'common' })}
           {branch && (
-            <bdi className="ms-3 font-normal text-muted">
-              {branch.name}
-            </bdi>
+            <span className="ms-3 font-normal text-muted">
+              <bdi>{branch.name}</bdi>
+            </span>
           )}
         </p>
         {canReadNotifications && <NotificationBell />}
