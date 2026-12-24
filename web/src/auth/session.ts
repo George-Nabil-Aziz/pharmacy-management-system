@@ -1,0 +1,73 @@
+import { create } from 'zustand';
+import { API_BASE_URL } from '../api/config';
+
+export interface Branch {
+  id: string;
+  code: string;
+  name: string;
+  timeZone: string;
+  isDefault: boolean;
+}
+
+export interface Me {
+  userId: string;
+  fullName: string;
+  email: string;
+  roles: string[];
+  permissions: string[];
+  branches: Branch[];
+  mustChangePassword: boolean;
+}
+
+interface Session {
+  /** `unknown` until the first refresh attempt after a page load has finished. */
+  status: 'unknown' | 'signedOut' | 'signedIn';
+  /** Memory only: never stored in the browser (ADR-005). */
+  accessToken: string | null;
+  me: Me | null;
+}
+
+export const useSession = create<Session>(() => ({ status: 'unknown', accessToken: null, me: null }));
+
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('pms-session');
+channel?.addEventListener('message', (event) => {
+  if (event.data === 'signed-out') clearSession(false);
+});
+
+/** Forgets the session in this tab and, unless it came from there, in the other tabs. */
+export function clearSession(tellOtherTabs = true): void {
+  useSession.setState({ status: 'signedOut', accessToken: null, me: null });
+  if (tellOtherTabs) channel?.postMessage('signed-out');
+}
+
+let inFlight: Promise<string | null> | null = null;
+
+/**
+ * Gets a new access token with the refresh cookie; null when the session has ended.
+ * The server treats a reused refresh token as theft and ends the session, so refreshes must never overlap: one at a
+ * time in this tab (shared promise) and across tabs (Web Lock).
+ */
+export function refreshAccessToken(): Promise<string | null> {
+  inFlight ??= exclusive(requestRefresh).finally(() => {
+    inFlight = null;
+  });
+  return inFlight;
+}
+
+function exclusive<T>(action: () => Promise<T>): Promise<T> {
+  return navigator.locks ? (navigator.locks.request('pms-refresh', action) as Promise<T>) : action();
+}
+
+async function requestRefresh(): Promise<string | null> {
+  const response = await fetch(`${API_BASE_URL}/auth/refresh`, { method: 'POST', credentials: 'include' });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`Refresh failed with ${response.status}`);
+  const { accessToken } = (await response.json()) as { accessToken: string };
+  useSession.setState({ accessToken });
+  return accessToken;
+}
+
+/** UI gating only; the server checks every request. */
+export function useCan(permission: string): boolean {
+  return useSession((s) => s.me?.permissions.includes(permission) ?? false);
+}

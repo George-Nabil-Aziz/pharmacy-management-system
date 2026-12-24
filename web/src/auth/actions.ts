@@ -1,0 +1,31 @@
+import { apiFetch } from '../api/client';
+import { clearSession, refreshAccessToken, useSession, type Me } from './session';
+
+export async function signIn(email: string, password: string): Promise<void> {
+  const { accessToken } = await apiFetch<{ accessToken: string }>('/auth/login', { method: 'POST', body: { email, password } });
+  useSession.setState({ accessToken });
+  await loadMe();
+}
+
+export async function loadMe(): Promise<void> {
+  const me = await apiFetch<Me>('/auth/me');
+  useSession.setState({ me, status: 'signedIn' });
+}
+
+/** After a page load: continue the session if the refresh cookie is still valid. */
+export async function restoreSession(): Promise<void> {
+  try {
+    if (await refreshAccessToken()) await loadMe();
+    else clearSession(false);
+  } catch {
+    clearSession(false);
+  }
+}
+
+export async function signOut(): Promise<void> {
+  try {
+    await apiFetch('/auth/logout', { method: 'POST' });
+  } finally {
+    clearSession();
+  }
+}
