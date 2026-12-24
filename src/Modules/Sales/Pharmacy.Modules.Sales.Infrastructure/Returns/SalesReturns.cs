@@ -183,7 +183,7 @@ public sealed class SalesReturns(
             await ReturnRows.CountAsync(s, actor.OrganizationId, returnId, returned: false);
             await s.AuditAsync(actor, "SALES.RETURN_REJECTED", "SalesReturn", returnId, after: new { saleId = sale.Id, sale.InvoiceNumber, waiting.RefundTotal, createdBy = waiting.CreatedBy, reason }, branchId: branchId);
             await events.PublishAsync(new NotificationRequested(s.Transaction!, actor.OrganizationId, branchId, NotificationType.ReturnRejected,
-                new Dictionary<string, object?> { ["invoiceNumber"] = sale.InvoiceNumber, ["amount"] = waiting.RefundTotal, ["reason"] = reason }, "SalesReturn", returnId, OnlyUserId: waiting.CreatedBy), s.Ct);
+                new Dictionary<string, object?> { ["invoiceNumber"] = sale.InvoiceNumber, ["amount"] = waiting.RefundTotal, ["reason"] = reason }, "SalesReturn", returnId, RecipientUserId: waiting.CreatedBy), s.Ct);
             return await ReadAsync(s, actor, branchId, returnId);
         }, ct);
     }

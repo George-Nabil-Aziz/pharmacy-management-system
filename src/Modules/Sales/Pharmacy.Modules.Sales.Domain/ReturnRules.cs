@@ -28,7 +28,8 @@ public static class ReturnRules
     /// <summary>
     /// The refund of a quantity: its share of what was paid for the line, discounts and tax included. The return that brings back
     /// the last unit gets exactly what is left (BR-06-021), and no earlier one gets more than that, so the refunds of a line add
-    /// up to what was paid and never exceed it.
+    /// up to what was paid and never exceed it. The amount also leaves enough for the tax that is left, or many small returns,
+    /// each rounded up, would end with more tax than money.
     /// </summary>
     public static RefundShare Refund(SoldLine line, int quantity)
     {
@@ -39,8 +40,8 @@ public static class ReturnRules
             return new RefundShare(amountLeft, taxLeft);
         }
 
-        var amount = Math.Min(amountLeft, Round(line.Total * quantity / line.Quantity));
-        return new RefundShare(amount, Math.Min(Math.Min(taxLeft, amount), Round(line.Tax * quantity / line.Quantity)));
+        var tax = Math.Min(taxLeft, Round(line.Tax * quantity / line.Quantity));
+        return new RefundShare(Math.Min(Round(line.Total * quantity / line.Quantity), amountLeft - (taxLeft - tax)), tax);
     }
 
     /// <summary>

@@ -238,6 +238,24 @@ public sealed class SaleReturnTests(TestPharmacy pharmacy) : InventoryTest(pharm
         await Pharmacy.RefusedAsync(422, "COMMON.IDEMPOTENCY_KEY_REUSED", () => drawer.ReturnAsync(sale.Id, [sale.Back(6)], key: key));
     }
 
+    [Fact] // BR-06-021, FR-06-048: 2.12 with 0.26 tax for 18 units, where every single refund is rounded
+    public async Task A_cheap_taxed_line_comes_back_unit_by_unit()
+    {
+        var drawer = await Pharmacy.DrawerAsync();
+        var sale = await drawer.SoldAsync(2.12m, Line(await Pharmacy.InStockAsync(18, 18, 1.86m, await Pharmacy.TaxAsync(14))));
+        sale["taxAmount"].GetDecimal().Should().Be(0.26m);
+
+        var (amount, tax) = (0m, 0m);
+        for (var i = 0; i < 18; i++)
+        {
+            var done = Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(1)]));
+            amount += done["refundTotal"].GetDecimal();
+            tax += done["taxRefundTotal"].GetDecimal();
+        }
+
+        (amount, tax, await StatusAsync(sale.Id)).Should().Be((2.12m, 0.26m, "Returned"));
+    }
+
     [Fact] // US-06-21 edge case: a free line
     public async Task A_free_line_comes_back_without_a_refund()
     {

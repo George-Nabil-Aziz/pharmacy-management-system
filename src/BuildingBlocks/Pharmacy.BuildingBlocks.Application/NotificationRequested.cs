@@ -38,7 +38,7 @@ public static class NotificationType
 /// A second request with the same key within 24 hours is ignored, also when both arrive at once. Examples:
 /// <c>LOW_STOCK:{branch}:{medicine}</c>, <c>NEAR_EXPIRY:{branch}:{businessDate}</c>. Null: never ignored.
 /// </param>
-/// <param name="OnlyUserId">Of the users who may receive this type, only this one, for example the creator of a document.</param>
+/// <param name="RecipientUserId">Of the users who may receive this type, only this one, for example the creator of a document.</param>
 public sealed record NotificationRequested(
     DbTransaction Transaction,
     Guid OrganizationId,
@@ -48,4 +48,4 @@ public sealed record NotificationRequested(
     string? EntityType = null,
     Guid? EntityId = null,
     string? DedupKey = null,
-    Guid? OnlyUserId = null) : IDomainEvent;
+    Guid? RecipientUserId = null) : IDomainEvent;

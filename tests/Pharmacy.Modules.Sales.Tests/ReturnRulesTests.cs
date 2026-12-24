@@ -41,6 +41,50 @@ public sealed class ReturnRulesTests
         }
     }
 
+    [Fact] // BR-06-021: rounding up a small amount again and again must not leave more tax than money for the last return
+    public void A_cheap_line_can_come_back_unit_by_unit()
+        => ReturnAll(2.12m, 0.26m, 18, 1);
+
+    [Fact] // BR-06-021, FR-06-048
+    public void No_way_to_return_a_line_refunds_more_tax_than_money()
+    {
+        foreach (var rate in new[] { 0m, 5m, 14m, 100m })
+        {
+            for (var cents = 1; cents <= 400; cents++)
+            {
+                var total = cents / 100m;
+                var tax = decimal.Round(total * rate / (100 + rate), 2, MidpointRounding.AwayFromZero);
+                foreach (var quantity in new[] { 1, 2, 3, 7, 18, 30, 100 })
+                {
+                    foreach (var size in new[] { 1, 2, 5, 11 })
+                    {
+                        ReturnAll(total, tax, quantity, size);
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>Returns a line in parts of one size, each from up to three batches, and checks every refund and their sum.</summary>
+    private static void ReturnAll(decimal total, decimal tax, int quantity, int size)
+    {
+        var line = new SoldLine(quantity, total, tax, 0, 0, 0);
+        while (line.ReturnedQuantity < quantity)
+        {
+            var part = Math.Min(size, quantity - line.ReturnedQuantity);
+            var refund = ReturnRules.Refund(line, part);
+            var batches = ReturnRules.Split(refund, part < 3 ? [part] : [1, part - 2, 1]);
+            if (refund.Tax < 0 || refund.Tax > refund.Amount || batches.Any(b => b.Tax < 0 || b.Tax > b.Amount) || batches.Sum(b => b.Amount) != refund.Amount || batches.Sum(b => b.Tax) != refund.Tax)
+            {
+                Assert.Fail($"{total} with tax {tax}, {quantity} units by {size}, after {line.ReturnedQuantity}: {refund}");
+            }
+
+            line = line with { ReturnedQuantity = line.ReturnedQuantity + part, ReturnedAmount = line.ReturnedAmount + refund.Amount, ReturnedTax = line.ReturnedTax + refund.Tax };
+        }
+
+        Assert.Equal((total, tax), (line.ReturnedAmount, line.ReturnedTax));
+    }
+
     [Fact] // US-06-21-AC2: the batches of a return share its refund
     public void The_parts_of_a_refund_add_up_and_are_never_negative()
     {
