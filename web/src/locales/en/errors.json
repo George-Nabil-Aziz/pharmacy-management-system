@@ -246,5 +246,15 @@
   "SALES.CONTROLLED_DISPENSE_FORBIDDEN": "Controlled medicine: only a pharmacist may dispense it, with a verified prescription.",
   "SALES.PRICE_MISMATCH": "The price has changed. Tell the customer the new total before you continue.",
   "SALES.SALE_NOT_VOIDABLE": "This sale can no longer be voided. Create a return instead.",
-  "SALES.REFUND_EXCEEDS_CASH_AVAILABLE": "There is not that much cash in the drawer."
+  "SALES.REFUND_EXCEEDS_CASH_AVAILABLE": "There is not that much cash in the drawer.",
+  "SALES.SALE_NOT_RETURNABLE": "This sale was voided or completely returned.",
+  "SALES.RETURN_QUANTITY_EXCEEDED": "More is returned than is left of this sale.",
+  "SALES.RETURN_WINDOW_EXPIRED": "The time to return this sale has passed. Give a reason and ask a manager to approve it.",
+  "SALES.REFUND_METHOD_NOT_ALLOWED": "A manager must approve a refund that differs from how the customer paid.",
+  "SALES.REFUND_TOTAL_INVALID": "The refunds do not add up to the total of the return.",
+  "SALES.RETURN_NOT_PENDING": "This return was already approved or rejected.",
+  "SALES.RETURN_NOT_COMPLETED": "This return is not completed.",
+  "SALES.SELF_APPROVAL_NOT_ALLOWED": "You created this return, so someone else must decide about it.",
+  "SALES.DISPOSITION_ALREADY_SET": "This item was already inspected.",
+  "SALES.RESTOCK_NOT_ALLOWED": "This batch may no longer be sold, so the item can only be discarded."
 }

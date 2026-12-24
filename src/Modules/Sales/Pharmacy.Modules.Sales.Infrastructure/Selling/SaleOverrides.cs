@@ -9,8 +9,15 @@ namespace Pharmacy.Modules.Sales.Infrastructure.Selling;
 /// <summary>What the POS sends to <c>POST /branches/{branchId}/auth/override</c> so that a manager can approve an operation on a sale.</summary>
 public sealed record SaleOverrideRequest(string Permission, string ContextType, string ContextHash)
 {
+    private const string ReturnApprove = "sales.returns.approve";
+
     internal static SaleOverrideRequest Void(Guid saleId)
         => new("sales.sales.void", OverrideContexts.SaleVoid, SaleOverrideContext.Hash(SaleOverrideContext.VoidText(saleId)));
+
+    internal static SaleOverrideRequest Return(string context) => new(ReturnApprove, OverrideContexts.ReturnApproval, SaleOverrideContext.Hash(context));
+
+    internal static SaleOverrideRequest RefundMethod(Guid saleId, IReadOnlyList<Refund> refunds)
+        => new(ReturnApprove, OverrideContexts.RefundMethod, SaleOverrideContext.Hash(SaleOverrideContext.RefundText(saleId, refunds)));
 
     /// <summary>The refusal that tells the POS which approval would help.</summary>
     internal Error AddTo(Error error) => error with { Extensions = new Dictionary<string, object?> { ["requiredOverride"] = this } };

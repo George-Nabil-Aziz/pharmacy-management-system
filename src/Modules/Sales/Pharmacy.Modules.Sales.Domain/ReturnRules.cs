@@ -43,6 +43,28 @@ public static class ReturnRules
         return new RefundShare(amount, Math.Min(Math.Min(taxLeft, amount), Round(line.Tax * quantity / line.Quantity)));
     }
 
+    /// <summary>
+    /// Divides the refund of a line over the batches it comes back to. Rounding moves from one batch to the next, so no part is
+    /// negative and the parts add up to the refund. Net and tax are divided separately, so no part has more tax than amount.
+    /// </summary>
+    public static IReadOnlyList<RefundShare> Split(RefundShare refund, IReadOnlyList<int> quantities)
+    {
+        ArgumentNullException.ThrowIfNull(refund);
+        ArgumentNullException.ThrowIfNull(quantities);
+        var (parts, total, before) = (new List<RefundShare>(quantities.Count), quantities.Sum(), 0);
+        foreach (var quantity in quantities)
+        {
+            var (from, to) = (before, before + quantity);
+            var tax = Part(refund.Tax);
+            parts.Add(new RefundShare(Part(refund.Amount - refund.Tax) + tax, tax));
+            before = to;
+
+            decimal Part(decimal amount) => Round(amount * to / total) - Round(amount * from / total);
+        }
+
+        return parts;
+    }
+
     /// <summary>Takes a quantity from the batches with the latest expiry first; null when there is not enough left (SPEC-06 §13 case 11).</summary>
     public static IReadOnlyList<(Guid AllocationId, int Quantity)>? TakeLatestExpiryFirst(IEnumerable<ReturnableBatch> batches, int quantity)
     {
@@ -83,6 +105,16 @@ public static class ReturnRules
     /// <summary>True when more goes to a method than was paid with it and not refunded yet; that needs an approval (FR-06-052).</summary>
     public static bool IsOtherMethod(IReadOnlyList<Refund> refunds, IReadOnlyList<PaidWith> payments, IReadOnlyDictionary<string, decimal> refunded)
         => refunds.GroupBy(r => r.Method!).Any(g => g.Sum(r => r.Amount!.Value) > payments.Where(p => p.Method == g.Key).Sum(p => p.Amount) - refunded.GetValueOrDefault(g.Key));
+
+    /// <summary>Why a second person must approve the return; empty when nobody has to (BR-06-022).</summary>
+    public static IReadOnlyList<string> ApprovalReasons(decimal refundTotal, decimal threshold, bool outOfWindow, bool hasControlledMedicine)
+    {
+        var reasons = new List<string>();
+        if (refundTotal > threshold) reasons.Add("AmountAboveThreshold");
+        if (outOfWindow) reasons.Add("OutsideWindow");
+        if (hasControlledMedicine) reasons.Add("ControlledMedicine");
+        return reasons;
+    }
 
     /// <summary>What is wrong with the refunds on their own, or null (VR-06-019, VR-06-034).</summary>
     public static Error? Check(IReadOnlyList<Refund?> refunds, decimal total)

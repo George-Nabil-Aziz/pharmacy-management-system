@@ -25,6 +25,25 @@ internal static class SalesErrors
     public static Error NotVoidable(string reason)
         => new("SALES.SALE_NOT_VOIDABLE", "This sale can no longer be voided.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["reason"] = reason });
 
+    public static readonly Error ReturnNotFound = new("COMMON.NOT_FOUND", "The return was not found.", ErrorKind.NotFound);
+    public static readonly Error NotReturnable = new("SALES.SALE_NOT_RETURNABLE", "The sale is voided or completely returned.", ErrorKind.Conflict);
+    public static readonly Error ReturnWindowExpired = new("SALES.RETURN_WINDOW_EXPIRED", "The return window has passed. A return needs a reason and an approval.", ErrorKind.Unprocessable);
+    public static readonly Error RefundMethodNotAllowed = new("SALES.REFUND_METHOD_NOT_ALLOWED", "More goes to a payment method than was paid with it. A manager must approve it.", ErrorKind.Unprocessable);
+    public static readonly Error ReturnNotPending = new("SALES.RETURN_NOT_PENDING", "The return is not waiting for an approval.", ErrorKind.Conflict);
+    public static readonly Error ReturnNotCompleted = new("SALES.RETURN_NOT_COMPLETED", "The return is not completed.", ErrorKind.Conflict);
+    public static readonly Error SelfApprovalNotAllowed = new("SALES.SELF_APPROVAL_NOT_ALLOWED", "Another person must decide about your return.", ErrorKind.Forbidden);
+    public static readonly Error DispositionAlreadySet = new("SALES.DISPOSITION_ALREADY_SET", "This item was already inspected.", ErrorKind.Conflict);
+    public static readonly Error InspectionNotPermitted = new("IDENTITY.PERMISSION_DENIED", "You do not have permission to inspect returned items.", ErrorKind.Forbidden);
+
+    /// <summary>422 with how many base units of the line, or of the chosen batch, can still be returned.</summary>
+    public static Error ReturnQuantityExceeded(Guid saleLineId, int returnable)
+        => new("SALES.RETURN_QUANTITY_EXCEEDED", "More is returned than was sold.", ErrorKind.Unprocessable,
+            Extensions: new Dictionary<string, object?> { ["saleLineId"] = saleLineId, ["returnableQuantityBaseUnits"] = returnable });
+
+    /// <summary>422 with the reason of Inventory: <c>Expired</c>, <c>DoNotSellWindow</c> or <c>Quarantined</c>.</summary>
+    public static Error RestockNotAllowed(IReadOnlyDictionary<string, object?>? details)
+        => new("SALES.RESTOCK_NOT_ALLOWED", "The batch may not be sold any more, so the item can only be discarded.", ErrorKind.Unprocessable, Extensions: details);
+
     /// <summary>409 with the current quote, so that the POS can show the new prices.</summary>
     public static Error PriceMismatch(Pricing.Quote quote)
         => new("SALES.PRICE_MISMATCH", "The total has changed.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["quote"] = quote });

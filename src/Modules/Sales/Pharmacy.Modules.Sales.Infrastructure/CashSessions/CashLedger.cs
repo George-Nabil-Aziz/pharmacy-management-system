@@ -37,7 +37,7 @@ public sealed class CashLedger(TimeProvider clock)
 {
     internal static readonly Error NotFound = new("COMMON.NOT_FOUND", "The cash session was not found.", ErrorKind.NotFound);
     internal static readonly Error NotOwned = new("SALES.CASH_SESSION_NOT_OWNED", "The cash session belongs to another user.", ErrorKind.Forbidden);
-    private static readonly Error NotOpen = new("SALES.CASH_SESSION_NOT_OPEN", "The cash session is closed.", ErrorKind.Conflict);
+    internal static readonly Error NotOpen = new("SALES.CASH_SESSION_NOT_OPEN", "The cash session is closed.", ErrorKind.Conflict);
 
     private sealed record Row(Guid UserId, string UserName, string Status);
 

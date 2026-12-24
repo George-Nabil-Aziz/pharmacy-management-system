@@ -47,9 +47,16 @@ public sealed class SaleVoiding(Db db, CashLedger cash, IManagerOverrides overri
             return Refuse(SalesErrors.SaleNotFound);
         }
 
-        if (sale.Status != "Completed")
+        if (sale.Status == "Voided")
         {
             return Refuse(SalesErrors.NotVoidable("NotCompleted"));
+        }
+
+        // Also a return that waits for its approval. The lock of the sale keeps new ones out until the void is committed.
+        (string, object?)[] key = [("o", actor.OrganizationId), ("id", saleId)];
+        if (sale.Status != "Completed" || await s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM sales.sales_returns WHERE organization_id = @o AND sale_id = @id AND status <> 'Rejected')", key))
+        {
+            return Refuse(SalesErrors.NotVoidable("HasReturns"));
         }
 
         if (sale.BusinessDate != context.BusinessDate)
@@ -76,7 +83,6 @@ public sealed class SaleVoiding(Db db, CashLedger cash, IManagerOverrides overri
             approvedBy = approved.Value!.ApprovedByUserId;
         }
 
-        (string, object?)[] key = [("o", actor.OrganizationId), ("id", saleId)];
         var paidCash = await s.ScalarAsync<decimal>("SELECT COALESCE(sum(amount), 0) FROM sales.payments WHERE organization_id = @o AND sale_id = @id AND method = 'Cash'", key);
         if (paidCash > await CashLedger.ExpectedCashAsync(s, actor, session.Value!))
         {

@@ -41,6 +41,39 @@ public sealed class ReturnRulesTests
         }
     }
 
+    [Fact] // US-06-21-AC2: the batches of a return share its refund
+    public void The_parts_of_a_refund_add_up_and_are_never_negative()
+    {
+        ReturnRules.Split(new RefundShare(73.97m, 0), [8, 2]).Should().Equal(new RefundShare(59.18m, 0), new RefundShare(14.79m, 0));
+        var random = new Random(2121);
+        for (var run = 0; run < 3_000; run++)
+        {
+            var amount = random.Next(0, run % 2 == 0 ? 20 : 100_000) / 100m;
+            var refund = new RefundShare(amount, decimal.Round(amount * random.Next(0, 50) / 100, 2));
+
+            var parts = ReturnRules.Split(refund, [.. Enumerable.Range(0, random.Next(1, 8)).Select(_ => random.Next(1, 30))]);
+
+            Assert.True(parts.All(p => p.Tax >= 0 && p.Amount >= p.Tax), $"run {run}");
+            Assert.Equal(refund, new RefundShare(parts.Sum(p => p.Amount), parts.Sum(p => p.Tax)));
+        }
+    }
+
+    [Fact] // BR-06-022, US-06-22-AC6
+    public void Large_late_and_controlled_returns_need_an_approval()
+    {
+        ReturnRules.ApprovalReasons(1000, 1000, false, false).Should().BeEmpty();
+        ReturnRules.ApprovalReasons(1000.01m, 1000, true, true).Should().Equal("AmountAboveThreshold", "OutsideWindow", "ControlledMedicine");
+    }
+
+    [Fact] // US-06-22-AC1, US-06-23-AC4: the documented texts of the approvals
+    public void An_approval_names_the_return_and_the_refunds()
+    {
+        var (sale, a, b) = (Guid.Parse("0193a1c2-0000-7000-8000-00000000000b"), Guid.Parse("0193a1c2-0000-7000-8000-00000000000c"), Guid.Parse("0193a1c2-0000-7000-8000-00000000000d"));
+
+        SaleOverrideContext.ReturnText(sale, 73.9m, [(b, 2), (a, 8)]).Should().Be($"ReturnApproval|{sale}|73.90|{a}:8,{b}:2");
+        SaleOverrideContext.RefundText(sale, [new("Cash", 60), new("Card", 5, "REF1"), new("Card", 5.5m, "REF2")]).Should().Be($"RefundMethod|{sale}|Card:10.50,Cash:60.00");
+    }
+
     [Fact] // SPEC-06 §13 case 11, US-06-21-AC2: B2 8 and B1 2
     public void The_latest_expiry_comes_back_first()
     {

@@ -26,6 +26,8 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   NEAR_EXPIRY: 'nearExpiry',
   EXPIRED_DETECTED: 'expiredDetected',
   CASH_VARIANCE_ABOVE_THRESHOLD: 'cashVarianceAboveThreshold',
+  RETURN_PENDING_APPROVAL: 'returnPendingApproval',
+  RETURN_REJECTED: 'returnRejected',
   RECONCILIATION_DRIFT_DETECTED: 'reconciliationDriftDetected',
 };
 
@@ -48,7 +50,7 @@ export function useNotificationActions() {
   });
 }
 
-const MONEY = ['valuation', 'variance'];
+const MONEY = ['valuation', 'variance', 'amount'];
 const DATES = ['businessDate'];
 
 /** The title and the text of a notification in the user's language and formats. */
