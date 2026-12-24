@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/client';
@@ -90,14 +90,20 @@ const openPos = async (permissions = cashier, language: 'ar' | 'en' = 'en') => {
   await screen.findByRole('combobox', { name: /Scan or search|امسح الباركود/ });
   return app;
 };
-/** A scanner types into whatever has the focus and presses Enter, all within milliseconds. */
+/** A scanner types into whatever has the focus and presses Enter, a key every 5 ms by its own clock, however busy this computer is. */
 const scan = async (code: string) => {
   const target = document.activeElement ?? document.body;
-  for (const key of code) {
-    fireEvent.keyDown(target, { key });
-    if (target instanceof HTMLInputElement) fireEvent.change(target, { target: { value: target.value + key } });
-  }
-  fireEvent.keyDown(target, { key: 'Enter' });
+  const start = new Event('clock').timeStamp; // the clock of keyboard events
+  const lookups = () => api.requests.filter((r) => r.url.pathname.includes('by-barcode')).length;
+  const before = lookups();
+  const accepted = !screen.queryByRole('dialog') && !search().hasAttribute('disabled');
+  [...code, 'Enter'].forEach((key, i) => {
+    const event = createEvent.keyDown(target, { key });
+    Object.defineProperty(event, 'timeStamp', { value: start + i * 5 });
+    fireEvent(target, event);
+    if (key !== 'Enter' && target instanceof HTMLInputElement) fireEvent.change(target, { target: { value: target.value + key } });
+  });
+  if (accepted) await waitFor(() => expect(lookups()).toBe(before + 1));
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 };
 /** Tests type as fast as a scanner; a person needs longer before Enter. */
