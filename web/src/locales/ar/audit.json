@@ -49,7 +49,9 @@
     "Medicine": "دواء",
     "TaxCategory": "فئة ضريبة",
     "CashSession": "جلسة خزينة",
-    "CashMovement": "حركة نقدية"
+    "CashMovement": "حركة نقدية",
+    "Prescription": "روشتة",
+    "Prescriber": "طبيب"
   },
   "fields": {
     "fullName": "الاسم الكامل",
@@ -125,6 +127,13 @@
     "type": "النوع",
     "amount": "المبلغ",
     "reasonCategory": "الغرض",
-    "note": "ملاحظة"
+    "note": "ملاحظة",
+    "prescriberId": "رقم الطبيب",
+    "specialty": "التخصص",
+    "clinicName": "العيادة أو المستشفى",
+    "itemCount": "عدد الأدوية",
+    "itemId": "رقم الدواء في الروشتة",
+    "attachmentId": "رقم المرفق",
+    "checklistVersion": "نسخة قائمة المراجعة"
   }
 }

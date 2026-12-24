@@ -25,5 +25,6 @@
   "referenceData": "قوائم بيانات الأدوية",
   "suppliers": "الموردون",
   "patients": "المرضى",
-  "cashSessions": "جلسات الخزينة"
+  "cashSessions": "جلسات الخزينة",
+  "prescriptions": "الروشتات"
 }
