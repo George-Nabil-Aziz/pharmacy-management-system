@@ -241,6 +241,7 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | `TRANSFER_RECEIVED` | SPEC-04: transfer → `Received` / `PartiallyReceived` | requester and approver (explicit), source MANAGER | `inventory.stock.read` | Info (Warning when partial) | 1 per source event | P1 |
 | `ADJUSTMENT_PENDING_APPROVAL` | SPEC-04: stock adjustment / write-off / stocktake → `PendingApproval` | holders of the matching `.approve` permission in branch, excluding submitter | matching `inventory.*.approve` | Warning | 1 per source event | P1 |
 | `CASH_VARIANCE_ABOVE_THRESHOLD` | SPEC-06: cash session closed with abs(variance) > `CashVarianceNotificationThreshold` | MANAGER, ACCOUNTANT, OWNER | `sales.cash-sessions.manage` | Warning | 1 per cash session | P1 |
+| `ATTACHMENT_INFECTED` | SPEC-08: the malware scan found an infected attachment (added 2026-12-24) | uploading user (explicit) | `prescriptions.prescriptions.read` | Critical | 1 per attachment | P0 |
 | `RECONCILIATION_DRIFT_DETECTED` | SPEC-04 nightly reconciliation finds balance ≠ Σ movements | OWNER, MANAGER (mandatory) | `inventory.stock.read` | Critical | 1 per branch per run, only for new differences (amended 2026-12-24) | P1 |
 | `OCR_EXTRACTION_READY` | SPEC-08: OCR extraction completed or failed | uploading user (explicit) | `prescriptions.prescriptions.read` | Info | 1 per extraction | P1 |
 | `EXPORT_READY` | This spec / SPEC-09: export file ready or failed | requester (explicit) | none beyond requester | Info | 1 per export | P1 |
@@ -335,6 +336,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 52a | `PRESCRIPTIONS.CREATED` / `_UPDATED` / `_SUBMITTED` | SPEC-08 | Prescription registered; header or items edited, item resolved; submitted (FR-08-024) | prescription id, item id?, changed field names | PHI |
 | 52b | `PRESCRIPTIONS.PRESCRIBER_CREATED` / `_UPDATED` / `_DEACTIVATED` | SPEC-08 | Prescriber master data | prescriber id, diff | CFG |
 | 52c | `PRESCRIPTIONS.ATTACHMENT_ADDED` / `_REMOVED` / `_VIEWED` | SPEC-08 | Attachment uploaded, removed or opened (FR-08-013, FR-08-024) | prescription id, attachment id | PHI |
+| 52d | `PRESCRIPTIONS.ATTACHMENT_INFECTED` | SPEC-08 | Malware found by the scan; the file is deleted (FR-08-012). Actor: the system | prescription id, attachment id, name of the malware | PHI |
 | 53 | `PRESCRIPTIONS.DISPENSED` | SPEC-08 | Dispensing event | prescription item id, sale line id, batch id, quantity, pharmacist id | PHI |
 | 54 | `PRESCRIPTIONS.CONTROLLED_DISPENSED` | SPEC-08 | Controlled-medicine dispensing (REG-02) | as #53 + register entry id | PHI |
 | 55 | `PRESCRIPTIONS.OCR_SUGGESTION_ACCEPTED` | SPEC-08 | Pharmacist accepts/edits OCR suggestions | extraction id, fields accepted/modified/rejected counts | PHI |

@@ -1,6 +1,6 @@
 # Test Cases — EPIC-08 Prescriptions
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-17 from the story files in `docs/stories/EPIC-08-PRESCRIPTIONS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-24 from the story files in `docs/stories/EPIC-08-PRESCRIPTIONS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -785,7 +785,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC1 — Upload accepted and queued for scan**
 
@@ -796,7 +796,7 @@
 1. a user with `prescriptions.prescriptions.create` uploads a 3 MiB JPEG as `multipart/form-data` to `.../prescriptions/{id}/attachments`
 
 *Expected results*
-1. the response is 201 with `attachmentId`, `contentType = "image/jpeg"`, `sizeBytes`, `sha256`, `scanStatus = "Pending"`
+1. the response is 201 with `attachmentId`, `contentType = "image/jpeg"`, `sizeBytes`, `sha256`, `scanStatus = "Pending"` (`"NotScanned"` when no scanner is configured, amended 2026-12-24)
 2. the object is in a private bucket under a random key
 3. a `FileObject` row and an `AuditLog` entry exist.
 
@@ -815,7 +815,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC2 — Scan verdict Clean**
 
@@ -843,7 +843,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC3 — Infected file quarantined**
 
@@ -871,7 +871,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC4 — Type detected by signature**
 
@@ -899,7 +899,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC5 — Size and count limits**
 
@@ -928,7 +928,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC6 — Unlink before verification only**
 
@@ -957,7 +957,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC7 — Permission denied and closed statuses**
 
