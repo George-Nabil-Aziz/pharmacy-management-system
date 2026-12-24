@@ -117,7 +117,8 @@ describe('patient page', () => {
     await userEvent.type(dialog().getByRole('combobox', { name: 'Active ingredient' }), 'amox');
     await userEvent.click(await dialog().findByRole('option', { name: 'Amoxicillin' }));
     await userEvent.click(dialog().getByRole('button', { name: 'Save' }));
-    expect(await dialog().findByRole('alert')).toHaveTextContent("First record the patient's consent");
+    // The alert of the first attempt stays until the server has answered.
+    await waitFor(() => expect(dialog().getByRole('alert')).toHaveTextContent("First record the patient's consent"));
     consent = true;
     await userEvent.click(dialog().getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

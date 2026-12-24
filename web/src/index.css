@@ -75,6 +75,31 @@
   border: 0;
   padding: 0;
 }
+/* A table with many columns has to fit the width of the paper: what does not fit would be cut off. */
+[data-paper='A4'] .print-area {
+  font-size: 10pt;
+  table {
+    font-size: 8.5pt;
+  }
+  th,
+  td {
+    padding: 1.5mm 1mm;
+    white-space: normal;
+  }
+  td .text-sm {
+    font-size: 8pt;
+  }
+  tr {
+    break-inside: avoid;
+  }
+}
+/* Seen only on paper. It is laid out as soon as the paper is chosen, so that its height can be measured. */
+.print-only {
+  display: none;
+}
+[data-paper] .print-only {
+  display: block;
+}
 [data-paper='Thermal80mm'] .print-area {
   width: 72mm;
   font-size: 12px;

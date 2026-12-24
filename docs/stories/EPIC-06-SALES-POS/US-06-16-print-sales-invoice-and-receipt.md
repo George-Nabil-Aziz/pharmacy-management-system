@@ -83,3 +83,5 @@ The invoice is the customer's proof of purchase and the basis for returns; bilin
 | TS-06-097 | Visual | Receipt snapshot (ar RTL, en LTR) with §7.2 amounts and remaining-to-dispense | US-06-16-AC3 |
 | TS-06-098 | Integration | Voided banner on print | US-06-16-AC4 |
 | TS-06-099 | Security | 403 permission / CS-07 branch; CS-08 other org 404 | US-06-16-AC5 |
+
+**Screen as built (2026-12-24).** The browser prints the layout; the page height of an 80 mm receipt follows its content. The PDF of AC2 is made with the print dialog. Patient name and "Remaining to dispense" (AC3) come with T-6.3 and T-6.7.

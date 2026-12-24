@@ -110,7 +110,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | `inventory.opening-balances.manage` | **New** | Create, import, post opening balance documents; lock opening balances |
 | `inventory.reorder-settings.manage` | **New** | Create/update/deactivate `ReorderSetting` |
 | `inventory.stock.read-other-branches` | **New** | Read sellable quantities of other branches of the organization (no costs) |
-| `inventory.reconciliation.read` | **New** | Read reconciliation runs and findings; trigger an on-demand run |
+| `inventory.reconciliation.read` | **New** | Read reconciliation runs and the findings of the own branches; with all branches also trigger an on-demand run (amended 2026-12-24) |
 
 ### 5.2 Default role grants (seed)
 
@@ -134,7 +134,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | `inventory.opening-balances.manage` | ✔ | – | – | – | – | – |
 | `inventory.reorder-settings.manage` | ✔ | ✔ | – | – | ✔ | – |
 | `inventory.stock.read-other-branches` | ✔ | ✔ | ✔ | – | ✔ | – |
-| `inventory.reconciliation.read` | ✔ | – | – | – | – | – |
+| `inventory.reconciliation.read` | ✔ | ✔ | – | – | – | – |
 | `reports.inventory.read` | ✔ | ✔ | – | – | – | ✔ |
 
 ## 6. Functional Requirements
@@ -535,7 +535,7 @@ Base: `/api/v1`. Branch-scoped routes prefix `/branches/{branchId}`. All mutatin
 4. Transfers: readable via either the source or the destination branch route by users assigned to that branch; each action additionally requires assignment to the side named in BR-04-018.
 5. Segregation of duties (BR-G-28): approval of adjustments, write-offs, stocktakes, and transfers by the creator/submitter → 403 `INVENTORY.SELF_APPROVAL_NOT_ALLOWED`.
 6. Costs and values only with `reports.inventory.read` (FR-04-030). Other-branch views never include costs.
-7. Organization-wide endpoints (`/inventory/recalls`, `/inventory/reconciliation-runs`, `/inventory/medicines/{id}/branch-availability`, `/inventory/rebalancing-suggestions`) require organization-wide scope except branch-availability (permission alone, restricted to quantities).
+7. Organization-wide endpoints (`/inventory/recalls`, `/inventory/reconciliation-runs`, `/inventory/medicines/{id}/branch-availability`, `/inventory/rebalancing-suggestions`) require organization-wide scope except branch-availability (permission alone, restricted to quantities). (amended 2026-12-24: reading reconciliation runs and findings needs the permission only and shows the own branches; starting a run needs all branches)
 8. Internal contracts (§6.2, §6.4) receive the actor and its permissions from the caller; the FEFO override permission check is performed inside the contract.
 
 ## 12. Error Handling

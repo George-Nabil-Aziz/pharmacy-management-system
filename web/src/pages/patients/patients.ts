@@ -50,6 +50,7 @@ export function searchParams(text: string): { q: string } | { phone: string } | 
 /** Search of the active patients for a Combobox. The marks around the phone number keep its order in an Arabic line. */
 export const patientChoices = {
   queryKey: [...PATIENTS, 'choices'],
+  load: async (id: string) => (await apiFetch<Patient>(`/patients/${id}`)).fullName,
   minLength: 2,
   search: async (text: string): Promise<Choice[]> => {
     const params = searchParams(text);

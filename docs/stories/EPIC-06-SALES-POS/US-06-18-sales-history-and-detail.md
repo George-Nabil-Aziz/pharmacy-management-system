@@ -84,3 +84,5 @@ Sales lookup is required for returns, reprints, audits, and recall tracing (whic
 | TS-06-107 | Unit | Range and page size validation | US-06-18-AC4 |
 | TS-06-108 | Security | 403 permission, CS-07 cross-branch 403, CS-08 cross-org 404 | US-06-18-AC5 |
 | TS-06-109 | Performance | Search p95 ≤ 500 ms over 500,000 sales / 1 year | US-06-18-AC1 |
+
+**Screen as built (2026-12-24).** Filters: invoice number or its end, dates, cashier (for users who may see users), medicine, payment method, status, and four orders. The filter by patient comes with T-6.3. The API filters by amount are not on the screen.

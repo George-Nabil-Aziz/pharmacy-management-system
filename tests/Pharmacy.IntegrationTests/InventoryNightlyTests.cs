@@ -63,6 +63,14 @@ public sealed class InventoryReconciliationTests(TestPharmacy pharmacy) : Invent
             (drift, "ON_HAND_SUM", "50", "51"), (drift, "BALANCE_AFTER", "51", "50"), (drift, "RESERVED_SUM", "0", "10"), (gap, "SEQUENCE_GAP", "2", "3"), (hole, "SEQUENCE_GAP", "3", "4"), (stale, "STATUS_DERIVATION", "Expired", "Active"),
         });
         (await Pharmacy.BalanceAsync(drift)).Should().Be((51, 10, 1L, "Active"), "it reports and does not correct");
+        foreach (var (branch, seen) in new[] { (Pharmacy.BranchId, 6), (Pharmacy.OtherBranchId, 0) })
+        {
+            var manager = await Pharmacy.UserAsync("MANAGER", false, branch);
+            (await manager.GetAsync($"{Runs}/{second.Id}/findings"))["items"].GetArrayLength().Should().Be(seen, "a manager sees the findings of the own branches");
+            var latest = (await manager.GetAsync(Runs))["items"][0];
+            (latest.GetProperty("id").GetGuid(), latest.GetProperty("openFindings").GetInt32(), latest.GetProperty("newFindings").GetInt32()).Should().Be((second.Id, seen, seen));
+        }
+
         (await Pharmacy.ScalarAsync<string>("SELECT parameters ->> 'batchCount' FROM platform.notifications WHERE type = 'RECONCILIATION_DRIFT_DETECTED'")).Should().Be("4");
         (await Pharmacy.AuditCountAsync("INVENTORY.RECONCILIATION_DRIFT_DETECTED", second.Id)).Should().Be(1);
 
@@ -100,8 +108,9 @@ public sealed class InventoryReconciliationTests(TestPharmacy pharmacy) : Invent
             (refused.Status, refused.Code).Should().Be((409, "INVENTORY.INVALID_STATE_TRANSITION"));
             return Result.Success();
         });
-        var branchManager = await Pharmacy.UserAsync("MANAGER");
-        foreach (var denied in new[] { await branchManager.GetAsync(Runs), await branchManager.PostAsync(Runs), await branchManager.GetAsync($"{Runs}/{Guid.NewGuid()}/findings") })
+        (await (await Pharmacy.UserAsync("MANAGER")).PostAsync(Runs)).Code.Should().Be("IDENTITY.PERMISSION_DENIED", "a run covers every branch");
+        var keeper = await Pharmacy.UserAsync("INVENTORY", allBranches: true);
+        foreach (var denied in new[] { await keeper.GetAsync(Runs), await keeper.PostAsync(Runs), await keeper.GetAsync($"{Runs}/{Guid.NewGuid()}/findings") })
         {
             denied.Code.Should().Be("IDENTITY.PERMISSION_DENIED");
         }

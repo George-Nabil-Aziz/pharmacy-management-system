@@ -311,13 +311,13 @@ sequenceDiagram
     participant INV as IInventoryLedger
     participant DB as PostgreSQL
     PH->>S: complete return or set disposition Restocked (Idempotency-Key)
-    S->>DB: BEGIN, INSERT idempotency record, lock sale row, lock cash session FOR SHARE
-    S->>DB: lock sale line allocations (id asc), check returned <= sold (BR-G-12)
+    S->>DB: BEGIN, INSERT idempotency record, lock sale row, lock cash session (only when a refund is paid)
+    S->>DB: check returned <= sold under the lock of the sale (BR-G-12)
     S->>INV: LockBalances(original allocation batches, batch_id asc)
     S->>S: disposition rule: Restocked only if original batch sale-eligible (BR-06-024), else PendingInspection or Discarded
     S->>INV: ReturnToBatch(SalesReturn, original batch, qty)
     INV->>DB: UPDATE balance, INSERT SalesReturn movement, status recompute (Depleted to Active)
-    S->>DB: refunds, cash movements, sale status, Seq (SRN) last, audit, outbox, COMMIT
+    S->>DB: refunds, cash movements, sale status, Seq (RET) last, audit, outbox, COMMIT
 ```
 
 A **void** follows the same pattern with `ReturnToBatch(SaleVoid)` for every allocation of the sale, a reversal of dispensing records, negative payments and a `SaleVoid` cash movement, under BR-06-017 (same business date, session still open, no non-rejected return). `PendingInspection` and `Discarded` return lines create no movement; COGS is reversed only for `Restocked` lines at the original allocation cost (BR-06-032).

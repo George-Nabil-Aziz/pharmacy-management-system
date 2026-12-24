@@ -68,12 +68,12 @@ public sealed class SaleHistoryTests(TestPharmacy pharmacy) : IClassFixture<Test
         prints[1].GetProperty("printedBy").GetGuid().Should().Be(pharmacy.OwnerId);
     }
 
-    [Fact] // US-06-16-AC4, TS-06-098: the void itself is T-5.8
+    [Fact] // US-06-16-AC4, TS-06-098
     public async Task A_voided_sale_is_always_printed_as_a_copy()
     {
         var drawer = await pharmacy.DrawerAsync();
         var sale = (await drawer.SoldAsync(10, Line(await pharmacy.InStockAsync(10)))).Id;
-        await pharmacy.ExecuteAsync("UPDATE sales.sales SET status = 'Voided', voided_at = now(), voided_by_user_id = @u, void_reason = 'Wrong customer' WHERE id = @id", ("id", sale), ("u", pharmacy.OwnerId));
+        (await pharmacy.Owner.PostAsync(pharmacy.Url($"/{sale}/void"), new { reason = "Wrong customer" }, key: CashDrawer.NewKey())).Status.Should().Be(200);
 
         var printed = await PrintAsync(drawer.User, sale);
 

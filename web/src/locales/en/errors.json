@@ -174,7 +174,7 @@
   "SALES.EMPTY_SALE": "Add at least one item.",
   "SALES.INVALID_QUANTITY": "The quantity is not valid.",
   "SALES.MEDICINE_NOT_SELLABLE": "This medicine cannot be sold.",
-  "SALES.OVERRIDE_INVALID": "The manager's approval does not cover this discount or has expired.",
+  "SALES.OVERRIDE_INVALID": "The manager's approval does not cover this operation or has expired.",
   "SALES.SPLIT_PACK_NOT_ALLOWED": "This medicine is sold in whole packs only.",
   "PROCUREMENT.INVALID_QUANTITY": "Enter a whole number of packs, more than zero.",
   "PROCUREMENT.RECEIPT_NOT_DRAFT": "This goods receipt is no longer a draft. Reload it.",
@@ -270,5 +270,18 @@
   "REPORTS.INVALID_PRESET": "Choose a ready period or two dates, not both.",
   "REPORTS.QUERY_TIMEOUT": "The report took too long. Choose a shorter period.",
   "REPORTS.RANGE_REQUIRES_EXPORT": "The report is too large. Choose a shorter period: at most 366 days, and 5,000 rows in a file.",
-  "REPORTS.UNSUPPORTED_FORMAT": "This file format is not available."
+  "REPORTS.UNSUPPORTED_FORMAT": "This file format is not available.",
+  "COMMON.DUPLICATE": "This value is repeated.",
+  "SALES.SALE_NOT_VOIDABLE": "This sale can no longer be voided. Create a return instead.",
+  "SALES.REFUND_EXCEEDS_CASH_AVAILABLE": "There is not that much cash in the drawer.",
+  "SALES.SALE_NOT_RETURNABLE": "This sale was voided or completely returned.",
+  "SALES.RETURN_QUANTITY_EXCEEDED": "More is returned than is left of this sale.",
+  "SALES.RETURN_WINDOW_EXPIRED": "The time to return this sale has passed. Give a reason and ask a manager to approve it.",
+  "SALES.REFUND_METHOD_NOT_ALLOWED": "A manager must approve a refund that differs from how the customer paid.",
+  "SALES.REFUND_TOTAL_INVALID": "The refunds do not add up to the total of the return.",
+  "SALES.RETURN_NOT_PENDING": "This return was already approved or rejected.",
+  "SALES.RETURN_NOT_COMPLETED": "This return is not completed.",
+  "SALES.SELF_APPROVAL_NOT_ALLOWED": "You created this return, so someone else must decide about it.",
+  "SALES.DISPOSITION_ALREADY_SET": "This item was already inspected.",
+  "SALES.RESTOCK_NOT_ALLOWED": "This batch may no longer be sold, so the item can only be discarded."
 }

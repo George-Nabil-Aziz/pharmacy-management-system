@@ -1,5 +1,10 @@
 import { z } from 'zod';
+import { apiFetch, withQuery } from '../../api/client';
 import { asText, decimalText, orNull, requiredText, wholeText } from '../../lib/fields';
+import { localName } from '../../lib/localName';
+import type { Language } from '../../stores/preferences';
+import type { Choice } from '../../ui/Combobox';
+import type { Page } from '../../ui/DataTable';
 
 export const SUPPLIERS = ['org', 'suppliers'];
 
@@ -35,7 +40,15 @@ export interface Supplier {
   contacts?: Contact[];
 }
 
-/** Reason of a change of the status. */
+/** Search of the active suppliers for a Combobox; for a filter also of the inactive ones. */
+export const supplierChoices = (language: Language, status: 'Active' | '' = 'Active') => ({
+  queryKey: [...SUPPLIERS, 'choices', language, status],
+  load: async (id: string) => localName(await apiFetch<Supplier>(`/suppliers/${id}`), language),
+  search: async (search: string): Promise<Choice[]> =>
+    (await apiFetch<Page<Supplier>>(withQuery('/suppliers', { search, status, pageSize: 20 }))).items.map((s) => ({ id: s.id, label: localName(s, language) })),
+});
+
+/** Reason of a change of the status, and of the reversal of a goods receipt. */
 export const REASON = { min: 10, max: 500, code: 'PROCUREMENT.REASON_REQUIRED' };
 
 const TERMS = 'PROCUREMENT.SUPPLIER_TERMS_INVALID';

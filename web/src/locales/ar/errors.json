@@ -174,7 +174,7 @@
   "SALES.EMPTY_SALE": "أضف صنفًا واحدًا على الأقل.",
   "SALES.INVALID_QUANTITY": "الكمية غير صحيحة.",
   "SALES.MEDICINE_NOT_SELLABLE": "لا يمكن بيع هذا الدواء.",
-  "SALES.OVERRIDE_INVALID": "موافقة المدير لا تغطي هذا الخصم أو انتهت صلاحيتها.",
+  "SALES.OVERRIDE_INVALID": "موافقة المدير لا تغطي هذه العملية أو انتهت صلاحيتها.",
   "SALES.SPLIT_PACK_NOT_ALLOWED": "هذا الدواء يُباع بالعبوة الكاملة فقط.",
   "PROCUREMENT.INVALID_QUANTITY": "اكتب عددًا صحيحًا من العبوات، أكبر من صفر.",
   "PROCUREMENT.RECEIPT_NOT_DRAFT": "إذن الاستلام لم يعد مسودة. أعد تحميله.",
@@ -270,5 +270,18 @@
   "REPORTS.INVALID_PRESET": "اختر فترة جاهزة أو تاريخين، وليس الاثنين معًا.",
   "REPORTS.QUERY_TIMEOUT": "استغرق التقرير وقتًا طويلًا. اختر فترة أقصر.",
   "REPORTS.RANGE_REQUIRES_EXPORT": "التقرير كبير جدًا. اختر فترة أقصر: 366 يومًا على الأكثر، و5,000 صف في الملف.",
-  "REPORTS.UNSUPPORTED_FORMAT": "صيغة الملف غير متاحة."
+  "REPORTS.UNSUPPORTED_FORMAT": "صيغة الملف غير متاحة.",
+  "COMMON.DUPLICATE": "هذه القيمة مكررة.",
+  "SALES.SALE_NOT_VOIDABLE": "لم يعد إلغاء هذا البيع ممكنًا. سجّل مرتجعًا بدلًا منه.",
+  "SALES.REFUND_EXCEEDS_CASH_AVAILABLE": "لا يوجد هذا المبلغ في الدرج.",
+  "SALES.SALE_NOT_RETURNABLE": "هذا البيع أُلغي أو أُرجع بالكامل.",
+  "SALES.RETURN_QUANTITY_EXCEEDED": "الكمية المرتجعة أكبر من المتبقي في هذا البيع.",
+  "SALES.RETURN_WINDOW_EXPIRED": "انتهت مدة إرجاع هذا البيع. اكتب سببًا واطلب موافقة المدير.",
+  "SALES.REFUND_METHOD_NOT_ALLOWED": "رد المبلغ بطريقة مختلفة عن طريقة الدفع يحتاج موافقة المدير.",
+  "SALES.REFUND_TOTAL_INVALID": "مجموع المبالغ المردودة لا يساوي إجمالي المرتجع.",
+  "SALES.RETURN_NOT_PENDING": "تم اعتماد هذا المرتجع أو رفضه من قبل.",
+  "SALES.RETURN_NOT_COMPLETED": "هذا المرتجع غير مكتمل.",
+  "SALES.SELF_APPROVAL_NOT_ALLOWED": "أنت من سجّل هذا المرتجع، ويجب أن يقرر بشأنه شخص آخر.",
+  "SALES.DISPOSITION_ALREADY_SET": "تم فحص هذا الصنف من قبل.",
+  "SALES.RESTOCK_NOT_ALLOWED": "لم يعد بيع هذه التشغيلة مسموحًا، ويمكن إعدام الصنف فقط."
 }
