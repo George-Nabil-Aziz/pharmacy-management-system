@@ -34,6 +34,8 @@ internal sealed class FieldErrors
 
     private static bool IsAmount(decimal value) => value <= 9_999_999.9999m && decimal.Round(value, 4) == value;
 
+    public IReadOnlyList<(string Field, string Code)> All => _errors;
+
     public Error? ToError() => _errors.Count == 0 ? null : Errors.Validation([.. _errors]);
 }
 

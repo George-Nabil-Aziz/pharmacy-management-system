@@ -46,6 +46,8 @@
   "INVENTORY.BATCH_METADATA_UPDATED": "تعديل بيانات تشغيلة",
   "INVENTORY.BATCH_STATUS_CHANGED": "تغيير حالة تشغيلة",
   "INVENTORY.FEFO_OVERRIDDEN": "تجاوز ترتيب الأقرب انتهاءً",
+  "INVENTORY.OPENING_BALANCE_LOCKED": "إغلاق الأرصدة الافتتاحية",
+  "INVENTORY.OPENING_BALANCE_POSTED": "ترحيل رصيد افتتاحي",
   "INVENTORY.RECONCILIATION_DRIFT_DETECTED": "اكتشاف فرق في أرصدة المخزون",
   "INVENTORY.STOCKTAKE_APPROVED": "اعتماد جرد",
   "INVENTORY.STOCKTAKE_POSTED": "ترحيل جرد",

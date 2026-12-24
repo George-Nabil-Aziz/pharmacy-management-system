@@ -29,6 +29,19 @@ public static class InventoryErrors
     public static Error PackSizeChanged(Guid medicineId)
         => new("INVENTORY.PACK_SIZE_CHANGED", "The pack size of a medicine changed after the document was entered.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["medicineId"] = medicineId });
 
+    /// <summary>409: what the user wants is not possible in the present status of the document.</summary>
+    public static Error InvalidTransition(string status)
+        => new("INVENTORY.INVALID_STATE_TRANSITION", "This is not possible in the present status of the document.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["status"] = status });
+
+    public static readonly Error OpeningBalanceLocked = new("INVENTORY.OPENING_BALANCE_LOCKED", "The opening balances of this branch are closed.", ErrorKind.Conflict);
+
+    public static Error ImportFileInvalid(string reason)
+        => new("INVENTORY.IMPORT_FILE_INVALID", "The file cannot be imported.", ErrorKind.Validation, Extensions: new Dictionary<string, object?> { ["reason"] = reason });
+
+    public static Error ImportValidationFailed(IReadOnlyList<object> rowErrors, int total)
+        => new("INVENTORY.IMPORT_VALIDATION_FAILED", "Some rows are not valid. Nothing was imported.", ErrorKind.Unprocessable,
+            Extensions: new Dictionary<string, object?> { ["rowErrors"] = rowErrors, ["totalErrorCount"] = total });
+
     /// <summary>Exports in the background come with the reports of V1.</summary>
     public static readonly Error ExportTooLarge = new("INVENTORY.EXPORT_TOO_LARGE", "The export has more than 100,000 rows. Choose a shorter period.", ErrorKind.Unprocessable);
 

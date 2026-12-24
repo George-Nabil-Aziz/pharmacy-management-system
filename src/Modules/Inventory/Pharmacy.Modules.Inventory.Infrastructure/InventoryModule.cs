@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Inventory.Infrastructure.Batches;
+using Pharmacy.Modules.Inventory.Infrastructure.Documents;
 using Pharmacy.Modules.Inventory.Infrastructure.Endpoints;
 using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
 using Pharmacy.Modules.Inventory.Infrastructure.Stock;
@@ -19,10 +20,14 @@ public static class InventoryModule
         .AddSingleton<IInventoryAllocation, InventoryAllocation>()
         .AddSingleton<BatchQueries>()
         .AddSingleton<StockOverview>()
+        .AddSingleton<StockDocuments>()
+        .AddSingleton<OpeningBalanceService>()
+        .AddSingleton<OpeningBalanceImport>()
         .AddSingleton<StockCard>();
 
     public static IEndpointRouteBuilder MapInventoryEndpoints(this IEndpointRouteBuilder app) => app
         .MapBatchEndpoints()
         .MapAllocationEndpoints()
-        .MapStockEndpoints();
+        .MapStockEndpoints()
+        .MapOpeningBalanceEndpoints();
 }
