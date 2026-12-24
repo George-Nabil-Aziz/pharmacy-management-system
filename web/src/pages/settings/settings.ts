@@ -4,7 +4,7 @@ import { formatMoney, formatNumber, toWesternDigits, type FormatSettings } from 
 /** One entry of the settings registry of the server (GET /settings/definitions). */
 export interface Definition {
   key: string;
-  type: 'Boolean' | 'WholeNumber' | 'Money' | 'Text' | 'Enum' | 'PercentPerRole' | 'Reference';
+  type: 'Boolean' | 'WholeNumber' | 'Money' | 'Text' | 'Enum' | 'PercentPerRole';
   min: number | null;
   max: number | null;
   maxLength: number | null;
@@ -18,8 +18,8 @@ export type Draft = string | Record<string, string>;
 export const AREAS: Record<string, string[]> = {
   formats: ['DefaultLanguage', 'DigitStyle', 'DateFormat', 'TimeFormat', 'MedicineNameDisplay', 'Currency'],
   sales: [
-    'PricesIncludeTax', 'DefaultTaxCategoryId', 'RoleDiscountLimits', 'ManagerOverrideTtlSeconds', 'ReturnWindowDays', 'ReturnApprovalThresholdAmount', 'AllowDirectRestockOnReturn',
-    'CashVarianceTolerance',
+    'PricesIncludeTax', 'RoleDiscountLimits', 'ManagerOverrideTtlSeconds', 'ReturnWindowDays', 'ReturnApprovalThresholdAmount', 'AllowDirectRestockOnReturn',
+    'CashVarianceTolerance', 'AllowBranchPriceOverride', 'PriceChangeConfirmThresholdPercent',
   ],
   receipts: ['AutoPrintReceipt', 'DefaultReceiptFormat', 'ReceiptLanguage', 'ReceiptFooterAr', 'ReceiptFooterEn'],
   stock: ['NearExpiryThresholdDays', 'DoNotSellWindowDays', 'AdjustmentApprovalThresholdAmount', 'TransfersOutEnabled', 'TransfersInEnabled'],

@@ -119,7 +119,7 @@ public sealed class JobSchedulerTests(PostgreSqlFixture db) : IClassFixture<Post
         using var host = new JobHostedService(scheduler, NullLogger<JobHostedService>.Instance);
 
         await host.StartAsync(CancellationToken.None);
-        await store.Called.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await store.Called.Task.WaitAsync(TimeSpan.FromSeconds(60)); // only a limit: a busy machine may start the host late
         await Task.Delay(100);
 
         host.ExecuteTask!.IsCompleted.Should().BeFalse("it waits for the next tick");

@@ -3,7 +3,11 @@
   "organizationHelp": "تسري على كل الفروع، إلا ما ضُبط على مستوى الفرع.",
   "branchTitle": "إعدادات الفرع",
   "branchHelp": "ما لم يُضبط هنا يأخذ قيمة المنشأة.",
-  "sources": { "Default": "القيمة الافتراضية", "Organization": "مضبوطة للمنشأة", "Branch": "مضبوطة لهذا الفرع" },
+  "sources": {
+    "Default": "القيمة الافتراضية",
+    "Organization": "مضبوطة للمنشأة",
+    "Branch": "مضبوطة لهذا الفرع"
+  },
   "default": "القيمة الافتراضية:",
   "inherited": "القيمة عند إزالة ضبط الفرع:",
   "useInherited": "إزالة ضبط الفرع",
@@ -27,7 +31,14 @@
     "notifications": "الإشعارات",
     "other": "إعدادات أخرى"
   },
-  "roles": { "OWNER": "المالك", "MANAGER": "المدير", "PHARMACIST": "الصيدلي", "CASHIER": "الكاشير", "ACCOUNTANT": "المحاسب", "INVENTORY": "أمين المخزن" },
+  "roles": {
+    "OWNER": "المالك",
+    "MANAGER": "المدير",
+    "PHARMACIST": "الصيدلي",
+    "CASHIER": "الكاشير",
+    "ACCOUNTANT": "المحاسب",
+    "INVENTORY": "أمين المخزن"
+  },
   "names": {
     "Currency": "العملة",
     "DefaultLanguage": "اللغة الافتراضية",
@@ -61,25 +72,51 @@
     "NearExpiryThresholdDays": "يُعد الدواء قريب الانتهاء قبل (بالأيام)",
     "DoNotSellWindowDays": "إيقاف البيع قبل انتهاء الصلاحية (بالأيام)",
     "AdjustmentApprovalThresholdAmount": "قيمة التسوية المخزنية التي تحتاج موافقة",
-    "DefaultTaxCategoryId": "فئة الضريبة الافتراضية",
     "TransfersOutEnabled": "السماح بالتحويل إلى فروع أخرى",
-    "TransfersInEnabled": "السماح بالاستلام من فروع أخرى"
+    "TransfersInEnabled": "السماح بالاستلام من فروع أخرى",
+    "AllowBranchPriceOverride": "السماح بسعر خاص للفرع",
+    "PriceChangeConfirmThresholdPercent": "تأكيد تغيير السعر إذا زاد على (%)"
   },
   "help": {
     "DefaultLanguage": "تظهر لمن لم يختر لغة بنفسه.",
     "AllowDirectRestockOnReturn": "عند اختيار «لا» يُفحص كل مرتجع قبل إعادته للبيع.",
-    "DoNotSellWindowDays": "لا يمكن أن تزيد على مدة «قريب الانتهاء».",
-    "DefaultTaxCategoryId": "يمكن اختيارها بعد إضافة شاشة فئات الضرائب."
+    "DoNotSellWindowDays": "لا يمكن أن تزيد على مدة «قريب الانتهاء»."
   },
   "options": {
-    "Currency": { "EGP": "الجنيه المصري" },
-    "DefaultLanguage": { "ar": "العربية", "en": "الإنجليزية" },
-    "DigitStyle": { "Latn": "123", "Arab": "١٢٣" },
-    "DateFormat": { "dd/MM/yyyy": "31/12/2026", "yyyy-MM-dd": "2026-12-31" },
-    "TimeFormat": { "H12": "12 ساعة", "H24": "24 ساعة" },
-    "MedicineNameDisplay": { "EnglishPrimary": "الاسم الإنجليزي", "UiLanguagePrimary": "الاسم بلغة الواجهة" },
-    "DefaultReceiptFormat": { "Thermal80mm": "إيصال حراري 80 مم", "A4": "A4" },
-    "ReceiptLanguage": { "ar": "العربية", "en": "الإنجليزية" },
-    "AllergyAlertMode": { "Warn": "تحذير", "Block": "منع البيع" }
+    "Currency": {
+      "EGP": "الجنيه المصري"
+    },
+    "DefaultLanguage": {
+      "ar": "العربية",
+      "en": "الإنجليزية"
+    },
+    "DigitStyle": {
+      "Latn": "123",
+      "Arab": "١٢٣"
+    },
+    "DateFormat": {
+      "dd/MM/yyyy": "31/12/2026",
+      "yyyy-MM-dd": "2026-12-31"
+    },
+    "TimeFormat": {
+      "H12": "12 ساعة",
+      "H24": "24 ساعة"
+    },
+    "MedicineNameDisplay": {
+      "EnglishPrimary": "الاسم الإنجليزي",
+      "UiLanguagePrimary": "الاسم بلغة الواجهة"
+    },
+    "DefaultReceiptFormat": {
+      "Thermal80mm": "إيصال حراري 80 مم",
+      "A4": "A4"
+    },
+    "ReceiptLanguage": {
+      "ar": "العربية",
+      "en": "الإنجليزية"
+    },
+    "AllergyAlertMode": {
+      "Warn": "تحذير",
+      "Block": "منع البيع"
+    }
   }
 }

@@ -47,8 +47,6 @@ export function SettingInput({ definition: d, draft, error, onChange }: Props) {
     }
     case 'Text':
       return <TextAreaField {...shared} dir="auto" maxLength={d.maxLength ?? undefined} onChange={(e) => onChange(e.target.value)} />;
-    case 'Reference': // the list to choose from arrives with the catalog screens
-      return <TextField {...shared} value={draft || t('notSet')} disabled readOnly />;
     default: {
       const range = d.max === null ? t('atLeast', { min: d.min ?? 0 }) : t('range', { min: d.min ?? 0, max: d.max });
       return <TextField {...shared} hint={help ? `${help} ${range}` : range} dir="ltr" inputMode={d.type === 'Money' ? 'decimal' : 'numeric'} onChange={(e) => onChange(e.target.value)} />;
