@@ -87,7 +87,7 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
     return () => void (mounted.current = false);
   }, []);
   useEffect(() => {
-    if (current && quote && quote.shortages.length > 0) changeCart(cartOf, (c) => learnStock(c, new Map(quote.shortages.map((s) => [s.medicineId, s.sellable]))));
+    if (current && quote && quote.shortages.length > 0) changeCart(cartOf, (c) => learnStock(c, quote.shortages));
   }, [cartOf, current, quote]);
   // An approval lasts two minutes; afterwards the quote asks for a new one.
   const approvedUntil = cart.approval?.expiresAt;

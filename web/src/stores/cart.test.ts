@@ -65,9 +65,14 @@ describe('lines of the cart', () => {
   });
 
   it('believes the newest stock', () => {
-    const cart = learnStock(cartOf(A), new Map([['A', 5]]));
+    const cart = learnStock(cartOf(A), [{ cartLine: 0, medicineId: 'A', sellable: 5 }]);
     expect(only(cart).medicine.sellableQuantity).toBe(5);
-    expect(learnStock(cart, new Map([['A', 5]]))).toBe(cart);
+    expect(learnStock(cart, [{ cartLine: 0, medicineId: 'A', sellable: 5 }])).toBe(cart);
+    // 2 packs and 1 unit of 20: the packs were served and 3 units are left for the second line.
+    const scarce = medicine('D', { packSize: 20, allowSplitPack: true, sellableQuantity: 45 });
+    const both = learnStock(cartOf(scarce, scarce, scarce), [{ cartLine: 1, medicineId: 'D', sellable: 3 }]);
+    expect(both.lines.map((l) => l.medicine.sellableQuantity)).toEqual([43, 43]);
+    expect(setQuantity(both, both.lines[1].key, 9).cart.lines[1].quantity).toBe(3);
   });
 });
 

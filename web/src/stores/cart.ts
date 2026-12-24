@@ -130,8 +130,17 @@ export const setDiscount = (cart: Cart, key: string, discount: Discount | null):
 
 export const removeLine = (cart: Cart, key: string): Cart => ({ ...cart, lines: cart.lines.filter((l) => l.key !== key) });
 
-/** What the server found in stock is newer than what the cart remembers. */
-export function learnStock(cart: Cart, stock: Map<string, number>): Cart {
+/**
+ * What the server found in stock is newer than what the cart remembers. It serves the lines in their order, so the first
+ * line that falls short tells what the lines before it left over.
+ */
+export function learnStock(cart: Cart, shortages: { cartLine: number; medicineId: string; sellable: number }[]): Cart {
+  const stock = new Map<string, number>();
+  for (const s of shortages) {
+    if (stock.has(s.medicineId)) continue;
+    const before = cart.lines.slice(0, s.cartLine).filter((l) => l.medicine.id === s.medicineId);
+    stock.set(s.medicineId, before.reduce((sum, l) => sum + baseUnits(l), s.sellable));
+  }
   const outdated = (l: CartLine) => stock.has(l.medicine.id) && stock.get(l.medicine.id) !== l.medicine.sellableQuantity;
   return cart.lines.some(outdated) ? { ...cart, lines: cart.lines.map((l) => (outdated(l) ? { ...l, medicine: { ...l.medicine, sellableQuantity: stock.get(l.medicine.id)! } } : l)) } : cart;
 }
