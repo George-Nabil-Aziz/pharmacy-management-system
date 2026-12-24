@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.Modules.Patients.Contracts;
 using Pharmacy.Modules.Patients.Infrastructure.Consents;
 using Pharmacy.Modules.Patients.Infrastructure.Endpoints;
+using Pharmacy.Modules.Patients.Infrastructure.Medical;
 using Pharmacy.Modules.Patients.Infrastructure.Profiles;
 
 namespace Pharmacy.Modules.Patients.Infrastructure;
@@ -15,8 +16,12 @@ public static class PatientsModule
             .AddSingleton<PatientService>()
             .AddSingleton<PatientSearch>()
             .AddSingleton<ConsentService>()
-            .AddSingleton<IPatientConsents>(sp => sp.GetRequiredService<ConsentService>());
+            .AddSingleton<IPatientConsents>(sp => sp.GetRequiredService<ConsentService>())
+            .AddSingleton<MedicalAccessLog>()
+            .AddSingleton<AllergyService>()
+            .AddSingleton<IPatientSettings, TemporaryPatientSettings>()
+            .AddSingleton<IActiveIngredientLookup, TemporaryActiveIngredientLookup>();
 
     public static IEndpointRouteBuilder MapPatientsEndpoints(this IEndpointRouteBuilder app)
-        => app.MapPatientEndpoints();
+        => app.MapPatientEndpoints().MapMedicalEndpoints();
 }

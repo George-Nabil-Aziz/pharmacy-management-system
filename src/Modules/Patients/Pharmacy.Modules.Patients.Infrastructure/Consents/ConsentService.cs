@@ -19,7 +19,7 @@ public sealed record ConsentHistory(IReadOnlyDictionary<string, string?> Effecti
 /// <summary>Consent events of a patient (US-07-03). Events are only added; a withdrawal is a new event.</summary>
 public sealed class ConsentService(Db db, TimeProvider clock) : IPatientConsents
 {
-    private const string MedicalDataStorage = "MedicalDataStorage";
+    internal const string MedicalDataStorage = "MedicalDataStorage";
     private const string Notifications = "Notifications";
     private const string Columns = "SELECT id, purpose, status, method, note, branch_id, recorded_by, recorded_by_name, recorded_at FROM patients.patient_consents WHERE organization_id = @o AND patient_id = @p";
 
@@ -85,7 +85,7 @@ public sealed class ConsentService(Db db, TimeProvider clock) : IPatientConsents
         return await EffectiveAsync(s, organizationId, patientId, Notifications);
     }
 
-    private static Task<string?> EffectiveAsync(DbSession s, Guid organizationId, Guid patientId, string purpose)
+    internal static Task<string?> EffectiveAsync(DbSession s, Guid organizationId, Guid patientId, string purpose)
         => s.ScalarAsync<string>("SELECT status FROM patients.patient_consents WHERE organization_id = @o AND patient_id = @p AND purpose = @purpose ORDER BY seq DESC LIMIT 1",
             ("o", organizationId), ("p", patientId), ("purpose", purpose));
 
