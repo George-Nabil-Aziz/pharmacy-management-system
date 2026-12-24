@@ -1,0 +1,43 @@
+using System.Data.Common;
+
+namespace Pharmacy.BuildingBlocks.Application;
+
+/// <summary>The notification types of the first release (SPEC-10 §8.2). The Platform module knows who receives each type.</summary>
+public static class NotificationType
+{
+    /// <summary>Parameters: medicineName, sellableQty, reorderMin.</summary>
+    public const string LowStock = "LOW_STOCK";
+
+    /// <summary>Parameters: batchCount, valuation, businessDate.</summary>
+    public const string NearExpiry = "NEAR_EXPIRY";
+
+    /// <summary>Parameters: batchCount, valuation, businessDate.</summary>
+    public const string ExpiredDetected = "EXPIRED_DETECTED";
+
+    /// <summary>Parameters: cashierName, variance, businessDate.</summary>
+    public const string CashVarianceAboveThreshold = "CASH_VARIANCE_ABOVE_THRESHOLD";
+
+    /// <summary>Parameters: batchCount, businessDate.</summary>
+    public const string ReconciliationDriftDetected = "RECONCILIATION_DRIFT_DETECTED";
+}
+
+/// <summary>
+/// Any module publishes this to notify users; Platform, which other modules cannot reference, stores the notification for
+/// the right users. It is stored in <paramref name="Transaction"/>, so it exists only if the business change is committed.
+/// </summary>
+/// <param name="Type">One of <see cref="NotificationType"/>.</param>
+/// <param name="Parameters">Values for the translated text. Only the parameters of the type are accepted; never patient data (BR-10-009).</param>
+/// <param name="EntityType">What the notification links to, for example <c>Medicine</c>.</param>
+/// <param name="DedupKey">
+/// A second request with the same key within 24 hours is ignored, also when both arrive at once. Examples:
+/// <c>LOW_STOCK:{branch}:{medicine}</c>, <c>NEAR_EXPIRY:{branch}:{businessDate}</c>. Null: never ignored.
+/// </param>
+public sealed record NotificationRequested(
+    DbTransaction Transaction,
+    Guid OrganizationId,
+    Guid? BranchId,
+    string Type,
+    IReadOnlyDictionary<string, object?> Parameters,
+    string? EntityType = null,
+    Guid? EntityId = null,
+    string? DedupKey = null) : IDomainEvent;

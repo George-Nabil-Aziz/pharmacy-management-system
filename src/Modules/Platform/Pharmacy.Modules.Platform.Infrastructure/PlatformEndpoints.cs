@@ -5,6 +5,7 @@ using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.Modules.Platform.Domain;
 using Pharmacy.Modules.Platform.Infrastructure.Audit;
+using Pharmacy.Modules.Platform.Infrastructure.Notifications;
 
 namespace Pharmacy.Modules.Platform.Infrastructure;
 
@@ -29,5 +30,22 @@ internal static class PlatformEndpoints
             => Results.Ok(await preferences.GetAsync(http.Actor(), http.RequestAborted))).RequireSignedIn(allowedWhilePasswordChangeIsRequired: true);
         api.MapPut("/me/preferences", async (PreferencesRequest request, HttpContext http, UserPreferences preferences)
             => http.Reply(await preferences.SetAsync(http.Actor(), request, http.RequestAborted))).RequireSignedIn();
+
+        api.MapGet("/notifications", async (string? status, string? type, Guid? branchId, string? cursor, int? limit, HttpContext http, NotificationCenter center) =>
+        {
+            var result = await center.ListAsync(http.Actor(), status, type, branchId, cursor, limit, http.RequestAborted);
+            return result.IsSuccess ? result.Value!.ToResult() : http.Problem(result.Error!);
+        }).RequirePermission("notifications.read");
+        api.MapGet("/notifications/unread-count", async (HttpContext http, NotificationCenter center)
+            => Results.Ok(await center.CountUnreadAsync(http.Actor(), http.RequestAborted))).RequirePermission("notifications.read");
+        api.MapPost("/notifications/{id}/read", async (Guid id, HttpContext http, NotificationCenter center)
+            => http.Reply(await center.MarkReadAsync(http.Actor(), id, http.RequestAborted))).RequirePermission("notifications.read");
+        api.MapPost("/notifications/{id}/dismiss", async (Guid id, HttpContext http, NotificationCenter center)
+            => http.Reply(await center.DismissAsync(http.Actor(), id, http.RequestAborted))).RequirePermission("notifications.read");
+        api.MapPost("/notifications/read-all", async (Guid? branchId, string? type, HttpContext http, NotificationCenter center) =>
+        {
+            await center.MarkAllReadAsync(http.Actor(), branchId, type, http.RequestAborted);
+            return Results.NoContent();
+        }).RequirePermission("notifications.read");
     }
 }

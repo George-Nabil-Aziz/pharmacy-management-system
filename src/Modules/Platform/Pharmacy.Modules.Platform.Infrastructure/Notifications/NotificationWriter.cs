@@ -1,0 +1,61 @@
+using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using Pharmacy.BuildingBlocks.Application;
+using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.Modules.Identity.Contracts;
+using Pharmacy.Modules.Platform.Domain;
+
+namespace Pharmacy.Modules.Platform.Infrastructure.Notifications;
+
+/// <summary>Stores a requested notification for every user who should see it, in the publisher's transaction (US-10-08).</summary>
+public sealed partial class NotificationWriter(IUserDirectory users, TimeProvider clock, ILogger<NotificationWriter> logger) : IDomainEventSubscriber<NotificationRequested>
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public async Task HandleAsync(NotificationRequested domainEvent, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(domainEvent);
+        var e = domainEvent;
+        if (!NotificationRoutes.All.TryGetValue(e.Type, out var route))
+        {
+            throw new ArgumentException($"Unknown notification type '{e.Type}'.", nameof(domainEvent));
+        }
+
+        if (e.Parameters.Keys.Except(route.Parameters).FirstOrDefault() is { } unexpected)
+        {
+            throw new ArgumentException($"Notification type '{e.Type}' has no parameter '{unexpected}'.", nameof(domainEvent));
+        }
+
+        var s = DbSession.Join(e.Transaction, cancellationToken);
+        var now = clock.GetUtcNow();
+        if (e.DedupKey is not null && await s.ExecuteAsync("""
+            INSERT INTO platform.notification_dedup AS d (organization_id, dedup_key, last_created_at) VALUES (@o, @k, @now)
+            ON CONFLICT (organization_id, dedup_key) DO UPDATE SET last_created_at = @now WHERE d.last_created_at <= @now - interval '24 hours'
+            """, ("o", e.OrganizationId), ("k", e.DedupKey), ("now", now)) == 0)
+        {
+            return;
+        }
+
+        var id = Guid.CreateVersion7();
+        await s.ExecuteAsync("""
+            INSERT INTO platform.notifications (id, organization_id, branch_id, type, parameters, entity_type, entity_id, created_at)
+            VALUES (@id, @o, @b, @t, @p::jsonb, @et, @ei, @now)
+            """, ("id", id), ("o", e.OrganizationId), ("b", e.BranchId), ("t", e.Type), ("p", JsonSerializer.Serialize(e.Parameters, Json)), ("et", e.EntityType), ("ei", e.EntityId), ("now", now));
+
+        var recipients = (await users.ListAsync(e.OrganizationId, e.Transaction, cancellationToken))
+            .Where(u => u.IsActive && u.Roles.Overlaps(route.Roles) && u.Permissions.Contains("notifications.read") && u.Permissions.Contains(route.Permission)
+                && (e.BranchId is null || u.HasBranch(e.BranchId.Value)))
+            .Select(u => u.Id).ToArray();
+        if (recipients.Length == 0)
+        {
+            LogNoRecipients(logger, e.Type, id);
+            return;
+        }
+
+        await s.ExecuteAsync("INSERT INTO platform.notification_recipients (organization_id, notification_id, user_id, created_at) SELECT @o, @id, u, @now FROM unnest(@users) u",
+            ("o", e.OrganizationId), ("id", id), ("now", now), ("users", recipients));
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Notification {NotificationId} of type {NotificationType} has no recipients")]
+    private static partial void LogNoRecipients(ILogger logger, string notificationType, Guid notificationId);
+}
