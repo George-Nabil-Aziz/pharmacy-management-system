@@ -5,6 +5,7 @@ using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.Modules.Patients.Contracts;
+using Pharmacy.Modules.Prescriptions.Domain;
 
 namespace Pharmacy.Modules.Prescriptions.Infrastructure;
 
@@ -13,6 +14,18 @@ public sealed record BranchAccess(Actor Actor, Guid BranchId, string Endpoint)
 {
     /// <summary>The branch of the route; the authorization check made sure that the user has it.</summary>
     public ActorBranch Branch => Actor.Branches.First(b => b.Id == BranchId);
+
+    /// <summary>The business date of the branch (BR-G-23).</summary>
+    public DateOnly Today(TimeProvider clock) => new BusinessCalendar(clock).BusinessDateNow(Branch.TimeZone);
+
+    /// <summary>Null when a prescription of this date is valid today.</summary>
+    internal Error? CheckDate(TimeProvider clock, DateOnly prescriptionDate, int validityDays)
+    {
+        var today = Today(clock);
+        return prescriptionDate > today ? PrescriptionErrors.DateInFuture
+            : Validity.IsExpired(Validity.ExpiresOn(prescriptionDate, validityDays), today) ? PrescriptionErrors.AlreadyExpired
+            : null;
+    }
 
     public static BranchAccess Of(HttpContext http, Guid branchId)
     {

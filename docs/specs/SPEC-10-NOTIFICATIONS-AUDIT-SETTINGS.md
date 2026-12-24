@@ -332,7 +332,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 50 | `PATIENTS.CONSENT_CHANGED` | SPEC-07 | Consent given/withdrawn | patient id, consent type, channel, new state | PHI |
 | 51 | `PATIENTS.DATA_EXPORTED` / `PATIENTS.ANONYMIZED` | SPEC-07 | Subject export / anonymization | patient id, file id? | PHI |
 | 52 | `PRESCRIPTIONS.VERIFIED` / `PRESCRIPTIONS.CANCELLED` | SPEC-08 | Prescription verification/cancellation | prescription id, pharmacist id, items count | PHI |
-| 52a | `PRESCRIPTIONS.CREATED` / `PRESCRIPTIONS.UPDATED` | SPEC-08 | Prescription registered; header or items edited (FR-08-024) | prescription id, item id?, changed field names | PHI |
+| 52a | `PRESCRIPTIONS.CREATED` / `_UPDATED` / `_SUBMITTED` | SPEC-08 | Prescription registered; header or items edited, item resolved; submitted (FR-08-024) | prescription id, item id?, changed field names | PHI |
 | 52b | `PRESCRIPTIONS.PRESCRIBER_CREATED` / `_UPDATED` / `_DEACTIVATED` | SPEC-08 | Prescriber master data | prescriber id, diff | CFG |
 | 52c | `PRESCRIPTIONS.ATTACHMENT_ADDED` / `_REMOVED` / `_VIEWED` | SPEC-08 | Attachment uploaded, removed or opened (FR-08-013, FR-08-024) | prescription id, attachment id | PHI |
 | 53 | `PRESCRIPTIONS.DISPENSED` | SPEC-08 | Dispensing event | prescription item id, sale line id, batch id, quantity, pharmacist id | PHI |

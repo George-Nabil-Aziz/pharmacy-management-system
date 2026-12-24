@@ -11,6 +11,11 @@ public static class PrescriptionStatus
     public const string Cancelled = "Cancelled";
     public const string Expired = "Expired";
 
+    public static IReadOnlyList<string> All { get; } = [Draft, PendingVerification, Verified, PartiallyDispensed, FullyDispensed, Cancelled, Expired];
+
+    /// <summary>Not finished: it can be cancelled, and it expires after its last valid day (FR-08-026, FR-08-027).</summary>
+    public static bool IsOpen(string status) => status is Draft or PendingVerification or Verified or PartiallyDispensed;
+
     /// <summary>Header and items may change (FR-08-007). A verified prescription then goes back to <see cref="PendingVerification"/>.</summary>
     public static bool CanEdit(string status) => status is Draft or PendingVerification or Verified;
 

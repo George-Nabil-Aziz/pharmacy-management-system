@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Prescriptions.Domain;
 
@@ -69,6 +70,38 @@ public sealed class PrescriptionItemService(PrescriptionChanges changes, ICatalo
                 """, [("o", access.Actor.OrganizationId), ("id", itemId), ("keep", keepsResolution), .. Values(item, medicine)]);
             await prescription.MarkEditedAsync(s, access, clock.GetUtcNow());
             await PrescriptionChanges.AuditAsync(s, access, prescriptionId, AuditDiff.Of(before.Input.Fields(), item.Fields()).After.Keys, itemId);
+            return null;
+        }, ct));
+
+    /// <summary>Gives a free-text item its catalog medicine and keeps the text as it was written (FR-08-019).</summary>
+    public async Task<Result<ItemView>> ResolveAsync(BranchAccess access, Guid prescriptionId, Guid itemId, Guid? medicineId, string ifMatch, CancellationToken ct)
+        => Item(itemId, await changes.EditAsync(access, prescriptionId, ifMatch, async (s, prescription) =>
+        {
+            if (medicineId is null)
+            {
+                return Errors.Validation(("medicineId", "COMMON.REQUIRED"));
+            }
+
+            var item = await FindAsync(s, access, prescriptionId, itemId);
+            if (item is null || item.Input.MedicineId is not null)
+            {
+                return item is null ? PrescriptionErrors.NotFound : PrescriptionErrors.InvalidStatus;
+            }
+
+            var (medicine, error) = await FindMedicineAsync(s, access, medicineId, mustBeActive: true);
+            if (error is not null)
+            {
+                return error;
+            }
+
+            var now = clock.GetUtcNow();
+            await s.ExecuteAsync("""
+                UPDATE prescriptions.prescription_items SET medicine_id = @medicine, prescribed_quantity_base_units = @base, resolved_by = @u, resolved_at = @now
+                WHERE organization_id = @o AND id = @id
+                """, ("medicine", medicineId), ("base", ItemQuantity.ToBaseUnits(item.Input.PrescribedQuantity!.Value, item.Input.PrescribedUnit!, medicine!.PackSize)),
+                ("u", access.Actor.UserId), ("now", now), ("o", access.Actor.OrganizationId), ("id", itemId));
+            await prescription.MarkEditedAsync(s, access, now);
+            await PrescriptionChanges.AuditAsync(s, access, prescriptionId, ["medicineId"], itemId);
             return null;
         }, ct));
 

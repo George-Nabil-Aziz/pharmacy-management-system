@@ -56,7 +56,7 @@ public sealed class PrescriptionService(
             }
 
             var date = header.PrescriptionDate!.Value;
-            var error = CheckDate(access, date, prescription.ValidityDays)
+            var error = access.CheckDate(clock, date, prescription.ValidityDays)
                 ?? (header.PatientId == prescription.PatientId ? null : await CheckPatientAsync(s, access.Actor, header.PatientId));
             if (error is not null)
             {
@@ -87,7 +87,7 @@ public sealed class PrescriptionService(
     {
         var actor = access.Actor;
         var date = input.PrescriptionDate!.Value;
-        var error = CheckDate(access, date, validityDays) ?? await CheckPatientAsync(s, actor, input.PatientId);
+        var error = access.CheckDate(clock, date, validityDays) ?? await CheckPatientAsync(s, actor, input.PatientId);
         if (error is not null)
         {
             return error;
@@ -106,20 +106,10 @@ public sealed class PrescriptionService(
             VALUES (@id, @o, @b, @number, @patient, @prescriber, @name, @license, @date, @days, @expires, @notes, @now, @u, @now, @u)
             """, ("id", id), ("o", actor.OrganizationId), ("b", access.BranchId), ("patient", input.PatientId), ("prescriber", prescriber.Id), ("name", prescriber.FullName),
             ("license", prescriber.LicenseNumber), ("date", date), ("days", validityDays), ("expires", Validity.ExpiresOn(date, validityDays)), ("notes", input.Notes), ("now", now), ("u", actor.UserId),
-            ("number", await numbers.NextAsync(s.Transaction!, actor.OrganizationId, access.BranchId, access.Branch.Code, "RX", Today(access).Year, s.Ct)));
+            ("number", await numbers.NextAsync(s.Transaction!, actor.OrganizationId, access.BranchId, access.Branch.Code, "RX", access.Today(clock).Year, s.Ct)));
         await PrescriptionRecord.AddHistoryAsync(s, access, id, null, PrescriptionStatus.Draft, null, now);
         await s.AuditAsync(actor, "PRESCRIPTIONS.CREATED", "Prescription", id, after: new { prescriberId = prescriber.Id, itemCount = input.Items!.Count }, branchId: access.BranchId);
         return await items.InsertAsync(s, access, id, input.Items, i => $"items[{i}].medicineId");
-    }
-
-    private DateOnly Today(BranchAccess access) => new BusinessCalendar(clock).BusinessDateNow(access.Branch.TimeZone);
-
-    private Error? CheckDate(BranchAccess access, DateOnly date, int validityDays)
-    {
-        var today = Today(access);
-        return date > today ? PrescriptionErrors.DateInFuture
-            : Validity.IsExpired(Validity.ExpiresOn(date, validityDays), today) ? PrescriptionErrors.AlreadyExpired
-            : null;
     }
 
     private async Task<Error?> CheckPatientAsync(DbSession s, Actor actor, Guid? patientId)

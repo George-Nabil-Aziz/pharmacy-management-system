@@ -14,6 +14,12 @@ internal static class PrescriptionErrors
     public static readonly Error PatientInvalid = Unprocessable("PATIENT_INVALID", "The patient was not found or is not active.");
     public static readonly Error MedicineInvalid = Unprocessable("MEDICINE_INVALID", "The medicine was not found or is not active.");
     public static readonly Error ItemLimitReached = Unprocessable("ITEM_LIMIT_REACHED", "A prescription can have at most 30 items.");
+    public static readonly Error NoItems = Unprocessable("NO_ITEMS", "The prescription has no items.");
+    public static readonly Error PatientRequired = Unprocessable("PATIENT_REQUIRED", "A medicine of this prescription needs a patient.");
+    public static readonly Error Expired = Unprocessable("EXPIRED", "The prescription is no longer valid.");
+    public static readonly Error ItemUnresolved = Unprocessable("ITEM_UNRESOLVED", "Choose a catalog medicine for every item first.");
+    public static readonly Error AttachmentRequired = Unprocessable("ATTACHMENT_REQUIRED", "An image of the prescription is required.");
+    public static readonly Error ChecklistIncomplete = Unprocessable("CHECKLIST_INCOMPLETE", "Confirm every checklist entry and every item.");
 
     /// <summary>The code of the Patients module, because it is the same refusal.</summary>
     public static readonly Error AccessLogUnavailable = new("PATIENTS.ACCESS_LOG_UNAVAILABLE", "Medical data cannot be shown because the access could not be recorded.", ErrorKind.Unavailable);

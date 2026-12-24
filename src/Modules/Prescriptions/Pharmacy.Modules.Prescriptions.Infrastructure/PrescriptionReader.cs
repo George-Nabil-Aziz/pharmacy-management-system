@@ -13,6 +13,13 @@ public sealed class PrescriptionReader(Db db, IMedicalAccessLog accessLog, IPati
     public Task<Result<PrescriptionView>> GetAsync(BranchAccess access, Guid id, CancellationToken ct)
         => db.TransactAsync(s => ReadAsync(s, access, id), ct);
 
+    /// <summary>The status changes, oldest first. Their reasons are free text about a patient, so reading them is logged too.</summary>
+    public async Task<Result<IReadOnlyList<StatusChange>>> GetHistoryAsync(BranchAccess access, Guid id, CancellationToken ct)
+    {
+        var prescription = await GetAsync(access, id, ct);
+        return prescription.IsSuccess ? Result<IReadOnlyList<StatusChange>>.Success(prescription.Value!.History) : Result<IReadOnlyList<StatusChange>>.Failure(prescription.Error!);
+    }
+
     /// <summary>Reads in the transaction of a change; when the access cannot be logged, the change must roll back with it.</summary>
     internal async Task<Result<PrescriptionView>> ReadAsync(DbSession s, BranchAccess access, Guid id)
     {

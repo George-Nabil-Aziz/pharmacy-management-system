@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentAssertions;
@@ -51,6 +52,21 @@ internal static class PrescriptionData
                 cancel_reason = CASE WHEN @s = 'Cancelled' THEN 'Test reason' END
             WHERE id = @id
             """, ("id", prescriptionId), ("s", status));
+
+    /// <summary>Moves the prescription date into the past without waiting.</summary>
+    public static Task AgeAsync(this TestPharmacy pharmacy, Guid prescriptionId, int days)
+        => pharmacy.ExecuteAsync("UPDATE prescriptions.prescriptions SET prescription_date = @d, expires_on = @d + validity_days WHERE id = @id", ("id", prescriptionId), ("d", Today.AddDays(-days)));
+
+    public static async Task<ApiResponse> UploadAsync(this TestUser user, string url, byte[] file, string name = "rx.jpg", string type = "image/jpeg")
+    {
+        using var client = user.Pharmacy.Client();
+        using var part = new ByteArrayContent(file) { Headers = { ContentType = new MediaTypeHeaderValue(type) } };
+        using var form = new MultipartFormDataContent { { part, "file", name } };
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
+        request.Headers.Authorization = new("Bearer", user.Token);
+        using var response = await client.SendAsync(request);
+        return await TestUser.ReadAsync(response);
+    }
 
     public static Task<long> AccessLogCountAsync(this TestPharmacy pharmacy, Guid patientId)
         => pharmacy.ScalarAsync<long>("SELECT count(*) FROM patients.patient_access_logs WHERE patient_id = @p AND 'Prescriptions' = ANY (data_categories)", ("p", patientId));
