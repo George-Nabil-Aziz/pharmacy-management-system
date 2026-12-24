@@ -101,7 +101,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | `inventory.batches.override-fefo` | Select a specific eligible batch instead of FEFO | OWNER, MANAGER, PHARMACIST |
 | `prescriptions.dispense` | Complete a sale containing prescription-linked lines | OWNER, MANAGER, PHARMACIST |
 | `prescriptions.controlled.dispense` | Complete a sale containing controlled medicines | PHARMACIST (and OWNER/MANAGER only if they also hold the Pharmacist role; REG-02) |
-| `patients.profiles.read` / `patients.profiles.manage` | Look up / quick-create a patient at the POS | read: OWNER, MANAGER, PHARMACIST, CASHIER; manage: OWNER, MANAGER, PHARMACIST |
+| `patients.profiles.read` / `patients.profiles.manage` | Look up / quick-create a patient at the POS | read: OWNER, MANAGER, PHARMACIST, CASHIER; manage: OWNER, MANAGER, PHARMACIST, CASHIER (amended 2026-12-24) |
 | `patients.medical.read` | Allergy decision-support check at the POS (access-logged, BR-G-29) | OWNER, MANAGER, PHARMACIST |
 | `catalog.medicines.update` | Link an unknown scanned barcode to a medicine (SPEC-03 function) | OWNER, MANAGER |
 | **`sales.returns.inspect`** (new) | Set return line disposition (`Restocked` / `Discarded`) | OWNER, MANAGER, PHARMACIST |

@@ -71,7 +71,7 @@ Continuous verification of the core inventory invariant (ADR-003); also the test
 - On-demand runs: at most 1 concurrent run per organization (409 `INVENTORY.INVALID_STATE_TRANSITION` while one is running).
 
 ## Authorization Rules
-- Job: system identity per organization tenant context; API: `inventory.reconciliation.read` with organization-wide scope.
+- Job: system identity per organization tenant context; API: `inventory.reconciliation.read`; findings of the own branches, and an on-demand run only with organization-wide scope (amended 2026-12-24).
 
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |

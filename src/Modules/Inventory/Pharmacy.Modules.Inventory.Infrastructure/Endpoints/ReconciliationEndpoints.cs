@@ -16,13 +16,13 @@ public static class ReconciliationEndpoints
 {
     private const string Runs = "/api/v1/inventory/reconciliation-runs";
     private const string ReadRuns = "inventory.reconciliation.read";
-    private static readonly Error NeedsAllBranches = new("IDENTITY.PERMISSION_DENIED", "Only users of all branches may see the reconciliation.", ErrorKind.Forbidden);
+    private static readonly Error NeedsAllBranches = new("IDENTITY.PERMISSION_DENIED", "Only users of all branches may start the reconciliation.", ErrorKind.Forbidden);
 
     public static IEndpointRouteBuilder MapReconciliationEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet(Runs, async (int? page, int? pageSize, HttpContext http, Reconciliation reconciliation, CancellationToken ct) =>
         {
-            var runs = http.Actor().AllBranches ? await reconciliation.ListAsync(http.Actor(), page, pageSize, ct) : Result<Page<ReconciliationRun>>.Failure(NeedsAllBranches);
+            var runs = await reconciliation.ListAsync(http.Actor(), page, pageSize, ct);
             return runs.IsSuccess ? runs.Value!.ToResult() : http.Problem(runs.Error!);
         }).RequirePermission(ReadRuns);
 
@@ -31,7 +31,7 @@ public static class ReconciliationEndpoints
 
         app.MapGet(Runs + "/{runId:guid}/findings", async (Guid runId, HttpContext http, Reconciliation reconciliation, CancellationToken ct) =>
         {
-            var findings = http.Actor().AllBranches ? await reconciliation.FindingsAsync(http.Actor(), runId, ct) : Result<IReadOnlyList<ReconciliationFinding>>.Failure(NeedsAllBranches);
+            var findings = await reconciliation.FindingsAsync(http.Actor(), runId, ct);
             return findings.IsSuccess ? Results.Ok(new { items = findings.Value }) : http.Problem(findings.Error!);
         }).RequirePermission(ReadRuns);
 

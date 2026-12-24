@@ -125,6 +125,10 @@ public sealed class Reconciliation(Db db, StockBranches branches, IDomainEventPu
         return [.. found.Where(d => inserted.Contains((d.BatchId, d.Check)))];
     }
 
+    /// <summary>Null for users of all branches; the others see only what was found in their own branches.</summary>
+    private static Guid[]? BranchesOf(Actor actor) => actor.AllBranches ? null : [.. actor.Branches.Select(b => b.Id)];
+
+    /// <summary>The runs, with the numbers of findings in the branches of the user.</summary>
     public async Task<Result<Page<ReconciliationRun>>> ListAsync(Actor actor, int? page, int? pageSize, CancellationToken ct)
     {
         var paging = Paging.From(page, pageSize);
@@ -136,11 +140,17 @@ public sealed class Reconciliation(Db db, StockBranches branches, IDomainEventPu
         await using var s = await db.OpenAsync(ct);
         var total = await s.ScalarAsync<long>("SELECT count(*) FROM inventory.reconciliation_runs WHERE organization_id = @o", ("o", actor.OrganizationId));
         return Result<Page<ReconciliationRun>>.Success(new Page<ReconciliationRun>(
-            await s.QueryAsync("SELECT * FROM inventory.reconciliation_runs WHERE organization_id = @o ORDER BY run_at DESC, id DESC LIMIT @limit OFFSET @offset", MapRun,
-                ("o", actor.OrganizationId), ("limit", paging.Value!.Size), ("offset", paging.Value.Offset)), paging.Value.Number, paging.Value.Size, total));
+            await s.QueryAsync("""
+                SELECT r.id, r.business_date, r.run_at, r.requested_by, r.batches_checked,
+                    CASE WHEN @branches::uuid[] IS NULL THEN r.open_findings ELSE f.open END AS open_findings, CASE WHEN @branches::uuid[] IS NULL THEN r.new_findings ELSE f.new END AS new_findings
+                FROM (SELECT * FROM inventory.reconciliation_runs WHERE organization_id = @o ORDER BY run_at DESC, id DESC LIMIT @limit OFFSET @offset) r
+                CROSS JOIN LATERAL (SELECT count(*)::integer AS open, (count(*) FILTER (WHERE first_run_id = r.id))::integer AS new FROM inventory.reconciliation_findings
+                    WHERE organization_id = @o AND branch_id = ANY(@branches) AND first_detected_at <= r.run_at AND last_detected_at >= r.run_at) f
+                ORDER BY r.run_at DESC, r.id DESC
+                """, MapRun, ("o", actor.OrganizationId), ("branches", BranchesOf(actor)), ("limit", paging.Value!.Size), ("offset", paging.Value.Offset)), paging.Value.Number, paging.Value.Size, total));
     }
 
-    /// <summary>The findings a run saw, new and old, also when they were resolved later.</summary>
+    /// <summary>The findings a run saw in the branches of the user, new and old, also when they were resolved later.</summary>
     public async Task<Result<IReadOnlyList<ReconciliationFinding>>> FindingsAsync(Actor actor, Guid runId, CancellationToken ct)
     {
         await using var s = await db.OpenAsync(ct);
@@ -151,10 +161,10 @@ public sealed class Reconciliation(Db db, StockBranches branches, IDomainEventPu
 
         return Result<IReadOnlyList<ReconciliationFinding>>.Success(await s.QueryAsync("""
             SELECT f.*, b.batch_number, b.medicine_id FROM inventory.reconciliation_findings f JOIN inventory.batches b ON b.id = f.batch_id
-            WHERE f.organization_id = @o AND f.first_detected_at <= @at AND f.last_detected_at >= @at ORDER BY f.first_detected_at, f.batch_id, f.check_code LIMIT 1000
+            WHERE f.organization_id = @o AND (@branches::uuid[] IS NULL OR f.branch_id = ANY(@branches)) AND f.first_detected_at <= @at AND f.last_detected_at >= @at ORDER BY f.first_detected_at, f.batch_id, f.check_code LIMIT 1000
             """, r => new ReconciliationFinding(r.Get<Guid>("id"), r.Get<Guid>("branch_id"), r.Get<Guid>("batch_id"), r.Get<string>("batch_number")!, r.Get<Guid>("medicine_id"), r.Get<string>("check_code")!,
             r.Get<string>("expected_value")!, r.Get<string>("actual_value")!, r.Get<Guid>("first_run_id"), r.Get<DateTimeOffset>("first_detected_at"), r.Get<DateTimeOffset?>("resolved_at")),
-            ("o", actor.OrganizationId), ("at", run.RunAt.UtcDateTime)));
+            ("o", actor.OrganizationId), ("branches", BranchesOf(actor)), ("at", run.RunAt.UtcDateTime)));
     }
 
     /// <summary>True when the nightly run of this date is done.</summary>
