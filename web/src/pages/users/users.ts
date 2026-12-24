@@ -1,0 +1,76 @@
+import { useQuery } from '@tanstack/react-query';
+import { z } from 'zod';
+import { apiFetch } from '../../api/client';
+import { useSession, type Me } from '../../auth/session';
+import { toWesternDigits } from '../../lib/format';
+
+export interface Role {
+  id: string;
+  systemCode: string | null;
+  nameEn: string;
+  nameAr: string;
+}
+
+export interface BranchAssignment {
+  branchId: string;
+  isDefault: boolean;
+}
+
+export const USER_STATUSES = ['Active', 'Invited', 'Locked', 'Deactivated'] as const;
+
+export interface User {
+  id: string;
+  email: string;
+  fullName: string;
+  phoneNumber: string | null;
+  preferredLanguage: 'ar' | 'en';
+  status: (typeof USER_STATUSES)[number];
+  lockedUntil: string | null;
+  mustChangePassword: boolean;
+  allBranches: boolean;
+  roles: Role[];
+  branches: BranchAssignment[];
+  createdAt: string;
+}
+
+export const USERS = ['org', 'users'];
+export const OWNER = 'OWNER';
+
+export function useRoles(enabled = true) {
+  return useQuery({ queryKey: ['org', 'roles'], queryFn: () => apiFetch<Role[]>('/roles'), enabled });
+}
+
+/** The roles this user may offer: only an owner makes another owner. The server also refuses a role with more access than one's own. */
+export function useGrantableRoles(enabled = true) {
+  const isOwner = useSession((s) => s.me?.roles.includes(OWNER) ?? false);
+  const query = useRoles(enabled);
+  return { ...query, data: query.data?.filter((r) => isOwner || r.systemCode !== OWNER) };
+}
+
+/** The same rule as UserAccess.CheckManaged on the server, to hide what it would refuse. */
+export function canManage(me: Me, user: User): boolean {
+  if (user.id === me.userId) return false;
+  if (!me.roles.includes(OWNER) && user.roles.some((r) => r.systemCode === OWNER)) return false;
+  return me.allBranches || (!user.allBranches && user.branches.every((b) => me.branches.some((mine) => mine.id === b.branchId)));
+}
+
+const phoneNumber = z
+  .string()
+  .transform((v) => toWesternDigits(v).replace(/\s/g, ''))
+  .refine((v) => v === '' || /^(\+[1-9]\d{7,14}|01[0125]\d{8})$/.test(v), 'IDENTITY.PHONE_INVALID');
+
+export const profileFields = {
+  fullName: z.string().trim().min(1, 'COMMON.REQUIRED').regex(/^[\p{L}\p{M} .'-]{2,100}$/u, 'IDENTITY.FULL_NAME_INVALID'),
+  phoneNumber,
+  preferredLanguage: z.enum(['ar', 'en']),
+};
+
+export const roleIds = z.array(z.string()).min(1, 'IDENTITY.ROLES_REQUIRED');
+
+export const branchFields = { branchIds: z.array(z.string()), defaultBranchId: z.string() };
+
+/** The first chosen branch is the default one until another is picked. */
+export function toAssignments({ branchIds, defaultBranchId }: { branchIds: string[]; defaultBranchId: string }): BranchAssignment[] {
+  const main = branchIds.includes(defaultBranchId) ? defaultBranchId : branchIds[0];
+  return branchIds.map((branchId) => ({ branchId, isDefault: branchId === main }));
+}

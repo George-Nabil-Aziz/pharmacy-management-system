@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, Outlet } from 'react-router';
 import { signOut } from '../auth/actions';
 import { chooseTheme } from '../auth/preferences';
 import { useActiveBranch, useSession } from '../auth/session';
@@ -8,7 +8,7 @@ import { usePreferences, type Theme } from '../stores/preferences';
 import { Button } from '../ui/Button';
 import { Loading } from '../ui/QueryView';
 import { LanguageButton } from './LanguageButton';
-import { NAVIGATION } from './navigation';
+import { Menu } from './Menu';
 
 const THEMES: Theme[] = ['system', 'light', 'dark'];
 
@@ -18,7 +18,6 @@ export function AppLayout() {
   const me = useSession((s) => s.me)!;
   const theme = usePreferences((s) => s.theme);
   const branch = useActiveBranch();
-  const items = NAVIGATION.filter((i) => (!i.permission || me.permissions.includes(i.permission)) && (branch || !i.path.includes(':branchId')));
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -45,7 +44,7 @@ export function AppLayout() {
           </select>
         </label>
         <LanguageButton />
-        <Link to="/change-password" className="text-accent underline">
+        <Link to="/settings/account" aria-label={t('accountOf', { name: me.fullName })} className="text-accent underline">
           <bdi>{me.fullName}</bdi>
         </Link>
         <Button variant="secondary" onClick={() => void signOut()}>
@@ -53,21 +52,7 @@ export function AppLayout() {
         </Button>
       </header>
       <div className="flex flex-1 flex-col md:flex-row">
-        <nav aria-label={t('menu')} className="border-line p-3 md:w-56 md:border-e">
-          <ul className="flex flex-wrap gap-1 md:flex-col">
-            {items.map((item) => (
-              <li key={item.path}>
-                <NavLink
-                  to={item.path.replace(':branchId', branch?.id ?? '')}
-                  end={NAVIGATION.some((other) => other !== item && other.path.startsWith(item.path))}
-                  className={({ isActive }) => `block rounded-md px-3 py-2 ${isActive ? 'bg-accent-soft font-semibold' : 'hover:bg-accent-soft'}`}
-                >
-                  {t(item.label)}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <Menu />
         <main id="content" className="min-w-0 flex-1 p-6">
           <Suspense fallback={<Loading />}>{branch ? <Outlet /> : <p>{t('noBranch')}</p>}</Suspense>
         </main>

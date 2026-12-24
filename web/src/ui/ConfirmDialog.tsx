@@ -11,11 +11,13 @@ interface Props {
   /** Runs the action; the dialog closes when it succeeds and shows the error when it fails. */
   onConfirm: () => Promise<unknown>;
   onClose: () => void;
+  /** Loads the newest version of the record after somebody else changed it (412). */
+  onReload?: () => unknown;
   children: ReactNode;
 }
 
 /** Asks before an action. The focus starts on Cancel, so Enter alone never confirms. */
-export function ConfirmDialog({ title, confirmLabel, danger = false, onConfirm, onClose, children }: Props) {
+export function ConfirmDialog({ title, confirmLabel, danger = false, onConfirm, onClose, onReload, children }: Props) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
@@ -35,7 +37,7 @@ export function ConfirmDialog({ title, confirmLabel, danger = false, onConfirm, 
   return (
     <Dialog title={title} onClose={onClose}>
       <div className="space-y-4">
-        <ErrorAlert error={failure} />
+        <ErrorAlert error={failure} onReload={onReload} />
         {children}
       </div>
       <DialogActions>

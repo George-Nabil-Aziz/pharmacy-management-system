@@ -4,7 +4,15 @@
   "skip": "Skip to content",
   "signOut": "Sign out",
   "theme": "Theme",
-  "themes": { "system": "Same as device", "light": "Light", "dark": "Dark" },
+  "themes": {
+    "system": "Same as device",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "welcome": "Welcome, {{name}}",
-  "noBranch": "You are not assigned to an active branch. Ask the pharmacy manager to assign you."
+  "noBranch": "You are not assigned to an active branch. Ask the pharmacy manager to assign you.",
+  "administration": "Administration",
+  "users": "Users",
+  "roles": "Roles and permissions",
+  "accountOf": "My account: {{name}}"
 }

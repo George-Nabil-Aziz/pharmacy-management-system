@@ -8,7 +8,12 @@ import { ApiError } from '../api/client';
 export function useErrorText(): (error: unknown) => string {
   const { t, i18n } = useTranslation('errors');
   const known = (code: string) => i18n.exists(code, { ns: 'errors', keySeparator: false });
-  return (error) => {
+  const errorText = (error: unknown): string => {
+    // Reasons that belong to no field on the page would otherwise be lost.
+    if (error instanceof ApiError && error.code === 'COMMON.VALIDATION_FAILED') {
+      const reasons = [...new Set(Object.values(error.fieldErrors).flat())].filter(known);
+      if (reasons.length > 0) return reasons.map(errorText).join(' ');
+    }
     const code = error instanceof ApiError ? error.code : String(error);
     if (known(code)) {
       const seconds = error instanceof ApiError ? error.extensions.retryAfterSeconds : undefined;
@@ -16,4 +21,5 @@ export function useErrorText(): (error: unknown) => string {
     }
     return error instanceof ApiError && error.message ? error.message : t('COMMON.UNKNOWN', { keySeparator: false });
   };
+  return errorText;
 }
