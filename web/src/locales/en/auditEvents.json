@@ -112,5 +112,7 @@
   "SALES.SALE_COMPLETED": "Sale completed",
   "SALES.SALE_VOIDED": "Sale voided",
   "SETTINGS.BRANCH_SETTING_CHANGED": "Branch setting changed",
-  "SETTINGS.ORGANIZATION_SETTING_CHANGED": "Organization setting changed"
+  "SETTINGS.ORGANIZATION_SETTING_CHANGED": "Organization setting changed",
+  "PRESCRIPTIONS.CONTROLLED_REGISTER_EXPORTED": "Controlled medicines register exported",
+  "SALES.RX_ONLY_SOLD_WITHOUT_PRESCRIPTION": "Prescription-only medicine sold without a prescription"
 }

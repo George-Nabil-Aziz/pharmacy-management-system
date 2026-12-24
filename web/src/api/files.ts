@@ -1,9 +1,20 @@
 import { API_BASE_URL } from './config';
 import { readAnswer, withAccessToken } from './client';
 
-/** Reads a private file. It has no address a browser could open on its own: every request carries the access token. */
-export async function apiFetchBlob(path: string): Promise<Blob> {
-  const response = await withAccessToken((accessToken) => fetch(`${API_BASE_URL}${path}`, { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}, credentials: 'include', cache: 'no-store' }));
+/**
+ * Reads a private file. It has no address a browser could open on its own: every request carries the access token. With a
+ * body the file is asked for with POST, as exports are.
+ */
+export async function apiFetchBlob(path: string, body?: unknown): Promise<Blob> {
+  const send = body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) };
+  const response = await withAccessToken((accessToken) =>
+    fetch(`${API_BASE_URL}${path}`, {
+      ...send,
+      headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+      credentials: 'include',
+      cache: 'no-store',
+    }),
+  );
   return response.ok ? response.blob() : readAnswer<never>(response.status, await response.text());
 }
 

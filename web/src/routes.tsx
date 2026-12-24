@@ -42,10 +42,15 @@ const PrescriptionsPage = lazyPage(() => import('./pages/prescriptions/Prescript
 const NewPrescriptionPage = lazyPage(() => import('./pages/prescriptions/NewPrescriptionPage'), 'NewPrescriptionPage');
 const PrescriptionPage = lazyPage(() => import('./pages/prescriptions/PrescriptionPage'), 'PrescriptionPage');
 const VerifyPrescriptionPage = lazyPage(() => import('./pages/prescriptions/VerifyPrescriptionPage'), 'VerifyPrescriptionPage');
+const RegisterPage = lazyPage(() => import('./pages/prescriptions/RegisterPage'), 'RegisterPage');
 const PrescribersPage = lazyPage(() => import('./pages/prescriptions/PrescribersPage'), 'PrescribersPage');
 const PosPage = lazyPage(() => import('./pages/pos/PosPage'), 'PosPage');
 const SalesPage = lazyPage(() => import('./pages/sales/SalesPage'), 'SalesPage');
 const SalePage = lazyPage(() => import('./pages/sales/SalePage'), 'SalePage');
+const NewReturnPage = lazyPage(() => import('./pages/returns/NewReturnPage'), 'NewReturnPage');
+const ReturnsPage = lazyPage(() => import('./pages/returns/ReturnsPage'), 'ReturnsPage');
+const ReturnPage = lazyPage(() => import('./pages/returns/ReturnPage'), 'ReturnPage');
+const InspectionPage = lazyPage(() => import('./pages/returns/InspectionPage'), 'InspectionPage');
 const CashSessionsPage = lazyPage(() => import('./pages/cash/CashSessionsPage'), 'CashSessionsPage');
 const CashSessionPage = lazyPage(() => import('./pages/cash/CashSessionPage'), 'CashSessionPage');
 const CloseSessionPage = lazyPage(() => import('./pages/cash/CloseSessionPage'), 'CloseSessionPage');
@@ -96,9 +101,14 @@ export const routes: RouteObject[] = [
               only('prescriptions.prescriptions.read', '/b/:branchId/prescriptions/:prescriptionId', <PrescriptionPage />),
               only('prescriptions.prescriptions.verify', '/b/:branchId/prescriptions/:prescriptionId/verify', <VerifyPrescriptionPage />),
               only('prescriptions.prescriptions.read', '/prescribers', <PrescribersPage />),
+              only('prescriptions.controlled-register.read', '/b/:branchId/controlled-register', <RegisterPage />),
               only('sales.pos.sell', '/b/:branchId/pos', <PosPage />),
               only('sales.sales.read', '/b/:branchId/sales', <SalesPage />),
               only('sales.sales.read', '/b/:branchId/sales/:saleId', <SalePage />),
+              only('sales.returns.create', '/b/:branchId/sales/:saleId/return', <NewReturnPage />),
+              only('sales.sales.read', '/b/:branchId/returns', <ReturnsPage />),
+              only('sales.returns.inspect', '/b/:branchId/returns/inspection', <InspectionPage />),
+              only('sales.sales.read', '/b/:branchId/returns/:returnId', <ReturnPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions', <CashSessionsPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId', <CashSessionPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId/close', <CloseSessionPage />),

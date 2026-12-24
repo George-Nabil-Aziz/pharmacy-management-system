@@ -32,12 +32,33 @@ export interface Discount {
   value: string;
 }
 
+/** The item of a prescription that a line is dispensed for. */
+export interface PrescribedItem {
+  itemId: string;
+  number: string;
+  /** Null for a prescription without a patient. */
+  patientId: string | null;
+  /** Base units that remain to be dispensed. */
+  remaining: number;
+  /** The pharmacist gives a whole pack although less remains. */
+  rounding: boolean;
+}
+
+/** Why a medicine is sold in spite of an allergy. */
+export interface Acknowledgement {
+  medicineId: string;
+  allergyId: string;
+  reasonCode: string;
+  reasonText: string | null;
+}
+
 export interface CartLine {
   key: string;
   medicine: PosMedicine;
   unit: Unit;
   quantity: number;
   discount: Discount | null;
+  prescription?: PrescribedItem;
 }
 
 /** A discount a manager approved for this cart, up to `percent`. */
@@ -63,16 +84,21 @@ export interface Cart {
   invoiceDiscount: Discount | null;
   discountReason: string;
   approval: Approval | null;
+  /** The customer, when they are a known patient. Allergies are never kept here. */
+  patient: { id: string; name: string } | null;
+  acknowledgements: Acknowledgement[];
+  /** Somebody who may acknowledge allergies approved exactly the acknowledgements with this hash. */
+  allergyApproval: { overrideId: string; contextHash: string; expiresAt: string; by: string } | null;
   pending: PendingSale | null;
 }
 
 export const MAX_LINES = 200;
 const MAX_QUANTITY = 9_999;
 
-export const newCart = (): Cart => ({ id: crypto.randomUUID(), lines: [], invoiceDiscount: null, discountReason: '', approval: null, pending: null });
+export const newCart = (): Cart => ({ id: crypto.randomUUID(), lines: [], invoiceDiscount: null, discountReason: '', approval: null, patient: null, acknowledgements: [], allergyApproval: null, pending: null });
 
-/** Why a change was not made as asked: the most that can be sold of the medicine, or no more lines. */
-export type CartNotice = { kind: 'limited' | 'outOfStock'; medicine: PosMedicine } | { kind: 'tooManyLines' };
+/** Why a change was not made as asked: the most that can be sold of the medicine or remains of the prescription, or no more lines. */
+export type CartNotice = { kind: 'limited' | 'outOfStock'; medicine: PosMedicine } | { kind: 'prescribed'; medicine: PosMedicine; remaining: number } | { kind: 'tooManyLines' };
 type Change = { cart: Cart; notice?: CartNotice };
 
 export const baseUnits = (line: Pick<CartLine, 'unit' | 'quantity' | 'medicine'>) => (line.unit === 'Pack' ? line.quantity * line.medicine.packSize : line.quantity);
@@ -81,8 +107,22 @@ export const baseUnits = (line: Pick<CartLine, 'unit' | 'quantity' | 'medicine'>
 function limitOf(cart: Cart, line: CartLine): number {
   const others = cart.lines.filter((l) => l.key !== line.key && l.medicine.id === line.medicine.id).reduce((sum, l) => sum + baseUnits(l), 0);
   const left = Math.max(0, line.medicine.sellableQuantity - others);
-  return Math.min(MAX_QUANTITY, line.unit === 'Pack' ? Math.floor(left / line.medicine.packSize) : left);
+  return Math.min(MAX_QUANTITY, line.unit === 'Pack' ? Math.floor(left / line.medicine.packSize) : left, prescribedLimit(cart, line));
 }
+
+/** What remains of the prescription for this line, without what other lines take of it. */
+const restOf = (cart: Cart, line: CartLine) =>
+  line.prescription ? Math.max(0, line.prescription.remaining - cart.lines.filter((l) => l.key !== line.key && l.prescription?.itemId === line.prescription!.itemId).reduce((sum, l) => sum + baseUnits(l), 0)) : Infinity;
+
+/** The highest quantity that a prescription allows. A pack that cannot be split may go beyond the rest (FR-08-033). */
+function prescribedLimit(cart: Cart, line: CartLine): number {
+  const rest = restOf(cart, line);
+  if (rest === Infinity || line.unit === 'BaseUnit') return rest;
+  return line.medicine.allowSplitPack ? Math.floor(rest / line.medicine.packSize) : Math.ceil(rest / line.medicine.packSize);
+}
+
+/** Base units of a line above what remains of its prescription. */
+export const excessOf = (cart: Cart, line: CartLine) => Math.max(0, baseUnits(line) - restOf(cart, line));
 
 const replace = (cart: Cart, line: CartLine): Cart => ({ ...cart, lines: cart.lines.map((l) => (l.key === line.key ? line : l)) });
 
@@ -92,7 +132,7 @@ export function addMedicine(cart: Cart, medicine: PosMedicine): Change {
   // What was just read is newer than what the other lines of this medicine remember.
   const fresh = { ...cart, lines: cart.lines.map((l) => (l.medicine.id === medicine.id ? { ...l, medicine } : l)) };
   for (const unit of medicine.allowSplitPack ? (['Pack', 'BaseUnit'] as const) : (['Pack'] as const)) {
-    const existing = fresh.lines.find((l) => l.medicine.id === medicine.id && l.unit === unit);
+    const existing = fresh.lines.find((l) => l.medicine.id === medicine.id && l.unit === unit && !l.prescription);
     const line = existing ? { ...existing, quantity: existing.quantity + 1 } : { key: crypto.randomUUID(), medicine, unit, quantity: 1, discount: null };
     if (line.quantity > limitOf(fresh, line)) continue;
     if (existing) return { cart: replace(fresh, line) };
@@ -111,7 +151,9 @@ export function readQuantity(text: string): number | null {
 export function setQuantity(cart: Cart, key: string, quantity: number): Change {
   const line = cart.lines.find((l) => l.key === key)!;
   const limit = Math.max(1, limitOf(cart, line));
-  const notice = quantity > limit && limit < MAX_QUANTITY ? ({ kind: 'limited', medicine: line.medicine } as const) : undefined;
+  const byPrescription = limit === prescribedLimit(cart, line);
+  const notice: CartNotice | undefined =
+    quantity <= limit || limit >= MAX_QUANTITY ? undefined : byPrescription ? { kind: 'prescribed', medicine: line.medicine, remaining: restOf(cart, line) } : { kind: 'limited', medicine: line.medicine };
   return { cart: replace(cart, { ...line, quantity: Math.min(quantity, limit) }), notice };
 }
 
@@ -127,6 +169,31 @@ export function setUnit(cart: Cart, key: string, unit: Unit): Change {
 }
 
 export const setDiscount = (cart: Cart, key: string, discount: Discount | null): Cart => ({ ...cart, lines: cart.lines.map((l) => (l.key === key ? { ...l, discount } : l)) });
+
+export const setRounding = (cart: Cart, key: string, rounding: boolean): Cart => ({ ...cart, lines: cart.lines.map((l) => (l.key === key && l.prescription ? { ...l, prescription: { ...l.prescription, rounding } } : l)) });
+
+/** What was acknowledged for one patient says nothing about another one. */
+export const setPatient = (cart: Cart, patient: Cart['patient']): Cart => ({ ...cart, patient, acknowledgements: [], allergyApproval: null });
+
+/** The patient of a prescription in the cart is the patient of the sale (FR-08-034). */
+export const patientIsPrescribed = (cart: Cart) => cart.lines.some((l) => l.prescription?.patientId);
+
+/** An item of a prescription with the quantity to start with. */
+export interface PrescribedLine {
+  medicine: PosMedicine;
+  unit: Unit;
+  quantity: number;
+  prescription: PrescribedItem;
+}
+
+/** Puts items of a prescription in the cart. Lines the cart already has for them are replaced, so loading it twice changes nothing. */
+export function addPrescribed(cart: Cart, patient: Cart['patient'], items: PrescribedLine[]): Change {
+  const loaded = new Set(items.map((i) => i.prescription.itemId));
+  const others = cart.lines.filter((l) => !loaded.has(l.prescription?.itemId ?? ''));
+  if (others.length + items.length > MAX_LINES) return { cart, notice: { kind: 'tooManyLines' } };
+  const next = patient && patient.id !== cart.patient?.id ? setPatient(cart, patient) : cart;
+  return { cart: { ...next, lines: [...others, ...items.map((i) => ({ ...i, key: crypto.randomUUID(), discount: null }))] } };
+}
 
 export const removeLine = (cart: Cart, key: string): Cart => ({ ...cart, lines: cart.lines.filter((l) => l.key !== key) });
 

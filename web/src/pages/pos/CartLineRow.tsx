@@ -5,8 +5,9 @@ import { localName } from '../../lib/localName';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useMedicineNames } from '../../lib/useMedicineNames';
 import { readQuantity, type CartLine, type Discount, type Unit } from '../../stores/cart';
+import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
-import { control } from '../../ui/Field';
+import { CheckboxField, control } from '../../ui/Field';
 import { MedicineName } from '../../ui/MedicineName';
 import { useErrorText } from '../../ui/useErrorText';
 import type { QuoteLine } from './pos';
@@ -22,6 +23,11 @@ interface Props {
   /** Why it cannot be sold like this: an error code or a finished sentence. */
   problems: string[];
   disabled: boolean;
+  /** It may only be sold for a prescription. */
+  lacksPrescription: boolean;
+  /** Base units above what remains of the prescription; the pharmacist must accept them. */
+  excess: number;
+  onRounding: (accepted: boolean) => void;
   /** Hidden for users who may not give one. */
   onDiscount?: () => void;
   onQuantity: (quantity: number) => void;
@@ -31,7 +37,7 @@ interface Props {
   onDone: () => void;
 }
 
-export function CartLineRow({ line, number, parts, outdated, problems, disabled, onDiscount, onQuantity, onUnit, onRemove, onDone }: Props) {
+export function CartLineRow({ line, number, parts, outdated, problems, disabled, lacksPrescription, excess, onRounding, onDiscount, onQuantity, onUnit, onRemove, onDone }: Props) {
   const { t } = useTranslation('pos');
   const format = useFormatSettings();
   const errorText = useErrorText();
@@ -78,7 +84,18 @@ export function CartLineRow({ line, number, parts, outdated, problems, disabled,
                 ))
               : ' '}
           </p>
-          <ClassBadges medicine={m} />
+          <p className="flex flex-wrap items-center gap-2 empty:hidden">
+            <ClassBadges medicine={m} />
+            {lacksPrescription && <Badge tone="danger">{t('prescriptionRequired')}</Badge>}
+          </p>
+          {line.prescription && (
+            <p className="text-sm">
+              {t('prescription.ofLine')} <bdi dir="ltr">{line.prescription.number}</bdi>
+            </p>
+          )}
+          {line.prescription && excess > 0 && (
+            <CheckboxField label={t('prescription.rounding', { count: excess, number: formatNumber(excess, format) })} checked={line.prescription.rounding} disabled={disabled} onChange={(e) => onRounding(e.target.checked)} />
+          )}
         </div>
         <div>
           {m.allowSplitPack ? (

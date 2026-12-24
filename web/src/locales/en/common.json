@@ -35,5 +35,10 @@
     "text": "If you leave this page, what you typed since the last save is lost.",
     "stay": "Stay on this page",
     "leave": "Leave without saving"
+  },
+  "approval": {
+    "email": "Approver's e-mail",
+    "password": "Approver's password",
+    "approve": "Approve"
   }
 }

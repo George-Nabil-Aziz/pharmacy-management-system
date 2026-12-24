@@ -272,5 +272,20 @@
   "SALES.RETURN_NOT_COMPLETED": "هذا المرتجع غير مكتمل.",
   "SALES.SELF_APPROVAL_NOT_ALLOWED": "أنت من سجّل هذا المرتجع، ويجب أن يقرر بشأنه شخص آخر.",
   "SALES.DISPOSITION_ALREADY_SET": "تم فحص هذا الصنف من قبل.",
-  "SALES.RESTOCK_NOT_ALLOWED": "لم يعد بيع هذه التشغيلة مسموحًا، ويمكن إعدام الصنف فقط."
+  "SALES.RESTOCK_NOT_ALLOWED": "لم يعد بيع هذه التشغيلة مسموحًا، ويمكن إعدام الصنف فقط.",
+  "SALES.PRESCRIPTION_NOT_DISPENSABLE": "لا تسمح الروشتة بذلك. راجع الأصناف المحددة.",
+  "SALES.PRESCRIPTION_QUANTITY_EXCEEDED": "الكمية أكبر من المتبقي في الروشتة. احذف الصنف وحمّل الروشتة مرة أخرى.",
+  "PRESCRIPTIONS.PRESCRIPTION_REQUIRED": "لا يُباع هذا الدواء إلا بروشتة معتمدة.",
+  "PRESCRIPTIONS.CONTROLLED_DISPENSE_FORBIDDEN": "لا يحق لك صرف الأدوية الخاضعة للرقابة.",
+  "PRESCRIPTIONS.NOT_DISPENSABLE": "الروشتة غير معتمدة أو لا يمكن صرف شيء منها.",
+  "PRESCRIPTIONS.BRANCH_MISMATCH": "الروشتة تخص فرعًا آخر.",
+  "PRESCRIPTIONS.MEDICINE_MISMATCH": "الروشتة لدواء آخر.",
+  "PRESCRIPTIONS.PATIENT_MISMATCH": "الروشتة لمريض آخر.",
+  "PRESCRIPTIONS.QUANTITY_EXCEEDS_REMAINING": "أكثر من المتبقي في الروشتة.",
+  "PRESCRIPTIONS.ROUNDING_REASON_REQUIRED": "العبوة بها أكثر من المتبقي. أكد صرف العبوة كاملة.",
+  "PRESCRIPTIONS.REGISTER_RANGE_TOO_LARGE": "اختر فترة لا تزيد على 366 يومًا، من اليوم الأقدم إلى الأحدث.",
+  "PATIENTS.ALLERGY_ACKNOWLEDGEMENT_REQUIRED": "لدى المريض حساسية من مادة فعالة في أحد الأدوية. يجب تأكيد الاطلاع على ذلك أولًا.",
+  "PATIENTS.ALLERGY_BLOCKED": "لدى المريض حساسية من مادة فعالة في أحد الأدوية. لا يمكن بيعه لهذا المريض.",
+  "PATIENTS.ALLERGY_ACK_REASON_REQUIRED": "اختر السبب. وإذا كان سببًا آخر فاشرحه في 5 إلى 500 حرف.",
+  "PATIENTS.INVALID_ALLERGY_CHECK": "لا يمكن فحص الحساسية لهذه الأدوية."
 }

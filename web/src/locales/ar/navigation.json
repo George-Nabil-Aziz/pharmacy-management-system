@@ -29,5 +29,7 @@
   "patients": "المرضى",
   "cashSessions": "جلسات الخزينة",
   "prescriptions": "الروشتات",
-  "goodsReceipts": "أذون الاستلام"
+  "goodsReceipts": "أذون الاستلام",
+  "returns": "المرتجعات",
+  "controlledRegister": "سجل الأدوية الخاضعة للرقابة"
 }

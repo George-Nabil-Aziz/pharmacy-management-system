@@ -272,5 +272,20 @@
   "SALES.RETURN_NOT_COMPLETED": "This return is not completed.",
   "SALES.SELF_APPROVAL_NOT_ALLOWED": "You created this return, so someone else must decide about it.",
   "SALES.DISPOSITION_ALREADY_SET": "This item was already inspected.",
-  "SALES.RESTOCK_NOT_ALLOWED": "This batch may no longer be sold, so the item can only be discarded."
+  "SALES.RESTOCK_NOT_ALLOWED": "This batch may no longer be sold, so the item can only be discarded.",
+  "SALES.PRESCRIPTION_NOT_DISPENSABLE": "The prescription does not allow this. Look at the marked items.",
+  "SALES.PRESCRIPTION_QUANTITY_EXCEEDED": "More would be dispensed than remains of the prescription. Remove the item and load the prescription again.",
+  "PRESCRIPTIONS.PRESCRIPTION_REQUIRED": "This medicine is sold only with a verified prescription.",
+  "PRESCRIPTIONS.CONTROLLED_DISPENSE_FORBIDDEN": "You may not dispense controlled medicines.",
+  "PRESCRIPTIONS.NOT_DISPENSABLE": "The prescription is not verified, or nothing of it can be dispensed.",
+  "PRESCRIPTIONS.BRANCH_MISMATCH": "The prescription belongs to another branch.",
+  "PRESCRIPTIONS.MEDICINE_MISMATCH": "The prescription is for another medicine.",
+  "PRESCRIPTIONS.PATIENT_MISMATCH": "The prescription belongs to another patient.",
+  "PRESCRIPTIONS.QUANTITY_EXCEEDS_REMAINING": "More than remains of the prescription.",
+  "PRESCRIPTIONS.ROUNDING_REASON_REQUIRED": "The pack holds more than what remains. Confirm that the whole pack is given.",
+  "PRESCRIPTIONS.REGISTER_RANGE_TOO_LARGE": "Choose a period of at most 366 days, from the earlier to the later day.",
+  "PATIENTS.ALLERGY_ACKNOWLEDGEMENT_REQUIRED": "The patient is allergic to an ingredient of a medicine. This must be acknowledged first.",
+  "PATIENTS.ALLERGY_BLOCKED": "The patient is allergic to an ingredient of a medicine. It cannot be sold to this patient.",
+  "PATIENTS.ALLERGY_ACK_REASON_REQUIRED": "Choose a reason. For another reason, explain it with 5 to 500 characters.",
+  "PATIENTS.INVALID_ALLERGY_CHECK": "The allergies cannot be checked for these medicines."
 }

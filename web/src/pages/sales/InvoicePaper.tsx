@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatAmount, formatDateTime, formatMoney, formatNumber, medicineNames } from '../../lib/format';
 import { localName } from '../../lib/localName';
 import { useFormatSettings, useOrganizationSetting } from '../../lib/useFormatSettings';
+import { PaperHeader, PaperRow as Row } from './PaperParts';
 import type { Invoice, SaleLine } from './sales';
 
 /** An invoice on receipt or A4 paper, in the language that was asked for and not that of the interface (US-06-16, SPEC-06 §8.6). */
@@ -20,42 +20,13 @@ export function InvoicePaper({ invoice }: { invoice: Invoice }) {
     </>
   );
   const discounts = sale.lineDiscountTotal + sale.invoiceDiscountAmount;
+  const prescriptions = [...new Set(sale.lines.flatMap((l) => l.prescription?.prescriptionNumber ?? []))];
+  /** What the patient can still collect, once for each item (US-06-27). */
+  const remaining = sale.lines.filter((l, i) => l.prescription && l.prescription.remainingBaseUnits > 0 && sale.lines.findIndex((o) => o.prescription?.itemId === l.prescription!.itemId) === i);
   const thermal = invoice.format === 'Thermal80mm';
   return (
     <article dir={language === 'ar' ? 'rtl' : 'ltr'} lang={language} aria-label={t('title')} className="print-area print-only">
-      <header className="space-y-0.5 text-center">
-        <p className="text-[1.3em] font-bold">
-          <bdi>{localName({ nameEn: seller.nameEn, nameAr: seller.nameAr }, language)}</bdi>
-        </p>
-        {seller.legalName && (
-          <p>
-            <bdi>{seller.legalName}</bdi>
-          </p>
-        )}
-        <p>
-          <bdi>{localName({ nameEn: seller.branchNameEn, nameAr: seller.branchNameAr }, language)}</bdi>
-        </p>
-        {(seller.addressLine || seller.city) && (
-          <p>
-            <bdi>{[seller.addressLine, seller.city].filter(Boolean).join(language === 'ar' ? '، ' : ', ')}</bdi>
-          </p>
-        )}
-        {seller.phone && (
-          <p>
-            {t('phone')} <bdi dir="ltr">{seller.phone}</bdi>
-          </p>
-        )}
-        {seller.taxRegistrationNumber && (
-          <p>
-            {t('taxNumber')} <bdi dir="ltr">{seller.taxRegistrationNumber}</bdi>
-          </p>
-        )}
-        {seller.commercialRegistrationNumber && (
-          <p>
-            {t('commercialNumber')} <bdi dir="ltr">{seller.commercialRegistrationNumber}</bdi>
-          </p>
-        )}
-      </header>
+      <PaperHeader seller={seller} language={language} />
       {invoice.isCopy && <p className="my-2 border-y-2 border-current py-1 text-center text-[1.3em] font-bold">{copyNumber > 0 ? t('copyNumber', { number: formatNumber(copyNumber, format) }) : t('copy')}</p>}
       {sale.void && (
         <p className="my-2 border-2 border-current p-1 text-center font-bold">
@@ -72,6 +43,16 @@ export function InvoicePaper({ invoice }: { invoice: Invoice }) {
         <Row label={t('cashier')}>
           <bdi>{sale.cashierName}</bdi>
         </Row>
+        {sale.patient && (
+          <Row label={t('patient')}>
+            <bdi>{sale.patient.fullName}</bdi>
+          </Row>
+        )}
+        {prescriptions.length > 0 && (
+          <Row label={t('prescription')}>
+            <bdi dir="ltr">{prescriptions.join(', ')}</bdi>
+          </Row>
+        )}
       </dl>
       {thermal ? (
         <ul className="border-y border-current">
@@ -166,17 +147,21 @@ export function InvoicePaper({ invoice }: { invoice: Invoice }) {
           )}
         </dl>
       </div>
+      {remaining.length > 0 && !sale.void && (
+        <section className="mt-2 border-t border-current pt-2">
+          <p className="font-bold">{t('remainingTitle')}</p>
+          {remaining.map((l) => (
+            <p key={l.prescription!.itemId} className="flex justify-between gap-2">
+              <bdi>{nameOf(l)}</bdi>
+              <span>
+                <bdi>{formatNumber(l.prescription!.remainingBaseUnits, format)}</bdi> <bdi>{localName({ nameEn: l.baseUnitNameEn, nameAr: l.baseUnitNameAr }, language)}</bdi>
+              </span>
+            </p>
+          ))}
+        </section>
+      )}
       {sale.pricesIncludeTax && <p className="mt-2 text-center">{t('taxIncluded')}</p>}
       {invoice.footer && <p className="mt-2 border-t border-current pt-2 text-center whitespace-pre-line">{invoice.footer}</p>}
     </article>
-  );
-}
-
-function Row({ label, strong = false, children }: { label: ReactNode; strong?: boolean; children: ReactNode }) {
-  return (
-    <div className={`flex justify-between gap-2 ${strong ? 'text-[1.25em] font-bold' : ''}`}>
-      <dt>{label}</dt>
-      <dd className="text-end tabular-nums">{children}</dd>
-    </div>
   );
 }

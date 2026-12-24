@@ -13,12 +13,12 @@ const reader = ['sales.sales.read'];
 // The worked example of SPEC-06 §7.2.
 const line = (values: Partial<SaleLine>): SaleLine => ({
   id: 'l1', lineNumber: 1, cartLine: 0, medicineId: 'm1', medicineNameEn: 'Medicine A', medicineNameAr: 'دواء أ', unit: 'Pack', packSize: 10, baseUnitNameEn: 'tablet', baseUnitNameAr: 'قرص', quantity: 2, quantityBaseUnits: 20,
-  unitPrice: 85.5, grossAmount: 171, lineDiscountAmount: 17.1, invoiceDiscountShare: 5.97, netAmount: 147.93, taxRatePercent: 0, taxAmount: 0, totalAmount: 147.93, returnedQuantityBaseUnits: 0,
+  unitPrice: 85.5, grossAmount: 171, lineDiscountAmount: 17.1, invoiceDiscountShare: 5.97, netAmount: 147.93, taxRatePercent: 0, taxAmount: 0, totalAmount: 147.93, returnedQuantityBaseUnits: 0, prescription: null,
   batches: [{ id: 'a1', batchNumber: 'B1', expiryDate: '2027-01-31', quantityBaseUnits: 12 }, { id: 'a2', batchNumber: 'B2', expiryDate: '2027-04-30', quantityBaseUnits: 8 }], ...values,
 });
 const sale: Sale = {
   id: 's1', invoiceNumber: 'CAI01-INV-2026-000123', status: 'Completed', businessDate: '2026-11-09', completedAt: '2026-11-09T12:30:00Z', cashierUserId: 'u1', cashierName: 'منى عادل', cashSessionId: 'c1', pricesIncludeTax: false,
-  grossAmount: 274.73, lineDiscountTotal: 17.1, invoiceDiscountAmount: 10, netAmount: 247.63, taxAmount: 13.96, totalAmount: 261.59, changeAmount: 38.41, discountPercent: 10, discountReason: 'عميل دائم', void: null,
+  grossAmount: 274.73, lineDiscountTotal: 17.1, invoiceDiscountAmount: 10, netAmount: 247.63, taxAmount: 13.96, totalAmount: 261.59, changeAmount: 38.41, discountPercent: 10, discountReason: 'عميل دائم', void: null, patient: null, returns: [],
   lines: [
     line({}),
     line({ id: 'l2', medicineNameEn: 'Medicine B', medicineNameAr: null, unit: 'BaseUnit', packSize: 20, quantity: 7, quantityBaseUnits: 7, unitPrice: 6, grossAmount: 42, lineDiscountAmount: 0, invoiceDiscountShare: 1.63, netAmount: 40.37, taxRatePercent: 14, taxAmount: 5.65, totalAmount: 46.02, batches: [] }),
@@ -130,5 +130,68 @@ describe('printed invoice', () => {
     const page = await paper('فاتورة بيع');
     expect(page).toHaveTextContent('ملغاة 09/11/2026');
     expect(page).toHaveTextContent('نسخة');
+  });
+});
+
+describe('patient and prescription', () => {
+  const dispensed = { ...sale, patient: { id: 'p1', fullName: 'Mona Adel' }, lines: [line({ prescription: { itemId: 'i1', prescriptionNumber: 'CAI01-RX-2026-000007', remainingBaseUnits: 10 } }), line({ id: 'l9', prescription: { itemId: 'i1', prescriptionNumber: 'CAI01-RX-2026-000007', remainingBaseUnits: 10 } }), line({ id: 'l4', medicineNameEn: 'Medicine D', medicineNameAr: null, prescription: { itemId: 'i2', prescriptionNumber: 'CAI01-RX-2026-000007', remainingBaseUnits: 0 } })] };
+
+  // US-06-25-AC1, US-06-27-AC1, AC2, FR-06-062: the name only, and what can still be collected, once for each item
+  it('are on the invoice', async () => {
+    api.on(`GET ${SALES}/s1`, () => ({ body: dispensed }));
+    api.on(`POST ${SALES}/s1/prints`, () => ({ status: 201, body: invoice({ language: 'en', sale: dispensed }) }));
+    openAs(`${PAGE}/s1`, { permissions: [...reader, 'patients.profiles.read'] });
+    expect(await screen.findByRole('link', { name: 'Mona Adel' })).toHaveAttribute('href', '/patients/p1');
+    await userEvent.click(screen.getByRole('button', { name: 'Print a copy' }));
+    const page = await paper('Sales invoice');
+    expect(page).toHaveTextContent('PatientMona Adel');
+    expect(page).toHaveTextContent('PrescriptionCAI01-RX-2026-000007');
+    expect(page.textContent).toMatch(/Remaining to dispenseMedicine A10 tablet(?!.*Remaining)/);
+    expect(within(page).getAllByText('10')).toHaveLength(1);
+  });
+});
+
+describe('voiding a sale', () => {
+  const seller = [...reader, 'sales.pos.sell'];
+  const dialog = () => within(screen.getByRole('dialog'));
+  const HASH = 'ef'.repeat(32);
+
+  // US-06-20-AC1
+  it('asks for a reason and shows the voided sale', async () => {
+    api.on(`POST ${SALES}/s1/void`, () => {
+      api.on(`GET ${SALES}/s1`, () => ({ body: { ...sale, status: 'Voided', void: { voidedAt: '2026-11-09T14:00:00Z', reason: 'Wrong customer cart' } } }));
+      return { body: sale };
+    });
+    openAs(`${PAGE}/s1`, { permissions: [...seller, 'sales.sales.void'] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Void the sale' }));
+    expect(dialog().getByText(/Reverse it on the card terminal/)).toBeInTheDocument();
+    await userEvent.type(dialog().getByLabelText('Reason'), 'short');
+    await userEvent.click(dialog().getByRole('button', { name: 'Void the sale' }));
+    expect(api.sent(`POST ${SALES}/s1/void`)).toHaveLength(0);
+    await userEvent.type(dialog().getByLabelText('Reason'), ' - wrong customer cart');
+    await userEvent.click(dialog().getByRole('button', { name: 'Void the sale' }));
+    expect(await screen.findByText('The sale was voided.')).toBeInTheDocument();
+    expect(api.sent(`POST ${SALES}/s1/void`)[0].body).toEqual({ reason: 'short - wrong customer cart', overrideId: null });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Void the sale' })).not.toBeInTheDocument());
+  });
+
+  // US-06-20-AC6
+  it('needs the approval of a manager without the permission, and says why it is not possible', async () => {
+    api.on(`POST ${SALES}/s1/void`, ({ body }) =>
+      (body as { overrideId: string | null }).overrideId
+        ? { status: 409, body: { code: 'SALES.SALE_NOT_VOIDABLE', reason: 'CashSessionClosed' } }
+        : { status: 403, body: { code: 'IDENTITY.PERMISSION_DENIED', requiredOverride: { permission: 'sales.sales.void', contextType: 'SaleVoid', contextHash: HASH } } },
+    );
+    api.on('POST /branches/b1/auth/override', () => ({ body: { managerOverrideId: 'o1', expiresAt: '2030-01-01T00:00:00Z', overridingUser: { fullName: 'Manager' } } }));
+    openAs(`${PAGE}/s1`, { permissions: seller });
+    await userEvent.click(await screen.findByRole('button', { name: 'Void the sale' }));
+    await userEvent.type(dialog().getByLabelText('Reason'), 'Wrong customer cart');
+    await userEvent.click(dialog().getByRole('button', { name: 'Void the sale' }));
+    await userEvent.type(await screen.findByLabelText("Approver's e-mail"), 'boss@example.eg');
+    await userEvent.type(dialog().getByLabelText("Approver's password"), 'secret-1');
+    await userEvent.click(dialog().getByRole('button', { name: 'Approve' }));
+    expect(await dialog().findByText('The cash session of the sale is closed.')).toBeInTheDocument();
+    expect(api.sent('POST /branches/b1/auth/override')[0].body).toMatchObject({ permission: 'sales.sales.void', contextType: 'SaleVoid', contextHash: HASH });
+    expect(api.sent(`POST ${SALES}/s1/void`)[1].body).toEqual({ reason: 'Wrong customer cart', overrideId: 'o1' });
   });
 });
