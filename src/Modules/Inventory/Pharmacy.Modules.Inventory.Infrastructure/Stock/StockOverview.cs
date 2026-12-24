@@ -6,20 +6,22 @@ using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Inventory.Infrastructure.Batches;
 using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
+using Pharmacy.Modules.Inventory.Infrastructure.Reordering;
 using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Inventory.Infrastructure.Stock;
 
+/// <param name="IncludeZero">Also medicines that were never in stock but have a reorder setting.</param>
 /// <param name="Sort"><c>name</c> (default), <c>sellable</c>, <c>earliestSellableExpiry</c> or <c>onHandValue</c>, with <c>-</c> in front for descending.</param>
-public sealed record StockFilter(string? Search, Guid? CategoryId, bool? NearExpiry, bool? Expired, bool? Quarantined, string? Sort, int? Page, int? PageSize);
+public sealed record StockFilter(string? Search, Guid? CategoryId, bool? LowStock, bool? IncludeZero, bool? NearExpiry, bool? Expired, bool? Quarantined, string? Sort, int? Page, int? PageSize);
 
 /// <summary>Stock of one medicine in one branch, in base units. The value is null, and missing from the response, without <c>reports.inventory.read</c>.</summary>
 public sealed record MedicineStockView(
-    MedicineName Medicine, long OnHand, long Reserved, long Sellable, long NearExpiry, long Expired, long Quarantined, DateOnly? EarliestSellableExpiry,
+    MedicineName Medicine, long OnHand, long Reserved, long Sellable, long NearExpiry, long Expired, long Quarantined, DateOnly? EarliestSellableExpiry, int? ReorderMin, bool IsLow,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? OnHandValue);
 
 /// <summary>Stock overview of a branch, one row per medicine that has ever been in stock (US-04-07).</summary>
-public sealed class StockOverview(Db db, StockContexts contexts, ISettingsReader settings, ICatalogQueries catalog)
+public sealed class StockOverview(Db db, StockContexts contexts, ISettingsReader settings, ReorderLevels levels, ICatalogQueries catalog)
 {
     private sealed record Row(Guid MedicineId, long OnHand, long Reserved, long Sellable, long NearExpiry, long Expired, long Quarantined, DateOnly? EarliestExpiry, decimal Value);
 
@@ -40,8 +42,18 @@ public sealed class StockOverview(Db db, StockContexts contexts, ISettingsReader
         // does not read the tables of another one. Both lists have at most one short row per medicine of the pharmacy.
         var named = await catalog.FindIdsAsync(actor.OrganizationId, filter.Search, filter.CategoryId, ct);
         var stock = (await ReadAsync(actor, branchId, ct)).ToDictionary(r => r.MedicineId);
+        var reorder = await levels.ReadAsync(actor.OrganizationId, branchId, ct);
+        bool IsLow(Row r) => reorder.TryGetValue(r.MedicineId, out var level) && r.Sellable < level.Min;
+        if (filter.IncludeZero == true)
+        {
+            foreach (var level in reorder.Values.Where(l => l.Max is not null && !stock.ContainsKey(l.MedicineId)))
+            {
+                stock.Add(level.MedicineId, new Row(level.MedicineId, 0, 0, 0, 0, 0, 0, null, 0));
+            }
+        }
+
         var rows = named.Where(stock.ContainsKey).Select(id => stock[id])
-            .Where(r => (filter.NearExpiry != true || r.NearExpiry > 0) && (filter.Expired != true || r.Expired > 0) && (filter.Quarantined != true || r.Quarantined > 0)).ToList();
+            .Where(r => (filter.LowStock != true || IsLow(r)) && (filter.NearExpiry != true || r.NearExpiry > 0) && (filter.Expired != true || r.Expired > 0) && (filter.Quarantined != true || r.Quarantined > 0)).ToList();
         IEnumerable<Row> sorted = sort switch
         {
             "-name" => rows.AsEnumerable().Reverse(),
@@ -57,7 +69,7 @@ public sealed class StockOverview(Db db, StockContexts contexts, ISettingsReader
         var page = sorted.Skip(paging.Value!.Offset).Take(paging.Value.Size).ToList();
         var medicines = await catalog.GetMedicinesAsync(actor.OrganizationId, null, [.. page.Select(r => r.MedicineId)], null, ct);
         return Result<Page<MedicineStockView>>.Success(new Page<MedicineStockView>(
-            [.. page.Select(r => new MedicineStockView(MedicineName.Of(medicines[r.MedicineId]), r.OnHand, r.Reserved, r.Sellable, r.NearExpiry, r.Expired, r.Quarantined, r.EarliestExpiry,
+            [.. page.Select(r => new MedicineStockView(MedicineName.Of(medicines[r.MedicineId]), r.OnHand, r.Reserved, r.Sellable, r.NearExpiry, r.Expired, r.Quarantined, r.EarliestExpiry, reorder.GetValueOrDefault(r.MedicineId)?.Min, IsLow(r),
                 withCosts ? Money.Of(r.Value).RoundToDocument().Amount : null))], paging.Value.Number, paging.Value.Size, rows.Count));
     }
 

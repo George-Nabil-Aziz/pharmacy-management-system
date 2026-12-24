@@ -1,11 +1,14 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Inventory.Infrastructure.Batches;
 using Pharmacy.Modules.Inventory.Infrastructure.Documents;
 using Pharmacy.Modules.Inventory.Infrastructure.Endpoints;
 using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
+using Pharmacy.Modules.Inventory.Infrastructure.Reconciling;
+using Pharmacy.Modules.Inventory.Infrastructure.Reordering;
 using Pharmacy.Modules.Inventory.Infrastructure.Stock;
 
 namespace Pharmacy.Modules.Inventory.Infrastructure;
@@ -16,10 +19,19 @@ public static class InventoryModule
     public static IServiceCollection AddInventoryModule(this IServiceCollection services) => services
         .AddSingleton<IMedicineStockProbe, MedicineStockProbe>()
         .AddSingleton<StockContexts>()
+        .AddSingleton<StockBranches>()
         .AddSingleton<IInventoryLedger, InventoryLedger>()
         .AddSingleton<IInventoryAllocation, InventoryAllocation>()
         .AddSingleton<BatchQueries>()
         .AddSingleton<BatchCorrection>()
+        .AddSingleton<IBackgroundJob, ExpiryJob>()
+        .AddSingleton<ReorderLevels>()
+        .AddSingleton<ReorderSettings>()
+        .AddSingleton<IBackgroundJob, LowStockJob>()
+        .AddSingleton<Reconciliation>()
+        .AddSingleton<Valuation>()
+        .AddSingleton<IInventoryValuation>(services => services.GetRequiredService<Valuation>())
+        .AddSingleton<IBackgroundJob, NightlyStockJob>()
         .AddSingleton<StockOverview>()
         .AddSingleton<StockDocuments>()
         .AddSingleton<OpeningBalanceService>()
@@ -33,6 +45,8 @@ public static class InventoryModule
         .MapBatchEndpoints()
         .MapAllocationEndpoints()
         .MapStockEndpoints()
+        .MapReorderEndpoints()
+        .MapReconciliationEndpoints()
         .MapOpeningBalanceEndpoints()
         .MapCorrectionEndpoints();
 }

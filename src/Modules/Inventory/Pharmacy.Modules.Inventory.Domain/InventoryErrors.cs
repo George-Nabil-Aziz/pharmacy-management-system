@@ -48,6 +48,8 @@ public static class InventoryErrors
 
     public static readonly Error NothingExpired = new("INVENTORY.NO_EXPIRED_STOCK", "No expired stock is left.", ErrorKind.Unprocessable);
 
+    public static readonly Error NothingToReconcile = new("INVENTORY.NOTHING_TO_RECONCILE", "There is no stock yet.", ErrorKind.Unprocessable);
+
     public static readonly Error OpeningBalanceLocked = new("INVENTORY.OPENING_BALANCE_LOCKED", "The opening balances of this branch are closed.", ErrorKind.Conflict);
 
     public static Error ImportFileInvalid(string reason)

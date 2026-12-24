@@ -50,8 +50,9 @@ public sealed class BatchCorrection(Db db, StockContexts contexts, IMedicineLock
                 return conflict;
             }
 
+            // The expiry job may report the batch again, with its new date.
             await s.ExecuteAsync("""
-                UPDATE inventory.batches SET batch_number = @number, expiry_date = @expiry, status = @status
+                UPDATE inventory.batches SET batch_number = @number, expiry_date = @expiry, status = @status, near_expiry_reported_on = NULL, expired_reported_on = NULL
                 WHERE organization_id = @o AND id = @id
                 """, ("number", number), ("expiry", expiry), ("status", BatchStatus.Derive(before.IsQuarantined, expiry.Value, stock.OnHand, context.BusinessDate)), ("o", actor.OrganizationId), ("id", id));
             await s.AuditAsync(actor, "INVENTORY.BATCH_METADATA_UPDATED", "Batch", id, new { before.BatchNumber, before.ExpiryDate },

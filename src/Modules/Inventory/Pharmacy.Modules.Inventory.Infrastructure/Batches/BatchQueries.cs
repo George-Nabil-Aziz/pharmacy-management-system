@@ -6,6 +6,7 @@ using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Inventory.Domain;
 using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
+using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Inventory.Infrastructure.Batches;
 
@@ -13,7 +14,7 @@ namespace Pharmacy.Modules.Inventory.Infrastructure.Batches;
 public sealed record BatchFilter(Guid? MedicineId, string? Status, DateOnly? ExpiryFrom, DateOnly? ExpiryTo, string? BatchNumber, Guid? SupplierId, bool? OnlyWithStock, int? Page, int? PageSize);
 
 /// <summary>Batch list and detail of a branch (US-04-01).</summary>
-public sealed class BatchQueries(Db db, StockContexts contexts, ICatalogQueries catalog)
+public sealed class BatchQueries(Db db, StockContexts contexts, ISettingsReader settings, ICatalogQueries catalog)
 {
     internal const string CostPermission = "reports.inventory.read";
 
@@ -57,6 +58,14 @@ public sealed class BatchQueries(Db db, StockContexts contexts, ICatalogQueries 
 
         var items = await ReadAsync(actor, context, [.. ids.Select(i => i.Id)], [.. ids.Select(i => i.MedicineId)], ct);
         return Result<Page<BatchView>>.Success(new Page<BatchView>(items, paging.Value.Number, paging.Value.Size, total));
+    }
+
+    /// <summary>What has expired or expires within the near-expiry threshold and is still in stock, the most urgent first (US-04-15).</summary>
+    public async Task<Result<Page<BatchView>>> NearExpiryAsync(Actor actor, Guid branchId, Guid? medicineId, int? page, int? pageSize, CancellationToken ct)
+    {
+        var days = await settings.GetAsync(PharmacySettings.NearExpiryThresholdDays, actor.OrganizationId, branchId, ct);
+        var until = (await contexts.CreateAsync(actor, branchId, ct)).BusinessDate.AddDays(days);
+        return await ListAsync(actor, branchId, new BatchFilter(medicineId, null, null, until, null, null, true, page, pageSize), ct);
     }
 
     /// <summary>One batch with its last 20 movements.</summary>

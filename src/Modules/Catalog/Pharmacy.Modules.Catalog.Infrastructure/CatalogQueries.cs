@@ -67,6 +67,13 @@ public sealed class CatalogQueries(Db db) : ICatalogQueries
             ("barcodes", typed.Select(t => t.Barcode).ToArray()), ("o", organizationId))).ToDictionary(m => m.Text, m => m.Id);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, int>> GetDefaultMinStocksAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var s = await db.OpenAsync(cancellationToken);
+        return (await s.QueryAsync("SELECT id, default_min_stock FROM catalog.medicines WHERE organization_id = @o AND status = 'Active' AND default_min_stock IS NOT NULL",
+            r => (Id: r.GetGuid(0), Min: r.GetInt32(1)), ("o", organizationId))).ToDictionary(m => m.Id, m => m.Min);
+    }
+
     public async Task<Guid?> FindByBarcodeAsync(Guid organizationId, string barcode, CancellationToken cancellationToken)
     {
         await using var s = await db.OpenAsync(cancellationToken);

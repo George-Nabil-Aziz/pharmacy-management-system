@@ -23,6 +23,12 @@ public static class BatchEndpoints
         app.MapGet(BranchPath + "/batches/{id:guid}", async (Guid branchId, Guid id, HttpContext http, BatchQueries batches, CancellationToken ct)
             => http.Reply(await batches.GetAsync(http.Actor(), branchId, id, ct), b => b.Etag)).RequirePermission("inventory.batches.read");
 
+        app.MapGet(BranchPath + "/near-expiry", async (Guid branchId, Guid? medicineId, int? page, int? pageSize, HttpContext http, BatchQueries batches, CancellationToken ct) =>
+        {
+            var list = await batches.NearExpiryAsync(http.Actor(), branchId, medicineId, page, pageSize, ct);
+            return list.IsSuccess ? list.Value!.ToResult() : http.Problem(list.Error!);
+        }).RequirePermission("inventory.stock.read");
+
         app.MapPatch(BranchPath + "/batches/{id:guid}/metadata", async (Guid branchId, Guid id, BatchMetadataInput input, HttpContext http, BatchCorrection correction, CancellationToken ct)
             => http.Reply(await correction.CorrectAsync(http.Actor(), branchId, id, input, http.IfMatch(), ct), b => b.Etag)).RequirePermission("inventory.batches.update-metadata");
 
