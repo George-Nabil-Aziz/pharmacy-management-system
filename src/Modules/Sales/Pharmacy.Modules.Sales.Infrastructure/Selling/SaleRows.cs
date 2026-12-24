@@ -29,7 +29,7 @@ internal sealed record PaymentRow(
 
 internal sealed record SaleRows(SaleRow Sale, IReadOnlyList<SaleLineRow> Lines, IReadOnlyList<AllocationRow> Allocations, IReadOnlyList<PaymentRow> Payments)
 {
-    private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
+    internal static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
     public static SaleRows Create(
         Guid saleId, Actor actor, StockContext context, Guid cashSessionId, SellerProfile seller, PricedSale priced, IReadOnlyList<SettledPayment> payments, DiscountApproval? approval, string? discountReason)

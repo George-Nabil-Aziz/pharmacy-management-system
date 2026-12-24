@@ -102,6 +102,7 @@
   "SALES.RETURN_COMPLETED": "Customer return completed",
   "SALES.RETURN_DISPOSITION_SET": "Returned item inspected",
   "SALES.RETURN_REJECTED": "Customer return rejected",
+  "SALES.RECEIPT_REPRINTED": "Invoice printed again",
   "SALES.SALE_COMPLETED": "Sale completed",
   "SALES.SALE_VOIDED": "Sale voided",
   "SETTINGS.BRANCH_SETTING_CHANGED": "Branch setting changed",

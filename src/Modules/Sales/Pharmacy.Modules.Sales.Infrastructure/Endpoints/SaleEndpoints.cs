@@ -23,6 +23,22 @@ public static class SaleEndpoints
         sales.MapGet("{saleId:guid}", async (Guid branchId, Guid saleId, string? include, HttpContext http, SaleQueries queries, CancellationToken ct)
             => http.Reply(await queries.GetAsync(http.Actor(), branchId, saleId, include, ct))).RequirePermission(Read);
 
+        sales.MapGet("", async (Guid branchId, [AsParameters] SaleFilter filter, int? page, int? pageSize, HttpContext http, SaleQueries queries, CancellationToken ct) =>
+        {
+            var paging = Paging.From(page, pageSize);
+            if (!paging.IsSuccess)
+            {
+                return http.Problem(paging.Error!);
+            }
+
+            var found = await queries.SearchAsync(http.Actor(), branchId, filter, paging.Value!, ct);
+            return found.IsSuccess ? found.Value!.ToResult() : http.Problem(found.Error!);
+        }).RequirePermission(Read);
+
+        sales.MapPost("{saleId:guid}/prints", async (Guid branchId, Guid saleId, PrintInput body, HttpContext http, ReceiptPrinting printing, CancellationToken ct)
+            => http.ReplyCreated(await printing.PrintAsync(http.Actor(), branchId, saleId, body, http.IdempotentRequest(), ct), _ => $"/api/v1/branches/{branchId}/sales/{saleId}"))
+            .RequirePermission(Read).RequireIdempotencyKey();
+
         return app;
     }
 }

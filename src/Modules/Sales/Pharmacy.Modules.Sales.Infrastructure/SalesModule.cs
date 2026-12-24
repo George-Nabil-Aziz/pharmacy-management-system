@@ -24,6 +24,7 @@ public static class SalesModule
             .AddSingleton<QuoteService>()
             .AddSingleton<SaleCompletion>()
             .AddSingleton<SaleQueries>()
+            .AddSingleton<ReceiptPrinting>()
             .AddSingleton<IOpenCashSessionCheck, OpenCashSessionCheck>();
 
     public static IEndpointRouteBuilder MapSalesEndpoints(this IEndpointRouteBuilder app)

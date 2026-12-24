@@ -10,7 +10,7 @@ namespace Pharmacy.Modules.Sales.Infrastructure.Selling;
 public sealed record SaleDetail(
     Guid Id, string InvoiceNumber, string Status, DateOnly BusinessDate, DateTimeOffset CompletedAt, Guid CashierUserId, string CashierName, Guid CashSessionId, bool PricesIncludeTax,
     decimal GrossAmount, decimal LineDiscountTotal, decimal InvoiceDiscountAmount, decimal NetAmount, decimal TaxAmount, decimal TotalAmount, decimal ChangeAmount,
-    decimal DiscountPercent, Guid? DiscountOverrideId, string? DiscountReason, SaleVoid? Void, IReadOnlyList<SaleDetailLine> Lines, IReadOnlyList<SalePayment> Payments,
+    decimal DiscountPercent, Guid? DiscountOverrideId, string? DiscountReason, SaleVoid? Void, IReadOnlyList<SaleDetailLine> Lines, IReadOnlyList<SalePayment> Payments, IReadOnlyList<SalePrint> Prints,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Cogs, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? GrossProfit);
 
 public sealed record SaleVoid(DateTimeOffset VoidedAt, Guid VoidedByUserId, string Reason);
@@ -30,6 +30,9 @@ public sealed record SaleBatch(
 /// <param name="Amount">For cash, what stayed in the drawer. Negative for the reversal of a voided sale.</param>
 public sealed record SalePayment(Guid Id, int Sequence, string Method, decimal Amount, decimal? TenderedAmount, decimal? ChangeAmount, string? TerminalReference, string? CardLast4, Guid? ReversalOfPaymentId);
 
+/// <param name="CopyNumber">0 is the original.</param>
+public sealed record SalePrint(int CopyNumber, string Format, string Language, DateTimeOffset PrintedAt, Guid PrintedBy);
+
 /// <summary>Reads stored sales.</summary>
 internal static class SaleReader
 {
@@ -42,6 +45,8 @@ internal static class SaleReader
             FROM sales.payments WHERE organization_id = @o AND sale_id = @id ORDER BY sequence
             """, r => new SalePayment(r.GetGuid(0), r.GetInt32(1), r.GetString(2), r.GetDecimal(3), r.Get<decimal?>("tendered_amount"), r.Get<decimal?>("change_amount"),
                 r.Get<string>("terminal_reference"), r.Get<string>("card_last4"), r.Get<Guid?>("reversal_of_payment_id")), key);
+        var prints = await s.QueryAsync("SELECT copy_number, format, language, printed_at, printed_by FROM sales.sale_print_records WHERE organization_id = @o AND sale_id = @id ORDER BY copy_number",
+            r => new SalePrint(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetFieldValue<DateTimeOffset>(3), r.GetGuid(4)), key);
         var batches = (await s.QueryAsync("""
             SELECT a.sale_line_id, a.id, a.batch_id, a.batch_number, a.expiry_date, a.quantity_base_units, a.returned_quantity_base_units, a.unit_cost, a.cost_amount
             FROM sales.sale_line_allocations a JOIN sales.sale_lines l ON l.id = a.sale_line_id WHERE l.organization_id = @o AND l.sale_id = @id ORDER BY a.expiry_date, a.batch_number, a.id
@@ -67,7 +72,7 @@ internal static class SaleReader
                 r.Get<string>("cashier_name")!, r.Get<Guid>("cash_session_id"), r.Get<bool>("prices_include_tax"), r.Get<decimal>("gross_amount"), r.Get<decimal>("line_discount_total"),
                 r.Get<decimal>("invoice_discount_amount"), net, r.Get<decimal>("tax_amount"), r.Get<decimal>("total_amount"), payments.Sum(p => p.ChangeAmount ?? 0),
                 r.Get<decimal>("discount_percent"), r.Get<Guid?>("discount_override_id"), r.Get<string>("discount_reason"),
-                r.Get<DateTimeOffset?>("voided_at") is { } at ? new SaleVoid(at, r.Get<Guid>("voided_by_user_id"), r.Get<string>("void_reason")!) : null, lines, payments, cogs, net - cogs);
+                r.Get<DateTimeOffset?>("voided_at") is { } at ? new SaleVoid(at, r.Get<Guid>("voided_by_user_id"), r.Get<string>("void_reason")!) : null, lines, payments, prints, cogs, net - cogs);
         }, [.. key, ("b", branchId)]);
     }
 }

@@ -102,6 +102,7 @@
   "SALES.RETURN_COMPLETED": "إتمام مرتجع مبيعات",
   "SALES.RETURN_DISPOSITION_SET": "تحديد مصير صنف مرتجع",
   "SALES.RETURN_REJECTED": "رفض مرتجع مبيعات",
+  "SALES.RECEIPT_REPRINTED": "إعادة طباعة فاتورة",
   "SALES.SALE_COMPLETED": "إتمام بيع",
   "SALES.SALE_VOIDED": "إلغاء بيع",
   "SETTINGS.BRANCH_SETTING_CHANGED": "تغيير إعداد للفرع",
