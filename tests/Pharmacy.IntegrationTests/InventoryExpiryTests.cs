@@ -35,7 +35,7 @@ public sealed class InventoryExpiryTests(TestPharmacy pharmacy) : InventoryTest(
         => Pharmacy.ScalarAsync<string>("SELECT COALESCE(string_agg(type || ' ' || (parameters ->> 'batchCount') || ' ' || (parameters ->> 'valuation'), ', ' ORDER BY type), '') FROM platform.notifications WHERE parameters ->> 'businessDate' = @d",
             ("d", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
 
-    [Fact] // US-04-15-AC1 … AC5, TS-04-102, TS-04-103, TS-04-105, TS-04-106, FR-10-026
+    [Fact] // US-04-15-AC1, AC2, AC3, AC4, AC5, TS-04-102, TS-04-103, TS-04-104, TS-04-105, TS-04-106, FR-10-026
     public async Task Batches_expire_and_are_reported_once_in_the_morning()
     {
         var day = new DateOnly(2030, 1, 10);
@@ -54,12 +54,15 @@ public sealed class InventoryExpiryTests(TestPharmacy pharmacy) : InventoryTest(
         (await Pharmacy.BalanceAsync(quarantined)).Status.Should().Be("Quarantined");
         (await NotificationsAsync(day)).Should().BeEmpty("nobody is notified at night");
 
-        await RunAsync(day, 4); // 06:05
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => RunAsync(day, 4))); // 06:05, several at once
         await RunAsync(day, 9);
         (await NotificationsAsync(day)).Should().Be("EXPIRED_DETECTED 2 11.00, NEAR_EXPIRY 1 15.00");
+        await Pharmacy.BatchAsync(medicine, 6, day.AddDays(30), 1);
+        await RunAsync(day, 15);
+        (await NotificationsAsync(day)).Should().Be("EXPIRED_DETECTED 2 11.00, NEAR_EXPIRY 1 15.00", "at most one of each type a day (FR-10-026)");
 
         await RunAsync(day.AddDays(3), 9); // two days were missed
-        (await NotificationsAsync(day.AddDays(3))).Should().Be("NEAR_EXPIRY 2 11.00", "only batches that were not reported before");
+        (await NotificationsAsync(day.AddDays(3))).Should().Be("NEAR_EXPIRY 3 17.00", "only batches that were not reported before, also the one that came too late three days ago");
         await RunAsync(day.AddDays(4), 9);
         (await NotificationsAsync(day.AddDays(4))).Should().BeEmpty();
     }

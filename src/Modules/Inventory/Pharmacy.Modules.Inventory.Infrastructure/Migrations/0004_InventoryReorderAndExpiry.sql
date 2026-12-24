@@ -27,3 +27,13 @@ CREATE TABLE inventory.low_stock (
 
 -- The business date on which the batch was part of a notification; null: not reported yet (US-04-15).
 ALTER TABLE inventory.batches ADD COLUMN near_expiry_reported_on date, ADD COLUMN expired_reported_on date;
+
+-- One notification of each type per branch and business date (FR-10-026); the key decides when two runs overlap.
+CREATE TABLE inventory.expiry_notices (
+    organization_id uuid        NOT NULL,
+    branch_id       uuid        NOT NULL,
+    type            varchar(60) NOT NULL,
+    business_date   date        NOT NULL,
+    PRIMARY KEY (organization_id, branch_id, type, business_date),
+    CONSTRAINT fk_expiry_notices_branch FOREIGN KEY (organization_id, branch_id) REFERENCES org.branches (organization_id, id)
+);

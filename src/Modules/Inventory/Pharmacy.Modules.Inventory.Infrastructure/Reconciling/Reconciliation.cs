@@ -26,7 +26,7 @@ public sealed class Reconciliation(Db db, StockBranches branches, IDomainEventPu
 
     // One statement, so one snapshot: postings that run at the same time are seen completely or not at all, and nothing is
     // locked. A batch that expired today is not a finding, because the expiry job may not have run yet. Nothing reserves
-    // stock in the first release, so the expected reservation is 0.
+    // stock in the first release, so the expected reservation is 0. A missing balance row counts as a balance of 0.
     private const string Differences = """
         WITH chain AS (
             SELECT batch_id, batch_sequence, quantity_delta, balance_after, row_number() OVER w AS position, COALESCE(lag(balance_after) OVER w, 0) AS before
@@ -36,18 +36,18 @@ public sealed class Reconciliation(Db db, StockBranches branches, IDomainEventPu
                 (array_agg(balance_after ORDER BY batch_sequence DESC))[1] AS last_balance, bool_and(balance_after = before + quantity_delta) AS chained
             FROM chain GROUP BY batch_id),
         state AS (
-            SELECT b.id, b.branch_id, b.status, l.on_hand, l.reserved, l.last_movement_sequence, COALESCE(g.total, 0) AS total, COALESCE(g.movements, 0) AS movements,
+            SELECT b.id, b.branch_id, b.status, COALESCE(l.on_hand, 0) AS on_hand, COALESCE(l.reserved, 0) AS reserved, COALESCE(l.last_movement_sequence, 0) AS last_movement_sequence, COALESCE(g.total, 0) AS total, COALESCE(g.movements, 0) AS movements,
                 COALESCE(g.last_sequence, 0) AS last_sequence, COALESCE(g.last_balance, 0) AS last_balance, COALESCE(g.chained, true) AS chained,
-                CASE WHEN b.quarantined_at IS NOT NULL THEN 'Quarantined' WHEN b.expiry_date <= t.today THEN 'Expired' WHEN l.on_hand = 0 THEN 'Depleted' ELSE 'Active' END AS derived,
+                CASE WHEN b.quarantined_at IS NOT NULL THEN 'Quarantined' WHEN b.expiry_date <= t.today THEN 'Expired' WHEN COALESCE(l.on_hand, 0) = 0 THEN 'Depleted' ELSE 'Active' END AS derived,
                 b.quarantined_at IS NULL AND b.expiry_date = t.today AS expires_today
             FROM inventory.batches b
-            JOIN inventory.batch_balances l ON l.batch_id = b.id
+            LEFT JOIN inventory.batch_balances l ON l.batch_id = b.id
             JOIN unnest(@branches, @dates) AS t (branch_id, today) ON t.branch_id = b.branch_id
             LEFT JOIN ledger g ON g.batch_id = b.id
             WHERE b.organization_id = @o)
         SELECT branch_id, id, 'ON_HAND_SUM', total::text, on_hand::text FROM state WHERE total <> on_hand
         UNION ALL SELECT branch_id, id, 'BALANCE_AFTER', on_hand::text, last_balance::text FROM state WHERE last_balance <> on_hand OR NOT chained
-        UNION ALL SELECT branch_id, id, 'SEQUENCE_GAP', movements::text, greatest(last_sequence, last_movement_sequence)::text FROM state WHERE movements <> last_sequence OR last_sequence <> last_movement_sequence
+        UNION ALL SELECT branch_id, id, 'SEQUENCE_GAP', movements::text, (CASE WHEN movements <> last_sequence THEN last_sequence ELSE last_movement_sequence END)::text FROM state WHERE movements <> last_sequence OR last_sequence <> last_movement_sequence
         UNION ALL SELECT branch_id, id, 'RESERVED_SUM', '0', reserved::text FROM state WHERE reserved <> 0
         UNION ALL SELECT branch_id, id, 'STATUS_DERIVATION', derived, status FROM state WHERE derived <> status AND NOT expires_today
         """;
@@ -66,6 +66,12 @@ public sealed class Reconciliation(Db db, StockBranches branches, IDomainEventPu
             if (!await s.ScalarAsync<bool>("SELECT pg_try_advisory_xact_lock(hashtextextended('inventory.reconciliation' || @o, 0))", ("o", organizationId.ToString())))
             {
                 return Result<ReconciliationRun>.Failure(InventoryErrors.InvalidTransition("Running"));
+            }
+
+            // Asked again under the lock: another instance of the job may have finished since the first look.
+            if (actor is null && await HasNightlyRunAsync(s, organizationId, active[0].BusinessDate))
+            {
+                return Result<ReconciliationRun>.Failure(InventoryErrors.InvalidTransition("Done"));
             }
 
             var found = await s.QueryAsync(Differences, r => new Difference(r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4)),
@@ -155,8 +161,11 @@ public sealed class Reconciliation(Db db, StockBranches branches, IDomainEventPu
     internal async Task<bool> HasNightlyRunAsync(Guid organizationId, DateOnly businessDate, CancellationToken ct)
     {
         await using var s = await db.OpenAsync(ct);
-        return await s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM inventory.reconciliation_runs WHERE organization_id = @o AND business_date = @d AND requested_by IS NULL)", ("o", organizationId), ("d", businessDate));
+        return await HasNightlyRunAsync(s, organizationId, businessDate);
     }
+
+    private static Task<bool> HasNightlyRunAsync(DbSession s, Guid organizationId, DateOnly businessDate)
+        => s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM inventory.reconciliation_runs WHERE organization_id = @o AND business_date = @d AND requested_by IS NULL)", ("o", organizationId), ("d", businessDate));
 
     private static ReconciliationRun MapRun(NpgsqlDataReader r) => new(r.Get<Guid>("id"), r.Get<DateOnly>("business_date"), r.Get<DateTimeOffset>("run_at"), r.Get<Guid?>("requested_by"),
         r.Get<int>("batches_checked"), r.Get<int>("open_findings"), r.Get<int>("new_findings"));

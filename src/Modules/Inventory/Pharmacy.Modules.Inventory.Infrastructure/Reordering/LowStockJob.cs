@@ -40,7 +40,7 @@ public sealed class LowStockJob(Db db, StockBranches branches, ReorderLevels lev
 
             // Only the run that inserts the row notifies, also when two runs overlap.
             var fallen = await s.QueryAsync("""
-                INSERT INTO inventory.low_stock (organization_id, branch_id, medicine_id, since) SELECT @o, @b, m, @at FROM unnest(@low) AS n (m) ON CONFLICT DO NOTHING RETURNING medicine_id
+                INSERT INTO inventory.low_stock (organization_id, branch_id, medicine_id, since) SELECT @o, @b, m, @at FROM unnest(@low) AS n (m) ORDER BY m ON CONFLICT DO NOTHING RETURNING medicine_id
                 """, r => low[r.GetGuid(0)], parameters);
             if (notify && fallen.Count > 0)
             {

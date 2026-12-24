@@ -52,7 +52,7 @@ public sealed class Valuation(Db db, ISettingsReader settings) : IInventoryValua
                         CASE WHEN b.quarantined_at IS NOT NULL THEN 'Q' WHEN b.expiry_date <= @date THEN 'E' WHEN b.expiry_date <= @near THEN 'N' ELSE 'S' END AS bucket
                     FROM (SELECT batch_id, sum(quantity_delta) AS quantity FROM inventory.stock_movements WHERE organization_id = @o AND branch_id = @b AND business_date <= @date GROUP BY batch_id) m
                     JOIN inventory.batches b ON b.id = m.batch_id WHERE m.quantity <> 0) batches
-                GROUP BY medicine_id ON CONFLICT DO NOTHING
+                GROUP BY medicine_id ORDER BY medicine_id ON CONFLICT DO NOTHING
                 """, [.. branch, ("date", date), ("near", date.AddDays(nearDays))]);
         }
     }

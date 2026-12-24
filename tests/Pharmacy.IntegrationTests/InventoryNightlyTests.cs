@@ -30,7 +30,7 @@ public sealed class InventoryReconciliationTests(TestPharmacy pharmacy) : Invent
 
     private Task ExecuteAsync(string sql, Guid batch) => Pharmacy.ExecuteAsync(sql, ("b", batch));
 
-    [Fact] // US-04-18-AC1 … AC6, TS-04-124 … TS-04-129
+    [Fact] // US-04-18-AC1, AC2, AC3, AC4, AC5, AC6, TS-04-124, TS-04-125, TS-04-126, TS-04-127, TS-04-128, TS-04-129; transfers of AC5 are deferred (D-17)
     public async Task Injected_differences_are_found_reported_once_and_never_corrected()
     {
         var today = (await Pharmacy.StockContextAsync()).BusinessDate;
@@ -39,6 +39,7 @@ public sealed class InventoryReconciliationTests(TestPharmacy pharmacy) : Invent
         await Pharmacy.SellAsync(await Pharmacy.StockContextAsync(), Line(medicine, 7));
         var drift = await Pharmacy.BatchAsync(medicine, 50);
         var gap = await Pharmacy.BatchAsync(medicine, 0);
+        var hole = await Pharmacy.BatchAsync(medicine, 0);
         var stale = await Pharmacy.BatchAsync(medicine, 5, today.AddDays(-1));
         await Pharmacy.BatchAsync(medicine, 5, today);
         var first = await RunAsync();
@@ -47,27 +48,44 @@ public sealed class InventoryReconciliationTests(TestPharmacy pharmacy) : Invent
 
         await ExecuteAsync("UPDATE inventory.batch_balances SET on_hand = 51, reserved = 10 WHERE batch_id = @b", drift);
         await ExecuteAsync("UPDATE inventory.batch_balances SET last_movement_sequence = 3 WHERE batch_id = @b", gap);
+        await ExecuteAsync("""
+            INSERT INTO inventory.stock_movements (id, organization_id, branch_id, medicine_id, batch_id, batch_sequence, type, quantity_delta, balance_after, unit_cost, source_document_type, source_document_id, occurred_at, business_date, user_id, correlation_id)
+            SELECT gen_random_uuid(), organization_id, branch_id, medicine_id, batch_id, 4, 'SaleVoid', 1, 1, unit_cost, 'Sale', gen_random_uuid(), now(), business_date, user_id, 'test' FROM inventory.stock_movements WHERE batch_id = @b AND batch_sequence = 2;
+            UPDATE inventory.batch_balances SET on_hand = 1, last_movement_sequence = 4 WHERE batch_id = @b;
+            UPDATE inventory.batches SET status = 'Active' WHERE id = @b
+            """, hole); // 1, 2, 4
         await ExecuteAsync("UPDATE inventory.batches SET status = 'Active' WHERE id = @b", stale);
         await Pharmacy.ExecuteAsync("UPDATE inventory.batches SET status = 'Active' WHERE expiry_date = @d", ("d", today)); // the expiry job has not run yet
 
         var second = await RunAsync();
         (await FindingsAsync(second)).Should().BeEquivalentTo(new[]
         {
-            (drift, "ON_HAND_SUM", "50", "51"), (drift, "BALANCE_AFTER", "51", "50"), (drift, "RESERVED_SUM", "0", "10"), (gap, "SEQUENCE_GAP", "2", "3"), (stale, "STATUS_DERIVATION", "Expired", "Active"),
+            (drift, "ON_HAND_SUM", "50", "51"), (drift, "BALANCE_AFTER", "51", "50"), (drift, "RESERVED_SUM", "0", "10"), (gap, "SEQUENCE_GAP", "2", "3"), (hole, "SEQUENCE_GAP", "3", "4"), (stale, "STATUS_DERIVATION", "Expired", "Active"),
         });
         (await Pharmacy.BalanceAsync(drift)).Should().Be((51, 10, 1L, "Active"), "it reports and does not correct");
-        (await Pharmacy.ScalarAsync<string>("SELECT parameters ->> 'batchCount' FROM platform.notifications WHERE type = 'RECONCILIATION_DRIFT_DETECTED'")).Should().Be("3");
+        (await Pharmacy.ScalarAsync<string>("SELECT parameters ->> 'batchCount' FROM platform.notifications WHERE type = 'RECONCILIATION_DRIFT_DETECTED'")).Should().Be("4");
         (await Pharmacy.AuditCountAsync("INVENTORY.RECONCILIATION_DRIFT_DETECTED", second.Id)).Should().Be(1);
 
         await ExecuteAsync("UPDATE inventory.batch_balances SET last_movement_sequence = 2 WHERE batch_id = @b", gap);
+        await ExecuteAsync("""
+            SET LOCAL session_replication_role = replica;
+            DELETE FROM inventory.stock_movements WHERE batch_id = @b AND batch_sequence = 4;
+            UPDATE inventory.batch_balances SET on_hand = 0, last_movement_sequence = 2 WHERE batch_id = @b;
+            UPDATE inventory.batches SET status = 'Depleted' WHERE id = @b
+            """, hole);
         var third = await RunAsync();
         (third["openFindings"].GetInt32(), third["newFindings"].GetInt32()).Should().Be((4, 0));
         (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM platform.notifications WHERE type = 'RECONCILIATION_DRIFT_DETECTED'")).Should().Be(1, "nothing new was found");
         (await Pharmacy.ScalarAsync<Guid>("SELECT first_run_id FROM inventory.reconciliation_findings WHERE batch_id = @b AND check_code = 'ON_HAND_SUM'", ("b", drift))).Should().Be(second.Id);
         (await Pharmacy.ScalarAsync<bool>("SELECT resolved_at IS NOT NULL FROM inventory.reconciliation_findings WHERE batch_id = @b", ("b", gap))).Should().BeTrue();
-        (await FindingsAsync(second)).Should().HaveCount(5, "the history stays");
+        (await FindingsAsync(second)).Should().HaveCount(6, "the history stays");
 
         await ExecuteAsync("UPDATE inventory.batch_balances SET on_hand = 50, reserved = 0 WHERE batch_id = @b", drift);
+
+        await ExecuteAsync("CREATE TABLE inventory.saved AS SELECT * FROM inventory.batch_balances WHERE batch_id = '" + clean + "'; DELETE FROM inventory.batch_balances WHERE batch_id = @b", clean);
+        (await FindingsAsync(await RunAsync())).Where(f => f.Batch == clean).Select(f => (f.Check, f.Expected, f.Actual)).Should().BeEquivalentTo(
+            new[] { ("ON_HAND_SUM", "93", "0"), ("BALANCE_AFTER", "0", "93"), ("SEQUENCE_GAP", "2", "0"), ("STATUS_DERIVATION", "Depleted", "Active") }, "a lost balance row is a difference too");
+        await Pharmacy.ExecuteAsync("INSERT INTO inventory.batch_balances SELECT * FROM inventory.saved; DROP TABLE inventory.saved");
         (await Pharmacy.BalanceAsync(clean)).OnHand.Should().Be(93);
     }
 
@@ -120,7 +138,7 @@ public sealed class InventoryValuationTests(TestPharmacy pharmacy) : InventoryTe
         await Pharmacy.BatchAsync(medicine, 3, today, 11);
         await Pharmacy.BatchAsync(medicine, 7, today.AddDays(200), 12, quarantined: true);
 
-        await RunJobAsync(today.AddDays(1), 4);
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => RunJobAsync(today.AddDays(1), 4))); // also when several run at once
         await RunJobAsync(today.AddDays(1), 5);
         await RunJobAsync(today.AddDays(3), 4);
 

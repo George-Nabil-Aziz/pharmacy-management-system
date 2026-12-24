@@ -76,6 +76,21 @@ public sealed class InventoryReorderTests(TestPharmacy pharmacy) : InventoryTest
         (await NotificationsAsync(medicine)).Should().Be(1, "at most one in 24 hours (FR-10-025)");
     }
 
+    [Fact] // US-04-16-AC7, US-10-09-AC3, TS-04-116, TS-10-056 (another organization: D-03)
+    public async Task Only_authorized_users_of_the_branch_change_levels_and_are_notified()
+    {
+        var (cashier, elsewhere) = (await Pharmacy.UserAsync("CASHIER"), await Pharmacy.UserAsync("MANAGER", branches: Pharmacy.OtherBranchId));
+        var medicine = await MedicineAsync();
+        var url = $"{Url}/reorder-settings/{medicine}";
+        (await cashier.PutAsync(url, new { minQuantity = 5, maxQuantity = 40 })).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+        (await elsewhere.PutAsync(url, new { minQuantity = 5, maxQuantity = 40 })).Code.Should().Be("IDENTITY.BRANCH_ACCESS_DENIED");
+
+        await Pharmacy.BatchAsync(medicine, 1);
+        await RunJobAsync();
+        (await NotificationsAsync(medicine)).Should().Be(1);
+        (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM platform.notification_recipients WHERE user_id = ANY(@u)", ("u", new[] { cashier.Id, elsewhere.Id }))).Should().Be(0);
+    }
+
     [Fact] // US-04-16-AC5, TS-04-114: no movement, the stock just stopped being sellable
     public async Task Stock_that_expires_is_noticed()
     {

@@ -10,6 +10,7 @@ CREATE TABLE inventory.reconciliation_runs (
     new_findings    integer     NOT NULL,
     CONSTRAINT ux_reconciliation_runs_id UNIQUE (organization_id, id)
 );
+CREATE UNIQUE INDEX ux_reconciliation_runs_nightly ON inventory.reconciliation_runs (organization_id, business_date) WHERE requested_by IS NULL;
 CREATE INDEX ix_reconciliation_runs_time ON inventory.reconciliation_runs (organization_id, run_at DESC);
 
 -- One row for as long as the same problem lasts.

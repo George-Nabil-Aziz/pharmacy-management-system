@@ -3,6 +3,7 @@ using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
+using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
 using Pharmacy.Modules.Organization.Contracts;
@@ -26,13 +27,14 @@ public sealed class ExpiryJob(Db db, StockBranches branches, ISettingsReader set
         foreach (var branch in await branches.ActiveAsync(cancellationToken))
         {
             var context = branch.Context;
-            await using (var s = await db.OpenAsync(cancellationToken))
+            await db.TransactAsync(async s =>
             {
                 await s.ExecuteAsync("""
                     UPDATE inventory.batches SET status = 'Expired'
                     WHERE organization_id = @o AND branch_id = @b AND expiry_date <= @today AND status IN ('Active', 'Depleted') AND quarantined_at IS NULL
                     """, ("o", context.OrganizationId), ("b", context.BranchId), ("today", context.BusinessDate));
-            }
+                return Result.Success();
+            }, cancellationToken);
 
             // Batches stay unreported while the setting is off, so nothing is missed when it is turned on again.
             if (branch.LocalTime >= Morning && await settings.GetAsync(PharmacySettings.ExpiryNotificationsEnabled, context.OrganizationId, context.BranchId, cancellationToken))
@@ -48,8 +50,8 @@ public sealed class ExpiryJob(Db db, StockBranches branches, ISettingsReader set
     private Task<Result> ReportAsync(StockContext context, string type, string reportedOn, string isDue, int nearDays, CancellationToken ct)
         => db.TransactAsync(async s =>
         {
-            (string, object?)[] parameters = [("o", context.OrganizationId), ("b", context.BranchId), ("today", context.BusinessDate), ("near", context.BusinessDate.AddDays(nearDays))];
-            if (await s.ScalarAsync<bool>($"SELECT EXISTS (SELECT 1 FROM inventory.batches WHERE organization_id = @o AND branch_id = @b AND {reportedOn} = @today)", parameters))
+            (string, object?)[] parameters = [("o", context.OrganizationId), ("b", context.BranchId), ("today", context.BusinessDate), ("near", context.BusinessDate.AddDays(nearDays)), ("type", type)];
+            if (await s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM inventory.expiry_notices WHERE organization_id = @o AND branch_id = @b AND type = @type AND business_date = @today)", parameters))
             {
                 return Result.Success();
             }
@@ -60,13 +62,19 @@ public sealed class ExpiryJob(Db db, StockBranches branches, ISettingsReader set
                 """, r => r.GetDecimal(0), parameters);
             if (values.Count > 0)
             {
+                // Another run was faster: its notice is out, so what only this run found waits for tomorrow.
+                if (await s.ExecuteAsync("INSERT INTO inventory.expiry_notices (organization_id, branch_id, type, business_date) VALUES (@o, @b, @type, @today) ON CONFLICT DO NOTHING", parameters) == 0)
+                {
+                    return Result.Failure(Errors.Concurrency);
+                }
+
                 await events.PublishAsync(new NotificationRequested(s.Transaction!, context.OrganizationId, context.BranchId, type,
                     new Dictionary<string, object?>
                     {
                         ["batchCount"] = values.Count,
                         ["valuation"] = Money.Of(values.Sum()).RoundToDocument().Amount.ToString("0.00", CultureInfo.InvariantCulture),
                         ["businessDate"] = context.BusinessDate,
-                    }, DedupKey: string.Create(CultureInfo.InvariantCulture, $"{type}:{context.BranchId}:{context.BusinessDate:yyyy-MM-dd}")), s.Ct);
+                    }), s.Ct);
             }
 
             return Result.Success();
