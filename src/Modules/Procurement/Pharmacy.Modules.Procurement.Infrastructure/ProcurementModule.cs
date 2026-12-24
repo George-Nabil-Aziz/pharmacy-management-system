@@ -1,12 +1,18 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.Modules.Procurement.Infrastructure.Endpoints;
+using Pharmacy.Modules.Procurement.Infrastructure.Suppliers;
 
 namespace Pharmacy.Modules.Procurement.Infrastructure;
 
 /// <summary>Registers the Procurement module: its services and its endpoints.</summary>
 public static class ProcurementModule
 {
-    public static IServiceCollection AddProcurementModule(this IServiceCollection services) => services;
+    public static IServiceCollection AddProcurementModule(this IServiceCollection services)
+        => services
+            .AddSingleton<SupplierService>()
+            .AddSingleton<SupplierContactService>();
 
-    public static IEndpointRouteBuilder MapProcurementEndpoints(this IEndpointRouteBuilder app) => app;
+    public static IEndpointRouteBuilder MapProcurementEndpoints(this IEndpointRouteBuilder app)
+        => app.MapSupplierEndpoints();
 }

@@ -1,0 +1,42 @@
+using Pharmacy.BuildingBlocks.Domain;
+using Pharmacy.BuildingBlocks.Infrastructure.Database;
+
+namespace Pharmacy.Modules.Patients.Infrastructure;
+
+/// <summary>The state of a patient that decides whether the record may be changed.</summary>
+internal sealed record PatientRecord(string Status, string AllergyStatus)
+{
+    public static readonly Error NotFound = new("PATIENTS.NOT_FOUND", "The patient was not found.", ErrorKind.NotFound);
+    public static readonly Error StatusUnchanged = new("PATIENTS.STATUS_UNCHANGED", "The record already has this status.", ErrorKind.Conflict);
+    private static readonly Error Inactive = new("PATIENTS.PATIENT_INACTIVE", "The patient is not active.", ErrorKind.Unprocessable);
+    private static readonly Error Merged = new("PATIENTS.PATIENT_MERGED", "The patient was merged into another patient.", ErrorKind.Unprocessable);
+    private static readonly Error Anonymized = new("PATIENTS.PATIENT_ANONYMIZED", "The patient was anonymized.", ErrorKind.Unprocessable);
+
+    /// <summary>
+    /// Locks the patient row until the end of the transaction, so that changes of one patient run one after the other,
+    /// and checks that the patient may be changed (VR-07-023).
+    /// </summary>
+    public static async Task<Result<PatientRecord>> LockForChangeAsync(DbSession s, Guid organizationId, Guid patientId, bool allowInactive = false)
+    {
+        var patient = await s.FirstAsync("SELECT status, allergy_status FROM patients.patients WHERE organization_id = @o AND id = @id FOR NO KEY UPDATE",
+            r => new PatientRecord(r.GetString(0), r.GetString(1)), ("o", organizationId), ("id", patientId));
+        var error = patient?.Status switch
+        {
+            null => NotFound,
+            "Merged" => Merged,
+            "Anonymized" => Anonymized,
+            "Inactive" when !allowInactive => Inactive,
+            _ => null,
+        };
+        return error is null ? Result<PatientRecord>.Success(patient!) : Result<PatientRecord>.Failure(error);
+    }
+
+    public static Task<bool> ExistsAsync(DbSession s, Guid organizationId, Guid patientId)
+        => s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM patients.patients WHERE organization_id = @o AND id = @id)", ("o", organizationId), ("id", patientId));
+}
+
+internal static class Text
+{
+    /// <summary>Trimmed text; empty becomes null.</summary>
+    public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

@@ -1,12 +1,26 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.Modules.Patients.Contracts;
+using Pharmacy.Modules.Patients.Infrastructure.Consents;
+using Pharmacy.Modules.Patients.Infrastructure.Endpoints;
+using Pharmacy.Modules.Patients.Infrastructure.Medical;
+using Pharmacy.Modules.Patients.Infrastructure.Profiles;
 
 namespace Pharmacy.Modules.Patients.Infrastructure;
 
 /// <summary>Registers the Patients module: its services and its endpoints.</summary>
 public static class PatientsModule
 {
-    public static IServiceCollection AddPatientsModule(this IServiceCollection services) => services;
+    public static IServiceCollection AddPatientsModule(this IServiceCollection services)
+        => services
+            .AddSingleton<PatientService>()
+            .AddSingleton<PatientSearch>()
+            .AddSingleton<ConsentService>()
+            .AddSingleton<IPatientConsents>(sp => sp.GetRequiredService<ConsentService>())
+            .AddSingleton<MedicalAccessLog>()
+            .AddSingleton<AllergyService>()
+            .AddSingleton<IActiveIngredientLookup, TemporaryActiveIngredientLookup>();
 
-    public static IEndpointRouteBuilder MapPatientsEndpoints(this IEndpointRouteBuilder app) => app;
+    public static IEndpointRouteBuilder MapPatientsEndpoints(this IEndpointRouteBuilder app)
+        => app.MapPatientEndpoints().MapMedicalEndpoints();
 }

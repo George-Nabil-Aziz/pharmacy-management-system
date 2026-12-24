@@ -18,6 +18,7 @@ public class ProblemDetailsMappingTests
     [InlineData(ErrorKind.Unauthenticated, 401)]
     [InlineData(ErrorKind.Locked, 423)]
     [InlineData(ErrorKind.TooManyRequests, 429)]
+    [InlineData(ErrorKind.Unavailable, 503)]
     public void Maps_error_kind_to_http_status(ErrorKind kind, int expected)
         => ProblemDetailsMapping.StatusFor(kind).Should().Be(expected);
 

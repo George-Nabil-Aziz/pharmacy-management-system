@@ -13,6 +13,7 @@ public enum ErrorKind
     Unauthenticated,
     Locked,
     TooManyRequests,
+    Unavailable,
 }
 
 /// <summary>A domain/application error with a stable machine-readable <see cref="Code"/> (MODULE.ERROR_NAME).</summary>

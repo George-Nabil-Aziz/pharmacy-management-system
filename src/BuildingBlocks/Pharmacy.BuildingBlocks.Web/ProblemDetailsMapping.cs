@@ -19,6 +19,7 @@ public static class ProblemDetailsMapping
         ErrorKind.Unauthenticated => StatusCodes.Status401Unauthorized,
         ErrorKind.Locked => StatusCodes.Status423Locked,
         ErrorKind.TooManyRequests => StatusCodes.Status429TooManyRequests,
+        ErrorKind.Unavailable => StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status500InternalServerError,
     };
 
