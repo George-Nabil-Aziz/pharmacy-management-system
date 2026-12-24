@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Pharmacy.Host.Bootstrap;
 using Pharmacy.Modules.Identity.Infrastructure;
@@ -57,7 +58,13 @@ public sealed class TestPharmacy : IAsyncLifetime
     public async Task<TestUser> UserAsync(string role, bool allBranches = false, params Guid[] branches)
     {
         var email = $"{role.ToLowerInvariant()}{Guid.NewGuid():N}@example.eg";
-        var id = await new UserStore(ConnectionString, TimeProvider.System).CreateActiveUserAsync(OrganizationId, email, $"Test {role}", Password);
+        // Copies the Owner's password hash and opens the session directly: hashing passwords is slow on purpose, and the
+        // real sign-in has its own tests.
+        var id = Guid.CreateVersion7();
+        await ExecuteAsync("""
+            INSERT INTO identity.users (id, organization_id, email, full_name, password_hash, status, must_change_password, security_stamp, created_at, updated_at)
+            SELECT @u, organization_id, @e, @n, password_hash, 'Active', false, gen_random_uuid(), now(), now() FROM identity.users WHERE id = @owner
+            """, ("u", id), ("e", email), ("n", $"Test {role}"), ("owner", OwnerId));
         await ExecuteAsync("INSERT INTO identity.user_roles (organization_id, user_id, role_id) SELECT @o, @u, id FROM identity.roles WHERE organization_id = @o AND system_code = @r",
             ("u", id), ("o", OrganizationId), ("r", role));
         await ExecuteAsync("UPDATE identity.users SET all_branches = @all WHERE id = @u", ("u", id), ("all", allBranches));
@@ -67,7 +74,10 @@ public sealed class TestPharmacy : IAsyncLifetime
             await ExecuteAsync("INSERT INTO identity.user_branches (organization_id, user_id, branch_id, is_default) VALUES (@o, @u, @b, @d)", ("o", OrganizationId), ("u", id), ("b", assigned[i]), ("d", i == 0));
         }
 
-        return await SignInAsync(id, email);
+        var session = Guid.CreateVersion7();
+        await ExecuteAsync("INSERT INTO identity.sessions (id, organization_id, user_id, created_at, last_activity_at) VALUES (@s, @o, @u, now(), now())",
+            ("s", session), ("o", OrganizationId), ("u", id));
+        return new TestUser(this, id, email, Factory.Services.GetRequiredService<TokenService>().CreateAccessToken(id, OrganizationId, session));
     }
 
     public async Task<TestUser> SignInAsync(Guid id, string email, string password = Password)

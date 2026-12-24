@@ -16,6 +16,7 @@ public sealed class ApiFactory(PostgreSqlFixture db) : WebApplicationFactory<Pro
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", db.ConnectionString);
+        builder.UseSetting("Serilog:MinimumLevel", "Warning"); // writing a line per request slows the suite down
     }
 }
 

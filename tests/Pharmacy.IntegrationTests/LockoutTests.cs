@@ -34,7 +34,8 @@ public sealed class LockoutTests(TestPharmacy pharmacy) : IClassFixture<TestPhar
     [Fact] // US-01-07-AC7, TS-01-035
     public async Task Login_history_is_paged_newest_first_without_hashes()
     {
-        var user = await pharmacy.UserAsync(SystemRoles.Cashier); // one successful login
+        var user = await pharmacy.UserAsync(SystemRoles.Cashier);
+        await pharmacy.SignInAsync(user.Id, user.Email); // one successful login
         await pharmacy.ExecuteAsync("""
             INSERT INTO identity.login_attempts (id, user_id, email_hash, ip_address, outcome, occurred_at)
             SELECT gen_random_uuid(), @u, repeat('a', 64), '10.0.0.1', 'Failed', now() - interval '1 hour' - (g / 2) * interval '1 minute' FROM generate_series(1, 59) g
