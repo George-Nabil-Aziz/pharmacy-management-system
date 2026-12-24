@@ -111,12 +111,14 @@ Every open decision has a default that the documentation and stories already fol
 | **2026-12-24** | The remaining quantity of an item is a generated column (`greatest(0, prescribed − dispensed)` in base units), so dispensing changes one number only; it is null while the item is free text. The verification of an item is that of its prescription, because all items must be confirmed together: `itemVerifiedBy`/`itemVerifiedAt` are not stored again | DATABASE-DESIGN §3.8, FR-08-010, FR-08-018 |
 | **2026-12-24** | **Prescription permissions follow the SPEC-01 §5.3 matrix:** only OWNER and PHARMACIST register, submit and cancel; CASHIER and MANAGER only read; `prescriptions.prescribers.manage` belongs to OWNER. SPEC-08 §5.2 grants more (for example registration by a cashier); changing the matrix is an owner decision | SPEC-01 §5.3, SPEC-08 §5.2 |
 | **2026-12-24** | Notes, doses and instructions of prescriptions are stored as plain text (`notes`, not `notes_enc`), for the reasons and with the protection recorded above for allergies | DATABASE-DESIGN §3.8, SECURITY-ARCHITECTURE §8.3 |
+| **2026-12-24** | **OPEN before go-live — no malware scanner (A-29, OD-G-01):** uploads are stored as `NotScanned` and can be opened, also in production, because the first release has no scanner and controlled medicines need an attachment. This departs from FR-08-012 (`NotScanned` only outside production). In place: only JPEG, PNG, PDF and HEIC by content, size and count limits, files outside the web root, `nosniff`, authorized and logged opening. The other scan states exist in the table and already block opening; with a scanner, take `NotScanned` out of `ScanStatus.IsUsable` | US-08-05-AC2, AC3, FR-08-012, FR-08-013 |
+| **2026-12-24** | **Attachments are streamed by** `GET …/attachments/{id}/content` instead of a 300-second link (`access-url`), which comes back with D-06. The type is the one found in the content, not the declared one. File details are stored with the attachment; there is no separate `platform.file_objects` table until a second module stores files. The folder is `Files:RootPath` (required, absolute or relative to the application folder); include it in the backup | US-08-05, US-08-06, ADR-006, D-06 |
 
 ## 3. Global open decisions
 
 | ID | Decision needed | Default until decided | Needed by |
 |---|---|---|---|
-| OD-G-01 | Malware scanning provider for uploads | ClamAV sidecar container; scan before object is marked available | Phase 6 |
+| OD-G-01 | Malware scanning provider for uploads | ClamAV sidecar container; scan before object is marked available. **Not available in the first release: prescription attachments are `NotScanned` (see section 2, 2026-12-24)** | Before go-live |
 | OD-G-02 | Production hosting provider and region (data residency, REG-04) | Any provider supporting managed PostgreSQL 17 with PITR, S3-compatible storage, and in-region hosting | Phase 9 |
 | OD-G-03 | Observability backend (Seq vs Grafana/Loki/Tempo vs managed APM) | Seq locally; OpenTelemetry exporters so the backend can be swapped | Phase 9 |
 | OD-G-04 | Email/SMS/WhatsApp providers for V1/Future notifications | None in MVP | V1.4 |

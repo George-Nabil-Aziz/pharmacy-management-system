@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Pharmacy.Modules.Prescriptions.Infrastructure.Attachments;
 
 namespace Pharmacy.Modules.Prescriptions.Infrastructure;
 
@@ -72,6 +73,8 @@ public sealed record PrescriptionView(
 
     /// <summary>Items that were taken off the prescription; they count nowhere (US-08-04-AC5).</summary>
     public IReadOnlyList<ItemView> RemovedItems { get; init; } = [];
+
+    public IReadOnlyList<AttachmentView> Attachments { get; init; } = [];
 
     /// <summary>Oldest first.</summary>
     public IReadOnlyList<StatusChange> History { get; init; } = [];

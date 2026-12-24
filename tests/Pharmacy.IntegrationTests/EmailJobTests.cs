@@ -157,6 +157,7 @@ public sealed class EmailJobTests(PostgreSqlFixture fixture) : IClassFixture<Pos
             builder.UseEnvironment("Production");
             builder.UseSetting("ConnectionStrings:Default", connectionString);
             builder.UseSetting("Auth:SigningKeyPem", ECDsa.Create(ECCurve.NamedCurves.nistP256).ExportPkcs8PrivateKeyPem());
+            builder.UseSetting("Files:RootPath", Path.Combine(AppContext.BaseDirectory, "test-files"));
             foreach (var (key, value) in settings) builder.UseSetting(key, value);
         }
     }

@@ -16,4 +16,7 @@ public static class PrescriptionStatus
 
     /// <summary>Something was dispensed, so header and items are final (BR-08-011).</summary>
     public static bool IsDispensed(string status) => status is PartiallyDispensed or FullyDispensed;
+
+    /// <summary>Attachments may be added, also as further evidence after verification (FR-08-014).</summary>
+    public static bool CanAttach(string status) => status is not (Cancelled or Expired);
 }

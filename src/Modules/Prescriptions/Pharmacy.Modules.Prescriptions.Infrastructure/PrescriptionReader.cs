@@ -3,6 +3,7 @@ using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Patients.Contracts;
+using Pharmacy.Modules.Prescriptions.Infrastructure.Attachments;
 
 namespace Pharmacy.Modules.Prescriptions.Infrastructure;
 
@@ -35,6 +36,7 @@ public sealed class PrescriptionReader(Db db, IMedicalAccessLog accessLog, IPati
             PatientName = patient?.FullName,
             Items = [.. items.Where(i => !i.IsRemoved)],
             RemovedItems = [.. items.Where(i => i.IsRemoved)],
+            Attachments = await AttachmentService.ListAsync(s, access, id),
             History = await HistoryAsync(s, access, id),
         });
     }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.Modules.Prescriptions.Infrastructure.Attachments;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Endpoints;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Prescribers;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Registration;
@@ -15,8 +16,9 @@ public static class PrescriptionsModule
             .AddSingleton<PrescriptionReader>()
             .AddSingleton<PrescriptionChanges>()
             .AddSingleton<PrescriptionItemService>()
-            .AddSingleton<PrescriptionService>();
+            .AddSingleton<PrescriptionService>()
+            .AddSingleton<AttachmentService>();
 
     public static IEndpointRouteBuilder MapPrescriptionsEndpoints(this IEndpointRouteBuilder app)
-        => app.MapPrescriberEndpoints().MapPrescriptionEndpoints();
+        => app.MapPrescriberEndpoints().MapPrescriptionEndpoints().MapAttachmentEndpoints();
 }

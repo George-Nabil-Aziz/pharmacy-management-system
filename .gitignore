@@ -20,3 +20,6 @@ Thumbs.db
 
 # Local PostgreSQL data (tools/db-local)
 tools/db-local/.pgdata/
+
+# Uploaded files of the development host (Files:RootPath)
+/.files/

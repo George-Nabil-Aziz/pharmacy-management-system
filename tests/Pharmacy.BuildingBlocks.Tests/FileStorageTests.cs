@@ -110,6 +110,25 @@ public sealed class FileStorageTests : IDisposable
     public void Empty_files_are_rejected()
         => FileValidator.Validate(FilePurpose.PrescriptionImage, "application/pdf", [], 0).Error!.Code.Should().Be("FILES.EMPTY");
 
+    [Theory] // US-08-05-AC4, TS-08-025, SEC-I-06: the content decides, whatever the browser says
+    [InlineData("FFD8FFE000104A4649460001", "image/jpeg")]
+    [InlineData("89504E470D0A1A0A0000000D", "image/png")]
+    [InlineData("255044462D312E370A000000", "application/pdf")]
+    [InlineData("000000186674797068656963", "image/heic")] // ....ftypheic
+    [InlineData("000000186674797061766966", null)] // ....ftypavif
+    [InlineData("4D5A90000300000004000000", null)] // a program
+    [InlineData("3C73766720786D6C6E733D22", null)] // <svg
+    [InlineData("FFD8", null)]
+    public void The_type_of_a_prescription_file_is_found_from_its_content(string hex, string? expected)
+        => FileValidator.Detect(FilePurpose.PrescriptionImage, Convert.FromHexString(hex), 100, 1000).Value.Should().Be(expected);
+
+    [Theory]
+    [InlineData(0, "FILES.EMPTY")]
+    [InlineData(1000, null)]
+    [InlineData(1001, "FILES.TOO_LARGE")]
+    public void The_caller_sets_the_size_limit(long length, string? code)
+        => FileValidator.Detect(FilePurpose.PrescriptionImage, Png, length, 1000).Error?.Code.Should().Be(code);
+
     [Fact]
     public void Import_files_allow_csv_and_xlsx_up_to_twenty_megabytes()
     {
