@@ -90,7 +90,7 @@ internal static class SaleData
                     WHERE s.total_amount <> (SELECT sum(l.total_amount) FROM sales.sale_lines l WHERE l.sale_id = s.id) OR s.total_amount <> (SELECT COALESCE(sum(p.amount), 0) FROM sales.payments p WHERE p.sale_id = s.id)),
                 (SELECT 'drawer ' || string_agg(s.id::text, ',') FROM sales.sales s
                     WHERE (SELECT COALESCE(sum(p.amount), 0) FROM sales.payments p WHERE p.sale_id = s.id AND p.method = 'Cash')
-                       <> (SELECT COALESCE(sum(c.amount), 0) FROM sales.cash_movements c WHERE c.source_document_id = s.id AND c.cash_session_id = s.cash_session_id)),
+                       <> (SELECT COALESCE(sum(c.amount), 0) FROM sales.cash_movements c WHERE c.source_document_id = s.id AND c.cash_session_id = s.cash_session_id AND c.business_date = s.business_date)),
                 (SELECT 'invoice numbers ' || count(*) FROM sales.sales HAVING count(*) <> COALESCE((SELECT sum(last_value) FROM org.document_sequences WHERE doc_type = 'INV'), 0)))
             """);
         wrong.Should().BeEmpty();

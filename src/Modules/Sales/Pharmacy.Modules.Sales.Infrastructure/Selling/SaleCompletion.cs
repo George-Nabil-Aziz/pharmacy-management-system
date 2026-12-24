@@ -123,7 +123,7 @@ public sealed class SaleCompletion(
         // Dispensing (T-6.7): record what was dispensed of each prescription item here, with rows.Lines and rows.Allocations.
         if (payments.Value!.SingleOrDefault(p => p.Method == PaymentRules.Cash) is { } paidCash)
         {
-            await cash.AppendAsync(s, actor, session.Value!, new CashMovement(CashMovementType.SaleCash, paidCash.Amount, "Sale", saleId));
+            await cash.AppendAsync(s, actor, session.Value!, new CashMovement(CashMovementType.SaleCash, paidCash.Amount, "Sale", saleId, At: context.At));
         }
 
         // The last lock, and nothing can be refused after it: numbers have no gaps, and other sales wait only for these inserts.
