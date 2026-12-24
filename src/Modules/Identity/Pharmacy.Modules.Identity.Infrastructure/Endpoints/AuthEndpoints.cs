@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -11,8 +10,6 @@ namespace Pharmacy.Modules.Identity.Infrastructure.Endpoints;
 
 public sealed record LoginRequest(string? Email, string? Password);
 
-public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
-
 /// <summary>/api/v1/auth endpoints (SPEC-01 §10, ADR-005). The refresh token travels only in an HttpOnly cookie.</summary>
 public static class AuthEndpoints
 {
@@ -23,7 +20,7 @@ public static class AuthEndpoints
     {
         var auth = app.MapGroup("/api/v1/auth");
 
-        auth.MapPost("/login", async (LoginRequest request, HttpContext http, AuthService authService, LoginRateLimiter limiter, CancellationToken ct) =>
+        auth.MapPost("/login", async (LoginRequest request, HttpContext http, AuthService authService, AttemptLimiter limiter, CancellationToken ct) =>
         {
             var errors = new Dictionary<string, string[]>();
             if (string.IsNullOrWhiteSpace(request.Email)) errors["email"] = ["COMMON.REQUIRED"];
@@ -33,18 +30,15 @@ public static class AuthEndpoints
                 return ProblemDetailsMapping.ToHttpResult(new Error("COMMON.VALIDATION_FAILED", "Validation failed.", ErrorKind.Validation, errors), http);
             }
 
-            var ip = http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var ip = http.ClientIp();
             var userAgent = http.Request.Headers.UserAgent.ToString();
-            var wait = limiter.TryAcquire(ip, EmailAddress.Normalize(request.Email!));
-            if (wait is not null)
+            if (limiter.Login(ip, EmailAddress.Normalize(request.Email!)) is { } wait)
             {
                 await authService.RecordRateLimitedAsync(request.Email!, ip, userAgent, ct);
-                var seconds = Math.Max(1, (int)Math.Ceiling(wait.Value.TotalSeconds));
-                http.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
-                return ProblemDetailsMapping.ToHttpResult(new Error("COMMON.RATE_LIMITED", "Too many attempts. Please wait and try again.", ErrorKind.TooManyRequests), http);
+                return http.RateLimited(wait);
             }
 
-            var result = await authService.LoginAsync(request.Email!, request.Password!, ip, userAgent, ct);
+            var result = await authService.LoginAsync(request.Email!, request.Password!, ip, userAgent, http.TraceIdentifier, ct);
             if (!result.IsSuccess)
             {
                 return ProblemDetailsMapping.ToHttpResult(result.Error!, http);
@@ -58,7 +52,7 @@ public static class AuthEndpoints
         auth.MapPost("/refresh", async (HttpContext http, AuthService authService, CancellationToken ct) =>
         {
             var token = http.Request.Cookies[RefreshCookie];
-            var result = await authService.RefreshAsync(token ?? string.Empty, ct);
+            var result = await authService.RefreshAsync(token ?? string.Empty, http.TraceIdentifier, ct);
             if (!result.IsSuccess)
             {
                 ClearRefreshCookie(http);
@@ -69,19 +63,31 @@ public static class AuthEndpoints
             return Results.Ok(new { accessToken = result.Value.AccessToken, expiresIn = result.Value.ExpiresInSeconds });
         }).AllowAnonymous();
 
+        // Anonymous on purpose: signing out must work with the cookie alone when the access token has expired, and repeating
+        // it is not an error (US-01-04-AC2). It can only end the session whose cookie or token is presented.
         auth.MapPost("/logout", async (HttpContext http, AuthService authService, CancellationToken ct) =>
         {
-            await authService.LogoutAsync(http.Actor().SessionId, ct);
+            if (http.Request.Cookies[RefreshCookie] is { Length: > 0 } cookie)
+            {
+                await authService.LogoutAsync(cookie, ct);
+            }
+
+            if (Guid.TryParse(http.User.FindFirst("sid")?.Value, out var sessionId))
+            {
+                await authService.LogoutAsync(sessionId, ct);
+            }
+
             ClearRefreshCookie(http);
             return Results.NoContent();
-        }).RequireSignedIn(allowedWhilePasswordChangeIsRequired: true);
+        }).AllowAnonymous();
 
-        auth.MapPost("/password/change", async (ChangePasswordRequest request, HttpContext http, AuthService authService, CancellationToken ct) =>
+        auth.MapPost("/logout-all", async (HttpContext http, AuthService authService, CancellationToken ct) =>
         {
             var actor = http.Actor();
-            var result = await authService.ChangePasswordAsync(actor.UserId, actor.SessionId, request.CurrentPassword ?? string.Empty, request.NewPassword ?? string.Empty, ct);
-            return result.IsSuccess ? Results.NoContent() : ProblemDetailsMapping.ToHttpResult(result.Error!, http);
-        }).RequireSignedIn(allowedWhilePasswordChangeIsRequired: true);
+            var result = await authService.LogoutAllAsync(actor.OrganizationId, actor.UserId, actor.CorrelationId, ct);
+            ClearRefreshCookie(http);
+            return http.Reply(result);
+        }).RequireSignedIn();
 
         auth.MapGet("/me", async (HttpContext http, UserStore users, CancellationToken ct) =>
         {
@@ -103,7 +109,9 @@ public static class AuthEndpoints
             });
         }).RequireSignedIn(allowedWhilePasswordChangeIsRequired: true);
 
+        app.MapPasswordEndpoints();
         app.MapRoleEndpoints();
+        app.MapUserEndpoints();
 
         return app;
     }

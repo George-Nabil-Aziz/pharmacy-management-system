@@ -72,6 +72,10 @@ Every open decision has a default that the documentation and stories already fol
 | 2026-11-10 | `PricesIncludeTax` is organization-level only (uniform tax mode) | SPEC-06, SPEC-02 OD-02-11 |
 | 2026-11-10 | Per-role discount limits stored in the `RoleDiscountLimits` organization setting, not on `Role` | SPEC-06, SPEC-01 OD-01-04 |
 | 2026-11-10 | Error prefix `IDENTITY.*` (not `AUTH.*`); POS override entity `ManagerOverride`; audit chain sealed asynchronously every 10 s with daily external anchoring in V1; ledger partitioned by `business_date`; lock timeout 3 s with 2 retries; restock into expired/quarantined batch forbidden | ADR-003, ADR-005, ADR-008, SPEC-01, SPEC-04, SPEC-06, SPEC-10 |
+| **2026-12-24** | Identity audit events use the SPEC-10 §8.3 codes, not the `identity.*` names of SPEC-01 §8.3. Successful and failed logins stay in `login_attempts` only (SPEC-01 §8.3); the audit log gets the lockout | SPEC-10 §8.3, US-01-07 |
+| **2026-12-24** | `POST /auth/logout` is anonymous: it accepts the refresh cookie or the access token and answers 204 without either (US-01-04-AC2). It is added to the anonymous list of NFR-G-07 | US-01-04 |
+| **2026-12-24** | Password-reset and invitation tokens share one table, `identity.user_tokens`. E-mails go through `platform.emails` and a background job (SMTP settings `Email:*`, link address `App:PublicUrl`); without SMTP they stay queued | US-01-06, US-01-11 |
+| **2026-12-24** | In user administration an unknown role or branch id answers 404 (`IDENTITY.ROLE_NOT_FOUND`, `ORG.BRANCH_NOT_FOUND`) and an inactive branch 400 `IDENTITY.BRANCH_INVALID`. Only an Owner manages an Owner, also when the actor has organization-wide scope (SAC-01-05) | SPEC-01 §9, US-01-12, US-01-14 |
 
 ## 3. Global open decisions
 

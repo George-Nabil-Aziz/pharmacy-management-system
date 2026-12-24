@@ -37,8 +37,8 @@ public sealed class TokenService(ECDsa signingKey, string issuer, TimeProvider c
         return new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }.CreateToken(descriptor);
     }
 
-    /// <summary>A 256-bit random opaque token (base64url). Only its SHA-256 hash is stored.</summary>
-    public static string CreateRefreshToken() => Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
+    /// <summary>A 256-bit random opaque token for refresh cookies and e-mail links (base64url). Only its SHA-256 hash is stored.</summary>
+    public static string CreateToken() => Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
 
     public static string Hash(string value) => Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(value)));
 }

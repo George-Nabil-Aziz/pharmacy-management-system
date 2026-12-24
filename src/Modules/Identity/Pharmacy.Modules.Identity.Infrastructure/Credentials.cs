@@ -1,0 +1,109 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Identity;
+using Pharmacy.BuildingBlocks.Domain;
+using Pharmacy.BuildingBlocks.Infrastructure.Database;
+
+namespace Pharmacy.Modules.Identity.Infrastructure;
+
+/// <summary>The account columns needed to authenticate someone and to write to them.</summary>
+internal sealed record Account(Guid Id, Guid OrganizationId, string Email, string FullName, string Language, string? PasswordHash, string Status, bool MustChangePassword);
+
+/// <summary>Where a password was typed, for the login history and the audit log.</summary>
+internal sealed record AttemptSource(string? IpAddress, string? UserAgent, string? CorrelationId);
+
+/// <summary>
+/// The only place that verifies a password. 5 consecutive failures lock the e-mail for 15 minutes; login, change of the
+/// own password and the manager override count together (FR-01-016). The counter is keyed by the e-mail hash, so unknown
+/// e-mails lock exactly like real accounts, and a hash is always verified so that response times match.
+/// Lock order everywhere: <c>login_locks</c> row first, then the <c>users</c> row.
+/// </summary>
+internal static class Credentials
+{
+    private const int MaxFailedAttempts = 5;
+    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+    private static readonly string DummyHash = UserStore.Hasher.HashPassword(new object(), "dummy-password-for-timing-1");
+
+    public static readonly Error Invalid = new("IDENTITY.INVALID_CREDENTIALS", "The e-mail or password is incorrect.", ErrorKind.Unauthenticated);
+
+    private sealed record LockRow(int FailedCount, DateTime? LockedUntil);
+
+    /// <summary>
+    /// Returns the active account of the e-mail when the password is right, otherwise <see cref="Invalid"/> or
+    /// <c>IDENTITY.ACCOUNT_LOCKED</c>. The caller must commit in both cases (<see cref="IdentityDb.CommitAlwaysAsync"/>).
+    /// </summary>
+    public static async Task<Result<Account>> VerifyAsync(DbSession s, string email, string password, AttemptSource source, DateTime now)
+    {
+        var emailHash = TokenService.Hash(email);
+        await s.ExecuteAsync("INSERT INTO identity.login_locks (email_hash) VALUES (@h) ON CONFLICT DO NOTHING", ("h", emailHash));
+        var row = (await s.FirstAsync("SELECT failed_count, locked_until FROM identity.login_locks WHERE email_hash = @h FOR UPDATE",
+            r => new LockRow(r.GetInt32(0), r.IsDBNull(1) ? null : r.GetDateTime(1)), ("h", emailHash)))!;
+        var account = await FindForUpdateAsync(s, email);
+
+        if (row.LockedUntil > now)
+        {
+            await RecordAsync(s, account?.Id, emailHash, source, "Locked", "IDENTITY.ACCOUNT_LOCKED", now);
+            return Result<Account>.Failure(Locked(row.LockedUntil.Value - now));
+        }
+
+        if (Matches(account?.PasswordHash ?? DummyHash, password) && account is { Status: "Active" or "Locked" })
+        {
+            await ClearLockAsync(s, email);
+            if (account.Status == "Locked")
+            {
+                await SetLockedUntilAsync(s, account.Id, null, now);
+            }
+
+            return Result<Account>.Success(account);
+        }
+
+        var lockNow = row.FailedCount + 1 >= MaxFailedAttempts;
+        var lockedUntil = now.Add(LockoutDuration);
+        await s.ExecuteAsync("UPDATE identity.login_locks SET failed_count = @c, locked_until = @u WHERE email_hash = @h",
+            ("c", lockNow ? 0 : row.FailedCount + 1), ("u", lockNow ? lockedUntil : null), ("h", emailHash));
+        if (lockNow && account is { Status: "Active" or "Locked" })
+        {
+            await SetLockedUntilAsync(s, account.Id, lockedUntil, now);
+            await s.AuditOwnAsync(account.OrganizationId, account.Id, "IDENTITY.ACCOUNT_LOCKED", source.CorrelationId, new { lockedUntil });
+        }
+
+        await RecordAsync(s, account?.Id, emailHash, source, lockNow ? "Locked" : "Failed", lockNow ? "IDENTITY.ACCOUNT_LOCKED" : Invalid.Code, now);
+        return Result<Account>.Failure(lockNow ? Locked(LockoutDuration) : Invalid);
+    }
+
+    public static bool Matches(string hash, string password)
+        => UserStore.Hasher.VerifyHashedPassword(new object(), hash, password) != PasswordVerificationResult.Failed;
+
+    public static Task<Account?> FindForUpdateAsync(DbSession s, string email)
+        => s.FirstAsync("""
+            SELECT id, organization_id, email, full_name, preferred_language, password_hash, status, must_change_password
+            FROM identity.users WHERE email = @email FOR UPDATE
+            """, r => new Account(r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.GetString(6), r.GetBoolean(7)),
+            ("email", email));
+
+    /// <summary>Forgets the failed attempts of an e-mail.</summary>
+    public static Task ClearLockAsync(DbSession s, string email)
+        => s.ExecuteAsync("UPDATE identity.login_locks SET failed_count = 0, locked_until = NULL WHERE email_hash = @h", ("h", TokenService.Hash(email)));
+
+    /// <summary>Locks the user, or makes them active again when <paramref name="lockedUntil"/> is null.</summary>
+    public static Task SetLockedUntilAsync(DbSession s, Guid userId, DateTime? lockedUntil, DateTime now)
+        => s.ExecuteAsync("UPDATE identity.users SET status = @s, locked_until = @u, updated_at = @now WHERE id = @id",
+            ("s", lockedUntil is null ? "Active" : "Locked"), ("u", lockedUntil), ("now", now), ("id", userId));
+
+    public static Task RecordAsync(DbSession s, Guid? userId, string emailHash, AttemptSource source, string outcome, string? failureCode, DateTime now)
+        => s.ExecuteAsync("""
+            INSERT INTO identity.login_attempts (id, user_id, email_hash, ip_address, user_agent, outcome, failure_code, occurred_at)
+            VALUES (@id, @user, @h, @ip, @ua, @outcome, @code, @now)
+            """, ("id", Guid.CreateVersion7()), ("user", userId), ("h", emailHash), ("ip", source.IpAddress), ("ua", Truncate(source.UserAgent, 300)),
+            ("outcome", outcome), ("code", failureCode), ("now", now));
+
+    public static string? Truncate(string? value, int max) => value is null || value.Length <= max ? value : value[..max];
+
+    private static Error Locked(TimeSpan remaining)
+    {
+        var seconds = (int)Math.Ceiling(remaining.TotalSeconds);
+        return new Error("IDENTITY.ACCOUNT_LOCKED",
+            string.Create(CultureInfo.InvariantCulture, $"Too many failed attempts. Try again later (retryAfterSeconds={seconds})."),
+            ErrorKind.Locked,
+            Extensions: new Dictionary<string, object?> { ["retryAfterSeconds"] = seconds });
+    }
+}

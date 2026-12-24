@@ -339,6 +339,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 61 | `NOTIFICATIONS.SYSTEM_ANNOUNCEMENT_PUBLISHED` / `_WITHDRAWN` | SPEC-10 | Platform announcement (platform chain) | announcement id, targets | CFG |
 | 62 | `SETTINGS.RESTORE_DRILL_RECORDED` | SPEC-10 | Restore drill recorded (platform chain) | drill id, result, RTO | CFG |
 | 63 | `NOTIFICATIONS.CUSTOMER_REMINDER_SENT` | SPEC-10 | Refill reminder sent (P3) | patient id, channel, template key | PHI |
+| 64 | `IDENTITY.ACCOUNT_UNLOCKED` | SPEC-01 | Administrator ends a lockout early | user id, previous lockout end | SEC |
 
 Owner specs may add events; any addition must be registered here (via change to this spec) before it can be written (FR-10-006).
 

@@ -33,7 +33,11 @@ public static class IdentityModule
         services.AddSingleton(sp => new UserStore(ConnectionString(sp), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp => new Db(ConnectionString(sp)));
         services.AddSingleton<IActorLoader, ActorLoader>();
-        services.AddSingleton(sp => new LoginRateLimiter(sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<AttemptLimiter>();
+        services.AddSingleton<UserCreation>();
+        services.AddSingleton<UserStatus>();
+        services.AddSingleton<LoginHistory>();
+        services.AddSingleton(sp => new PasswordResets(sp.GetRequiredService<Db>(), sp.GetRequiredService<TimeProvider>(), configuration["App:PublicUrl"] ?? ""));
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
         {

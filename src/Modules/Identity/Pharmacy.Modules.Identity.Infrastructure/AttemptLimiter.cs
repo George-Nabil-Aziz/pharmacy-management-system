@@ -1,0 +1,65 @@
+using System.Collections.Concurrent;
+
+namespace Pharmacy.Modules.Identity.Infrastructure;
+
+/// <summary>At most <paramref name="Limit"/> attempts with the same <paramref name="Key"/> in one <paramref name="Window"/>.</summary>
+public readonly record struct AttemptLimit(string Key, int Limit, TimeSpan Window);
+
+/// <summary>
+/// Fixed-window counters for endpoints that can be attacked by guessing (FR-01-018). In-memory, which is correct for the
+/// single-instance first release (ADR-011); a shared store is needed only when the API runs on several servers
+/// (DEFERRED-SCOPE D-07).
+/// </summary>
+public sealed class AttemptLimiter(TimeProvider clock)
+{
+    private static readonly TimeSpan Minute = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan Hour = TimeSpan.FromHours(1);
+
+    private readonly ConcurrentDictionary<string, (DateTimeOffset End, int Count)> _counters = new(StringComparer.Ordinal);
+
+    /// <summary>Login: 30 per minute per IP and 10 per minute per IP + e-mail (US-01-07-AC8).</summary>
+    public TimeSpan? Login(string ip, string normalizedEmail)
+        => TryAcquire(new($"login-ip:{ip}", 30, Minute), new($"login:{ip}|{normalizedEmail}", 10, Minute));
+
+    /// <summary>Forgot password: 3 per hour per e-mail and 10 per hour per IP (US-01-06-AC6).</summary>
+    public TimeSpan? ForgotPassword(string ip, string normalizedEmail)
+        => TryAcquire(new($"forgot-ip:{ip}", 10, Hour), new($"forgot:{normalizedEmail}", 3, Hour));
+
+    /// <summary>Using a token from an e-mail: 10 per hour per IP.</summary>
+    public TimeSpan? RedeemToken(string ip) => TryAcquire(new AttemptLimit($"redeem:{ip}", 10, Hour));
+
+    /// <summary>Counts the attempt against every limit; returns how long to wait when one is exceeded, otherwise null.</summary>
+    public TimeSpan? TryAcquire(params ReadOnlySpan<AttemptLimit> limits)
+    {
+        var now = clock.GetUtcNow();
+        TimeSpan? wait = null;
+        foreach (var limit in limits)
+        {
+            var entry = _counters.AddOrUpdate(limit.Key, _ => (now + limit.Window, 1),
+                (_, current) => current.End <= now ? (now + limit.Window, 1) : (current.End, current.Count + 1));
+            if (entry.Count > limit.Limit && (wait is null || entry.End - now > wait))
+            {
+                wait = entry.End - now;
+            }
+        }
+
+        Prune(now);
+        return wait;
+    }
+
+    private void Prune(DateTimeOffset now)
+    {
+        if (_counters.Count < 10_000)
+        {
+            return;
+        }
+
+        foreach (var (key, value) in _counters)
+        {
+            if (value.End <= now)
+            {
+                _counters.TryRemove(key, out _);
+            }
+        }
+    }
+}
