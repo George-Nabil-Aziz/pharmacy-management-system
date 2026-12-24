@@ -65,4 +65,7 @@ public interface ICatalogQueries
     /// </summary>
     Task<IReadOnlyDictionary<Guid, CatalogMedicine>> GetMedicinesAsync(
         Guid organizationId, Guid? branchId, IReadOnlyCollection<Guid> medicineIds, DbTransaction? transaction, CancellationToken cancellationToken);
+
+    /// <summary>The medicine with a scanned or typed barcode, active or not; null when no medicine has it.</summary>
+    Task<Guid?> FindByBarcodeAsync(Guid organizationId, string barcode, CancellationToken cancellationToken);
 }

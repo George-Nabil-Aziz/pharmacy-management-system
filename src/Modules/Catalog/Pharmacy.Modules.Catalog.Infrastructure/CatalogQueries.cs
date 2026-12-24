@@ -3,6 +3,7 @@ using Npgsql;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Catalog.Domain;
+using Pharmacy.Modules.Catalog.Infrastructure.Medicines;
 
 namespace Pharmacy.Modules.Catalog.Infrastructure;
 
@@ -38,6 +39,12 @@ public sealed class CatalogQueries(Db db) : ICatalogQueries
             {PriceJoins}
             WHERE m.organization_id = @o AND m.id = ANY(@ids)
             """, r => Map(r, [.. ingredients[r.Get<Guid>("id")]]), parameters)).ToDictionary(m => m.Id);
+    }
+
+    public async Task<Guid?> FindByBarcodeAsync(Guid organizationId, string barcode, CancellationToken cancellationToken)
+    {
+        await using var s = await db.OpenAsync(cancellationToken);
+        return await BarcodeService.FindMedicineIdAsync(s, organizationId, barcode);
     }
 
     private static CatalogMedicine Map(NpgsqlDataReader r, IReadOnlyList<CatalogIngredient> ingredients)

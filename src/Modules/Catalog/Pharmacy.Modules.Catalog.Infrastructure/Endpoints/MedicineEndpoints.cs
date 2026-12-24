@@ -9,7 +9,9 @@ namespace Pharmacy.Modules.Catalog.Infrastructure.Endpoints;
 
 public sealed record ClassificationRequest(string? PrescriptionClass, string? Reason);
 
-/// <summary>Medicine master data, list and search (US-03-04, US-03-05, US-03-09, US-03-11, US-03-12).</summary>
+public sealed record DeactivationRequest(string? Reason, bool AcknowledgeStock);
+
+/// <summary>Medicine master data, list, search and status (US-03-04, US-03-05, US-03-09 … US-03-12).</summary>
 public static class MedicineEndpoints
 {
     internal const string Path = "/api/v1/catalog/medicines";
@@ -42,6 +44,15 @@ public static class MedicineEndpoints
 
         app.MapPut(Path + "/{id:guid}/classification", async (Guid id, ClassificationRequest body, HttpContext http, MedicineService service, CancellationToken ct)
             => http.Reply(await service.ClassifyAsync(http.Actor(), id, body.PrescriptionClass, body.Reason, http.IfMatch(), ct), m => m.Etag)).RequirePermission("catalog.medicines.classify");
+
+        app.MapPost(Path + "/{id:guid}/deactivate", async (Guid id, DeactivationRequest body, HttpContext http, MedicineLifecycleService service, CancellationToken ct)
+            => http.Reply(await service.DeactivateAsync(http.Actor(), id, body.Reason, body.AcknowledgeStock, ct), m => m.Etag)).RequirePermission("catalog.medicines.deactivate");
+
+        app.MapPost(Path + "/{id:guid}/reactivate", async (Guid id, HttpContext http, MedicineLifecycleService service, CancellationToken ct)
+            => http.Reply(await service.ReactivateAsync(http.Actor(), id, ct), m => m.Etag)).RequirePermission("catalog.medicines.deactivate");
+
+        app.MapDelete(Path + "/{id:guid}", async (Guid id, HttpContext http, MedicineLifecycleService service, CancellationToken ct)
+            => http.Reply(await service.DeleteAsync(http.Actor(), id, ct))).RequirePermission("catalog.medicines.deactivate");
         return app;
     }
 }

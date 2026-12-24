@@ -1,9 +1,6 @@
-using System.Data.Common;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
-using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
-using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Catalog.Infrastructure.Medicines;
 using static Pharmacy.IntegrationTests.CatalogData;
 
@@ -182,12 +179,6 @@ public sealed class CatalogMedicineTests(TestPharmacy pharmacy) : IClassFixture<
             .Should().Be("PrescriptionOnly>Controlled:Ministry list");
     }
 
-    private sealed class FixedStock(long onHand, long reserved) : IMedicineStockProbe
-    {
-        public Task<MedicineStock> GetStockAsync(DbTransaction transaction, Guid organizationId, Guid medicineId, CancellationToken cancellationToken)
-            => Task.FromResult(new MedicineStock(onHand, reserved));
-    }
-
     [Theory] // US-03-04-AC4 and edge case, TS-03-024
     [InlineData(10, 0, false)]
     [InlineData(0, 1, false)]
@@ -196,10 +187,9 @@ public sealed class CatalogMedicineTests(TestPharmacy pharmacy) : IClassFixture<
     {
         var medicine = await pharmacy.MedicineAsync();
         var service = new MedicineService(pharmacy.Factory.Services.GetRequiredService<Db>(), new FixedStock(onHand, reserved));
-        var actor = new Actor(pharmacy.OwnerId, pharmacy.OrganizationId, Guid.NewGuid(), "Owner", new HashSet<string>(), new HashSet<string>(), true, [], false);
         var input = new MedicineInput { TradeNameEn = "Changed", CategoryId = medicine["categoryId"].GetGuid(), DosageFormId = medicine["dosageFormId"].GetGuid(), PackSize = 20, BaseUnitNameEn = "tablet", AllowSplitPack = true };
 
-        var result = await service.UpdateAsync(actor, medicine.Id, input, medicine.ETag, CancellationToken.None);
+        var result = await service.UpdateAsync(pharmacy.OwnerActor(), medicine.Id, input, medicine.ETag, CancellationToken.None);
 
         result.Error?.Code.Should().Be("CATALOG.PACK_SIZE_CHANGE_BLOCKED");
         result.IsSuccess.Should().Be(allowed);

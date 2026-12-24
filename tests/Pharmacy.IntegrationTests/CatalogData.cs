@@ -1,8 +1,17 @@
+using System.Data.Common;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentAssertions;
+using Pharmacy.BuildingBlocks.Application;
+using Pharmacy.Modules.Catalog.Contracts;
 
 namespace Pharmacy.IntegrationTests;
+
+internal sealed class FixedStock(long onHand, long reserved) : IMedicineStockProbe
+{
+    public Task<MedicineStock> GetStockAsync(DbTransaction transaction, Guid organizationId, Guid medicineId, CancellationToken cancellationToken)
+        => Task.FromResult(new MedicineStock(onHand, reserved));
+}
 
 /// <summary>Creates catalog records through the API as the owner, for tests of the catalog and of modules that need medicines.</summary>
 internal static class CatalogData
@@ -62,6 +71,10 @@ internal static class CatalogData
 
     public static string? FieldError(this ApiResponse response, string field)
         => response.Status == 400 && response["errors"].TryGetProperty(field, out var codes) ? codes[0].GetString() : null;
+
+    /// <summary>For tests that call a service directly, to replace one of its dependencies.</summary>
+    public static Actor OwnerActor(this TestPharmacy pharmacy)
+        => new(pharmacy.OwnerId, pharmacy.OrganizationId, Guid.NewGuid(), "Owner", new HashSet<string>(), new HashSet<string>(), true, [], false);
 
     private static ApiResponse Created(ApiResponse response)
     {

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.Modules.Catalog.Contracts;
@@ -41,15 +42,19 @@ public static class PriceEndpoints
             => http.Reply(await service.RemoveBranchPriceAsync(http.Actor(), branchId, id, body.Reason, ct))).RequirePermission(Update);
 
         app.MapGet(BranchPath + "/{id:guid}/effective", (Guid branchId, Guid id, HttpContext http, ICatalogQueries catalog, CancellationToken ct)
-            => EffectiveAsync(http, catalog, branchId, id, ct)).RequirePermission("catalog.medicines.read");
+            => EffectiveAsync(http, catalog, branchId, id, CatalogErrors.MedicineNotFound, ct)).RequirePermission("catalog.medicines.read");
+
+        app.MapGet(BranchPath + "/by-barcode/{code}/effective", async (Guid branchId, string code, HttpContext http, ICatalogQueries catalog, CancellationToken ct)
+            => await EffectiveAsync(http, catalog, branchId, await catalog.FindByBarcodeAsync(http.Actor().OrganizationId, code, ct) ?? Guid.Empty, CatalogErrors.BarcodeNotFound, ct))
+            .RequirePermission("catalog.medicines.read");
         return app;
     }
 
-    private static async Task<IResult> EffectiveAsync(HttpContext http, ICatalogQueries catalog, Guid branchId, Guid id, CancellationToken ct)
+    private static async Task<IResult> EffectiveAsync(HttpContext http, ICatalogQueries catalog, Guid branchId, Guid id, Error notFound, CancellationToken ct)
     {
         var actor = http.Actor();
         return (await catalog.GetMedicinesAsync(actor.OrganizationId, branchId, [id], null, ct)).TryGetValue(id, out var medicine)
             ? Results.Ok(actor.Can("catalog.costs.read") ? medicine : medicine with { LastPurchaseCost = null })
-            : http.Problem(CatalogErrors.MedicineNotFound);
+            : http.Problem(notFound);
     }
 }
