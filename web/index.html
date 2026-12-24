@@ -1,10 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>web</title>
+    <meta name="referrer" content="no-referrer" />
+    <title>Pharmacy</title>
+    <script>
+      // Applies the saved language and theme before the first paint (FR-10-050); App.tsx keeps them up to date.
+      (function () {
+        var saved = {};
+        try {
+          saved = (JSON.parse(localStorage.getItem('pms-preferences')) || {}).state || {};
+        } catch (e) {}
+        var root = document.documentElement;
+        root.lang = saved.language === 'en' ? 'en' : 'ar';
+        root.dir = root.lang === 'ar' ? 'rtl' : 'ltr';
+        var dark = saved.theme === 'dark' || (saved.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        root.classList.toggle('dark', dark);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

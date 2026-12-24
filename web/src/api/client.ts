@@ -2,30 +2,39 @@
  * Typed fetch wrapper for the Pharmacy API (API-DESIGN §5, §15).
  * - Base URL `/api/v1` (override with VITE_API_BASE_URL).
  * - Sends JSON and the UI language (Accept-Language) so server messages come back localized.
+ * - Adds the access token and, when it has expired, renews it once and repeats the request.
  * - Turns RFC 9457 problem details into ApiError with the stable error `code` and field errors.
  * The generated OpenAPI types (openapi-typescript) plug in here once the API exposes endpoints.
  */
-export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
+import { clearSession, refreshAccessToken, useSession } from '../auth/session';
+import { API_BASE_URL } from './config';
 
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly traceId?: string;
   readonly fieldErrors: Record<string, string[]>;
+  /** The whole problem body, for extra values such as `retryAfterSeconds`. */
+  readonly extensions: Record<string, unknown>;
 
-  constructor(status: number, code: string, message: string, traceId?: string, fieldErrors: Record<string, string[]> = {}) {
+  constructor(status: number, code: string, message: string, traceId?: string, fieldErrors: Record<string, string[]> = {}, extensions: Record<string, unknown> = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.traceId = traceId;
     this.fieldErrors = fieldErrors;
+    this.extensions = extensions;
   }
 }
 
 export interface ApiRequestInit extends Omit<RequestInit, 'body'> {
   body?: unknown;
   language?: 'ar' | 'en';
+  /** ETag of the record being changed. */
+  ifMatch?: string;
+  /** Keep the same key when repeating a sale or posting, so it can never happen twice. */
+  idempotencyKey?: string;
 }
 
 interface ProblemDetails {
@@ -37,25 +46,44 @@ interface ProblemDetails {
 }
 
 export async function apiFetch<T = unknown>(path: string, init: ApiRequestInit = {}): Promise<T> {
-  const { body, language, headers: extraHeaders, ...rest } = init;
+  return (await apiFetchWithEtag<T>(path, init)).data;
+}
+
+/** For records that are edited later: returns the ETag to send back as `ifMatch`. */
+export async function apiFetchWithEtag<T = unknown>(path: string, init: ApiRequestInit = {}): Promise<{ data: T; etag: string | null }> {
+  const { body, language, ifMatch, idempotencyKey, headers: extraHeaders, ...rest } = init;
   const headers = new Headers(extraHeaders);
   headers.set('Accept', 'application/json, application/problem+json');
   if (body !== undefined) headers.set('Content-Type', 'application/json');
   if (language) headers.set('Accept-Language', language);
+  if (ifMatch) headers.set('If-Match', ifMatch);
+  if (idempotencyKey) headers.set('Idempotency-Key', idempotencyKey);
 
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+  const send = (accessToken: string | null) => {
+    if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
+    return fetch(`${API_BASE_URL}${path}`, {
       ...rest,
       headers,
       credentials: 'include', // refresh-token cookie (ADR-005)
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+  };
+
+  let response: Response;
+  try {
+    const accessToken = useSession.getState().accessToken;
+    response = await send(accessToken);
+    if (response.status === 401 && accessToken) {
+      const renewed = await refreshAccessToken();
+      if (renewed) response = await send(renewed);
+      if (response.status === 401) clearSession();
+    }
   } catch {
     throw new ApiError(0, 'COMMON.NETWORK_ERROR', 'The server could not be reached.');
   }
 
-  if (response.status === 204) return undefined as T;
+  const etag = response.headers.get('ETag');
+  if (response.status === 204) return { data: undefined as T, etag };
 
   const text = await response.text();
   const json = parseJson(text);
@@ -65,10 +93,10 @@ export async function apiFetch<T = unknown>(path: string, init: ApiRequestInit =
     if (json === undefined || problem.code === undefined) {
       throw new ApiError(response.status, 'COMMON.UNEXPECTED_RESPONSE', text || response.statusText);
     }
-    throw new ApiError(response.status, problem.code, problem.title ?? response.statusText, problem.traceId, problem.errors ?? {});
+    throw new ApiError(response.status, problem.code, problem.title ?? response.statusText, problem.traceId, problem.errors ?? {}, { ...problem });
   }
 
-  return json as T;
+  return { data: json as T, etag };
 }
 
 /** First error code per field, ready for React Hook Form `setError`. */
