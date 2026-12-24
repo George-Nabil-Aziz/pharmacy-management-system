@@ -12,11 +12,24 @@ namespace Pharmacy.IntegrationTests;
 /// <summary>Host wired to the fixture database (migrations already applied by the fixture).</summary>
 public sealed class ApiFactory(PostgreSqlFixture db) : WebApplicationFactory<Program>
 {
+    /// <summary>The private folder for uploaded files of this host.</summary>
+    public string FilesPath { get; } = Path.Combine(Path.GetTempPath(), "pms-files-" + Guid.NewGuid().ToString("N"));
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", db.ConnectionString);
+        builder.UseSetting("Files:RootPath", FilesPath);
         builder.UseSetting("Serilog:MinimumLevel", "Warning"); // writing a line per request slows the suite down
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (Directory.Exists(FilesPath))
+        {
+            Directory.Delete(FilesPath, recursive: true);
+        }
     }
 }
 
