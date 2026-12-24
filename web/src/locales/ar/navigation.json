@@ -29,5 +29,11 @@
   "patients": "المرضى",
   "cashSessions": "جلسات الخزينة",
   "prescriptions": "الروشتات",
-  "goodsReceipts": "أذون الاستلام"
+  "goodsReceipts": "أذون الاستلام",
+  "reports": "التقارير",
+  "dailySales": "المبيعات اليومية",
+  "grossProfit": "مجمل الربح",
+  "cashDifferences": "فروق الخزينة",
+  "stockValue": "قيمة المخزون",
+  "expiringStock": "مخزون قارب الانتهاء"
 }

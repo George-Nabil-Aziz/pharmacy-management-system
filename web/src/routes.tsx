@@ -49,6 +49,12 @@ const SalePage = lazyPage(() => import('./pages/sales/SalePage'), 'SalePage');
 const CashSessionsPage = lazyPage(() => import('./pages/cash/CashSessionsPage'), 'CashSessionsPage');
 const CashSessionPage = lazyPage(() => import('./pages/cash/CashSessionPage'), 'CashSessionPage');
 const CloseSessionPage = lazyPage(() => import('./pages/cash/CloseSessionPage'), 'CloseSessionPage');
+const DailySalesPage = lazyPage(() => import('./pages/reports/DailySalesPage'), 'DailySalesPage');
+const ProfitPage = lazyPage(() => import('./pages/reports/ProfitPage'), 'ProfitPage');
+const CashDifferencesPage = lazyPage(() => import('./pages/reports/CashDifferencesPage'), 'CashDifferencesPage');
+const ClosedSessionPage = lazyPage(() => import('./pages/reports/ClosedSessionPage'), 'ClosedSessionPage');
+const StockValuePage = lazyPage(() => import('./pages/reports/StockValuePage'), 'StockValuePage');
+const ExpiringStockPage = lazyPage(() => import('./pages/reports/ExpiringStockPage'), 'ExpiringStockPage');
 
 /** A page for users with one permission. */
 const only = (permission: string, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
@@ -102,6 +108,12 @@ export const routes: RouteObject[] = [
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions', <CashSessionsPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId', <CashSessionPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId/close', <CloseSessionPage />),
+              only('reports.sales.read', '/b/:branchId/reports/sales', <DailySalesPage />),
+              only('reports.finance.read', '/b/:branchId/reports/profit', <ProfitPage />),
+              only('reports.finance.read', '/b/:branchId/reports/cash-sessions', <CashDifferencesPage />),
+              only('reports.finance.read', '/b/:branchId/reports/cash-sessions/:sessionId', <ClosedSessionPage />),
+              only('reports.inventory.read', '/b/:branchId/reports/stock', <StockValuePage />),
+              only('reports.inventory.read', '/b/:branchId/reports/expiry', <ExpiringStockPage />),
               only('identity.users.read', '/settings/users', <UsersPage />),
               only('identity.users.create', '/settings/users/new', <NewUserPage />),
               only('identity.users.read', '/settings/users/:userId', <UserPage />),

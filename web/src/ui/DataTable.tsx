@@ -9,6 +9,10 @@ export interface Column<T> {
   cell: (row: T) => ReactNode;
   /** Numbers are aligned to the end of the column. */
   numeric?: boolean;
+  /** Name the server sorts this column by; its header becomes a button. */
+  sort?: string;
+  /** Shown below the rows. The first column holds the label of the totals instead. */
+  total?: ReactNode;
 }
 
 interface Props<T extends { id: string }> {
@@ -18,9 +22,14 @@ interface Props<T extends { id: string }> {
   rows: T[];
   /** Shown instead of the table when there are no rows. */
   empty: string;
+  /** Label of the row with the totals; needed when a column has one. */
+  totalLabel?: string;
+  /** The present order: the name of a column, with `-` for descending. */
+  sort?: string;
+  onSort?: (sort: string) => void;
 }
 
-export function DataTable<T extends { id: string }>({ caption, columns, rows, empty }: Props<T>) {
+export function DataTable<T extends { id: string }>({ caption, columns, rows, empty, totalLabel, sort = '', onSort }: Props<T>) {
   if (rows.length === 0) return <p className="rounded-md border border-line bg-surface p-6 text-center text-muted">{empty}</p>;
   return (
     <div className="overflow-x-auto rounded-md border border-line bg-surface">
@@ -28,11 +37,23 @@ export function DataTable<T extends { id: string }>({ caption, columns, rows, em
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="border-b border-line">
-            {columns.map((c) => (
-              <th key={c.header} scope="col" className={`px-4 py-3 font-semibold whitespace-nowrap ${c.numeric ? 'text-end' : 'text-start'}`}>
-                {c.header}
-              </th>
-            ))}
+            {columns.map((c) => {
+              const direction = c.sort && sort === c.sort ? 'ascending' : c.sort && sort === `-${c.sort}` ? 'descending' : undefined;
+              // The largest amounts and the first names are what one looks for, so the first click shows them.
+              const next = direction === 'descending' || (!direction && !c.numeric) ? c.sort : `-${c.sort}`;
+              return (
+                <th key={c.header} scope="col" aria-sort={direction} className={`px-4 py-3 font-semibold whitespace-nowrap ${c.numeric ? 'text-end' : 'text-start'}`}>
+                  {c.sort && onSort ? (
+                    <button type="button" className="font-semibold hover:underline" onClick={() => onSort(next!)}>
+                      {c.header}
+                      {direction && <span aria-hidden="true">{direction === 'ascending' ? ' ▲' : ' ▼'}</span>}
+                    </button>
+                  ) : (
+                    c.header
+                  )}
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>
@@ -46,6 +67,20 @@ export function DataTable<T extends { id: string }>({ caption, columns, rows, em
             </tr>
           ))}
         </tbody>
+        {columns.some((c) => c.total !== undefined) && (
+          <tfoot>
+            <tr className="border-t-2 border-line font-semibold">
+              <th scope="row" className="px-4 py-3 text-start">
+                {totalLabel}
+              </th>
+              {columns.slice(1).map((c) => (
+                <td key={c.header} className={`px-4 py-3 ${c.numeric ? 'text-end tabular-nums' : 'text-start'}`}>
+                  {c.total}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   );

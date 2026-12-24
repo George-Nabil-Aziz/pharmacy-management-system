@@ -6,6 +6,7 @@ import { DENOMINATIONS, REASON_CATEGORIES } from './pages/cash/cash';
 import { CLASSES, STORAGE, STRENGTH_UNITS } from './pages/catalog/catalog';
 import { SEVERITIES, SOURCES } from './pages/patients/allergy';
 import { ROUTES, SCAN_STATUSES, STATUSES, UNITS } from './pages/prescriptions/prescriptions';
+import { PRESETS, STOCK_CLASSES } from './pages/reports/reports';
 import { STATUSES as RECEIPT_STATUSES } from './pages/receipts/receipts';
 import { FORMATS, METHODS, STATUSES as SALE_STATUSES } from './pages/sales/sales';
 import { AREAS } from './pages/settings/settings';
@@ -96,6 +97,12 @@ describe('server lists have names here', () => {
     expect(all(source('ReceiptPrinting.cs').match(/format is not \((.*?)\)/)![1], /"(\w+)"/g)).toEqual([...FORMATS]);
     const keys = [...SALE_STATUSES.map((s) => `sales:statuses.${s}`), ...METHODS.flatMap((m) => [`sales:methods.${m}`, `invoice:methods.${m}`]), ...FORMATS.map((f) => `sales:papers.${f}`)];
     expect(keys.filter((key) => !i18n.exists(key))).toEqual([]);
+  });
+
+  it('periods and stock classes of the reports', () => {
+    expect(all(source('ReportPeriod.cs'), /"(\w+)" => new/g)).toEqual([...PRESETS]);
+    expect(all(source('ValuationReport.cs').split('Names = [')[1].split(']')[0], /nameof\((\w+)\)/g)).toEqual([...STOCK_CLASSES]);
+    expect([...PRESETS.map((p) => `presets.${p}`), ...STOCK_CLASSES.map((c) => `classes.${c}`)].filter((key) => !i18n.exists(`reports:${key}`))).toEqual([]);
   });
 
   it('governorates and permission areas', () => {

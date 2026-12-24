@@ -16,7 +16,9 @@ const closed: CashSession = {
   ...session, status: 'Closed',
   closing: { type: 'Normal', closedAt: '2026-12-24T16:00:00Z', closedByName: 'منى عادل', countedCash: 1824, denominations: [{ denomination: 200, count: 9 }], expectedCash: 1826.03, variance: -2.03, varianceNote: null, forceCloseReason: null },
 };
-const report = (s: CashSession): CashReport => ({ type: s.closing ? 'Z' : 'X', session: s, openingFloat: 500, cashSales: 1326.03, cashVoids: 0, cashRefunds: 0, cashIn: 0, cashOut: 0, expectedCash: 1826.03 });
+const report = (s: CashSession): CashReport => ({ type: s.closing ? 'Z' : 'X', session: s, openingFloat: 500, cashSales: 1326.03, cashVoids: 0, cashRefunds: 0, cashIn: 0, cashOut: 0, expectedCash: 1826.03,
+  sales: { saleCount: 14, totalAmount: 1440.03, voidCount: 1, voidAmount: 50, returnCount: 2, returnTotalAmount: 70, netSalesAmount: 1201.75, payments: [{ method: 'Cash', received: 1326.03, voided: 0, refunded: 0 }, { method: 'Card', received: 114, voided: 0, refunded: 0 }] },
+});
 
 function serve(s: CashSession) {
   api.on(`GET ${PATH}/c1`, () => ({ body: s }));
