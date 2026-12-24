@@ -1,6 +1,6 @@
 # Test Cases — EPIC-09 Finance and Reporting
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-17 from the story files in `docs/stories/EPIC-09-FINANCE-REPORTING/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-24 from the story files in `docs/stories/EPIC-09-FINANCE-REPORTING/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -239,7 +239,7 @@
 1. each is sent
 
 *Expected results*
-1. the API returns 400 `REPORTS.INVALID_DATE_RANGE`, 400 `REPORTS.FUTURE_DATE_NOT_ALLOWED`, and 400 `REPORTS.INVALID_PRESET` respectively
+1. the API returns 400 `REPORTS.INVALID_DATE_RANGE`, 400 `REPORTS.FUTURE_DATE_NOT_ALLOWED`, and 400 `REPORTS.INVALID_PRESET` respectively (amended 2026-12-24: 400 `COMMON.VALIDATION_FAILED` with these codes under the field)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -268,7 +268,7 @@
 1. `M1` requests `page=2&pageSize=10`
 
 *Expected results*
-1. `items` has 10 rows, `totalCount = 30`, `totals.netSales = "300.00"`, and `meta` contains `generatedAt`, `timeZone = "Africa/Cairo"`, `currency = "EGP"`, and `dataAsOf`
+1. `items` has 10 rows, `totalCount = 30`, `totals.netSales = 300.00`, and `meta` contains `generatedAt`, `timeZone = "Africa/Cairo"`, `currency = "EGP"`, and `dataAsOf`
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1418,7 +1418,8 @@
 1. `M1` requests `GET /branches/{CAI01}/reports/cash-sessions/{CS1}`
 
 *Expected results*
-1. the report has `type = "Z"`, `openingFloat = 500.00`, `cashSales = 480.00`, `cashRefunds = 100.00`, `cashIn = 0.00`, `cashOut = 0.00`, `expensePayouts = 150.00`, `expectedCash = 730.00`, `countedCash = 725.00`, `variance = -5.00`, non-cash `Card = 114.00`, `saleCount = 2`, `voidCount = 1`, `returnCount = 1`
+1. the report has `type = "Z"`, `openingFloat = 500.00`, `cashSales = 530.00`, `cashVoids = 50.00` (amended 2026-12-24: cash of voided sales is shown separately, not subtracted), `cashRefunds = 100.00`, `cashIn = 0.00`, `cashOut = 0.00`, `expensePayouts = 150.00`, `expectedCash = 730.00`, `countedCash = 725.00`, `variance = -5.00`, non-cash `Card = 114.00`, `saleCount = 2`, `voidCount = 1`, `returnCount = 1` (amended 2026-12-24: the figures of the sales are in `sales`, the counted cash and the variance in `session.closing`
+2. `expensePayouts` comes with US-09-15, V1)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 

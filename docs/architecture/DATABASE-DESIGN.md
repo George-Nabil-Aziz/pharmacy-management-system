@@ -549,6 +549,8 @@ Entity attributes follow SPEC-08 §8 (snake_case). Key constraints:
 
 ### 3.9 Finance (`finance`) — SPEC-09
 
+**As built (2026-12-24):** the schema `finance` does not exist yet. The reports of the first release store nothing and read `sales` and `inventory` through contracts of those modules; all tables below come with V1. For the reports, `0005_SalesReportIndex` adds `ix_sales_branch_date` on `sales.sales (organization_id, branch_id, business_date)`.
+
 ```mermaid
 erDiagram
     EXPENSE_CATEGORIES ||--o{ EXPENSES : classifies

@@ -366,6 +366,7 @@ Scope: `Organization` (organization only), `Branch` (branch only; default from r
 | `DefaultLanguage` | Organization | enum `ar`,`en` | `ar` | — | SPEC-10 | `settings.organization.manage` |
 | `DigitStyle` | Organization | enum `Latn`,`Arab` | `Latn` | Applies to `ar` UI only | SPEC-10 | `settings.organization.manage` |
 | `DateFormat` | Organization | enum `dd/MM/yyyy`,`yyyy-MM-dd` | `dd/MM/yyyy` | — | SPEC-10 | `settings.organization.manage` |
+| `ReportWeekStartDay` | Organization | enum `Saturday`,`Sunday` | `Saturday` | OD-09-02 | SPEC-09 | `settings.organization.manage` |
 | `TimeFormat` | Organization | enum `H12`,`H24` | `H12` | — | SPEC-10 | `settings.organization.manage` |
 | `MedicineNameDisplay` | Organization | enum `EnglishPrimary`,`UiLanguagePrimary` | `EnglishPrimary` | — | SPEC-10 | `settings.organization.manage` |
 | `EnforcePrescriptionForRxOnly` | Organization | bool | `true` | REG-01 | SPEC-08 | `settings.organization.manage` |

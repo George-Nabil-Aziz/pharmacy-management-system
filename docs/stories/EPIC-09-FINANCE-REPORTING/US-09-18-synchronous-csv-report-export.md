@@ -71,6 +71,8 @@ Delivers the capability defined by FR-09-040, FR-09-041, FR-09-042 with scoped r
 | Stale `If-Match`, when applicable | 412 `COMMON.PRECONDITION_FAILED` |
 
 ## Edge Cases
+- 5,000 rows are written; 5,001 answer 422 `REPORTS.RANGE_REQUIRES_EXPORT`. Both are audited as `FINANCE.REPORT_EXPORTED` with their outcome.
+- `format` other than `json` or `csv` is 400 with `REPORTS.UNSUPPORTED_FORMAT` under the field.
 - Empty result sets return no rows and correctly defined zero totals.
 - Concurrent duplicate event delivery is deduplicated when the FR requires idempotency.
 - Business-date calculations use the branch time zone; immutable ledgers are corrected by compensating entries.

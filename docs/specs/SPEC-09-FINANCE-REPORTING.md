@@ -165,7 +165,7 @@ Canonical permissions (Conventions §5.2): `reports.sales.read`, `reports.invent
 | FR-09-025 | The system shall reconstruct inventory valuation as of a past business date by summing `StockMovement.QuantityDelta` per batch with `BusinessDate` ≤ as-of date and valuing each batch at `Batch.UnitCost`, classifying batches with `ExpiryDate` ≤ as-of date as `Expired`. | P1 | BRQ-04, BRQ-10 | US-09-09 |
 | FR-09-026 | The inventory roll-forward report shall show, for a period, opening value, value change per stock movement type (§6.2 of Conventions), and closing value, where opening value + Σ changes = closing value exactly (RC-04). | P1 | BRQ-04, BRQ-10 | US-09-09 |
 | FR-09-027 | The organization-level valuation shall show stock in transit (dispatched, not yet received transfer quantities from `StockTransferAllocation`) as a separate line valued at source batch unit cost, excluded from every branch's on-hand value. | P1 | BRQ-04, BRQ-10 | US-09-09 |
-| FR-09-028 | The near-expiry report shall list batches with on-hand > 0 whose days to expiry are between 1 and the window (default: branch near-expiry threshold, BR-G-27; override parameter `days` 1–730), with quantity, cost value, retail value at the current effective selling price, and days to expiry, and list already-expired batches with on-hand > 0 in a separate section. | P0 | BRQ-04, BRQ-11 | US-09-10 |
+| FR-09-028 | The near-expiry report shall list batches with on-hand > 0 whose days to expiry are between 1 and the window (default: branch near-expiry threshold, BR-G-27; override parameter `days` 1–730), with quantity, cost value, retail value at the current effective selling price, and days to expiry, and list already-expired batches with on-hand > 0 in a separate section. (amended 2026-12-24: each row names its `section`, `Expired` or `NearExpiry`, and the totals are given for each; quarantined batches are listed with their class; the retail value is calculated from the price of the pack, or the own price of the batch, and contains tax when the prices do.) | P0 | BRQ-04, BRQ-11 | US-09-10 |
 | FR-09-029 | The loss report shall list, for a period, posted write-offs by type (`WriteOffDamaged`, `WriteOffExpired`), discarded sales return lines (return loss), and stocktake variances, each with medicine, batch, quantity, unit cost, and cost value, with totals per loss type. | P1 | BRQ-04, BRQ-10 | US-09-11 |
 | FR-09-030 | The purchase report shall return, for a period, posted goods receipt cost (quantity × batch unit cost), receipt reversals, supplier returns, and net purchases, grouped by `supplier`, `medicine`, `category`, or `day`. | P1 | BRQ-06, BRQ-10 | US-09-12 |
 | FR-09-031 | The supplier balances report shall show, per supplier as of a business date, the payable balance = Σ signed `SupplierLedgerEntry.Amount` with entry business date ≤ as-of date. | P1 | BRQ-06, BRQ-10 | US-09-13 |
@@ -177,8 +177,8 @@ Canonical permissions (Conventions §5.2): `reports.sales.read`, `reports.invent
 | FR-09-037 | The system shall allow reversal of an `Approved` expense with a mandatory reason, setting status `Reversed`, attributing the reversal to the reversal business date, and for drawer-paid expenses appending a compensating `CashMovement` of type `ExpensePayoutReversal` to the reversing user's open cash session. | P1 | BRQ-10, BRQ-12 | US-09-15 |
 | FR-09-038 | When the organization setting `ExpenseApprovalThreshold` is set and an expense amount ≥ threshold, the system shall create the expense in `PendingApproval`; a different user with `finance.expenses.approve` shall approve (→ `Approved`) or reject with reason (→ `Rejected`). | P2 | BRQ-10, BRQ-12 | US-09-16 |
 | FR-09-039 | The tax summary report shall return, per tax rate and `TaxCategory` snapshotted on sale lines, taxable base (net sales), tax on sales, tax reversed on returns, and net tax collected, plus informational input tax from posted supplier invoices, and display a disclaimer that the report is not a tax return (REG-06, REG-07). | P1 | BRQ-10, BRQ-15 | US-09-17 |
-| FR-09-040 | The system shall return any report as CSV synchronously (via `format=csv` on the report endpoint) when the result has ≤ 5,000 rows, containing exactly the same rows and totals as the JSON response for the same parameters. | P0 | BRQ-10 | US-09-18 |
-| FR-09-041 | CSV exports shall be UTF-8 with BOM, comma-separated, RFC 4180 quoted, ISO 8601 dates, `.` decimal separator with no thousands separators, column headers in the user's language, and cells beginning with `=`, `+`, `-`, `@`, tab, or carriage return prefixed with a single quote. | P0 | BRQ-10, BRQ-13 | US-09-18 |
+| FR-09-040 | The system shall return any report as CSV synchronously (via `format=csv` on the report endpoint) when the result has ≤ 5,000 rows, containing exactly the same rows and totals as the JSON response for the same parameters. (amended 2026-12-24: all rows of the report, whatever page is asked for; the language of the headers is the parameter `lang`.) | P0 | BRQ-10 | US-09-18 |
+| FR-09-041 | CSV exports shall be UTF-8 with BOM, comma-separated, RFC 4180 quoted, ISO 8601 dates, `.` decimal separator with no thousands separators, column headers in the user's language, and cells beginning with `=`, `+`, `-`, `@`, tab, or carriage return prefixed with a single quote. (amended 2026-12-24: this applies to texts; a negative number stays a number.) | P0 | BRQ-10, BRQ-13 | US-09-18 |
 | FR-09-042 | Every export request (synchronous or background) and every download of a background export shall write an audit log entry recording user, report type, parameters, format, row count, and outcome. | P0 | BRQ-12 | US-09-18, US-09-19 |
 | FR-09-043 | The system shall run exports as background jobs when the result exceeds 5,000 rows or the format is XLSX or PDF, creating a `ReportExport` (`Queued` → `Running` → `Completed`/`Failed`) and notifying the requester on completion or failure. | P1 | BRQ-10 | US-09-19 |
 | FR-09-044 | A completed background export shall be downloadable only by the requesting user via a pre-signed URL (TTL 5 minutes) issued per download request, until 24 hours after completion; afterwards the export becomes `Expired`, its file is deleted, and download returns `REPORTS.EXPORT_EXPIRED`. | P1 | BRQ-10, BRQ-12 | US-09-19 |
@@ -195,8 +195,8 @@ All amounts are `numeric(19,2)`; intermediate unit-level values `numeric(19,4)`;
 
 | Metric key | Definition / formula | Source tables | Attribution date | Notes |
 |---|---|---|---|---|
-| `grossSales` | Σ `SaleLine.LineGrossAmount` (quantity × snapshotted unit price, excl. tax) | `sales.sale_lines`, `sales.sales` | `Sale.BusinessDate` | Sales with status `Voided` excluded (BR-09-004) |
-| `discounts` | Σ `SaleLine.LineDiscountAmount` (incl. prorated sale-level discount) | `sales.sale_lines` | `Sale.BusinessDate` | Voided excluded |
+| `grossSales` | Σ `SaleLine.LineGrossAmount` (quantity × snapshotted unit price, excl. tax) | `sales.sale_lines`, `sales.sales` | `Sale.BusinessDate` | Sales with status `Voided` excluded (BR-09-004). Amended 2026-12-24: stored as `net_amount + discount_amount_ex_tax`, because the stored gross contains tax when prices include it; so gross − discounts = net exactly |
+| `discounts` | Σ `SaleLine.LineDiscountAmount` (incl. prorated sale-level discount) | `sales.sale_lines` | `Sale.BusinessDate` | Voided excluded. Amended 2026-12-24: `discount_amount_ex_tax`, without tax |
 | `salesReturns` | Σ `SalesReturnLine.LineNetAmount` (returned qty × original unit price − proportional original discount, excl. tax) | `sales.sales_return_lines`, `sales.sales_returns` | return completion business date | Only `Completed` returns |
 | `netSales` (Revenue) | `grossSales − discounts − salesReturns` | derived | — | Conventions §2 |
 | `taxOnSales` | Σ `SaleLine.LineTaxAmount` | `sales.sale_lines` | `Sale.BusinessDate` | Voided excluded |
@@ -204,7 +204,7 @@ All amounts are `numeric(19,2)`; intermediate unit-level values `numeric(19,4)`;
 | `netTaxCollected` | `taxOnSales − taxReversed` | derived | — | REG-06 |
 | `saleCount` | count of `Sale` not `Voided` | `sales.sales` | `Sale.BusinessDate` | |
 | `averageBasket` | (`grossSales − discounts`) ÷ `saleCount`, round₂; `null` if `saleCount` = 0 | derived | — | |
-| `voidCount` / `voidedAmount` | count / Σ `Sale.Total` of sales `Voided` | `sales.sales` | void business date | Control figure only |
+| `voidCount` / `voidedAmount` | count / Σ `Sale.Total` of sales `Voided` | `sales.sales` | void business date | Control figure only. A sale can be voided only on its own business date (BR-06-017), so both dates are the same |
 | `cogsSold` | Σ round₂(`SaleLineAllocation.Quantity` × `SaleLineAllocation.UnitCost`) | `sales.sale_line_allocations` | `Sale.BusinessDate` | Voided excluded |
 | `cogsRestocked` | Σ round₂(`QuantityDelta` × `UnitCost`) of movements type `SalesReturn` | `inventory.stock_movements` | movement `BusinessDate` (disposition set) | REG-11 disposition |
 | `cogs` | `cogsSold − cogsRestocked` | derived | — | Conventions §2 |
@@ -285,6 +285,8 @@ Revenue 480.00 ≠ gross profit 140.00 ≠ net cash flow −656.00 ≠ inventory
 
 ### 6.5 Report data strategy
 
+> **As built (2026-12-24), first release:** daily sales, gross profit, cash reconciliation, current valuation and near expiry. All are read from the live tables, today and the past alike; `DailyBranchSummary` and everything that maintains it (points 2 to 5) come with US-09-02 (V1). Finance reads no table of another module: Sales gives the figures through `ISalesReporting` and Inventory through `IStockOnHand`, each figure as one SQL statement, so it belongs to one moment. The X- and Z-report is the report of SPEC-06, also under the path of this module. The time limit is the 30 seconds of the database driver. Returns are 0 until US-06-21 … US-06-24 are merged and expenses until US-09-15; the fields for returns exist already.
+
 1. **Detail reports** (sales analysis, returns, Z-report, valuation, near-expiry, losses, purchases, aging, tax, expenses) read OLTP tables directly with read-only transactions, `READ COMMITTED`, statement timeout 30 s, using composite indexes beginning with `(organization_id, branch_id, business_date)` on `sales.sales`, `sales.sales_returns`, `sales.payments`, `sales.refunds`, `sales.cash_movements`, `inventory.stock_movements`, `procurement.goods_receipts`, `procurement.supplier_ledger_entries`, `finance.expenses`, and `(organization_id, branch_id, expiry_date)` on `inventory.batches`.
 2. **Summary reports** (daily sales, gross profit by day, dashboard, branch comparison, operating summary, sales trend) read `DailyBranchSummary` for completed business dates and compute the current business date live from OLTP, merging both; `meta.dataAsOf` reports the oldest `LastRecomputedAt`/event watermark used.
 3. **Projection updates**: integration events published through the transactional outbox (`SaleCompleted`, `SaleVoided`, `SalesReturnCompleted`, `SalesReturnLineDispositionSet`, `CashSessionClosed`, `WriteOffPosted`, `StocktakePosted`, `GoodsReceiptPosted`, `GoodsReceiptReversed`, `SupplierReturnPosted`, `ExpenseApproved`, `ExpenseReversed`; final names aligned with owning specs) trigger recomputation of the affected `(branch, businessDate)` row from OLTP (recompute-on-event, not increment-on-event), which makes processing idempotent and order-independent.
@@ -345,7 +347,7 @@ Expected snapshot fields on SPEC-06 lines (assumption, to be confirmed by SPEC-0
 
 | Setting | Level | Default | Purpose |
 |---|---|---|---|
-| `ReportWeekStartDay` | Organization | `Saturday` | Week presets (OD-09-02) |
+| `ReportWeekStartDay` | Organization | `Saturday` | Week presets (OD-09-02): `Saturday` or `Sunday`. The only one of these settings that exists in the first release |
 | `ExpenseBackdateDays` | Organization | 31 | Max days an expense date may precede the current business date (0–366) |
 | `ExpenseApprovalThreshold` | Organization | `null` (approval disabled) | Amount at or above which expenses need approval (P2) |
 
@@ -354,23 +356,23 @@ Expected snapshot fields on SPEC-06 lines (assumption, to be confirmed by SPEC-0
 ```json
 {
   "meta": {
-    "report": "sales-daily", "branchId": "0193...", "from": "2026-11-09", "to": "2026-11-09",
+    "report": "sales-daily", "branchId": "0193...", "businessDate": "2026-11-09", "from": "2026-11-09", "to": "2026-11-09",
     "preset": "Today", "timeZone": "Africa/Cairo", "currency": "EGP",
     "generatedAt": "2026-11-09T19:02:11Z", "dataAsOf": "2026-11-09T19:02:10Z"
   },
   "items": [{
-    "businessDate": "2026-11-09", "saleCount": 2, "grossSales": "600.00", "discounts": "20.00",
-    "salesReturns": "100.00", "netSales": "480.00", "netTaxCollected": "14.00",
-    "payments": [{"method": "Cash", "received": "480.00", "refunded": "100.00"},
-                 {"method": "Card", "received": "114.00", "refunded": "0.00"}],
-    "voidCount": 1, "voidedAmount": "50.00", "averageBasket": "290.00"
+    "businessDate": "2026-11-09", "saleCount": 2, "grossSales": 600.00, "discounts": 20.00,
+    "salesReturns": 100.00, "netSales": 480.00, "netTaxCollected": 14.00,
+    "payments": [{"method": "Cash", "received": 480.00, "refunded": 100.00},
+                 {"method": "Card", "received": 114.00, "refunded": 0.00}],
+    "voidCount": 1, "voidedAmount": 50.00, "averageBasket": 290.00
   }],
-  "totals": { "saleCount": 2, "grossSales": "600.00", "netSales": "480.00", "netTaxCollected": "14.00" },
+  "totals": { "saleCount": 2, "grossSales": 600.00, "netSales": 480.00, "netTaxCollected": 14.00 },
   "page": 1, "pageSize": 25, "totalCount": 1
 }
 ```
 
-Money values are serialized as strings to preserve decimal precision.
+Money values are JSON numbers that the server reads and writes as exact decimals, like in the rest of the API (API-DESIGN §3; amended 2026-12-24, before: strings). The totals have the fields of a row.
 
 ## 9. Validation Rules
 
@@ -408,7 +410,9 @@ Money values are serialized as strings to preserve decimal precision.
 
 ## 10. API Requirements
 
-All money values are strings with 2 decimals. All list reports support `page`, `pageSize`, `sort`, and `format=csv` (synchronous CSV, FR-09-040). `{b}` = `{branchId}`.
+All money values are exact JSON numbers (amended 2026-12-24: before, strings; API-DESIGN §3). All list reports support `page`, `pageSize`, `sort`, and `format=csv` (synchronous CSV, FR-09-040). `{b}` = `{branchId}`.
+
+**As built (2026-12-24):** `sales/daily`, `profit`, `cash-sessions/{cashSessionId}`, `cash-reconciliation`, `inventory/valuation` (without `asOf`, which is US-09-09, V1) and `inventory/near-expiry`; the other rows are V1 or later. `sort` takes the name of a field, with `-` for descending. Further parameters: `negativeOnly` (profit), `cashierUserId`, `nonZeroOnly` and `sort=-absVariance` (cash reconciliation), `groupBy=batch|medicine|category` and `class` (valuation). The totals always belong to the rows that match the filters. The cash session report is one document: it has no `meta`, paging or CSV.
 
 | Method | Path | Purpose | Permission | Idempotency |
 |---|---|---|---|---|
@@ -463,6 +467,8 @@ All money values are strings with 2 decimals. All list reports support `page`, `
 ## 12. Error Handling
 
 Responses use RFC 9457 Problem Details with `code`, `traceId`, `errors`.
+
+Amended 2026-12-24: wrong parameters (the 400 row) answer `COMMON.VALIDATION_FAILED` with these codes under the field in `errors`, as in every module. Until background exports exist, `REPORTS.RANGE_REQUIRES_EXPORT` asks the user for a shorter period.
 
 | HTTP | Code | When |
 |---|---|---|

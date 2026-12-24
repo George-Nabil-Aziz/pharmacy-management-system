@@ -212,6 +212,8 @@ Endpoints live in the module's Infrastructure project (as Minimal API endpoint g
 
 ### 4.4 Reporting read path
 
+> **As built (2026-12-24):** there are no views and no `reporting` schema. Finance gets finished sums, one row for each date, medicine, batch or cash session, from the contracts `ISalesReporting` (Sales) and `IStockOnHand` and `IInventoryValuation` (Inventory), and joins the names from `ICatalogQueries` in memory. The text below stays as the option for larger volumes.
+
 Finance & Reporting needs cross-module aggregates (sales by medicine, COGS, valuation). To avoid N facade calls per report row:
 
 - Each source module publishes **read-only SQL views** in a `reporting` schema (e.g., `reporting.v_sale_lines`, `reporting.v_batch_valuation`) whose definitions are owned and migrated by the source module and are part of its contract (versioned; breaking changes follow expand/contract).
