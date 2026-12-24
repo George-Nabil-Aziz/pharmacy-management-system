@@ -14,7 +14,7 @@ public sealed record NewUser(string? Email, string? FullName, string? PhoneNumbe
 /// <param name="TemporaryPassword">Shown once to the administrator; never stored in clear, e-mailed or logged.</param>
 public sealed record UserWithPassword(Guid Id, string Status, string TemporaryPassword);
 
-/// <summary>Creates users (US-01-12).</summary>
+/// <summary>Creates users, directly (US-01-12) or for an invitation (US-01-11).</summary>
 public sealed class UserCreation(Db db, IBranchDirectory branches, TimeProvider clock)
 {
     private static readonly Error EmailExists = new("IDENTITY.EMAIL_ALREADY_EXISTS", "This e-mail already belongs to a user.", ErrorKind.Conflict);
@@ -34,7 +34,8 @@ public sealed class UserCreation(Db db, IBranchDirectory branches, TimeProvider 
         }, cancellationToken);
     }
 
-    private async Task<Result<Account>> InsertAsync(DbSession s, Actor actor, NewUser request, string status, string? temporaryPassword)
+    /// <summary>Checks and inserts a user on the caller's transaction; without a password when they are invited.</summary>
+    internal async Task<Result<Account>> InsertAsync(DbSession s, Actor actor, NewUser request, string status, string? temporaryPassword)
     {
         var email = EmailAddress.Normalize(request.Email ?? "");
         var fullName = request.FullName?.Trim();

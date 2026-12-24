@@ -27,6 +27,8 @@ public static class IdentityModule
         string ConnectionString(IServiceProvider _) => configuration.GetConnectionString("Default")
             ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
 
+        var publicUrl = configuration["App:PublicUrl"] ?? ""; // the links in e-mails start with it
+
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(sp => new TokenService(signingKey, Issuer, sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp => new AuthService(ConnectionString(sp), sp.GetRequiredService<TokenService>(), sp.GetRequiredService<TimeProvider>()));
@@ -35,9 +37,12 @@ public static class IdentityModule
         services.AddSingleton<IActorLoader, ActorLoader>();
         services.AddSingleton<AttemptLimiter>();
         services.AddSingleton<UserCreation>();
+        services.AddSingleton<UserDirectory>();
+        services.AddSingleton<UserAssignments>();
         services.AddSingleton<UserStatus>();
+        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<Invitations>(sp, publicUrl));
         services.AddSingleton<LoginHistory>();
-        services.AddSingleton(sp => new PasswordResets(sp.GetRequiredService<Db>(), sp.GetRequiredService<TimeProvider>(), configuration["App:PublicUrl"] ?? ""));
+        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<PasswordResets>(sp, publicUrl));
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
         {

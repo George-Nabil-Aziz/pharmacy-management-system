@@ -31,8 +31,8 @@ public sealed record UserDetails(Guid Id, string Email, string FullName, string?
 /// <summary>Reading users, and the rules about who may manage whom (SPEC-01 BR-01-008, 009, 010, 013).</summary>
 internal static class UserAccess
 {
-    private static readonly Error NotFound = new("IDENTITY.USER_NOT_FOUND", "The user was not found.", ErrorKind.NotFound);
-    private static readonly Error OutsideScope = new("IDENTITY.USER_OUTSIDE_SCOPE", "This user is outside the branches you manage.", ErrorKind.Forbidden);
+    public static readonly Error NotFound = new("IDENTITY.USER_NOT_FOUND", "The user was not found.", ErrorKind.NotFound);
+    public static readonly Error OutsideScope = new("IDENTITY.USER_OUTSIDE_SCOPE", "This user is outside the branches you manage.", ErrorKind.Forbidden);
     private static readonly Error SelfModification = new("IDENTITY.SELF_MODIFICATION_FORBIDDEN", "You cannot do this to your own account.", ErrorKind.Forbidden);
     private static readonly Error BranchNotFound = new("ORG.BRANCH_NOT_FOUND", "The branch was not found.", ErrorKind.NotFound);
 
@@ -86,6 +86,12 @@ internal static class UserAccess
         await s.ExecuteAsync("SELECT 1 FROM identity.users WHERE organization_id = @o AND id = @u FOR UPDATE", ("o", actor.OrganizationId), ("u", userId));
         return CheckManaged(actor, await FindAsync(s, actor.OrganizationId, userId, now), allowSelf);
     }
+
+    /// <summary>412 when the user changed since the client read it, 428 without <c>If-Match</c>.</summary>
+    public static Result<UserDetails> CheckVersion(this Result<UserDetails> user, string? ifMatch)
+        => !user.IsSuccess ? user
+            : ifMatch is null ? Result<UserDetails>.Failure(Errors.PreconditionRequired)
+            : ifMatch == user.Value!.ETag ? user : Result<UserDetails>.Failure(Errors.Concurrency);
 
     public static Result<UserDetails> CheckManaged(Actor actor, UserDetails? user, bool allowSelf)
     {

@@ -76,6 +76,9 @@ Every open decision has a default that the documentation and stories already fol
 | **2026-12-24** | `POST /auth/logout` is anonymous: it accepts the refresh cookie or the access token and answers 204 without either (US-01-04-AC2). It is added to the anonymous list of NFR-G-07 | US-01-04 |
 | **2026-12-24** | Password-reset and invitation tokens share one table, `identity.user_tokens`. E-mails go through `platform.emails` and a background job (SMTP settings `Email:*`, link address `App:PublicUrl`); without SMTP they stay queued | US-01-06, US-01-11 |
 | **2026-12-24** | In user administration an unknown role or branch id answers 404 (`IDENTITY.ROLE_NOT_FOUND`, `ORG.BRANCH_NOT_FOUND`) and an inactive branch 400 `IDENTITY.BRANCH_INVALID`. Only an Owner manages an Owner, also when the actor has organization-wide scope (SAC-01-05) | SPEC-01 §9, US-01-12, US-01-14 |
+| **2026-12-24** | Branch assignment follows SPEC-01: `PUT /users/{id}/branches` and `PUT /users/{id}/scope` with the `IDENTITY.*` codes. The SPEC-02 path `/users/{id}/branch-assignments` and its `ORG.ASSIGNMENT_*` codes are not implemented; only `ORG.OWNER_SCOPE_FIXED` (422) is used, because SPEC-01 has no code for it. A Manager may change assignments only when all of the user's branches are in the Manager's scope (BR-01-013) | SPEC-01 §10, US-01-14, US-02-09 |
+| **2026-12-24** | A Manager cannot grant the PHARMACIST role: it contains permissions that MANAGER does not hold (BR-01-009 applied to §5.3). Only an Owner creates pharmacists until the matrix changes (OD-01-10). The subset rule is checked for added roles only | SPEC-01 §5.3, US-01-11, US-01-14 |
+| **2026-12-24** | Status changes that are not possible answer 409 `IDENTITY.INVALID_STATUS_TRANSITION`, also when repeated (deactivate, reactivate, unlock). A missing deactivation reason is `IDENTITY.REASON_REQUIRED` (VR-01-015) | SPEC-01 BR-01-003, US-01-15 |
 
 ## 3. Global open decisions
 

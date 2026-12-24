@@ -11,6 +11,7 @@ public static class OrganizationModule
     public static IServiceCollection AddOrganizationModule(this IServiceCollection services)
     {
         services.AddSingleton<IBranchDirectory, BranchDirectory>();
+        services.AddSingleton<IOrganizationDirectory, OrganizationDirectory>();
         services.AddSingleton(sp => new SettingsService(sp.GetRequiredService<Db>().ConnectionString));
         return services;
     }

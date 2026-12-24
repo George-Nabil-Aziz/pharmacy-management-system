@@ -112,6 +112,7 @@ public static class AuthEndpoints
         app.MapPasswordEndpoints();
         app.MapRoleEndpoints();
         app.MapUserEndpoints();
+        app.MapInvitationEndpoints();
 
         return app;
     }

@@ -28,6 +28,24 @@ internal static class IdentityEmails
                 """);
     }
 
+    public static Task QueueInvitationAsync(DbSession s, Account to, string? organization, string publicUrl, string token, DateTime now)
+    {
+        var link = $"{publicUrl.TrimEnd('/')}/accept-invitation?token={token}";
+        return to.Language == "en"
+            ? QueueAsync(s, to, now, $"Invitation to {organization}", $"""
+                Hello {to.FullName},
+
+                {organization} created an account for you. Use this link to choose your password. It works once and only for 72 hours:
+                {link}
+                """)
+            : QueueAsync(s, to, now, $"دعوة للانضمام إلى {organization}", $"""
+                مرحبًا {to.FullName}،
+
+                أنشأت {organization} حسابًا لك. استخدم هذا الرابط لاختيار كلمة المرور. الرابط يعمل مرة واحدة ولمدة 72 ساعة فقط:
+                {link}
+                """);
+    }
+
     /// <summary>Security notice after any change of the password. It never contains the password.</summary>
     public static Task QueuePasswordChangedAsync(DbSession s, Account to, DateTime now)
         => to.Language == "en"

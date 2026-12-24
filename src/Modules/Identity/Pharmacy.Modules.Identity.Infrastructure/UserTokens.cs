@@ -10,6 +10,7 @@ namespace Pharmacy.Modules.Identity.Infrastructure;
 internal static class UserTokens
 {
     public const string PasswordReset = "PasswordReset";
+    public const string Invitation = "Invitation";
 
     public static readonly Error Invalid = new("IDENTITY.TOKEN_INVALID_OR_EXPIRED", "The link is not valid any more. Ask for a new one.", ErrorKind.Validation);
 
