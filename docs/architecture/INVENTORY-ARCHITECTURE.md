@@ -507,7 +507,7 @@ A fast-moving medicine at a busy branch typically has one or two sellable batche
 |---|---|
 | `lock_timeout` | 3 s for all inventory posting and sale completion transactions |
 | Lock timeout outcome | 503 `COMMON.LOCK_TIMEOUT`, `Retry-After: 1`; no server retry; client retries with the same `Idempotency-Key` |
-| Deadlock (`40P01`) / serialization (`40001`) | Target: whole transaction retried up to 2 additional times with 50–200 ms jittered backoff, then 503 `COMMON.TRANSIENT_CONFLICT`. As built (2026-12-24): no server retry, 503 `COMMON.LOCK_TIMEOUT` like a lock timeout; the client retries with the same key |
+| Deadlock (`40P01`) / serialization (`40001`) | Whole transaction retried up to 2 additional times with 50–200 ms jittered backoff (`Db.TransactAsync`), then 503 `COMMON.TRANSIENT_CONFLICT`; the client retries with the same key |
 | `statement_timeout` | 15 s for POS commands; 60 s for other postings (stocktake approval with 5,000 lines must complete ≤ 15 s p95, NFR-04-002) |
 
 ### 12.3 Indexes and data volume

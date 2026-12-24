@@ -302,6 +302,8 @@ The original SDD's critical rules are all covered: e.g., "stock must never becom
 
 ## 8. Cross-Cutting Concerns
 
+> **First release as built (2026-12-24):** this table is the target. What differs now: tenancy is `organization_id` in every query and composite foreign key, without EF filters and RLS (D-02); rights are read from the database on every request, without a cache; the audit log has no hash chain (D-11); files are in a private server folder and are streamed by authorized endpoints (D-06); jobs run in the API process (D-15) and events in the transaction of the change (D-13); notification routing is code, without SignalR (D-09); logs without metrics (D-14); health is `/health/live` only.
+
 | Concern | Design | Reference |
 |---|---|---|
 | **Tenancy** | `OrganizationId` discriminator; mandatory tenant context from JWT; EF Core global query filters; PostgreSQL RLS (`SET LOCAL app.organization_id`) enabled from the Foundation phase (MVP, ADR-002 amended 2026-11-10); cross-organization → 404 | ADR-002, CS-08 |
@@ -406,7 +408,7 @@ The original SDD's qualitative NFRs (pagination, indexing, background processing
 
 ## 11. Security Summary
 
-Detailed in [architecture/SECURITY-ARCHITECTURE.md](architecture/SECURITY-ARCHITECTURE.md).
+Detailed in [architecture/SECURITY-ARCHITECTURE.md](architecture/SECURITY-ARCHITECTURE.md); its §0 says which controls run today and how they differ from this table.
 
 | Control | Design |
 |---|---|
@@ -431,7 +433,7 @@ Detailed in [test-plans/](test-plans/).
 |---|---|---|
 | Domain unit | FEFO ordering, money rounding, return limits, state machines, eligibility rules | xUnit (or equivalent), no infrastructure |
 | Application | Handlers with fakes; authorization policies | xUnit |
-| Integration | API + real PostgreSQL 17 (Testcontainers), RLS, transactions, idempotency, outbox | Testcontainers, WebApplicationFactory |
+| Integration | API + real PostgreSQL (one database per test class, no containers), transactions, idempotency, fault injection | WebApplicationFactory |
 | Concurrency | CS-01, CS-10, CS-11 with parallel clients and fault injection | Dedicated suite, run in CI |
 | Architecture | Module dependency rules, no cross-schema access, no `IgnoreQueryFilters` outside platform | Architecture test library |
 | Frontend | Components, forms (Zod), stores (Zustand), RTL/LTR and theme snapshots | Vitest, React Testing Library |

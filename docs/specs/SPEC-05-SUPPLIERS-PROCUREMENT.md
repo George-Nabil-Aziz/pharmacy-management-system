@@ -275,6 +275,8 @@ No new entities are introduced beyond the canonical model; `PurchaseOrderItem` i
 
 **Supplier tables of the first release.** `procurement.suppliers` (also `search_text`: the folded code, names, tax number and phone, for the search), `procurement.supplier_contacts` (removed physically; the audit log keeps the old values, because nothing refers to a contact), and `procurement.supplier_counters` (last generated `SUP-NNNNN`; numbers that somebody typed by hand are skipped). Phone numbers are stored in E.164 form.
 
+**Goods receipt tables of the first release (2026-12-24).** `procurement.goods_receipts` and `procurement.goods_receipt_lines`. The columns for purchase orders and supplier invoices (`PurchaseOrderId`, `PurchaseOrderLineId`, `InvoicedPaidPacks`, `InvoicingStatus`) come with those features, so every receipt is one without a purchase order; with `AllowReceiptWithoutPurchaseOrder` off it is refused with `PROCUREMENT.PURCHASE_ORDER_REQUIRED`. A line keeps the pack size of the moment it was saved and the batch number as typed. Batch, remaining shelf life and the person who overrode the shelf life are set by the posting. A posted receipt has a number (`RCV`), a business date and, after a reversal, who reversed it and why. Lines of purchase orders, invoices, returns, payments and the ledger have no tables yet.
+
 ### 8.2 Settings introduced (owned by SPEC-10 settings store)
 
 | Setting | Level | Type / range | Default |
@@ -423,6 +425,13 @@ Example: post receipt response (200)
   ]
 }
 ```
+
+**As built (2026-12-24).** Suppliers with their contacts, goods receipts and purchase history exist. Everything about purchase orders, supplier invoices, supplier returns, payments, ledger, aging, suggestions, performance and price comparison is V1 or later and is not built.
+
+- `POST …/goods-receipts` reads no `Idempotency-Key`; a draft can simply be deleted. `post` and `reverse` require it. `post` also accepts `If-Match`: when it is sent and the draft was changed since, the answer is 412.
+- `GET /purchase-history` (all branches) needs `procurement.receipts.read` and, inside the service, organization-wide scope or `reports.organization.read`. The period is at most 366 days.
+- Reversal needs a reason. When part of the received quantity is already gone the answer is `PROCUREMENT.RECEIPT_QUANTITY_CONSUMED` and nothing changes.
+- Audit codes of receipts: `PROCUREMENT.RECEIPT_POSTED`, `PROCUREMENT.RECEIPT_REVERSED`, `PROCUREMENT.RECEIPT_DRAFT_DELETED`, `PROCUREMENT.SHELF_LIFE_OVERRIDDEN`.
 
 ### 10.2 Transaction boundaries and idempotency
 

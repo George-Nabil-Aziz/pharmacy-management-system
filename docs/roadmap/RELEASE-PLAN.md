@@ -30,7 +30,7 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 3. Explicit overrides are listed in §3. They win over rules 1–2.
 
 **MVP definition (safety-first minimum):**
-- **Tenancy and access:** single organization, provisioned by bootstrap command; 1–2 branches. Tenant isolation is complete from day one: tenant context, EF filters, **RLS enabled and forced**, branch authorization, and the cross-org test suite.
+- **Tenancy and access:** single organization, provisioned by bootstrap command; one branch (D-17). Every table and query carries the organization, and branch authorization is complete; RLS and the cross-organization test suite are deferred (D-02, D-03; amended 2026-12-24).
 - **Identity:** login, refresh rotation with reuse detection, password policy and reset, lockout, system roles, user invitation, activation and deactivation, sessions, POS manager override.
 - **Catalog:** reference data, medicines with barcodes, pack and split-pack, Rx classification, pricing with branch override, Arabic/English search.
 - **Inventory:**

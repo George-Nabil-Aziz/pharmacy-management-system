@@ -137,9 +137,9 @@ Codes do not change with language. Never echo patient medical values, credential
 | `COMMON.IDEMPOTENCY_KEY_REQUIRED` | 400 | A required idempotency key is absent or malformed. |
 | `COMMON.IDEMPOTENCY_KEY_REUSED` | 422 | Same scoped key was reused with a different request hash. |
 | `COMMON.RATE_LIMITED` | 429 | Rate limit exceeded; return `Retry-After`. |
-| `COMMON.INTERNAL_ERROR` | 500 | Unexpected server failure. As built the 500 body has no `code` ([SDD-GAPS.md](../roadmap/SDD-GAPS.md)). |
-| `COMMON.LOCK_TIMEOUT` | 503 | Lock wait of more than 3 s, deadlock or serialization failure. `Retry-After: 1`; safe to retry, with the same idempotency key where one is used. |
-| `COMMON.TRANSIENT_CONFLICT` | 503 | Reserved for the automatic retry of deadlocks, which is not built; `COMMON.LOCK_TIMEOUT` is returned instead. |
+| `COMMON.INTERNAL_ERROR` | 500 | Unexpected server failure. |
+| `COMMON.LOCK_TIMEOUT` | 503 | Lock wait of more than 3 s. `Retry-After: 1`; safe to retry, with the same idempotency key where one is used. |
+| `COMMON.TRANSIENT_CONFLICT` | 503 | A deadlock or serialization failure that also happened in the two automatic retries. `Retry-After: 1`; safe to retry in the same way. |
 | `COMMON.TIMEOUT` | 503 | Command/query timeout. Not used yet. |
 | `COMMON.REFERENCE_NOT_FOUND` | 422 in SPEC-02 | Request body refers to a resource unavailable in the organization. |
 | `COMMON.TENANT_MISMATCH` | Internal 500 (client receives `COMMON.INTERNAL_ERROR`) | Tenant write-stamping invariant violation; detailed code is logged only. |
@@ -196,7 +196,7 @@ Mutable aggregates expose a strong ETag derived from PostgreSQL `xmin`. Clients 
 
 ## 9. Idempotency
 
-**As built (2026-12-24):** the header is required on cash-session opening, movement, close and force-close, and on prescription registration (`POST /api/v1/branches/{branchId}/prescriptions`). The others below get it with their modules.
+**As built (2026-12-24):** the header is required on cash-session opening, movement, close and force-close, on sale completion and sale prints, on posting and reversing a goods receipt, and on prescription registration (`POST /api/v1/branches/{branchId}/prescriptions`). The others below get it with their modules.
 
 The required operations are the union of DOCUMENTATION-CONVENTIONS §7 and explicit additions in the specs. An endpoint marked required rejects a missing/invalid UUID `Idempotency-Key` with `400 COMMON.IDEMPOTENCY_KEY_REQUIRED`.
 
@@ -487,7 +487,7 @@ Field codes of SPEC-03: `CATALOG.CODE_INVALID`, `CATALOG.PRICE_INVALID`, `CATALO
 | `INVENTORY.INSUFFICIENT_STOCK`, `SALES.PRICE_MISMATCH`, `SALES.CASH_SESSION_NOT_OPEN`, `SALES.CASH_SESSION_ALREADY_OPEN`, `SALES.SALE_NOT_VOIDABLE`, `SALES.SALE_NOT_RETURNABLE`, `SALES.RETURN_NOT_PENDING`, `SALES.DISPOSITION_ALREADY_SET` | 409 | Stock, quote, cash-session, or workflow conflict. |
 | `SALES.MEDICINE_NOT_SELLABLE`, `SALES.PRICE_NOT_CONFIGURED`, `SALES.TAX_CATEGORY_MISSING`, `SALES.SPLIT_PACK_NOT_ALLOWED`, `SALES.INVALID_QUANTITY`, `SALES.EMPTY_SALE`, `SALES.DISCOUNT_LIMIT_EXCEEDED`, `SALES.OVERRIDE_INVALID`, `SALES.OVERRIDE_AUTH_FAILED`, `SALES.OVERRIDE_SELF_NOT_ALLOWED`, `SALES.PAYMENT_INSUFFICIENT`, `SALES.PAYMENT_EXCEEDS_TOTAL`, `SALES.CARD_REFERENCE_REQUIRED`, `SALES.CASH_COUNT_INVALID`, `SALES.VARIANCE_REASON_REQUIRED`, `SALES.CASH_OUT_EXCEEDS_AVAILABLE`, `SALES.BATCH_NOT_ELIGIBLE`, `SALES.RETURN_QUANTITY_EXCEEDED`, `SALES.RETURN_WINDOW_EXPIRED`, `SALES.REFUND_EXCEEDS_CASH_AVAILABLE`, `SALES.REFUND_METHOD_NOT_ALLOWED`, `SALES.RESTOCK_NOT_ALLOWED`, `SALES.PRESCRIPTION_REQUIRED`, `SALES.PRESCRIPTION_NOT_DISPENSABLE`, `SALES.PRESCRIPTION_QUANTITY_EXCEEDED`, `SALES.LOYALTY_INSUFFICIENT_POINTS` | 422 | Field or sales business-rule validation. |
 | `COMMON.IDEMPOTENCY_KEY_REUSED` | 422 | Same key with a different request. |
-| `COMMON.LOCK_TIMEOUT` | 503 | Lock timeout, deadlock or serialization failure; no business effect persisted. |
+| `COMMON.LOCK_TIMEOUT`, `COMMON.TRANSIENT_CONFLICT` | 503 | Lock timeout, or a deadlock or serialization failure after two retries; no business effect persisted. |
 | `SALES.AMOUNT_INVALID`, `SALES.NOTE_INVALID`, `SALES.REASON_REQUIRED`, `SALES.DISCOUNT_INVALID`, `SALES.BARCODE_INVALID` | field codes | Inside `errors`: cash amounts, notes, force-close reason, discounts, scanned code. |
 
 ### SPEC-07 — Patient Records

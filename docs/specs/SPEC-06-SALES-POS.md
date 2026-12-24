@@ -311,6 +311,8 @@ sequenceDiagram
     UI->>UI: Clear cart, print original receipt
 ```
 
+**As built (2026-12-24).** The approval of a manager is locked and used after the batch balances and before the invoice number, because the discount percentage is known only with the prices of the batches; the diagram and the next paragraph show it earlier. It cannot deadlock, since only the owner of the locked cash session can use it. The step "linked prescription items" does not exist yet: prescription-only medicines (while `EnforcePrescriptionForRxOnly` is on) are refused with `SALES.PRESCRIPTION_REQUIRED` and controlled ones with `SALES.CONTROLLED_DISPENSE_FORBIDDEN` until dispensing is built (T-6.7). There is no outbox message.
+
 **Lock order (all sales-module write operations):** IdempotencyRecord → Sale (void/return only) → CashSession → ManagerOverride → PrescriptionItems (id asc) → BatchBalances (batch id asc) → DocumentSequence. The `DocumentSequence` lock is taken last to minimise the time branch-wide numbering is serialised.
 
 The cash session row is locked `FOR UPDATE` by sales, voids, refunds, cash in/out and closing alike (decision 2026-12-24). A session belongs to one cashier, so there is hardly any waiting, and one lock mode excludes lock-upgrade deadlocks.
@@ -364,6 +366,14 @@ Constraints: amounts `numeric(19,2)` ≥ 0; `TotalAmount = NetAmount + TaxAmount
 - `SalePrintRecord` (new): `Id, SaleId or SalesReturnId, Format (Thermal80mm/A4), Language (ar/en), Output (Html/Pdf), CopyNumber (0 = original; unique per document), PrintedAt, PrintedBy`.
 - `InvoiceSnapshot` (new, P3): `Id, DocumentType (Sale/SalesReturn), DocumentId, SchemaVersion, Payload jsonb, OriginalSnapshotId?, CreatedAt` — immutable.
 - `LoyaltyAccount` / `LoyaltyLedgerEntry` (new, P3, subject to OD-06-08): account per patient with `PointsBalance` (≥ 0, row-locked on redemption); append-only entries `Points (signed), SourceDocumentType, SourceDocumentId, Reason?`.
+
+**Sale tables of the first release (2026-12-24).** `sales.sales`, `sales.sale_lines`, `sales.sale_line_allocations`, `sales.payments`, `sales.sale_print_records`, next to `sales.cash_sessions` and `sales.cash_movements`. Differences from §8.1 to §8.5:
+
+- A sale stores `discount_percent` (the highest discount that was checked against the limit), `discount_override_id`, `discount_reason`, the name of the cashier and `seller`, a copy of the pharmacy and branch details for the receipt. It has no patient, prescription, paid amount or e-invoice column; the change is the sum over the payments.
+- `cart_line` tells which stored lines come from one cart line (BR-06-033). A line stores the tax rate as `tax_rate_percent` and the discounts as amounts, not the type and value that were typed.
+- `cost_amount` of an allocation is a generated column. The stock movement refers to the sale line, not the other way round.
+- Triggers refuse every change except the ones that a void or a return may make, and every delete.
+- A print record has no output column: the server returns the data and the web application makes the layout, also for a PDF.
 
 ### 8.6 Sales invoice content (both formats)
 Organization legal name, branch name, branch address and phone, organization tax registration number and commercial registration number (configurable fields; mandatory content pending REG-07/REG-08), invoice number, date and time (branch time zone, locale format), cashier display name, patient name (if linked), prescription number (if linked), lines (medicine name in print language, quantity + unit, unit price, discount, line total), gross, discounts, net, tax summary per rate, total, payments per method (card reference masked to last 4 characters), cash tendered, change, "Remaining to dispense" per prescription item (if any), return policy text and footer (`ReceiptFooterAr` or `ReceiptFooterEn`), "COPY n" banner for copies, and for returns: return number, original invoice number, refunded lines and refund methods.
@@ -476,6 +486,8 @@ All paths prefixed `/api/v1`. Branch-scoped resources use `/branches/{branchId}`
 | POST | `/branches/{branchId}/sales-returns/{returnId}/prints` | Print return receipt | `sales.sales.read` | Required |
 | GET | `/branches/{branchId}/sales/{saleId}/einvoice-snapshot` | Structured invoice snapshot (P3, REG-07) | `sales.sales.read` | No |
 | GET/PUT | `/loyalty/settings`, `/patients/{patientId}/loyalty` | Loyalty configuration and balance (P3, OD-06-08) | `sales.loyalty.manage` / `patients.profiles.read` | PUT: If-Match |
+
+**As built (2026-12-24).** Of the sale routes, completion, search, detail and prints exist. `GET …/sales` filters by `invoiceNumber` (the number or its end), `from`, `to` (at most 366 days), `cashierUserId`, `medicineId`, `paymentMethod`, `status`, `minTotal`, `maxTotal`, and sorts by `completedAt`, `totalAmount` or `invoiceNumber`. `POST …/prints` answers 201 with everything a receipt needs; copy number 0 is the original. The request of a completion also takes `cartId`, `approvedDiscountPercent` and `discountReason`; it has no `patientId` yet. More field codes: `SALES.AMOUNT_INVALID`, `SALES.CARD_REFERENCE_INVALID`, `SALES.CARD_LAST4_INVALID`, `SALES.PAYMENT_NOT_NEEDED`, `SALES.TOO_MANY_PAYMENTS`. Alternatives, allergy check and loading a prescription into the cart are not built.
 
 **Example — complete sale request (worked example in §7.2):**
 

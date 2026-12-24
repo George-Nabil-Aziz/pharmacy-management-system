@@ -32,7 +32,7 @@ This section says what the code does today. Where a later section describes some
 | Migrations | Embedded files `Migrations/NNNN_Name.sql` per module, applied once in file order by `SqlMigrator`, recorded in `public.schema_migrations` and protected by an advisory lock. Module order: building blocks (platform tables), Organization, Identity, Catalog, Inventory, Procurement, Patients, Prescriptions, Sales, Finance, Platform |
 | Host commands | `Pharmacy.Host migrate` applies migrations and exits. `Pharmacy.Host provision <file.json> [--add-organization]` migrates and creates the organization, first branch, reference data and Owner. In development `Database:MigrateOnStartup` migrates at startup |
 | Authorization data | Read from the database on every request (one query for the user, one for the branch). Nothing about users, permissions, branches or settings is cached, so a change is effective on the next request |
-| Permissions | The permission catalog and the six system roles are defined in code (`SystemRoles`) and not stored in the database. The database holds which user has which role. Custom roles come with US-01-07 |
+| Permissions | The permission catalog and the six system roles are defined in code (`SystemRoles`) and not stored in the database. The database holds which user has which role. Custom roles come with US-01-09 |
 | Logging | Serilog, one JSON object per line on stdout, with a redacting enricher. No tracing or metrics export (D-14) |
 | Correlation | `X-Correlation-Id` is taken from the request or created, returned in the response header, used as `traceId` in Problem Details and stored on audit rows |
 | Health | `GET /health/live` only |
@@ -49,7 +49,7 @@ Shared code in `src/BuildingBlocks`:
 ### 0.2 Request pipeline
 
 1. `CorrelationIdMiddleware`.
-2. Exception handler. PostgreSQL lock timeout, deadlock and serialization failure → 503 `COMMON.LOCK_TIMEOUT` with `Retry-After: 1`. Anything else → 500 without details.
+2. Exception handler. PostgreSQL lock timeout → 503 `COMMON.LOCK_TIMEOUT`; a deadlock or serialization failure that repeats three times (`Db.TransactAsync`) → 503 `COMMON.TRANSIENT_CONFLICT`; both with `Retry-After: 1`. Anything else → 500 without details.
 3. Status-code pages: malformed JSON → 400 `COMMON.VALIDATION_FAILED`; unknown route → 404 `COMMON.NOT_FOUND`.
 4. JWT authentication.
 5. `AuthorizationMiddleware`, in this order: no valid token → 401 `IDENTITY.UNAUTHENTICATED`; session revoked or user deactivated → 401 `IDENTITY.SESSION_REVOKED`; temporary password → 403 `IDENTITY.PASSWORD_CHANGE_REQUIRED`; branch in the route malformed, unknown or of another organization → 404 `ORG.BRANCH_NOT_FOUND`; permission missing → 403 `IDENTITY.PERMISSION_DENIED`; branch not assigned → 403 `IDENTITY.BRANCH_ACCESS_DENIED`. An endpoint without a declared policy is denied to everybody.

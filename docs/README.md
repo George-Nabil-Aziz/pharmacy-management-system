@@ -2,7 +2,7 @@
 
 Software design documents of the Pharmacy Management System (ASP.NET Core .NET 10 modular monolith, React and TypeScript, PostgreSQL 17 or later). Nothing in this folder is application code.
 
-**Status (2026-12-24): implementation in progress.** Built and described as built: Identity, Organization, Platform (audit, notifications, preferences, settings, e-mail queue, jobs), Catalog, suppliers, Patients, Prescriptions without dispensing, cash sessions, quote and POS search, with their screens except POS and prescriptions. Being built: inventory, goods receipts, sale completion, returns, dispensing, reports. What the built parts still lack is in [roadmap/SDD-GAPS.md](roadmap/SDD-GAPS.md).
+**Status (2026-12-24): implementation in progress.** Built and described as built: Identity, Organization, Platform (audit, notifications, preferences, settings, e-mail queue, jobs), Catalog, suppliers, Patients, Prescriptions without dispensing and cash sessions, all with their screens; the stock ledger with FEFO, goods receipts, quote, POS search, sale completion, receipts and sales history on the server. Being built: stock documents and jobs, voids and returns, the screens of receipts and POS. Then follow dispensing and reports. What the built parts still lack is in [roadmap/SDD-GAPS.md](roadmap/SDD-GAPS.md).
 
 **How to read:** the specifications and stories describe the required behavior, with `(amended 2026-12-24: …)` where a decision changed it. The architecture documents start with an "As built" section; the rest is the target design. Decisions and their reasons are in [ASSUMPTIONS-AND-OPEN-DECISIONS.md](ASSUMPTIONS-AND-OPEN-DECISIONS.md) §2.
 
@@ -49,12 +49,10 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 
 ## Execution rules for future work
 
-- Run at most one authoring agent at a time (usage-limit protection).
 - Never recreate completed files. Run the validation script before and after changes.
 - Specifications are authoritative for module behavior. Architecture documents and ADRs must follow them, and any change is recorded as an amendment.
-- Product-owner decisions recorded 2026-11-10:
-  - 2026-11-10: PostgreSQL RLS enabled from the MVP — **superseded 2026-11-11** by the single-pharmacy decision (RLS deferred, `organization_id` kept; ADR-011);
-  - no git repository yet; commit steps in the plans start when the owner approves.
+- Product-owner decision of 2026-11-10: PostgreSQL RLS enabled from the MVP — **superseded 2026-11-11** by the single-pharmacy decision (RLS deferred, `organization_id` kept; ADR-011).
+- Several agents may work at the same time, each on its own branch ([CONTINUE-PROMPT.md](CONTINUE-PROMPT.md)).
 
 ## Progress checklist
 
@@ -122,7 +120,8 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 - [x] Organization, branches, settings, document numbers
 - [x] Platform: audit search, notifications, preferences, e-mail queue, jobs
 - [x] Catalog; suppliers; patients; prescriptions until expiry; cash sessions; quote and POS search
-- [ ] Inventory; goods receipts; sale completion; returns; dispensing; reports; POS screen
+- [x] Stock ledger, batches, FEFO; goods receipts; sale completion, receipts and history (server)
+- [ ] Stock documents and jobs; voids and returns; dispensing; reports; screens of receipts and POS
 
 ### Open items
 - [x] PostgreSQL for development and tests: bundled (tools/db-local); no install and no Docker needed

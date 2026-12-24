@@ -17,7 +17,7 @@ This document defines the conceptual and logical data model for all canonical en
 
 ## 0. As Built in the First Release (2026-12-24)
 
-The migration scripts (`Migrations/NNNN_Name.sql` of each module) are the exact schema. This section lists what exists and where it differs from the target model below. The tables of Inventory, goods receipts, sales, returns, dispensing and Finance are not listed here; they follow §3.4–§3.9 until they are built.
+The migration scripts (`Migrations/NNNN_Name.sql` of each module) are the exact schema. This section lists what exists and where it differs from the target model below. The tables of stock documents, returns, dispensing and Finance are not listed here; they follow §3.4–§3.9 until they are built.
 
 ### 0.1 General differences
 
@@ -30,7 +30,7 @@ The migration scripts (`Migrations/NNNN_Name.sql` of each module) are the exact 
 | ETag | `xmin` of the row |
 | Extension | `pg_trgm` only; ids (UUIDv7) come from the application |
 | Migrations | Plain SQL, embedded, forward only (§13) |
-| Lock timeout | 3 s per transaction. Lock timeout, deadlock and serialization failure → 503 `COMMON.LOCK_TIMEOUT`. There is no automatic retry |
+| Lock timeout | 3 s per transaction. A lock timeout gives 503 `COMMON.LOCK_TIMEOUT` at once. After a deadlock or serialization failure `Db.TransactAsync` runs the operation again, at most twice (§8.4) |
 | Outbox, inbox, partitions, reporting views | Not built (D-13; partitioning when volume needs it) |
 
 ### 0.2 Tables
@@ -41,10 +41,11 @@ The migration scripts (`Migrations/NNNN_Name.sql` of each module) are the exact 
 | `identity` | `users`, `roles`, `user_roles`, `user_branches`, `sessions`, `refresh_tokens`, `user_tokens`, `password_history`, `login_locks`, `login_attempts`, `manager_overrides` | `user_branches` = `user_branch_assignments`, `sessions` = `user_sessions`, `password_history` = `user_password_history`. `user_tokens` holds invitations and password resets with a `kind`. `login_locks` counts failures per e-mail hash, so unknown addresses are locked the same way. The refresh-token family is the session. `users` keeps e-mail in normalized form only, `all_branches` and `preferred_language`; there is no `last_login_at`, no `authz_version` and no MFA column. No `permissions` or `role_permissions` table: permissions of system roles are code. No platform users (D-01) |
 | `org` | `organizations`, `branches`, `organization_settings`, `branch_settings`, `document_sequences` | Settings hold only values that differ from the default in the registry. No support grants, no subscriptions |
 | `catalog` | `medicines`, `medicine_barcodes`, `medicine_ingredients`, `medicine_prices`, `branch_medicine_prices`, `medicine_price_history`, `medicine_code_counters`, `manufacturers`, `active_ingredients`, `dosage_forms`, `medicine_categories`, `tax_categories` | As in the SPEC-03 alignment of §3.3. Normalized name columns, `search_text` and generated trigram keys for search (§4.2). Alternatives and import jobs come with their stories |
-| `procurement` | `suppliers`, `supplier_contacts`, `supplier_counters` | A removed contact is deleted; its last content stays in the audit log |
+| `inventory` | `batches`, `batch_balances`, `stock_movements` | See SPEC-04 §8.1. Not partitioned, no `source_batch_id`; append-only by trigger |
+| `procurement` | `suppliers`, `supplier_contacts`, `supplier_counters`, `goods_receipts`, `goods_receipt_lines` | A removed contact is deleted; its last content stays in the audit log. Receipts have no columns for purchase orders and invoices yet (SPEC-05 §8.1) |
 | `patients` | `patients`, `patient_counters`, `patient_consents`, `patient_allergies`, `patient_access_logs` | No national id and no encrypted columns: substance text and reaction are plain text (§3.7). Conditions, notes, merge, export and acknowledgements come with their stories |
 | `prescriptions` | `prescribers`, `prescriptions`, `prescription_items`, `prescription_attachments`, `prescription_status_history` | `notes` is plain text. `remaining_quantity_base_units` is a generated column. Attachments carry `file_id`, type, size and scan status themselves; there is no `file_objects` table |
-| `sales` | `cash_sessions`, `cash_movements` | Names of the users are stored on the rows. A closed session is final by trigger |
+| `sales` | `cash_sessions`, `cash_movements`, `sales`, `sale_lines`, `sale_line_allocations`, `payments`, `sale_print_records` | Names of users, medicines, tax rates, costs and the seller are copies made at that moment. Closed sessions and completed sales are final by trigger, except the columns that a void or return changes (SPEC-06 §8.5) |
 | `platform` | `audit_logs`, `notifications`, `notification_recipients`, `notification_dedup`, `user_preferences`, `emails`, `idempotency_records`, `job_runs` | See §0.3 |
 
 ### 0.3 Platform tables as built
@@ -781,7 +782,7 @@ Integration tests assert the order through an SQL-capturing interceptor for each
 
 ### 8.4 Timeouts and retry policy
 
-> **As built (2026-12-24):** only `lock_timeout` is set. Deadlocks and serialization failures are not retried by the server; they return 503 `COMMON.LOCK_TIMEOUT` like a lock timeout, and the client may repeat the request.
+> **As built (2026-12-24):** of the timeouts only `lock_timeout` is set. Deadlocks and serialization failures are repeated in one place, `Db.TransactAsync`, for every module, exactly as the table says; the answer after the third failure is 503 `COMMON.TRANSIENT_CONFLICT` with `Retry-After: 1`. An operation can therefore run more than once and must have no effect outside its session.
 
 | Setting | Value | Scope |
 |---|---|---|

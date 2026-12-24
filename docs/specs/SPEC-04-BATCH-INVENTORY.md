@@ -392,6 +392,14 @@ Every operation: (1) asserts tenant context; (2) is called after the document's 
 
 New `BranchSettings` fields (owned by SPEC-02, consumed here): `AdjustmentApprovalThresholdAmount` numeric(19,2) default 1,000.00 (OD-04-03), `OpeningBalanceLocked` bool default false. Existing: `NearExpiryThresholdDays` (90), `DoNotSellWindowDays` (0), time zone.
 
+**As built (2026-12-24).** Tables `inventory.batches`, `inventory.batch_balances` and `inventory.stock_movements`; the documents (opening balances, adjustments, write-offs, reorder settings) are described with their tasks. Differences from the table above:
+
+- The receipt key of a batch is medicine, batch number, expiry date, unit cost and supplier in one branch (`ux_batches_receipt_key`; an empty supplier counts as a value). There is no `SourceBatchId` and no recall reference, because transfers and recalls are later features. `quarantined_at` and its reason exist and block selling; the workflow that sets them is US-04-17.
+- `reserved` exists, is respected everywhere and stays 0 until transfers and supplier returns are built.
+- The ledger is one ordinary table, not partitioned. Triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`.
+- Movement types: `Receipt`, `ReceiptReversal`, `Sale`, `SaleVoid`, `SalesReturn`, `AdjustmentIncrease`, `AdjustmentDecrease`, `WriteOffDamaged`, `WriteOffExpired`, `OpeningBalance`. The type decides the sign and the source document.
+- The contracts of §6.2 and §6.4 are `IInventoryAllocation` (`AllocateAsync`, `PreviewAsync`, `GetSellableAsync`) and `IInventoryLedger` (`PrepareAsync`, `ReceiveAsync`, `IssueAsync`, `ReturnAsync`). They join the caller's transaction. No outbox message is written.
+
 ### 8.2 Transfer state machine
 
 ```mermaid
@@ -441,6 +449,8 @@ Adjustment / write-off: `Draft → PendingApproval → Posted | Rejected`, or `D
 | Stocktake exclusion | `NotAccessible`, `CountedInOtherStocktake`, `Other` |
 
 ### 8.5 Integration events (outbox, `Inventory.*.v1`)
+
+> **As built (2026-12-24):** none of these events exists, because nothing in the first release would consume them (D-13). Jobs read the balances themselves.
 
 `StockMovementsPosted`, `StockLevelLowDetected`, `StockLevelRestored`, `BatchNearExpiryDetected`, `BatchExpired`, `BatchQuarantined`, `BatchReleased`, `TransferStatusChanged`, `InventoryDocumentPendingApproval`, `ReconciliationDriftDetected`. Payloads carry ids, quantities, and statuses only — never unit costs or values; authorized consumers query costs through the reporting contracts.
 
