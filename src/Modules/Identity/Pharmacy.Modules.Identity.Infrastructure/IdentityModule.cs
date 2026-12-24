@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.Modules.Identity.Contracts;
 
 namespace Pharmacy.Modules.Identity.Infrastructure;
 
@@ -33,6 +34,7 @@ public static class IdentityModule
         services.AddSingleton(sp => new UserStore(ConnectionString(sp), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp => new Db(ConnectionString(sp)));
         services.AddSingleton<IActorLoader, ActorLoader>();
+        services.AddSingleton<IUserDirectory, UserDirectory>();
         services.AddSingleton(sp => new LoginRateLimiter(sp.GetRequiredService<TimeProvider>()));
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>

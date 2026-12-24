@@ -1,0 +1,25 @@
+using System.Data.Common;
+using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.Modules.Identity.Contracts;
+using Pharmacy.Modules.Identity.Domain;
+
+namespace Pharmacy.Modules.Identity.Infrastructure;
+
+public sealed class UserDirectory(Db db) : IUserDirectory
+{
+    public async Task<IReadOnlyList<UserInfo>> ListAsync(Guid organizationId, DbTransaction? transaction, CancellationToken cancellationToken)
+    {
+        await using var s = transaction is null ? await db.OpenAsync(cancellationToken) : DbSession.Join(transaction, cancellationToken);
+        return await s.QueryAsync("""
+            SELECT u.id, u.full_name, u.status IN ('Active', 'Locked'), u.all_branches, -- a lockout is temporary
+                   ARRAY(SELECT r.system_code::text FROM identity.user_roles ur JOIN identity.roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.system_code IS NOT NULL),
+                   ARRAY(SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id)
+            FROM identity.users u WHERE u.organization_id = @o ORDER BY u.full_name, u.id
+            """, r =>
+        {
+            var roles = r.GetFieldValue<string[]>(4);
+            return new UserInfo(r.GetGuid(0), r.GetString(1), r.GetBoolean(2), roles.ToHashSet(StringComparer.Ordinal),
+                roles.SelectMany(SystemRoles.PermissionsOf).ToHashSet(StringComparer.Ordinal), r.GetBoolean(3), r.GetFieldValue<Guid[]>(5).ToHashSet());
+        }, ("o", organizationId));
+    }
+}

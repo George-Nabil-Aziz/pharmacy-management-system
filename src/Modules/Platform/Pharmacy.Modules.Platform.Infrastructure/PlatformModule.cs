@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
+using Pharmacy.Modules.Platform.Infrastructure.Audit;
 
 namespace Pharmacy.Modules.Platform.Infrastructure;
 
@@ -10,8 +11,13 @@ public static class PlatformModule
     public static IServiceCollection AddPlatformModule(this IServiceCollection services)
     {
         services.AddSingleton<IBackgroundJob, IdempotencyCleanupJob>();
+        services.AddSingleton<AuditSearch>();
         return services;
     }
 
-    public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder app) => app;
+    public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder app)
+    {
+        PlatformEndpoints.Map(app);
+        return app;
+    }
 }
