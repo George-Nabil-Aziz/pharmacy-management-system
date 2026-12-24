@@ -330,7 +330,7 @@ Stock is integer base units. `Medicine.PackSize` (base units per pack, ≥1) and
 | NFR-G-04 | Availability target 99.5% monthly for a single-region deployment (excluding announced maintenance). |
 | NFR-G-05 | RPO ≤ 15 minutes (WAL archiving / PITR), RTO ≤ 4 hours; restore tested monthly. |
 | NFR-G-06 | Zero oversell and zero negative balances under concurrency tests (CS-01) — hard gate. |
-| NFR-G-07 | All endpoints authenticated except `/auth/login`, `/auth/refresh`, `/auth/password/forgot\|reset`, health checks. |
+| NFR-G-07 | All endpoints authenticated except `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/password/forgot\|reset`, `/auth/invitations/validate\|accept`, health checks. (Amended 2026-12-24; signup, MFA login and platform login are added with their features.) |
 | NFR-G-08 | WCAG 2.2 AA for core flows (login, POS, receiving, dispensing). |
 | NFR-G-09 | Frontend initial load ≤ 3 s on 10 Mbps / mid-range laptop; POS route interactive ≤ 2 s after login. |
 | NFR-G-10 | Logs structured (Serilog JSON) with `traceId`, `organizationId`, `branchId`, `userId`; no secrets, tokens, passwords, or patient medical data in logs. |

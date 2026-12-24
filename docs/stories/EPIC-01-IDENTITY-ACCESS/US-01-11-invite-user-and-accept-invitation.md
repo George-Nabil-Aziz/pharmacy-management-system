@@ -1,16 +1,19 @@
 # US-01-11: Invite a User and Accept the Invitation
 
-
-
-
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -38,22 +41,22 @@ The employee chooses their own password (the manager never knows it), preserving
 - **Given** a Manager assigned to branch `CAI01` with `identity.users.create`
 - **When** he posts `/api/v1/users/invitations` with email `sara@example.eg`, full name `Sara Adel`, roles `[CASHIER]`, branches `[{ branchId: CAI01, isDefault: true }]`, `preferredLanguage = ar`
 - **Then** the response is 201 with `userId` and `status = Invited`
-- **And** a `UserInvitation` (kind `Invitation`, expires in 72 h, hash only) exists, an Arabic invitation email is queued, and audit event `identity.user.invited` lists roles and branches.
+- **And** a `UserInvitation` (kind `Invitation`, expires in 72 h, hash only) exists, an Arabic invitation email is queued, and audit event `IDENTITY.USER_CREATED` lists roles and branches. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-11-AC2: Accept invitation activates the user
 - **Given** an unexpired invitation token for `sara@example.eg`
 - **When** she posts `/api/v1/auth/invitations/validate` and then `/api/v1/auth/invitations/accept` with the token and a compliant password
-- **Then** validate returns 200 with masked email `s***@example.eg` and the organization name, accept returns 204, the user becomes `Active`, the token is consumed, audit event `identity.user.activated` is written, and she can log in.
+- **Then** validate returns 200 with masked email `s***@example.eg` and the organization name, accept returns 204, the user becomes `Active`, the token is consumed, audit event `IDENTITY.USER_ACTIVATED` is written, and she can log in. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-11-AC3: Resend invalidates the previous token
 - **Given** an `Invited` user with token `T1`
 - **When** the Manager posts `/api/v1/users/{userId}/invitation/resend`
-- **Then** the response is 204, `T1` returns 400 `IDENTITY.TOKEN_INVALID_OR_EXPIRED` on accept, the new token works, and audit event `identity.invitation.resent` is written.
+- **Then** the response is 204, `T1` returns 400 `IDENTITY.TOKEN_INVALID_OR_EXPIRED` on accept, the new token works, and audit event `IDENTITY.INVITATION_RESENT` is written. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-11-AC4: Revoke invitation deactivates the invited user
 - **Given** an `Invited` user
 - **When** the Manager sends `DELETE /api/v1/users/{userId}/invitation`
-- **Then** the response is 204, the user is `Deactivated`, any outstanding token is unusable, and audit event `identity.invitation.revoked` is written.
+- **Then** the response is 204, the user is `Deactivated`, any outstanding token is unusable, and audit event `IDENTITY.USER_DEACTIVATED` is written. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-11-AC5: Expired invitation cannot be accepted
 - **Given** an invitation issued 72 hours and 1 second ago
@@ -79,7 +82,7 @@ The employee chooses their own password (the manager never knows it), preserving
 VR-01-001, VR-01-002, VR-01-008 – VR-01-010, VR-01-013, VR-01-014, VR-01-016; password on accept: VR-01-003 – VR-01-005.
 
 ## Authorization Rules
-- Invite, resend, revoke: `identity.users.create` + scope rule BR-01-013; role subset rule BR-01-009; `OWNER`/organization-wide only by Owner (BR-01-010).
+- Invite, resend, revoke: `identity.users.create` + scope rule BR-01-013; role subset rule BR-01-009, with its exception: a Manager may appoint pharmacists and cashiers (amended 2026-12-24); `OWNER`/organization-wide only by Owner (BR-01-010).
 - Validate/accept are anonymous, authorized by token possession; rate-limited 10/hour per IP (FR-01-018).
 - Other organization's user id on resend/revoke → 404 `IDENTITY.USER_NOT_FOUND`.
 

@@ -65,6 +65,9 @@ Operations that this module must support:
 
 
 
+
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -73,7 +76,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | Item | Name | Requirements in this spec that mention it | First-release behavior |
 |---|---|---|---|
 | D-03 | Cross-organization isolation checks (CS-08, 404) | — (rules, data or notes only) | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
-| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a locally installed PostgreSQL 17 using a configured connection string and a per-run test database (D-05). |
+| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a real PostgreSQL (17 or later; `tools/db-local` brings one) with a private database per test class (D-05). |
 | D-13 | Transactional outbox / asynchronous integration events | FR-04-027 | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
 | D-17 | Single branch (decided 2026-11-11) | see affected stories | the pharmacy has ONE branch: stock transfers between branches, multi-branch stock visibility and rebalancing, branch deactivation, transfer policy and organization-level (cross-branch) reporting are deferred. `branch_id` stays on every branch-scoped table and branch authorization stays in the code (one branch), so several branches can be added back later. |
 <!-- scope-note:end -->

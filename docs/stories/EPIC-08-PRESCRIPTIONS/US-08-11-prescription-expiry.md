@@ -1,17 +1,20 @@
 # US-08-11: Prescription Expiry
 
-
-
-
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects test scenarios TS-08-062: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
-> - **D-15 Hangfire job server** — affects preconditions, rules or notes: jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. Job behavior (schedule, idempotency) is unchanged.
+> - **D-15 Hangfire job server** — affects preconditions, rules or notes: jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. A job runs at an interval instead of at a fixed time of day; it stays idempotent.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|

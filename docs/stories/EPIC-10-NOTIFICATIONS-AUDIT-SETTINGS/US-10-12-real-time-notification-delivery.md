@@ -1,5 +1,14 @@
 # US-10-12: Real-Time Notification Delivery and Recovery
 
+<!-- scope-note:start -->
+> **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
+>
+> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
+> - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-10-069: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
+> - **D-09 SignalR real-time delivery** — affects preconditions, rules or notes: no real-time channel in the first release; the client refreshes on page load and by polling (D-09).
+<!-- scope-note:end -->
+
+
 > **Status: Deferred (single-pharmacy scope, 2026-11-11)** — The first release refreshes notifications on page load and polling. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-09. The story content below is unchanged and will be implemented when the item is added back.
 
 
@@ -8,13 +17,7 @@
 
 
 
-<!-- scope-note:start -->
-> **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
->
-> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.
-> - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-10-069: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
-> - **D-09 SignalR real-time delivery** — affects preconditions, rules or notes: no real-time channel in the first release; the client refreshes on page load and by polling (D-09).
-<!-- scope-note:end -->
+
 
 | Field | Value |
 |---|---|

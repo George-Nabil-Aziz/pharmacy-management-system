@@ -1,17 +1,20 @@
 # US-09-02: DailyBranchSummary Projection, Late Corrections, and Nightly Reconciliation
 
-
-
-
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-09-016: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-13 Transactional outbox / asynchronous integration events** — affects preconditions, rules or notes: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|

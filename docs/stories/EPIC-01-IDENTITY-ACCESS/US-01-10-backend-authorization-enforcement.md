@@ -1,16 +1,19 @@
 # US-01-10: Backend Authorization Enforcement (Permission, Branch, Organization)
 
-
-
-
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-01-050: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -71,11 +74,12 @@ The single authorization evaluator protects every module consistently and is the
 - **Then** both return 200 without re-login.
 
 ## Validation Rules
-- `branchId` route value must be a UUID; malformed → 400 `COMMON.VALIDATION_FAILED`.
+- `branchId` route value must be a UUID; malformed → 404 `ORG.BRANCH_NOT_FOUND`, like an unknown branch (amended 2026-12-24).
 
 ## Authorization Rules
 - Evaluation order: authenticated token (401) → session restriction (403 `IDENTITY.PASSWORD_CHANGE_REQUIRED` / `IDENTITY.MFA_ENROLLMENT_REQUIRED`) → organization ownership of route resources (404) → permission (403 `IDENTITY.PERMISSION_DENIED`) → branch scope (403 `IDENTITY.BRANCH_ACCESS_DENIED`).
-- Permissions and branch scope are resolved server-side per request from a cache keyed by user and invalidated on change; they are never trusted from the client.
+- Permissions and branch scope are read server-side from the database on every request (no cache on a single server, amended 2026-12-24); they are never trusted from the client.
+- These codes apply to every module, also where another specification says `COMMON.FORBIDDEN`.
 
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
@@ -90,7 +94,7 @@ The single authorization evaluator protects every module consistently and is the
 ## Edge Cases
 - Inactive branch of own organization: excluded from scope; returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` unless SPEC-02 defines read-only access for history.
 - Platform token on an organization endpoint → 401 (US-01-20).
-- Cache unavailable: evaluator falls back to database lookup (fail closed, never fail open).
+- Database unavailable: the request fails (fail closed, never fail open). When a cache is added with several servers (D-07), it falls back to the database.
 
 ## Testing Notes
 | Test ID | Type | Scenario | Covers |

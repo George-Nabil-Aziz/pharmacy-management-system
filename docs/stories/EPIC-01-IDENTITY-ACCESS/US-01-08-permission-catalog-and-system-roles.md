@@ -1,17 +1,20 @@
 # US-01-08: Permission Catalog and Seeded System Roles
 
-
-
-
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-01 Multiple organizations / platform administration** — affects acceptance criteria AC2: only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -75,6 +78,7 @@ None (read-only catalog).
 | Role of another organization | 404 `IDENTITY.ROLE_NOT_FOUND` |
 
 ## Edge Cases
+- The permissions of the system roles live in code (`SystemRoles`), so a release needs no data migration for them; a `role_permissions` table arrives with custom roles, US-01-09 (2026-12-24).
 - Role names are displayed in the user's UI language; `SystemCode` is stable for integrations.
 - A permission removed from the catalog in a future release requires a migration that removes `RolePermission` rows and is listed in release notes.
 

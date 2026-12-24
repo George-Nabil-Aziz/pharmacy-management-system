@@ -1,16 +1,19 @@
 # US-01-06: Forgot and Reset Password
 
-
-
-
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-13 Transactional outbox / asynchronous integration events** — affects preconditions, rules or notes: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -49,7 +52,7 @@ Reduces dependence on the Owner for routine password recovery while keeping reco
 - **Given** a `Locked` user with 2 active sessions and an unexpired reset token
 - **When** `/api/v1/auth/password/reset` is posted with the token and a compliant new password
 - **Then** the response is 204, the password changes, the token is consumed, the user becomes `Active` with `AccessFailedCount = 0`, the security stamp rotates, both sessions are revoked with reason `PasswordReset`
-- **And** audit event `identity.password.reset-completed` is written and a security notice email is queued.
+- **And** audit event `IDENTITY.PASSWORD_RESET_COMPLETED` is written and a security notice email is queued. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-06-AC4: Expired, consumed, or invalidated tokens are rejected
 - **Given** a token 30 minutes and 1 second old, a consumed token, and an invalidated token

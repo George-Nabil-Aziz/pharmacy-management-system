@@ -49,6 +49,9 @@ Egyptian community pharmacies and pharmacy chains operate with mixed-skill staff
 
 
 
+
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -57,14 +60,14 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | Item | Name | Requirements in this spec that mention it | First-release behavior |
 |---|---|---|---|
 | D-01 | Multiple organizations / platform administration | FR-10-002, FR-10-008, FR-10-020, FR-10-033, FR-10-055 | only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01. |
-| D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
+| D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
 | D-03 | Cross-organization isolation checks (CS-08, 404) | — (rules, data or notes only) | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
 | D-06 | MinIO / S3 object storage | FR-10-014 | files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06. |
 | D-09 | SignalR real-time delivery | FR-10-029, FR-10-032 | no real-time channel in the first release; the client refreshes on page load and by polling (D-09). |
 | D-11 | Audit hash chain and verification | FR-10-004, FR-10-009 | the first release keeps an append-only audit log without the hash chain, sealer and verification endpoint (D-11). |
 | D-12 | Signing-key rotation schedule | FR-10-003 | one signing key held in configuration, rotated manually (D-12). |
 | D-13 | Transactional outbox / asynchronous integration events | — (rules, data or notes only) | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
-| D-15 | Hangfire job server | FR-10-052 | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. Job behavior (schedule, idempotency) is unchanged. |
+| D-15 | Hangfire job server | FR-10-052 | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. A job runs at an interval instead of at a fixed time of day; it stays idempotent. |
 <!-- scope-note:end -->
 
 ## 5. Actors and Permissions

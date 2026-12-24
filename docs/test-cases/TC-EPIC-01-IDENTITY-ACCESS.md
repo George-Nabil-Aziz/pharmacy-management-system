@@ -1,6 +1,6 @@
 # Test Cases — EPIC-01 Identity & Access
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-17 from the story files in `docs/stories/EPIC-01-IDENTITY-ACCESS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-24 from the story files in `docs/stories/EPIC-01-IDENTITY-ACCESS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -424,7 +424,7 @@
 1. she calls `GET /api/v1/auth/me` with her access token
 
 *Expected results*
-1. the response is 200 with her user id, full name, organization id and name, roles `[PHARMACIST]`, the effective permission codes of that role, both branches with `CAI01` flagged default, `hasOrganizationWideScope = false`, `mustChangePassword = false`, and `restriction = null`.
+1. the response is 200 with her user id, full name, organization id and name, roles `[PHARMACIST]`, the effective permission codes of that role, both branches with `CAI01` flagged default, `allBranches = false`, `mustChangePassword = false`, and `restriction = null`.
 
 **US-01-02-AC4 — Unauthenticated call to /auth/me is rejected**
 
@@ -1165,7 +1165,7 @@
 1. he posts `/api/v1/users/{userId}/unlock`
 
 *Expected results*
-1. the response is 204, the user is `Active` with `AccessFailedCount = 0`, and audit event `identity.user.unlocked` is written.
+1. the response is 204, the user is `Active` with `AccessFailedCount = 0`, and audit event `IDENTITY.ACCOUNT_UNLOCKED` is written. (amended 2026-12-24: SPEC-10 event code)
 
 **US-01-07-AC6 — Unlock without permission is denied**
 
@@ -1386,7 +1386,7 @@
 1. she posts `/api/v1/roles` with `nameEn = "Senior Cashier"`, `nameAr = "كاشير أول"`, description, and permissions `[sales.pos.sell, sales.sales.read, sales.returns.create, sales.returns.approve]`
 
 *Expected results*
-1. the response is 201 with the role id and an `ETag`, `IsSystem = false`, and audit event `identity.role.created` records the permission list.
+1. the response is 201 with the role id and an `ETag`, `IsSystem = false`, and audit event `IDENTITY.ROLE_PERMISSIONS_CHANGED` records the permission list. (amended 2026-12-24: SPEC-10 event code)
 
 **US-01-09-AC2 — Clone a system role**
 
@@ -1425,7 +1425,7 @@
 1. the Owner sends `PUT /api/v1/roles/{R}` with `If-Match: E1` removing `sales.returns.approve`
 
 *Expected results*
-1. the response is 200 with a new ETag, audit event `identity.role.updated` contains before/after permission lists
+1. the response is 200 with a new ETag, audit event `IDENTITY.ROLE_PERMISSIONS_CHANGED` contains before/after permission lists (amended 2026-12-24: SPEC-10 event code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1482,7 +1482,7 @@
 1. the Owner deletes `R1` and then `R2`
 
 *Expected results*
-1. `R1` returns 409 `IDENTITY.ROLE_IN_USE` and `R2` returns 204 with audit event `identity.role.deleted`.
+1. `R1` returns 409 `IDENTITY.ROLE_IN_USE` and `R2` returns 204 with audit event `IDENTITY.ROLE_PERMISSIONS_CHANGED`. (amended 2026-12-24: SPEC-10 event code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1845,7 +1845,7 @@
 1. she posts `/api/v1/auth/invitations/validate` and then `/api/v1/auth/invitations/accept` with the token and a compliant password
 
 *Expected results*
-1. validate returns 200 with masked email `s***@example.eg` and the organization name, accept returns 204, the user becomes `Active`, the token is consumed, audit event `identity.user.activated` is written, and she can log in.
+1. validate returns 200 with masked email `s***@example.eg` and the organization name, accept returns 204, the user becomes `Active`, the token is consumed, audit event `IDENTITY.USER_ACTIVATED` is written, and she can log in. (amended 2026-12-24: SPEC-10 event code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1873,7 +1873,7 @@
 1. the Manager posts `/api/v1/users/{userId}/invitation/resend`
 
 *Expected results*
-1. the response is 204, `T1` returns 400 `IDENTITY.TOKEN_INVALID_OR_EXPIRED` on accept, the new token works, and audit event `identity.invitation.resent` is written.
+1. the response is 204, `T1` returns 400 `IDENTITY.TOKEN_INVALID_OR_EXPIRED` on accept, the new token works, and audit event `IDENTITY.INVITATION_RESENT` is written. (amended 2026-12-24: SPEC-10 event code)
 
 **US-01-11-AC4 — Revoke invitation deactivates the invited user**
 
@@ -1884,7 +1884,7 @@
 1. the Manager sends `DELETE /api/v1/users/{userId}/invitation`
 
 *Expected results*
-1. the response is 204, the user is `Deactivated`, any outstanding token is unusable, and audit event `identity.invitation.revoked` is written.
+1. the response is 204, the user is `Deactivated`, any outstanding token is unusable, and audit event `IDENTITY.USER_DEACTIVATED` is written. (amended 2026-12-24: SPEC-10 event code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2063,7 +2063,7 @@
 1. the Manager posts `/api/v1/users/{userId}/password-reset` with `mode = temporaryPassword`
 
 *Expected results*
-1. the response is 200 with a one-time `temporaryPassword`, the user has `MustChangePassword = true`, both sessions are revoked with reason `PasswordReset`, and audit event `identity.password.admin-reset` (mode only) is written.
+1. the response is 200 with a one-time `temporaryPassword`, the user has `MustChangePassword = true`, both sessions are revoked with reason `PasswordReset`, and audit event `IDENTITY.PASSWORD_RESET_COMPLETED` (mode only) is written. (amended 2026-12-24: SPEC-10 event code)
 
 **US-01-12-AC4 — Admin reset in email mode**
 

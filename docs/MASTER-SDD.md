@@ -395,7 +395,7 @@ Global NFR baseline (conventions §7.1); module NFRs (`NFR-SS-NNN`) refine these
 | NFR-G-04 | Availability | 99.5% monthly, single region |
 | NFR-G-05 | Recoverability | RPO ≤ 15 min, RTO ≤ 4 h, monthly restore test |
 | NFR-G-06 | Stock correctness | Zero oversell/negative balances under concurrency tests — hard gate |
-| NFR-G-07 | Authentication | All endpoints authenticated except login, refresh, password forgot/reset, health |
+| NFR-G-07 | Authentication | All endpoints authenticated except login, refresh, logout, password forgot/reset, invitation validate/accept, health |
 | NFR-G-08 | Accessibility | WCAG 2.2 AA for login, POS, receiving, dispensing |
 | NFR-G-09 | Frontend performance | Initial load ≤ 3 s on 10 Mbps; POS interactive ≤ 2 s after login |
 | NFR-G-10 | Logging | Structured, correlated, no secrets or patient medical data |

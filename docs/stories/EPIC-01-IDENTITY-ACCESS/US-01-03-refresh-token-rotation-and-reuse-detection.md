@@ -1,16 +1,19 @@
 # US-01-03: Refresh Token Rotation and Reuse Detection
 
-
-
-
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-12 Signing-key rotation schedule** — affects preconditions, rules or notes: one signing key held in configuration, rotated manually (D-12).
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -48,7 +51,7 @@ Keeps POS operators working without repeated logins for up to 30 days while limi
 - **And** `RT2` and `RT3` and the session are revoked with reason `TokenReuse`
 - **And** a subsequent refresh with `RT3` returns 401 `IDENTITY.REFRESH_TOKEN_INVALID`
 - **And** access tokens of the session are rejected with 401 `IDENTITY.SESSION_REVOKED` within ≤ 60 s
-- **And** audit event `identity.refresh-token.reuse-detected` is written and a security notice email is queued.
+- **And** audit event `IDENTITY.REFRESH_TOKEN_REUSE_DETECTED` is written and a security notice email is queued. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-03-AC3: Absolute family expiry is enforced
 - **Given** a family created 30 days and 1 second ago whose latest token was issued 1 day ago
@@ -82,7 +85,7 @@ Keeps POS operators working without repeated logins for up to 30 days while limi
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | No cookie / unknown token | 401 `IDENTITY.REFRESH_TOKEN_INVALID` |
-| Rotated or revoked token presented | 401 `IDENTITY.REFRESH_TOKEN_REUSED` (family revoked) |
+| Rotated token presented | 401 `IDENTITY.REFRESH_TOKEN_REUSED` (family revoked) |
 | Sliding or absolute expiry passed | 401 `IDENTITY.REFRESH_TOKEN_INVALID` |
 | User deactivated / session revoked | 401 `IDENTITY.REFRESH_TOKEN_INVALID` |
 | Missing `X-Requested-With` | 400 `COMMON.VALIDATION_FAILED` |

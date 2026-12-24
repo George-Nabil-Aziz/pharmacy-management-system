@@ -6,14 +6,14 @@ export const ITEMS = [
     note: 'only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.' },
   { id: 'D-02', name: 'PostgreSQL row-level security (RLS)',
     re: /row-level security|\bRLS\b/i,
-    note: 'RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.' },
+    note: 'RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.' },
   { id: 'D-03', name: 'Cross-organization isolation checks (CS-08, 404)',
     re: /CS-08|another organization|other organization|foreign organization|cross-organization|other tenant/i,
     note: 'checks that another organization\'s data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.' },
   { id: 'D-04', name: 'Subscriptions and billing', re: /\bSubscription\b/, note: 'subscriptions and plans are not built (D-04).' },
   { id: 'D-05', name: 'Docker / Testcontainers',
     re: /Testcontainers|Docker|container image/i,
-    note: 'no containers in the first release; tests run against a locally installed PostgreSQL 17 using a configured connection string and a per-run test database (D-05).' },
+    note: 'no containers in the first release; tests run against a real PostgreSQL (17 or later; `tools/db-local` brings one) with a private database per test class (D-05).' },
   { id: 'D-06', name: 'MinIO / S3 object storage',
     re: /MinIO|\bS3\b|S3-compatible|pre-signed/i,
     note: 'files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06.' },
@@ -34,7 +34,7 @@ export const ITEMS = [
     note: 'events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.' },
   { id: 'D-15', name: 'Hangfire job server',
     re: /Hangfire/i,
-    note: 'jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. Job behavior (schedule, idempotency) is unchanged.' },
+    note: 'jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. A job runs at an interval instead of at a fixed time of day; it stays idempotent.' },
 ];
 
 // Open scope questions (not decided yet): affect the stories/specs listed by the predicate.

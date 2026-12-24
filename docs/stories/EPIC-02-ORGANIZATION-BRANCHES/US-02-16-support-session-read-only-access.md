@@ -1,5 +1,13 @@
 # US-02-16: Platform Administrator Read-Only Support Session
 
+<!-- scope-note:start -->
+> **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
+>
+> - **D-01 Multiple organizations / platform administration** — affects preconditions, rules or notes: only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.
+> - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects test scenarios TS-02-088: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
+<!-- scope-note:end -->
+
+
 > **Status: Deferred (single-pharmacy scope, 2026-11-11)** — Support sessions are needed only with more than one organization. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-01. The story content below is unchanged and will be implemented when the item is added back.
 
 
@@ -8,12 +16,7 @@
 
 
 
-<!-- scope-note:start -->
-> **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
->
-> - **D-01 Multiple organizations / platform administration** — affects preconditions, rules or notes: only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.
-> - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects test scenarios TS-02-088: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
-<!-- scope-note:end -->
+
 
 | Field | Value |
 |---|---|

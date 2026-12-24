@@ -56,6 +56,9 @@ A pharmacy organization in Egypt typically runs one to several branches staffed 
 
 
 
+
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -64,12 +67,11 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | Item | Name | Requirements in this spec that mention it | First-release behavior |
 |---|---|---|---|
 | D-01 | Multiple organizations / platform administration | FR-01-020, FR-01-045 | only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01. |
-| D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
+| D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
 | D-03 | Cross-organization isolation checks (CS-08, 404) | FR-01-024 | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
-| D-10 | Multi-factor authentication | FR-01-040, FR-01-041, FR-01-042, FR-01-043, FR-01-044 | MFA is added before the system is exposed outside the pharmacy network (D-10). |
+| D-10 | Multi-factor authentication | FR-01-003, FR-01-040, FR-01-041, FR-01-042, FR-01-043, FR-01-044 | MFA is added before the system is exposed outside the pharmacy network (D-10). |
 | D-11 | Audit hash chain and verification | — (rules, data or notes only) | the first release keeps an append-only audit log without the hash chain, sealer and verification endpoint (D-11). |
 | D-12 | Signing-key rotation schedule | — (rules, data or notes only) | one signing key held in configuration, rotated manually (D-12). |
-| D-13 | Transactional outbox / asynchronous integration events | — (rules, data or notes only) | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
 <!-- scope-note:end -->
 
 ## 5. Actors and Permissions
@@ -101,15 +103,17 @@ All permissions below are canonical (DOCUMENTATION-CONVENTIONS §5.2). **No new 
 | `identity.roles.manage` | Create, clone, update, delete custom roles |
 | `identity.sessions.read` | List other users' sessions |
 | `identity.sessions.revoke` | Revoke other users' sessions |
-| `org.branch-assignments.manage` | Replace a user's branch assignments and default branch |
+| `org.branch-assignments.manage` | Replace a user's branch assignments and default branch; set the organization-wide scope (the actor must also be an Owner, BR-01-010) |
 | `sales.pos.sell` | Required for the *requesting* user of a manager override |
 | Override-eligible permissions | `sales.discounts.override`, `sales.sales.void`, `sales.returns.approve` — required for the *overriding* user (set to be confirmed with SPEC-06, OD-01-05) |
 
-Every authenticated user may, without any permission: call `/auth/me`, change own password, list/revoke own sessions, log out, manage own MFA.
+Every authenticated user may, without any permission: call `/auth/me`, read and set own preferences (SPEC-10), change own password, list/revoke own sessions, log out, manage own MFA.
 
 ### 5.3 Default permission sets of system roles
 
-System roles are seeded per organization at provisioning and are read-only (BR-01-012). The matrix below is the proposed default (confirmation: OD-01-10). `OWNER` always holds every permission in the catalog, including permissions added in later releases.
+System roles are seeded per organization at provisioning and are read-only (BR-01-012). The matrix below was confirmed by the product owner on 2026-12-24 (OD-01-10). `OWNER` always holds every organization permission of the catalog, including permissions added in later releases; the platform-only permissions (`org.platform-organizations.*`) are never granted to an organization role.
+
+The matrix is code (`SystemRoles`), not data: a release changes the permissions of a system role for every organization at once. There is no `role_permissions` table until custom roles are built (US-01-09). Where another specification lists default grants (its §5.2) and differs, this matrix wins.
 
 | Role | Default permissions |
 |---|---|
@@ -126,20 +130,20 @@ System roles are seeded per organization at provisioning and are read-only (BR-0
 |---|---|---|---|---|
 | FR-01-001 | The system shall expose anonymous `POST /api/v1/auth/signup` that, when the platform setting `Identity:SelfSignupEnabled` is `true`, creates the Organization, its first Branch, the six seeded system roles, and the Owner user in one transaction by calling the SPEC-02 organization provisioning contract; when the setting is `false` the endpoint shall return 404. | P1 | BRQ-01, BRQ-02 | US-01-01 |
 | FR-01-002 | The system shall create the signup Owner with status `Invited`, send a verification email containing a single-use `SignupVerification` token valid for 72 hours, and set the Owner to `Active` only when the token is redeemed; a login with correct credentials before verification shall return 403 `IDENTITY.EMAIL_NOT_VERIFIED`. | P1 | BRQ-01 | US-01-01 |
-| FR-01-003 | The system shall authenticate a user by email (trimmed, case-insensitive) and password and, on success, create a `UserSession`, return a JWT access token valid 15 minutes containing claims `sub`, `org`, `sid`, `amr`, `stamp`, and set an opaque refresh token cookie belonging to a new token family. | P0 | BRQ-01 | US-01-02 |
+| FR-01-003 | The system shall authenticate a user by email (trimmed, case-insensitive) and password and, on success, create a `UserSession`, return a JWT access token valid 15 minutes containing claims `sub`, `org`, `sid`, `jti` (`amr` is added with MFA), and set an opaque refresh token cookie belonging to a new token family. | P0 | BRQ-01 | US-01-02 |
 | FR-01-004 | The system shall return the same 401 `IDENTITY.INVALID_CREDENTIALS` response body for an unknown email, a wrong password, and a `Deactivated` user, and shall perform a password hash verification for unknown emails so that the p95 response time difference between known and unknown emails is ≤ 50 ms. | P0 | BRQ-01 | US-01-02 |
 | FR-01-005 | The system shall expose `GET /api/v1/auth/me` returning the user id, full name, email, organization id and name, roles, effective permission codes, assigned branches with the default branch, the organization-wide scope flag, `mustChangePassword`, `mfaEnabled`, and the session restriction (if any). | P0 | BRQ-01 | US-01-02 |
 | FR-01-006 | The system shall limit each user to 10 active sessions; creating an 11th session shall revoke the session with the oldest `LastActivityAt` with revoke reason `SessionLimit`. | P1 | BRQ-01 | US-01-02, US-01-16 |
-| FR-01-007 | The system shall rotate refresh tokens on every `POST /api/v1/auth/refresh`: the presented token is marked rotated, a new refresh token in the same family and a new access token are issued; the refresh token expires 14 days after its issue (sliding) and never later than 30 days after family creation (absolute); refresh shall fail with 401 `IDENTITY.REFRESH_TOKEN_INVALID` and clear the cookie when the token is unknown, expired, its session is revoked, or the user is not `Active`. | P0 | BRQ-01 | US-01-03 |
-| FR-01-008 | When a refresh token that was already rotated or revoked is presented, the system shall revoke every token of that family and the associated session, return 401 `IDENTITY.REFRESH_TOKEN_REUSED`, and emit the audit event `identity.refresh-token.reuse-detected` (CS-12). | P0 | BRQ-01, BRQ-12 | US-01-03 |
+| FR-01-007 | The system shall rotate refresh tokens on every `POST /api/v1/auth/refresh`: the presented token is marked rotated, a new refresh token in the same family and a new access token are issued; the refresh token expires 14 days after its issue (sliding) and never later than 30 days after family creation (absolute); refresh shall fail with 401 `IDENTITY.REFRESH_TOKEN_INVALID` and clear the cookie when the token is unknown, expired, its session is revoked, or the user is neither `Active` nor `Locked` (a lockout blocks new sign-ins only). | P0 | BRQ-01 | US-01-03 |
+| FR-01-008 | When a refresh token that was already rotated is presented while its session is still active, the system shall revoke the session with every token of that family, return 401 `IDENTITY.REFRESH_TOKEN_REUSED`, and emit the audit event `IDENTITY.REFRESH_TOKEN_REUSE_DETECTED` (CS-12). When the session is already revoked the answer is 401 `IDENTITY.REFRESH_TOKEN_INVALID`. | P0 | BRQ-01, BRQ-12 | US-01-03 |
 | FR-01-009 | The system shall deliver refresh tokens only in a cookie with attributes `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`, never in a response body; access tokens shall be returned in the response body and held by the frontend in memory only (not `localStorage`/`sessionStorage`). | P0 | BRQ-01 | US-01-03 |
 | FR-01-010 | The system shall provide `POST /api/v1/auth/logout` (revokes the current session and its token family, clears the cookie, returns 204 even if already revoked) and `POST /api/v1/auth/logout-all` (revokes all of the user's sessions, including the current one). | P0 | BRQ-01 | US-01-04 |
-| FR-01-011 | The system shall reject with 401 `IDENTITY.SESSION_REVOKED`, within ≤ 60 seconds of the event, any access token whose `sid` refers to a revoked session or whose `stamp` differs from the user's current security stamp. | P0 | BRQ-01 | US-01-04, US-01-15, US-01-16 |
+| FR-01-011 | The system shall reject with 401 `IDENTITY.SESSION_REVOKED` any access token whose `sid` refers to a revoked session, or whose user is neither `Active` nor `Locked`, from the next request on. (Session and user are read from the database on every request. The security stamp is stored but not part of the token: everything that changes it also revokes the sessions.) | P0 | BRQ-01 | US-01-04, US-01-15, US-01-16 |
 | FR-01-012 | The system shall enforce the password policy on every password set (signup, invitation acceptance, change, reset): length 10–128 characters, ≥1 letter and ≥1 digit, not present in the platform blocked-password list (≥10,000 entries), not containing the email local part when that part is ≥4 characters (case-insensitive), and not equal to any of the user's last 5 passwords; passwords shall be stored only as ASP.NET Core Identity v3 hashes (PBKDF2-HMAC-SHA512, ≥100,000 iterations) and re-hashed at login when stored parameters are weaker than current. | P0 | BRQ-01 | US-01-05, US-01-06, US-01-11, US-01-01 |
 | FR-01-013 | The system shall let an authenticated user change their own password by supplying the current password; on success it shall rotate the security stamp, revoke all other sessions of the user, keep the current session, and clear `MustChangePassword`. | P0 | BRQ-01 | US-01-05 |
 | FR-01-014 | The system shall accept `POST /api/v1/auth/password/forgot` and always return 202 with an identical body; only for `Active` or `Locked` users it shall invalidate previous unused reset tokens and request an email containing a single-use reset token valid for 30 minutes. | P0 | BRQ-01 | US-01-06 |
 | FR-01-015 | The system shall accept `POST /api/v1/auth/password/reset` with a valid reset token and a policy-compliant password, then set the password, consume the token, set a `Locked` user to `Active` and reset the failed-attempt counter, rotate the security stamp, and revoke all sessions of the user; an unknown, expired, or consumed token shall return 400 `IDENTITY.TOKEN_INVALID_OR_EXPIRED`. | P0 | BRQ-01 | US-01-06 |
-| FR-01-016 | The system shall set a user to `Locked` with `LockedUntil = now + 15 minutes` after 5 consecutive failed password verifications (login or manager override), return 423 `IDENTITY.ACCOUNT_LOCKED` with `retryAfterSeconds` for every login attempt during the lock (including correct credentials), apply the same counting and response to unknown emails, return the user to `Active` on the first successful login after `LockedUntil`, and allow an early unlock via `POST /api/v1/users/{userId}/unlock`. | P0 | BRQ-01 | US-01-07 |
+| FR-01-016 | The system shall set a user to `Locked` with `LockedUntil = now + 15 minutes` after 5 consecutive failed password verifications (login, change of the own password, or manager override, counted together), return 423 `IDENTITY.ACCOUNT_LOCKED` with `retryAfterSeconds` for every login attempt during the lock (including correct credentials), apply the same counting and response to unknown emails, return the user to `Active` on the first successful login after `LockedUntil`, and allow an early unlock via `POST /api/v1/users/{userId}/unlock`. | P0 | BRQ-01 | US-01-07 |
 | FR-01-017 | The system shall record every login attempt as an append-only `LoginAttempt` (timestamp, SHA-256 of normalized email, user id when known, IP address, user agent, outcome, failure code) and expose `GET /api/v1/users/{userId}/login-attempts` with cursor pagination. | P1 | BRQ-01, BRQ-12 | US-01-07 |
 | FR-01-018 | The system shall rate-limit anonymous endpoints and return 429 `COMMON.RATE_LIMITED` with a `Retry-After` header when exceeded: login 10/min per (IP, email) and 30/min per IP; forgot password 3/hour per email and 10/hour per IP; signup 5/hour per IP; invitation/verification/reset token redemption 10/hour per IP. | P0 | BRQ-01 | US-01-07, US-01-06, US-01-01, US-01-11 |
 | FR-01-019 | The system shall maintain a code-defined, read-only permission catalog (code, module, Arabic/English name and description, override-eligible flag) and expose it grouped by module via `GET /api/v1/permissions`. | P0 | BRQ-01 | US-01-08 |
@@ -148,21 +152,21 @@ System roles are seeded per organization at provisioning and are read-only (BR-0
 | FR-01-022 | The system shall reject with 403 `IDENTITY.PRIVILEGE_ESCALATION` any attempt by an actor to create or update a role containing a permission the actor does not hold, or to assign a role whose permissions are not a subset of the actor's effective permissions; only an Owner may assign the `OWNER` role or the organization-wide scope flag. | P0 | BRQ-01 | US-01-09, US-01-14 |
 | FR-01-023 | The system shall evaluate on every authenticated request: effective permission (union of the user's roles) AND branch scope (route `branchId` ∈ assigned branches or organization-wide scope) AND organization match; endpoints without a declared permission policy shall be denied by default, and an automated test shall fail the build when any non-anonymous endpoint lacks a policy. | P0 | BRQ-01, BRQ-02 | US-01-10 |
 | FR-01-024 | The system shall return 403 `IDENTITY.BRANCH_ACCESS_DENIED` when a route `branchId` belongs to the caller's organization but is not in the caller's scope (CS-07), and 404 with a body indistinguishable from a non-existent resource when a route or body identifier belongs to another organization (CS-08). | P0 | BRQ-01, BRQ-02 | US-01-10 |
-| FR-01-025 | The system shall apply changes to role permissions, user roles, branch assignments, and organization-wide scope to the next request served by the same application node and to all nodes within ≤ 60 seconds. | P0 | BRQ-01 | US-01-10, US-01-09, US-01-14 |
+| FR-01-025 | The system shall apply changes to user roles, branch assignments, organization-wide scope and user status to the next request. The first release reads them from the database on every request, without a cache; with several nodes and a cache (D-07) the limit is ≤ 60 seconds on all nodes. | P0 | BRQ-01 | US-01-10, US-01-09, US-01-14 |
 | FR-01-026 | The system shall let users with `identity.users.create` invite a user (email, full name, ≥1 role, branch assignments, preferred language), creating a `User` with status `Invited` and a single-use invitation token valid 72 hours sent by email; resending shall invalidate the previous token, and revoking an invitation shall set the user to `Deactivated`. | P0 | BRQ-01 | US-01-11 |
 | FR-01-027 | The system shall let an invited person accept an invitation with a valid token and a policy-compliant password, setting the user to `Active` and consuming the token; an unknown, expired, consumed, or revoked token shall return 400 `IDENTITY.TOKEN_INVALID_OR_EXPIRED`. | P0 | BRQ-01 | US-01-11 |
-| FR-01-028 | The system shall let users with `identity.users.create` create an `Active` user directly with a system-generated 12-character temporary password returned once in the response and `MustChangePassword = true`; sessions of a user with `MustChangePassword = true` shall be restricted so that every endpoint except `/auth/me`, `/auth/password/change`, and `/auth/logout` returns 403 `IDENTITY.PASSWORD_CHANGE_REQUIRED`. | P1 | BRQ-01 | US-01-12 |
+| FR-01-028 | The system shall let users with `identity.users.create` create an `Active` user directly with a system-generated 12-character temporary password returned once in the response and `MustChangePassword = true`; sessions of a user with `MustChangePassword = true` shall be restricted so that every endpoint except `/auth/me`, `/auth/password/change`, `/auth/logout`, the anonymous endpoints, and reading `/me/preferences` (so that the page has the right language) returns 403 `IDENTITY.PASSWORD_CHANGE_REQUIRED`. | P1 | BRQ-01 | US-01-12 |
 | FR-01-029 | The system shall let users with `identity.users.reset-password` reset another user's password in mode `email` (sends a reset token per FR-01-014) or `temporaryPassword` (generated, returned once, sets `MustChangePassword`), and in both modes rotate the security stamp and revoke all of the target user's sessions. | P1 | BRQ-01 | US-01-12 |
-| FR-01-030 | The system shall expose a paginated user directory filterable by status, role, branch, and text (name/email, ≥2 characters), a user detail view, and a profile update (full name, phone) requiring `If-Match`; actors without organization-wide scope shall see only users sharing ≥1 assigned branch with them. | P0 | BRQ-01 | US-01-13 |
+| FR-01-030 | The system shall expose a paginated user directory filterable by status, role, branch, and text (name/email, ≥2 characters), a user detail view, and a profile update (full name, phone, preferred language) requiring `If-Match`; actors without organization-wide scope shall see only themselves and users sharing ≥1 assigned branch with them. | P0 | BRQ-01 | US-01-13 |
 | FR-01-031 | The system shall let authorized users replace a user's role set (≥1 role, `identity.users.update`), branch assignment set with exactly one default branch (`org.branch-assignments.manage`), and organization-wide scope flag (Owner only); a user without organization-wide scope shall always have ≥1 assigned `Active` branch. | P0 | BRQ-01, BRQ-02 | US-01-14 |
 | FR-01-032 | The system shall return 403 `IDENTITY.USER_OUTSIDE_SCOPE` when an actor without organization-wide scope manages a user who has a branch outside the actor's branches, holds `OWNER`, or has organization-wide scope, and 403 `IDENTITY.SELF_MODIFICATION_FORBIDDEN` when an actor changes their own roles, branch assignments, scope, or status. | P0 | BRQ-01 | US-01-13, US-01-14, US-01-15 |
 | FR-01-033 | The system shall ensure every organization keeps ≥1 `Active` user holding `OWNER`; any deactivation or role change that would violate this shall return 409 `IDENTITY.LAST_OWNER`. | P0 | BRQ-01 | US-01-14, US-01-15 |
 | FR-01-034 | The system shall let users with `identity.users.deactivate` deactivate a user with a mandatory reason, setting status `Deactivated`, `DeactivatedAt`, `DeactivatedBy`, and revoking all of the user's refresh tokens and sessions in the same transaction (BR-G-30), and reactivate a `Deactivated` user to `Active` with reset failed-attempt counter and no restored sessions. | P0 | BRQ-01 | US-01-15 |
 | FR-01-035 | The system shall let every authenticated user list their own active sessions (session id, device label derived from user agent, IP address, created at, last activity at, current flag) and revoke any of them; revoking the current session shall behave as logout. | P1 | BRQ-01 | US-01-16 |
 | FR-01-036 | The system shall let users with `identity.sessions.read` list, and users with `identity.sessions.revoke` revoke one or all, active sessions of users within their management scope (FR-01-032). | P1 | BRQ-01 | US-01-16 |
-| FR-01-037 | The system shall expose `POST /api/v1/branches/{branchId}/auth/override` for a caller holding `sales.pos.sell` in that branch, accepting the overrider's email and password, an override-eligible permission, a context type, and a context hash, and on success return a single-use override grant valid 120 seconds bound to organization, branch, requesting user, overriding user, permission, and context hash. | P0 | BRQ-01, BRQ-07 | US-01-17 |
+| FR-01-037 | The system shall expose `POST /api/v1/branches/{branchId}/auth/override` for a caller holding `sales.pos.sell` in that branch, accepting the overrider's email and password, an override-eligible permission, a context type, and a context hash, and on success return the id of a single-use override grant valid 120 seconds (setting `ManagerOverrideTtlSeconds`, SPEC-06) bound to organization, branch, requesting user, overriding user, permission, and context hash. | P0 | BRQ-01, BRQ-07 | US-01-17 |
 | FR-01-038 | The system shall deny an override with the single response 403 `IDENTITY.OVERRIDE_DENIED` when the overrider credentials are wrong, the overrider is not `Active`, lacks the requested permission, is not in scope for the branch, or is the requesting user; wrong passwords shall count toward the overrider's lockout (FR-01-016); no session or token shall be issued to the overrider. | P0 | BRQ-01 | US-01-17 |
-| FR-01-039 | The system shall provide an in-process identity facade operation that validates and consumes a `ManagerOverride` inside the caller's database transaction, rejecting expired, consumed, or mismatched (organization, branch, requesting user, permission, context hash) grants with 403 `IDENTITY.OVERRIDE_GRANT_INVALID`. | P0 | BRQ-01, BRQ-12 | US-01-17 |
+| FR-01-039 | The system shall provide an in-process identity facade operation that validates and consumes a `ManagerOverride` inside the caller's database transaction, rejecting expired, consumed, or mismatched (organization, branch, requesting user, permission, context type, context hash) grants. The caller answers with its own documented error (Sales: `SALES.OVERRIDE_INVALID`) or, where it has none, 403 `IDENTITY.OVERRIDE_GRANT_INVALID`. | P0 | BRQ-01, BRQ-12 | US-01-17 |
 | FR-01-040 | The system shall emit, in the same database transaction as the change (BR-G-16), the identity audit events listed in §8.3 with actor, target user, organization, branch (when applicable), IP address, before/after values for role, branch, scope and status changes, and never include passwords, tokens, token hashes, or MFA secrets. | P0 | BRQ-12 | US-01-01, US-01-03, US-01-05, US-01-06, US-01-07, US-01-09, US-01-11, US-01-12, US-01-14, US-01-15, US-01-16, US-01-17, US-01-19 |
 | FR-01-041 | The system shall let a user enroll a TOTP factor (RFC 6238, SHA-1, 6 digits, 30-second step, 160-bit secret encrypted at rest) by returning an `otpauth://` URI and activating the factor only after a valid code is confirmed, then returning 10 single-use recovery codes once. | P2 | BRQ-01 | US-01-18 |
 | FR-01-042 | When a user with an active TOTP factor logs in, the system shall return 200 with `mfaRequired: true` and a single-use MFA token valid 5 minutes instead of session tokens, and issue session tokens only after `POST /api/v1/auth/login/mfa` with a valid code (±1 time step, the same time step not accepted twice) or an unused recovery code; 5 failed codes shall invalidate the MFA token and count toward lockout. | P2 | BRQ-01 | US-01-18 |
@@ -172,23 +176,30 @@ System roles are seeded per organization at provisioning and are read-only (BR-0
 
 **MFA scheduling note (2026-11-10):** FR-01-041…FR-01-044 keep priority P2, but the release plan schedules US-01-18 and US-01-19 for V1 (RELEASE-PLAN §3). MFA for platform administrators is a SaaS launch gate (V1.3); see OD-01-09.
 
+**Implementation notes (2026-12-24)**
+
+- Password reset and invitation tokens share one table; e-mails are queued in `platform.emails` in the same transaction and sent by a background job (SPEC-10 §8.6). Without SMTP settings they stay queued and nothing fails.
+- The first Owner is created by the command `provision <file.json>` (SPEC-02), with a temporary password that must be changed at the first sign-in.
+- Rate limits are counted in memory, which is correct for one application instance (D-07).
+- Requirements of this section that the code does not meet yet are listed in [SDD-GAPS.md](../roadmap/SDD-GAPS.md).
+
 ## 7. Business Rules
 
 | ID | Rule | Source |
 |---|---|---|
 | BR-01-001 | The email address is the login identifier; it is unique across the whole platform (case-insensitive, trimmed); in v1 one user belongs to exactly one organization. | Analysis (OD-01-03) |
 | BR-01-002 | Only `Active` users can obtain sessions. `Invited` and `Deactivated` users cannot log in; `Locked` users cannot log in until `LockedUntil` has passed, an administrator unlocks them, or they complete a password reset. | Analysis |
-| BR-01-003 | Allowed user status transitions: `Invited → Active` (acceptance/verification), `Invited → Deactivated` (invitation revoked), `Active → Locked` (lockout), `Locked → Active` (lock expiry, unlock, reset), `Active/Locked → Deactivated`, `Deactivated → Active` (reactivation). Any other transition returns 409 `IDENTITY.INVALID_STATUS_TRANSITION`. | Analysis; §6.1 |
-| BR-01-004 | Deactivating a user revokes all their refresh tokens and sessions in the same transaction; their access tokens are rejected within ≤ 60 s (stricter than the ≤ 15 min ceiling). | BR-G-30 |
-| BR-01-005 | A refresh token is single-use. Presenting an already rotated or revoked token revokes the whole token family and its session. | ADR-005, CS-12 |
+| BR-01-003 | Allowed user status transitions: `Invited → Active` (acceptance/verification), `Invited → Deactivated` (invitation revoked), `Active → Locked` (lockout), `Locked → Active` (lock expiry, unlock, reset), `Active/Locked → Deactivated`, `Deactivated → Active` (reactivation). Any other transition returns 409 `IDENTITY.INVALID_STATUS_TRANSITION`, also when the user already has the requested status (deactivate, reactivate, unlock). A lock whose time has passed counts as `Active`. | Analysis; §6.1 |
+| BR-01-004 | Deactivating a user revokes all their refresh tokens and sessions in the same transaction; their access tokens are rejected with the next request (stricter than the ≤ 15 min ceiling). | BR-G-30 |
+| BR-01-005 | A refresh token is single-use. Presenting an already rotated token revokes the whole token family and its session. | ADR-005, CS-12 |
 | BR-01-006 | Access token lifetime is 15 minutes; refresh token lifetime is 14 days sliding and 30 days absolute per family. | ADR-005 |
 | BR-01-007 | Every organization has at least one `Active` user holding `OWNER`. | Analysis |
 | BR-01-008 | A user cannot change their own roles, branch assignments, organization-wide scope, or status. | Analysis |
-| BR-01-009 | An actor can only grant permissions (through role definition or role assignment) that the actor already holds. Exception (owner decision 2026-12-24): `MANAGER` may assign `PHARMACIST` and `CASHIER`. | Analysis |
+| BR-01-009 | An actor can only grant permissions (through role definition or role assignment) that the actor already holds. Exception (owner decision 2026-12-24): `MANAGER` may assign `PHARMACIST` and `CASHIER`, although they hold prescription permissions that `MANAGER` lacks. When roles are replaced, only the added roles are checked. | Analysis |
 | BR-01-010 | Only an Owner can assign the `OWNER` role or the organization-wide scope flag; holders of `OWNER` always have organization-wide scope. | §5.1 |
 | BR-01-011 | A user without organization-wide scope has ≥1 branch assignment and exactly one default branch among them. | §5.3 |
 | BR-01-012 | System roles are read-only; customization is done by cloning into a custom role. | §5.1 |
-| BR-01-013 | An actor without organization-wide scope may view users sharing ≥1 branch and may manage only users whose every assigned branch is in the actor's scope and who neither hold `OWNER` nor have organization-wide scope. | BR-G-17 |
+| BR-01-013 | An actor without organization-wide scope may view users sharing ≥1 branch and may manage only users whose every assigned branch is in the actor's scope and who neither hold `OWNER` nor have organization-wide scope. Only an Owner manages a user who holds `OWNER`, also when the actor has organization-wide scope. | BR-G-17 |
 | BR-01-014 | Changing one's own password revokes all other sessions; any password reset (self or admin) revokes all sessions. | Analysis |
 | BR-01-015 | A manager override is valid only when the overrider is a different, `Active` user holding the requested override-eligible permission and in scope for the branch; the grant is single-use and expires 120 s after issue. | BR-G-32 |
 | BR-01-016 | A manager override never creates a session or token for the overrider. | Analysis |
@@ -196,7 +207,7 @@ System roles are seeded per organization at provisioning and are read-only (BR-0
 | BR-01-018 | Every sensitive identity operation writes an audit event in the same transaction; denied overrides and refresh token reuse write the audit event in their own committed transaction because the triggering request fails. | BR-G-16 |
 | BR-01-019 | Platform administrators are separate principals without organization membership and have no access to organization business data except through a SPEC-02 `SupportAccessGrant`. | §5.1 |
 | BR-01-020 | Authorization is enforced on the backend for every request; UI hiding is never the control. | BR-G-17 |
-| BR-01-021 | Refresh, reset, invitation, verification, MFA, and override tokens are ≥256-bit random values, stored only as SHA-256 hashes, and are single-use. | Analysis |
+| BR-01-021 | Refresh, reset, invitation, verification, and MFA tokens are ≥256-bit random values, stored only as SHA-256 hashes, and are single-use. The id of a manager override is not a secret: only the requesting user can use it, in the same branch and for the same permission and context. | Analysis |
 | BR-01-022 | Anonymous account flows (login failure, forgot password) do not reveal whether an email is registered. | Analysis |
 | BR-01-023 | A user holding `MustChangePassword` or an unmet MFA enrollment obligation can only use the endpoints listed for that restriction until the obligation is met. | Analysis |
 
@@ -226,40 +237,79 @@ Conventions of DOCUMENTATION-CONVENTIONS §6 apply (UUIDv7 `Id`, `OrganizationId
 | `PlatformUser` **(new)** | `Id`, `Email`, `NormalizedEmail` (unique), `FullName`, `PasswordHash`, `SecurityStamp`, `Status` (`Active`/`Locked`/`Deactivated`), `AccessFailedCount`, `LockedUntil?`, `MfaEnabled` | No `OrganizationId`; excluded from tenant query filters |
 | `PlatformSession`, `PlatformRefreshToken` **(new)** | Same shape as `UserSession` / `RefreshToken` without `OrganizationId` | Separate tables to keep tenant RLS policies uniform |
 
+**Tables of the first release (2026-12-24).** The entities above are the full design; the simpler tables below are what exists. Fields that are not listed are not stored.
+
+| Table | Stores | Differences from the entity |
+|---|---|---|
+| `identity.users` | `User` | One `email` column, already normalized (unique on the platform). `status`, `locked_until`, `must_change_password`, `security_stamp`, `all_branches` (organization-wide scope), `phone_number`, `preferred_language`, `deactivated_at/by`, `deactivation_reason`. ETag from `xmin`. No `EmailVerifiedAt`, `LastLoginAt`, `MfaEnabled` |
+| `identity.password_history` | `UserPasswordHistory` | Replaced password hashes; the last 5 passwords are the current one and the 4 newest rows |
+| `identity.login_locks` | Failed-attempt counter and `locked_until` | Keyed by the SHA-256 of the e-mail, so an unknown e-mail locks exactly like a real account |
+| `identity.roles`, `identity.user_roles` | `Role`, `UserRole` | System roles only (`system_code`); permissions come from code |
+| `identity.user_branches` | `UserBranchAssignment` | Partial unique index: one default branch per user |
+| `identity.sessions` | `UserSession` | The session is the token family. The device label is derived from the user agent when read; the restriction is derived from `must_change_password` |
+| `identity.refresh_tokens` | `RefreshToken` | `token_hash`, `issued_at`, `rotated_at`; expiry is computed from `issued_at` (14 days) and the start of the session (30 days) |
+| `identity.user_tokens` | `PasswordResetToken` and `UserInvitation` | `kind` = `PasswordReset` or `Invitation`; at most one usable token per user and kind |
+| `identity.login_attempts` | `LoginAttempt` | Outcomes `Succeeded`, `Failed`, `Locked`, `RateLimited` |
+| `identity.manager_overrides` | `ManagerOverride` | No `Scope` and no `ApprovedMaxDiscountPercent`: the percentage is part of the hashed context and Sales checks the approver's limit |
+
+The permission catalog is code (`PermissionCatalog`), as are the system-role grants (`SystemRoles`).
+
 ### 8.2 Settings introduced
 
 | Setting | Level | Default | Notes |
 |---|---|---|---|
-| `Identity:SelfSignupEnabled` | Platform configuration | `false` | FR-01-001 |
-| `Identity:Lockout:MaxFailedAttempts` | Platform configuration | `5` | FR-01-016 |
-| `Identity:Lockout:DurationMinutes` | Platform configuration | `15` | FR-01-016 |
-| `Identity:BlockedPasswordList` | Platform configuration (file) | ≥10,000 entries | FR-01-012 |
-| `RequireMfaForOwnerAndManager` | `OrganizationSettings` (SPEC-02 stores it) | `false` | FR-01-043, P2 |
+| `Auth:SigningKeyPem` | Server configuration | none; outside Development the API does not start without it | Private ES256 key of the access tokens (ADR-005, D-12) |
+| `App:PublicUrl` | Server configuration | none; required when `Email:SmtpHost` is set | Address of the web application, start of the links in reset and invitation e-mails |
+| `ManagerOverrideTtlSeconds` | Organization setting (SPEC-10 registry, defined by SPEC-06) | `120` (30–600) | FR-01-037 |
+| Lockout: 5 failed attempts, 15 minutes | Constants in code in the first release | 5 / 15 | FR-01-016 |
+| `Identity:SelfSignupEnabled` | Platform configuration (not built, D-01) | `false` | FR-01-001 |
+| `Identity:BlockedPasswordList` | Platform configuration (file); not built, see SDD-GAPS | ≥10,000 entries | FR-01-012 |
+| `RequireMfaForOwnerAndManager` | Organization setting, added with MFA (D-10) | `false` | FR-01-043, P2 |
 
-### 8.3 Identity audit events (catalog owned by SPEC-10; names proposed)
+### 8.3 Identity audit events (catalog owned by SPEC-10 §8.3)
 
-`identity.user.invited`, `identity.invitation.resent`, `identity.invitation.revoked`, `identity.user.activated`, `identity.user.created-with-temporary-password`, `identity.user.profile-updated`, `identity.user.roles-changed`, `identity.user.branches-changed`, `identity.user.scope-changed`, `identity.user.deactivated`, `identity.user.reactivated`, `identity.user.locked`, `identity.user.unlocked`, `identity.password.changed`, `identity.password.reset-completed`, `identity.password.admin-reset`, `identity.role.created`, `identity.role.updated`, `identity.role.deleted`, `identity.session.revoked`, `identity.sessions.revoked-all`, `identity.refresh-token.reuse-detected`, `identity.override.granted`, `identity.override.denied`, `identity.override.consumed`, `identity.mfa.enabled`, `identity.mfa.disabled`, `identity.mfa.reset`, `identity.mfa.recovery-codes-regenerated`, `identity.organization.signup-verified`.
+The SPEC-10 codes are used; the names `identity.*` proposed in earlier versions of this section are not (decision 2026-12-24).
 
-Successful and failed logins are recorded in `LoginAttempt` (FR-01-017), not in `AuditLog`, except the transition to `Locked` (`identity.user.locked`).
+| Event code | Written when |
+|---|---|
+| `IDENTITY.USER_CREATED` | User invited, or created with a temporary password (never contains the password) |
+| `IDENTITY.INVITATION_RESENT` | Invitation sent again |
+| `IDENTITY.USER_ACTIVATED` | Invitation accepted |
+| `IDENTITY.USER_UPDATED` | Name, phone or language changed |
+| `IDENTITY.USER_ROLES_CHANGED` | Roles replaced (before/after) |
+| `ORG.BRANCH_ASSIGNMENT_CHANGED` | Branches or organization-wide scope changed (before/after) |
+| `IDENTITY.USER_DEACTIVATED` | User deactivated, or invitation withdrawn; with the reason and the number of ended sessions |
+| `IDENTITY.USER_REACTIVATED` | User reactivated |
+| `IDENTITY.ACCOUNT_LOCKED`, `IDENTITY.ACCOUNT_UNLOCKED` | Lockout; early unlock by an administrator |
+| `IDENTITY.PASSWORD_CHANGED` | Own password changed |
+| `IDENTITY.PASSWORD_RESET_REQUESTED` | Reset link requested by the user or by an administrator (mode `email`) |
+| `IDENTITY.PASSWORD_RESET_COMPLETED` | Reset by link, or by an administrator (mode `temporaryPassword`) |
+| `IDENTITY.SESSION_REVOKED` | A session ended by the user or an administrator, or all sessions (reason and count) |
+| `IDENTITY.REFRESH_TOKEN_REUSE_DETECTED` | CS-12 |
+| `IDENTITY.OVERRIDE_GRANTED`, `IDENTITY.OVERRIDE_DENIED`, `IDENTITY.OVERRIDE_CONSUMED` | Manager override; the denial holds the reason that the caller does not see |
+| `IDENTITY.ROLE_PERMISSIONS_CHANGED` | Custom role created, changed or deleted (with US-01-09) |
+
+The events of MFA and of organization sign-up get their codes with US-01-18, US-01-19 and US-01-01.
+
+Successful and failed logins are recorded in `LoginAttempt` (FR-01-017), not in `AuditLog`, except the transition to `Locked` (`IDENTITY.ACCOUNT_LOCKED`). A normal logout writes no audit event; the session row keeps the reason `Logout`.
 
 ### 8.4 Access token claims (example)
 
 ```json
 {
-  "iss": "https://api.example-pharmacy.eg",
-  "aud": "org",
+  "iss": "pharmacy",
+  "aud": "pharmacy",
   "sub": "01933b6e-8f1a-7c2e-9d40-5b1a2c3d4e5f",
   "org": "01933b6e-7a00-7000-8000-000000000001",
   "sid": "01933b6f-0000-7abc-8def-000000000123",
-  "stamp": "c1f7a0",
-  "amr": ["pwd"],
+  "jti": "5f0c2b7d9e6a4c1b8d3e7f2a1c4b6d8e",
   "iat": 1762700000,
-  "exp": 1762700900,
-  "kid": "2026-11-a"
+  "nbf": 1762700000,
+  "exp": 1762700900
 }
 ```
 
-Permissions and branch assignments are **not** embedded in the token; they are resolved server-side per request from a cache invalidated on change (FR-01-025).
+Issuer and audience are both `pharmacy` in the first release; the audiences `org` and `platform` come with platform administration (D-01), `kid` with key rotation (D-12), `amr` with MFA (D-10). Permissions, branch assignments and the password-change restriction are **not** embedded in the token; the server reads them from the database on every request (FR-01-025).
 
 ## 9. Validation Rules
 
@@ -277,23 +327,28 @@ Permissions and branch assignments are **not** embedded in the token; they are r
 | VR-01-010 | `preferredLanguage` | `ar` or `en` | `IDENTITY.LANGUAGE_INVALID` |
 | VR-01-011 | Role `nameEn`, `nameAr` | Required; 2–60 characters; unique per organization (case-insensitive for `nameEn`) | `IDENTITY.ROLE_NAME_INVALID`, `IDENTITY.ROLE_NAME_EXISTS` (409) |
 | VR-01-012 | Role `permissions` | ≥1 entry; every code exists in the catalog; no duplicates | `IDENTITY.ROLE_PERMISSIONS_REQUIRED`, `IDENTITY.UNKNOWN_PERMISSION` |
-| VR-01-013 | User `roleIds` | ≥1 entry; every role exists in the caller's organization | `IDENTITY.ROLES_REQUIRED`, `IDENTITY.ROLE_NOT_FOUND` |
-| VR-01-014 | User `branches` | When not organization-wide: ≥1 entry; each branch `Active` and in the caller's organization; exactly one `isDefault = true` | `IDENTITY.BRANCH_ASSIGNMENT_REQUIRED`, `IDENTITY.BRANCH_INVALID`, `IDENTITY.DEFAULT_BRANCH_INVALID` |
+| VR-01-013 | User `roleIds` | ≥1 entry; every role exists in the caller's organization | `IDENTITY.ROLES_REQUIRED`, `IDENTITY.ROLE_NOT_FOUND` (404) |
+| VR-01-014 | User `branches` | When not organization-wide: ≥1 entry; each branch known, `Active` and listed once; exactly one `isDefault = true` | `IDENTITY.BRANCH_ASSIGNMENT_REQUIRED`, `ORG.BRANCH_NOT_FOUND` (404, unknown branch), `IDENTITY.BRANCH_INVALID` (inactive or repeated), `IDENTITY.DEFAULT_BRANCH_INVALID` |
 | VR-01-015 | Deactivation `reason` | Required; 3–500 characters | `IDENTITY.REASON_REQUIRED` |
 | VR-01-016 | Reset / invitation / verification `token` | Base64url, 43 characters | `IDENTITY.TOKEN_INVALID_OR_EXPIRED` |
 | VR-01-017 | MFA `code` | 6 digits; or recovery code format `XXXXX-XXXXX` (base32) | `IDENTITY.MFA_CODE_INVALID` |
 | VR-01-018 | Override `permission` | Must be override-eligible in the catalog | `IDENTITY.OVERRIDE_PERMISSION_NOT_ELIGIBLE` |
-| VR-01-019 | Override `contextType`, `contextHash`, `reason` | `contextType` in SPEC-06 list; `contextHash` 64 hex characters (SHA-256); `reason` ≤200 characters | `COMMON.VALIDATION_FAILED` |
+| VR-01-019 | Override `contextType`, `contextHash`, `reason` | `contextType` one of `DiscountAboveLimit`, `SaleVoid`, `ReturnApproval`, `RefundMethod`; `contextHash` 64 hex characters (SHA-256, SPEC-06 §8.5); `reason` ≤200 characters | `IDENTITY.OVERRIDE_CONTEXT_INVALID`, `COMMON.TOO_LONG` (reason) |
 | VR-01-020 | Signup `acceptTerms` | Must be `true` | `IDENTITY.TERMS_NOT_ACCEPTED` |
 | VR-01-021 | Signup organization/branch fields | Delegated to SPEC-02 validation | `ORG.*` codes (SPEC-02) |
 | VR-01-022 | `If-Match` on user/role updates | Required; must equal current ETag | `COMMON.PRECONDITION_REQUIRED` (428), `COMMON.CONCURRENCY_CONFLICT` (412) |
-| VR-01-023 | List `search` | When provided, 2–100 characters | `COMMON.VALIDATION_FAILED` |
+| VR-01-023 | List `search` | When provided, 2–100 characters | `COMMON.SEARCH_LENGTH_INVALID` |
+| VR-01-024 | Directory `status` filter | One of the user statuses | `IDENTITY.STATUS_INVALID` |
+| VR-01-025 | Admin reset `mode` | `email` or `temporaryPassword` | `IDENTITY.RESET_MODE_INVALID` |
+| VR-01-026 | Login history `limit` | 1–100, default 25; unknown `cursor` is refused | `COMMON.PAGING_INVALID`, `COMMON.CURSOR_INVALID` |
 
-All validation failures return 400 Problem Details with `code = COMMON.VALIDATION_FAILED` at the top level and field-level codes in `errors`, unless another status is stated.
+All validation failures return 400 Problem Details with `code = COMMON.VALIDATION_FAILED` at the top level and field-level codes in `errors`, unless another status is stated. A missing required value is `COMMON.REQUIRED`.
 
 ## 10. API Requirements
 
 Base path `/api/v1`. Anonymous endpoints are marked "Anonymous". "Authenticated" means any authenticated organization user without a specific permission.
+
+Not built in the first release: `/auth/signup*` and `/platform/auth/*` (D-01), `/auth/login/mfa`, `/auth/mfa/*` and `/users/{userId}/mfa` (D-10), and `POST /roles`, `POST /roles/{roleId}/clone` (US-01-09, V1). `PUT` and `DELETE /roles/{roleId}` exist and refuse every system role with 409. The optional `Idempotency-Key` of the user endpoints is not read: the unique e-mail prevents a second user.
 
 | Method | Path | Purpose | Permission | Idempotency |
 |---|---|---|---|---|
@@ -302,7 +357,7 @@ Base path `/api/v1`. Anonymous endpoints are marked "Anonymous". "Authenticated"
 | POST | `/auth/login` | Email/password login | Anonymous | No |
 | POST | `/auth/login/mfa` | Complete MFA challenge (P2) | Anonymous (MFA token) | No |
 | POST | `/auth/refresh` | Rotate refresh token, issue access token | Anonymous (refresh cookie) | No |
-| POST | `/auth/logout` | Revoke current session | Refresh cookie or Authenticated | Natural |
+| POST | `/auth/logout` | Revoke current session (cookie or token; 204 without either) | Anonymous | Natural |
 | POST | `/auth/logout-all` | Revoke all own sessions | Authenticated | Natural |
 | GET | `/auth/me` | Current principal, permissions, branches | Authenticated | n/a |
 | POST | `/auth/password/change` | Change own password | Authenticated | No |
@@ -333,10 +388,10 @@ Base path `/api/v1`. Anonymous endpoints are marked "Anonymous". "Authenticated"
 | POST | `/users` | Create user with temporary password | `identity.users.create` | Optional `Idempotency-Key` |
 | PUT | `/users/{userId}/roles` | Replace role set (`If-Match`) | `identity.users.update` | `If-Match` |
 | PUT | `/users/{userId}/branches` | Replace branch assignments (`If-Match`) | `org.branch-assignments.manage` | `If-Match` |
-| PUT | `/users/{userId}/scope` | Set organization-wide scope (`If-Match`) | Owner only (`OWNER` role) | `If-Match` |
-| POST | `/users/{userId}/deactivate` | Deactivate user | `identity.users.deactivate` | Natural |
-| POST | `/users/{userId}/reactivate` | Reactivate user | `identity.users.deactivate` | Natural |
-| POST | `/users/{userId}/unlock` | Unlock user | `identity.users.update` | Natural |
+| PUT | `/users/{userId}/scope` | Set organization-wide scope (`If-Match`), body `{ "allBranches": true }` | `org.branch-assignments.manage`, and the actor holds `OWNER` | `If-Match` |
+| POST | `/users/{userId}/deactivate` | Deactivate user | `identity.users.deactivate` | State-guarded (repeating gives 409) |
+| POST | `/users/{userId}/reactivate` | Reactivate user | `identity.users.deactivate` | State-guarded (repeating gives 409) |
+| POST | `/users/{userId}/unlock` | Unlock user | `identity.users.update` | State-guarded (repeating gives 409) |
 | POST | `/users/{userId}/password-reset` | Admin reset (`email` / `temporaryPassword`) | `identity.users.reset-password` | No |
 | DELETE | `/users/{userId}/mfa` | Admin reset MFA (P2) | `identity.users.reset-password` | Natural |
 | GET | `/users/{userId}/login-attempts` | Login history (cursor) | `identity.users.read` | n/a |
@@ -355,11 +410,13 @@ Example — login success:
 POST /api/v1/auth/login
 { "email": "mona@example.eg", "password": "********" }
 
-200 OK  (Set-Cookie: rt=<opaque>; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth)
-{ "accessToken": "eyJ...", "expiresIn": 900, "tokenType": "Bearer",
+200 OK  (Set-Cookie: pms_refresh=<opaque>; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth)
+{ "accessToken": "eyJ...", "expiresIn": 900,
   "sessionId": "01933b6f-0000-7abc-8def-000000000123",
   "restriction": null, "mfaRequired": false }
 ```
+
+`GET /auth/me` returns `userId`, `organizationId`, `email`, `fullName`, `status`, `mustChangePassword`, `restriction`, `roles`, `permissions`, `allBranches` and `branches` (`id`, `code`, `name`, `timeZone`, `isDefault`; active branches only).
 
 Example — manager override:
 
@@ -378,12 +435,13 @@ POST /api/v1/branches/{branchId}/auth/override
 
 1. Effective access follows DOCUMENTATION-CONVENTIONS §5.3; the identity module provides the single authorization evaluator used by all modules (FR-01-023).
 2. Organization id is taken only from the token; any organization id in a body or query is ignored for authorization.
-3. Branch-scoped routes (`/branches/{branchId}/…`): own-organization branch not in scope → 403 `IDENTITY.BRANCH_ACCESS_DENIED`; branch of another organization or non-existent → 404 `ORG.BRANCH_NOT_FOUND`.
+3. Branch-scoped routes (`/branches/{branchId}/…`): own-organization branch not in scope → 403 `IDENTITY.BRANCH_ACCESS_DENIED`; branch of another organization, non-existent branch or malformed id → 404 `ORG.BRANCH_NOT_FOUND`. The same three checks and codes apply in every module, also where another specification says `COMMON.FORBIDDEN`.
 4. Organization-level resources referenced by id from another organization → 404 (resource-specific `*_NOT_FOUND` code), never 403.
 5. User management endpoints additionally apply the scope rule BR-01-013 and the self-modification rule BR-01-008.
 6. Restricted sessions (`PasswordChangeRequired`, `MfaEnrollmentRequired`) are enforced by the evaluator before permission checks.
 7. Platform tokens (audience `platform`) are rejected by organization endpoints with 401 and vice versa.
 8. Missing, malformed, or expired access token → 401 `IDENTITY.UNAUTHENTICATED` with `WWW-Authenticate: Bearer`.
+9. Order of the checks: signed in (401) → session still valid (401 `IDENTITY.SESSION_REVOKED`) → password change pending (403) → branch belongs to the organization (404) → permission (403) → branch in scope (403). An endpoint that declares nothing is refused with 403 to everyone.
 
 ## 12. Error Handling
 
@@ -409,7 +467,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 | 403 | `IDENTITY.USER_OUTSIDE_SCOPE` | Target user outside actor's management scope |
 | 403 | `IDENTITY.SELF_MODIFICATION_FORBIDDEN` | Changing own roles/branches/scope/status |
 | 403 | `IDENTITY.OVERRIDE_DENIED` | Override re-authentication failed (generic) |
-| 403 | `IDENTITY.OVERRIDE_GRANT_INVALID` | Grant expired/consumed/mismatched |
+| 403 | `IDENTITY.OVERRIDE_GRANT_INVALID` | Grant expired/consumed/mismatched, when the consuming module has no code of its own (Sales answers 422 `SALES.OVERRIDE_INVALID`) |
 | 404 | `IDENTITY.USER_NOT_FOUND`, `IDENTITY.ROLE_NOT_FOUND`, `IDENTITY.SESSION_NOT_FOUND`, `ORG.BRANCH_NOT_FOUND` | Not found or other organization (CS-08); `ORG.BRANCH_NOT_FOUND` owned by SPEC-02 |
 | 404 | (empty Problem Details, `COMMON.NOT_FOUND`) | `/auth/signup` when self-signup disabled |
 | 409 | `IDENTITY.EMAIL_ALREADY_EXISTS` | Duplicate email |
@@ -418,6 +476,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 | 409 | `IDENTITY.INVALID_STATUS_TRANSITION` | Disallowed status transition |
 | 409 | `IDENTITY.MFA_ALREADY_ENABLED`, `IDENTITY.MFA_REQUIRED_BY_POLICY` | MFA conflicts (P2) |
 | 412 | `COMMON.CONCURRENCY_CONFLICT` | `If-Match` mismatch |
+| 422 | `ORG.OWNER_SCOPE_FIXED` | Organization-wide scope taken from an Owner |
 | 423 | `IDENTITY.ACCOUNT_LOCKED` | Account locked; body includes `retryAfterSeconds` |
 | 428 | `COMMON.PRECONDITION_REQUIRED` | `If-Match` missing |
 | 429 | `COMMON.RATE_LIMITED` | Rate limit exceeded; `Retry-After` header |
@@ -425,7 +484,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 ## 13. Edge Cases
 
 1. **Two browser tabs refresh simultaneously** with the same refresh token: the second request is treated as reuse and revokes the family (OD-01-01). Mitigation: the frontend serializes refresh across tabs (single-flight with a cross-tab lock) and broadcasts the new access token.
-2. **User deactivated while mid-sale:** the access token is rejected within ≤ 60 s; a sale submitted after rejection returns 401 and the client-side cart is retained (SPEC-06).
+2. **User deactivated while mid-sale:** the access token is rejected with the next request; a sale submitted after rejection returns 401 and the client-side cart is retained (SPEC-06).
 3. **Branch deactivated (SPEC-02)** while users are assigned: assignments remain for history; the branch is excluded from scope evaluation and from `/auth/me` branches; a user whose only branch becomes inactive can log in but has no branch to work in (UI shows a message).
 4. **Permission added to the catalog in a new release:** granted automatically to `OWNER`; added to other system roles only through a documented release migration; never added to custom roles automatically.
 5. **Role deleted while a user is logged in with it:** deletion is blocked while assigned (FR-01-021), so this cannot happen.
@@ -433,7 +492,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 7. **Email of an invited user is later used for signup:** rejected with 409 `IDENTITY.EMAIL_ALREADY_EXISTS` (OD-01-07).
 8. **Forgot password for an `Invited` user:** returns 202, no email sent; the user must use the invitation (resend by administrator).
 9. **Override requested by a user who also holds the override permission:** the POS applies the action directly under the caller's own permission (SPEC-06); an override naming the caller as overrider returns 403 `IDENTITY.OVERRIDE_DENIED`.
-10. **Overrider is locked:** override returns 403 `IDENTITY.OVERRIDE_DENIED` (no lock disclosure at a shared terminal).
+10. **Overrider is locked, or must still change a temporary password:** override returns 403 `IDENTITY.OVERRIDE_DENIED` (no disclosure at a shared terminal; the audit log has the reason).
 11. **Clock skew between nodes:** JWT validation tolerates ≤ 30 s skew; TOTP tolerates ±1 step.
 12. **Absolute expiry reached during active use:** refresh fails with 401 `IDENTITY.REFRESH_TOKEN_INVALID`; the user logs in again; no data loss beyond the client-side cart (persisted locally by SPEC-06).
 13. **Session cap reached on a shared POS terminal:** the least-recently-active session of that user is revoked (FR-01-006).
@@ -449,7 +508,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 | SAC-01-03 | A user assigned only to branch A receives 403 on every branch-B route (CS-07); any identifier from another organization yields 404 with no data (CS-08). |
 | SAC-01-04 | Five wrong passwords lock the account for 15 minutes; reset password or administrator unlock restores access. |
 | SAC-01-05 | A Manager cannot grant permissions they do not hold, cannot manage Owners, and cannot modify themselves. |
-| SAC-01-06 | Deactivating a user stops all their API access within 60 seconds and writes an audit event. |
+| SAC-01-06 | Deactivating a user stops all their API access with the next request and writes an audit event. |
 | SAC-01-07 | A cashier obtains a manager override for a discount above limit; the grant is usable once within 120 seconds by SPEC-06. |
 | SAC-01-08 | Every endpoint in the API has a declared permission policy or is on the anonymous list; the automated policy test passes. |
 | SAC-01-09 | Identity UI flows (login, invitation acceptance, reset, change password) work in Arabic (RTL) and English (LTR). |
@@ -464,7 +523,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 | SPEC-06 Sales & POS | SPEC-06 → SPEC-01 | `ManagerOverride` consumption facade; override-eligible permissions and `ContextType` values; per-role discount limit via the `RoleDiscountLimits` setting (OD-01-04 resolved) |
 | All modules | → SPEC-01 | Authorization evaluator, current principal, `IDENTITY.PERMISSION_DENIED` / `IDENTITY.BRANCH_ACCESS_DENIED` semantics |
 | ADR-005 | — | Token design (lifetimes, rotation, cookie) |
-| ADR-002 | — | Tenant filter + RLS; `PlatformUser`/`Permission` excluded from tenant filter |
+| ADR-002 | — | `organization_id` condition in every query; RLS deferred (D-02) |
 | ADR-008 | — | Audit write in same transaction |
 | ADR-009 | — | Localized error messages |
 
@@ -474,7 +533,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 |---|---|
 | NFR-01-001 | `POST /auth/login` p95 ≤ 600 ms and p99 ≤ 1 s server time, including password hashing, at 10 logins/s sustained per application node. |
 | NFR-01-002 | `POST /auth/refresh` p95 ≤ 150 ms; `GET /auth/me` p95 ≤ 200 ms at 200 requests/s per node. |
-| NFR-01-003 | Authorization evaluation adds ≤ 5 ms p95 per request with a warm permission cache. |
+| NFR-01-003 | Authorization evaluation adds ≤ 5 ms p95 per request (one indexed query for the user and one for the branches). |
 | NFR-01-004 | Permission, role, branch-assignment, and scope changes propagate to all nodes within ≤ 60 s (FR-01-025). |
 | NFR-01-005 | Session revocation, deactivation, password change/reset, and family revocation are enforced against access tokens within ≤ 60 s on all nodes (FR-01-011). |
 | NFR-01-006 | All security tokens have ≥256 bits of entropy from a cryptographically secure generator and are stored as SHA-256 hashes; TOTP secrets are encrypted with keys stored outside the database. |
@@ -485,7 +544,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 | NFR-01-011 | Logs never contain passwords, tokens, token hashes, TOTP secrets, or recovery codes; emails in logs are masked (first character + domain) (NFR-G-10). |
 | NFR-01-012 | JWT validation clock-skew tolerance ≤ 30 s. |
 | NFR-01-013 | `LoginAttempt` rows are retained 180 days by default (configurable; final period pending REG-05); expired/revoked refresh tokens are purged 30 days after `FamilyExpiresAt` by a background job. |
-| NFR-01-014 | Login and refresh remain available when email delivery (SPEC-10) is unavailable; email requests are queued via the outbox and retried for ≥ 24 h. |
+| NFR-01-014 | Login and refresh remain available when email delivery (SPEC-10) is unavailable; email requests are queued in `platform.emails` and retried for ≥ 24 h (20 attempts). |
 
 ## 17. Security and Privacy Considerations
 
@@ -514,11 +573,11 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 | OD-01-03 | One person working for several organizations with the same email | v1: not supported (BR-01-001) |
 | OD-01-04 | Storage of per-role discount limit for BR-G-32 | **Resolved 2026-11-10:** organization setting `RoleDiscountLimits` (role code → max discount %) defined by SPEC-06 and stored in the SPEC-10 settings registry; no column on `Role`. |
 | OD-01-05 | Final override-eligible permission set; PIN-based quick override as alternative to password | `sales.discounts.override`, `sales.sales.void`, `sales.returns.approve`; password only |
-| OD-01-06 | NFR-G-07 anonymous endpoint list must be extended with `/auth/signup`, `/auth/signup/verify`, `/auth/login/mfa`, `/auth/invitations/validate\|accept`, `/platform/auth/login\|refresh` | Amend NFR-G-07 |
+| OD-01-06 | NFR-G-07 anonymous endpoint list must be extended with `/auth/signup`, `/auth/signup/verify`, `/auth/login/mfa`, `/auth/invitations/validate\|accept`, `/platform/auth/login\|refresh` | **Resolved 2026-12-24:** NFR-G-07 amended with `/auth/logout` and `/auth/invitations/validate\|accept`; the others are added with their feature. |
 | OD-01-07 | Email-existence disclosure via 409 on invite/signup versus an enumeration-safe asynchronous flow | v1: 409 with rate limiting |
 | OD-01-08 | Storage of platform administrator audit events (outside organization hash chains) | Separate platform audit stream in SPEC-10 |
 | OD-01-09 | Make MFA mandatory for platform administrators before SaaS launch (MFA is P2) | Mandatory for platform admins as soon as US-01-18 ships |
-| OD-01-10 | Confirmation of the default system role permission matrix (§5.3) | As proposed in §5.3 |
+| OD-01-10 | Confirmation of the default system role permission matrix (§5.3) | **Resolved 2026-12-24 by the product owner:** the matrix of §5.3, with these additions to the first proposal: `PHARMACIST` and `INVENTORY` create and edit medicines, `PHARMACIST` classifies them, `CASHIER` registers prescriptions, `MANAGER` may assign `PHARMACIST` and `CASHIER`. |
 | OD-01-11 | Password reset via SMS/WhatsApp OTP for the Egyptian market | Out of scope v1 |
 
 ## 20. Regulatory Review Items
