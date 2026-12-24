@@ -33,6 +33,16 @@ public static class InventoryErrors
     public static Error InvalidTransition(string status)
         => new("INVENTORY.INVALID_STATE_TRANSITION", "This is not possible in the present status of the document.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["status"] = status });
 
+    public static readonly Error SelfApprovalNotAllowed = new("INVENTORY.SELF_APPROVAL_NOT_ALLOWED", "Another person has to decide about your document.", ErrorKind.Forbidden);
+
+    public static readonly Error ReclassificationInvalid
+        = new("INVENTORY.RECLASSIFICATION_INVALID", "A reclassification needs another batch number or expiry date of the same medicine.", ErrorKind.Unprocessable);
+
+    public static Error WriteOffNotExpired(Guid batchId)
+        => new("INVENTORY.WRITE_OFF_NOT_EXPIRED", "This batch has not expired.", ErrorKind.Unprocessable, Extensions: new Dictionary<string, object?> { ["batchId"] = batchId });
+
+    public static readonly Error NothingExpired = new("INVENTORY.NO_EXPIRED_STOCK", "No expired stock is left.", ErrorKind.Unprocessable);
+
     public static readonly Error OpeningBalanceLocked = new("INVENTORY.OPENING_BALANCE_LOCKED", "The opening balances of this branch are closed.", ErrorKind.Conflict);
 
     public static Error ImportFileInvalid(string reason)

@@ -84,13 +84,20 @@ public sealed record MovementView(
     Guid Id, Guid BatchId, string BatchNumber, long BatchSequence, string Type, int QuantityDelta, int BalanceAfter, string SourceDocumentType, Guid SourceDocumentId, Guid? SourceLineId,
     DateTimeOffset OccurredAt, DateOnly BusinessDate, Guid UserId, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? UnitCost, [property: JsonIgnore] long Position)
 {
+    /// <summary>Only for adjustments, write-offs and opening balances; other documents belong to other modules.</summary>
+    public string? SourceDocumentNumber { get; init; }
+
     internal const string Select = """
-        SELECT m.*, b.batch_number FROM inventory.stock_movements m JOIN inventory.batches b ON b.id = m.batch_id
+        SELECT m.*, b.batch_number, (SELECT d.number FROM inventory.stock_documents d WHERE d.organization_id = m.organization_id AND d.id = m.source_document_id) AS document_number
+        FROM inventory.stock_movements m JOIN inventory.batches b ON b.id = m.batch_id
         WHERE m.organization_id = @o AND m.branch_id = @b
         """;
 
     internal static MovementView Map(NpgsqlDataReader r, bool withCosts) => new(
         r.Get<Guid>("id"), r.Get<Guid>("batch_id"), r.Get<string>("batch_number")!, r.Get<long>("batch_sequence"), r.Get<string>("type")!, r.Get<int>("quantity_delta"), r.Get<int>("balance_after"),
         r.Get<string>("source_document_type")!, r.Get<Guid>("source_document_id"), r.Get<Guid?>("source_line_id"), r.Get<DateTimeOffset>("occurred_at"), r.Get<DateOnly>("business_date"),
-        r.Get<Guid>("user_id"), withCosts ? r.Get<decimal>("unit_cost") : null, r.Get<long>("position"));
+        r.Get<Guid>("user_id"), withCosts ? r.Get<decimal>("unit_cost") : null, r.Get<long>("position"))
+    {
+        SourceDocumentNumber = r.Get<string>("document_number"),
+    };
 }

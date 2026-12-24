@@ -23,11 +23,15 @@ public static class InventoryModule
         .AddSingleton<StockDocuments>()
         .AddSingleton<OpeningBalanceService>()
         .AddSingleton<OpeningBalanceImport>()
+        .AddSingleton<CorrectionDrafts>()
+        .AddSingleton<DocumentPosting>()
+        .AddSingleton<DocumentWorkflow>()
         .AddSingleton<StockCard>();
 
     public static IEndpointRouteBuilder MapInventoryEndpoints(this IEndpointRouteBuilder app) => app
         .MapBatchEndpoints()
         .MapAllocationEndpoints()
         .MapStockEndpoints()
-        .MapOpeningBalanceEndpoints();
+        .MapOpeningBalanceEndpoints()
+        .MapCorrectionEndpoints();
 }

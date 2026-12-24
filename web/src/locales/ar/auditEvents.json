@@ -54,6 +54,7 @@
   "INVENTORY.TRANSFER_STATUS_CHANGED": "تغيير حالة تحويل مخزني",
   "INVENTORY.WRITE_OFF_APPROVED": "اعتماد إعدام مخزون",
   "INVENTORY.WRITE_OFF_POSTED": "ترحيل إعدام مخزون",
+  "INVENTORY.WRITE_OFF_SUBMITTED": "إرسال إعدام مخزون للاعتماد",
   "INVENTORY.WRITE_OFF_REJECTED": "رفض إعدام مخزون",
   "ORG.BRANCH_ASSIGNMENT_CHANGED": "تغيير فروع مستخدم",
   "ORG.BRANCH_CREATED": "إضافة فرع",

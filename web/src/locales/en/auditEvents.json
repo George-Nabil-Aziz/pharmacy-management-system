@@ -54,6 +54,7 @@
   "INVENTORY.TRANSFER_STATUS_CHANGED": "Transfer status changed",
   "INVENTORY.WRITE_OFF_APPROVED": "Write-off approved",
   "INVENTORY.WRITE_OFF_POSTED": "Write-off posted",
+  "INVENTORY.WRITE_OFF_SUBMITTED": "Write-off submitted",
   "INVENTORY.WRITE_OFF_REJECTED": "Write-off rejected",
   "ORG.BRANCH_ASSIGNMENT_CHANGED": "User branches changed",
   "ORG.BRANCH_CREATED": "Branch added",

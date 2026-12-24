@@ -303,7 +303,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 22c | `CATALOG.BARCODE_ADDED` / `_REMOVED` / `_PRIMARY_CHANGED` | SPEC-03 | Barcodes of a medicine changed (FR-03-044) | medicine id, barcodes before and after | CFG |
 | 22d | `CATALOG.MEDICINE_DEACTIVATED` / `_REACTIVATED` / `_DELETED` | SPEC-03 | Medicine lifecycle (FR-03-044) | medicine id, status, reason, stock on hand; copy of a deleted medicine | CFG |
 | 23 | `INVENTORY.ADJUSTMENT_SUBMITTED` / `_APPROVED` / `_REJECTED` / `_POSTED`; `INVENTORY.OPENING_BALANCE_POSTED` / `_LOCKED` | SPEC-04 | Stock adjustment lifecycle; opening balances | document id/number, lines (batch, delta, reason), value, approver | FIN |
-| 24 | `INVENTORY.WRITE_OFF_POSTED` (and `_APPROVED`/`_REJECTED`) | SPEC-04 | Damaged/expired write-off | document id, lines, value, reason | FIN |
+| 24 | `INVENTORY.WRITE_OFF_POSTED` (and `_SUBMITTED`/`_APPROVED`/`_REJECTED`) | SPEC-04 | Damaged/expired write-off | document id, lines, value, reason | FIN |
 | 25 | `INVENTORY.STOCKTAKE_POSTED` (and `_APPROVED`) | SPEC-04 | Stocktake variances posted | stocktake id, variance lines count, net variance value | FIN |
 | 26 | `INVENTORY.TRANSFER_STATUS_CHANGED` | SPEC-04 | Each transfer transition (Requested, Approved, Rejected, InTransit, PartiallyReceived, Received, Cancelled) | transfer id/number, from→to status, source/destination branch, quantities | FIN |
 | 27 | `INVENTORY.BATCH_STATUS_CHANGED` | SPEC-04 | Quarantine / release | batch id, from→to status, reason | FIN |
