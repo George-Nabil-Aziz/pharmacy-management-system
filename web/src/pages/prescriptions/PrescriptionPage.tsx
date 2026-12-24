@@ -19,12 +19,14 @@ import { Items } from './Items';
 import { PrescriptionFacts } from './PrescriptionFacts';
 import { CANCEL_REASON, canCancel, canEdit, prescriptionKey, prescriptionsPage, prescriptionsPath, type Prescription } from './prescriptions';
 import { PrescriptionStatus } from './PrescriptionStatus';
+import { useScanProgress } from './useScanProgress';
 
 /** One prescription with its items, pictures and history (US-08-03…11). */
 export function PrescriptionPage() {
   const { branchId, prescriptionId } = useParams() as { branchId: string; prescriptionId: string };
   const path = `${prescriptionsPath(branchId)}/${prescriptionId}`;
   const { query, version, reload, saved } = useRecord<Prescription>(prescriptionKey(branchId, prescriptionId), path);
+  useScanProgress(path, query.data?.data, () => query.refetch());
   return (
     <QueryView query={query}>
       {(record) => <PrescriptionView key={prescriptionId} path={path} record={record} version={version} onSaved={saved} onReload={reload} onChanged={() => query.refetch()} />}

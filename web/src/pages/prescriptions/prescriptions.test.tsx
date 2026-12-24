@@ -392,6 +392,42 @@ describe('attachments', () => {
     expect(await dialog().findByRole('alert')).toHaveTextContent('cannot be opened');
     expect(screen.queryByRole('button', { name: /Photo [23]/ })).not.toBeInTheDocument();
   });
+
+  // US-08-05-AC2, US-08-05-AC3
+  it('follows the malware check without reading the prescription again, and says what to do', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const waiting: Attachment = { ...photo, scanStatus: 'Pending' };
+      let files = [waiting];
+      api.on(`GET ${RX}/attachments`, () => ({ body: files }));
+      open({ ...draft, attachments: [waiting] }, cashier);
+      expect(await screen.findByText('Being checked')).toBeInTheDocument();
+      expect(screen.getByText(/can be opened as soon as the check is done/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Show Photo 1' })).not.toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(10_500));
+      expect(api.sent(`GET ${RX}/attachments`).length).toBeGreaterThan(1);
+      expect(api.sent(`GET ${RX}`)).toHaveLength(1);
+
+      files = [{ ...photo, scanStatus: 'Infected' }];
+      server = { rx: { ...draft, attachments: files }, etag: '1' };
+      await act(() => vi.advanceTimersByTimeAsync(10_500));
+      expect(await screen.findByText('Harmful file')).toBeInTheDocument();
+      expect(screen.getByText(/contained malware and was deleted/)).toBeInTheDocument();
+      const asked = api.sent(`GET ${RX}/attachments`).length;
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      expect(api.sent(`GET ${RX}/attachments`)).toHaveLength(asked);
+      expect(api.sent(`GET ${RX}`)).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // SPEC-08 §13 case 12
+  it('shows a failed check in Arabic', async () => {
+    open({ ...draft, attachments: [{ ...photo, scanStatus: 'ScanFailed' }] }, cashier, PAGE, 'ar');
+    expect(await screen.findByText('تعذّر الفحص')).toBeInTheDocument();
+    expect(screen.getByText(/أضفه مرة أخرى/)).toBeInTheDocument();
+  });
 });
 
 describe('verification', () => {
@@ -465,6 +501,18 @@ describe('verification', () => {
     await userEvent.click(button('Confirm the verification'));
     expect(await screen.findByText(/needs a patient/)).toBeInTheDocument();
   });
+
+  // US-08-06-AC3, FR-08-020
+  it('does not ask to compare with a picture that waits for its malware check', async () => {
+    const waiting: Attachment = { ...photo, scanStatus: 'Pending' };
+    api.on(`GET ${RX}/attachments`, () => ({ body: [waiting] }));
+    await start({ ...pending, attachments: [waiting] });
+    expect(screen.getByText(/being checked for malware/)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /match the picture/ })).not.toBeInTheDocument();
+    server.rx = pending;
+    api.on(`GET ${RX}/attachments`, () => ({ body: [photo] }));
+    expect(await screen.findByRole('checkbox', { name: /match the picture/ }, { timeout: 15_000 })).toBeInTheDocument();
+  }, 20_000);
 
   // US-08-08-AC7
   it('is not open to a cashier, and reads nothing', async () => {
