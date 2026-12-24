@@ -16,6 +16,14 @@ public class PackPriceTests
         new PackPrice(120m, null).UnitPrice(20, allowSplitPack: false).Should().BeNull();
     }
 
+    [Theory] // FR-03-020: "more than" the threshold, up or down
+    [InlineData(100, 120, false)]
+    [InlineData(100, 120.01, true)]
+    [InlineData(100, 80, false)]
+    [InlineData(100, 79.99, true)]
+    public void A_large_change_is_detected(decimal before, decimal after, bool large)
+        => new PackPrice(after, null).IsLargeChangeFrom(before, thresholdPercent: 20).Should().Be(large);
+
     [Theory] // VR-03-016, VR-03-017
     [InlineData("72", null, true, true, true)]
     [InlineData("0", null, true, false, true)]

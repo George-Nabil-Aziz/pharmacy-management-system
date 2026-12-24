@@ -43,10 +43,17 @@ internal static class MedicineReader
             """, r => new MedicineBarcode(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetBoolean(5)),
             ("o", actor.OrganizationId), ("id", id));
 
-        return await s.FirstAsync(Sql, r => Map(r, ingredients, barcodes, actor.Can("catalog.costs.read")), ("o", actor.OrganizationId), ("id", id));
+        var branchPrices = await s.QueryAsync("""
+            SELECT branch_id, pack_price, base_unit_price FROM catalog.branch_medicine_prices
+            WHERE organization_id = @o AND medicine_id = @id AND branch_id = ANY(@branches) ORDER BY branch_id
+            """, r => (BranchId: r.GetGuid(0), Price: new PackPrice(r.GetDecimal(1), r.Get<decimal?>("base_unit_price"))),
+            ("o", actor.OrganizationId), ("id", id), ("branches", actor.Branches.Select(b => b.Id).ToArray()));
+
+        return await s.FirstAsync(Sql, r => Map(r, ingredients, barcodes, branchPrices, actor.Can("catalog.costs.read")), ("o", actor.OrganizationId), ("id", id));
     }
 
-    private static MedicineDetail Map(NpgsqlDataReader r, IReadOnlyList<MedicineIngredient> ingredients, IReadOnlyList<MedicineBarcode> barcodes, bool canSeeCost)
+    private static MedicineDetail Map(NpgsqlDataReader r, IReadOnlyList<MedicineIngredient> ingredients, IReadOnlyList<MedicineBarcode> barcodes,
+        IReadOnlyList<(Guid BranchId, PackPrice Price)> branchPrices, bool canSeeCost)
     {
         var (packSize, split) = (r.Get<int>("pack_size"), r.Get<bool>("allow_split_pack"));
         var price = new PackPrice(r.Get<decimal>("pack_price"), r.Get<decimal?>("base_unit_price"));
@@ -84,6 +91,7 @@ internal static class MedicineReader
             StorageInstructionsEn = r.Get<string>("storage_instructions_en"),
             StorageInstructionsAr = r.Get<string>("storage_instructions_ar"),
             Price = new MedicinePrice(price.Pack, price.BaseUnit, price.UnitPrice(packSize, split)),
+            BranchPrices = [.. branchPrices.Select(b => new BranchPrice(b.BranchId, b.Price.Pack, b.Price.BaseUnit, b.Price.UnitPrice(packSize, split)))],
             LastPurchaseCost = canSeeCost ? r.Get<decimal?>("last_purchase_cost") : null,
             LastPurchaseCostAt = canSeeCost ? r.Get<DateTimeOffset?>("last_purchase_cost_at") : null,
             Status = r.Get<string>("status")!,

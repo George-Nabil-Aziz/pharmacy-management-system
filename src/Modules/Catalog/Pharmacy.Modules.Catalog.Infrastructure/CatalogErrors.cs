@@ -22,6 +22,8 @@ public static class CatalogErrors
     public static readonly Error BarcodeNotFound = new("CATALOG.BARCODE_NOT_FOUND", "No medicine has this barcode.", ErrorKind.NotFound);
     public static readonly Error BarcodeDuplicate = new("CATALOG.BARCODE_DUPLICATE", "This barcode belongs to another medicine.", ErrorKind.Conflict);
     public static readonly Error BarcodeLimitExceeded = new("CATALOG.BARCODE_LIMIT_EXCEEDED", "A medicine can have at most 10 barcodes.", ErrorKind.Unprocessable);
+    public static readonly Error PriceChangeConfirmationRequired = new("CATALOG.PRICE_CHANGE_CONFIRMATION_REQUIRED", "This is a large price change. Confirm it to continue.", ErrorKind.Unprocessable);
+    public static readonly Error BranchPriceOverrideDisabled = new("CATALOG.BRANCH_PRICE_OVERRIDE_DISABLED", "Branch prices are turned off in the settings.", ErrorKind.Conflict);
     private static readonly Error CodeDuplicate = new("CATALOG.CODE_DUPLICATE", "This code is already used.", ErrorKind.Conflict);
     private static readonly Error NameDuplicate = new("CATALOG.NAME_DUPLICATE", "This name is already used.", ErrorKind.Conflict);
 

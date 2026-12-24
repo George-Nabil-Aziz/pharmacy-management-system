@@ -13,6 +13,8 @@ public sealed record PackPrice(decimal Pack, decimal? BaseUnit)
     public bool IsBaseUnitPriceValid(bool allowSplitPack)
         => BaseUnit is not { } unit || (allowSplitPack && unit > 0 && unit <= Pack && decimal.Round(unit, 4) == unit);
 
+    public bool IsLargeChangeFrom(decimal currentPack, int thresholdPercent) => Math.Abs(Pack - currentPack) * 100 > currentPack * thresholdPercent;
+
     /// <summary>
     /// Price of one base unit: explicit, or the pack price divided by the pack size with 4 decimals (BR-03-007,
     /// FR-06-011). Null when the pack may not be split.

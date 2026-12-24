@@ -205,14 +205,20 @@ public sealed class MedicineService(Db db, IMedicineStockProbe stock)
     /// <summary>A pack that may no longer be split has no unit price (SPEC-03 §13.3).</summary>
     private static async Task ClearBaseUnitPricesAsync(DbSession s, Actor actor, MedicineDetail current)
     {
-        if (current.Price.BaseUnitPrice is null)
+        // Read here and not from the detail, which shows only the branches of the user.
+        var explicitPrices = await s.QueryAsync("""
+            SELECT NULL::uuid AS branch_id, pack_price, base_unit_price FROM catalog.medicine_prices WHERE organization_id = @o AND medicine_id = @m AND base_unit_price IS NOT NULL
+            UNION ALL
+            SELECT branch_id, pack_price, base_unit_price FROM catalog.branch_medicine_prices WHERE organization_id = @o AND medicine_id = @m AND base_unit_price IS NOT NULL
+            """, r => (BranchId: r.Get<Guid?>("branch_id"), Price: new PackPrice(r.GetDecimal(1), r.GetDecimal(2))), ("o", actor.OrganizationId), ("m", current.Id));
+        await s.ExecuteAsync("""
+            UPDATE catalog.medicine_prices SET base_unit_price = NULL, updated_at = now(), updated_by = @u WHERE organization_id = @o AND medicine_id = @m AND base_unit_price IS NOT NULL;
+            UPDATE catalog.branch_medicine_prices SET base_unit_price = NULL, updated_at = now(), updated_by = @u WHERE organization_id = @o AND medicine_id = @m AND base_unit_price IS NOT NULL;
+            """, ("u", actor.UserId), ("o", actor.OrganizationId), ("m", current.Id));
+        foreach (var (branchId, price) in explicitPrices)
         {
-            return;
+            await MedicineWriter.RecordPriceChangeAsync(s, actor, current.Id, branchId, branchId is null ? "Change" : "OverrideSet", price, price with { BaseUnit = null }, "Split pack disabled");
         }
-
-        await s.ExecuteAsync("UPDATE catalog.medicine_prices SET base_unit_price = NULL, updated_at = now(), updated_by = @u WHERE organization_id = @o AND medicine_id = @m",
-            ("u", actor.UserId), ("o", actor.OrganizationId), ("m", current.Id));
-        await MedicineWriter.RecordPriceChangeAsync(s, actor, current.Id, null, "Change", new PackPrice(current.Price.PackPrice, current.Price.BaseUnitPrice), new PackPrice(current.Price.PackPrice, null), "Split pack disabled");
     }
 
     /// <summary>References must exist and be active; one the medicine already has may stay although it was deactivated (BR-03-014).</summary>

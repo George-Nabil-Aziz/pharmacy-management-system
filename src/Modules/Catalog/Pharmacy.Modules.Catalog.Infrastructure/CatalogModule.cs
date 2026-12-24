@@ -16,10 +16,13 @@ public static class CatalogModule
         .AddSingleton<TaxCategoryService>()
         .AddSingleton<IMedicineStockProbe, NoStockProbe>()
         .AddSingleton<MedicineService>()
-        .AddSingleton<BarcodeService>();
+        .AddSingleton<BarcodeService>()
+        .AddSingleton<PriceService>()
+        .AddSingleton<ICatalogQueries, CatalogQueries>();
 
     public static IEndpointRouteBuilder MapCatalogEndpoints(this IEndpointRouteBuilder app) => app
         .MapReferenceDataEndpoints()
         .MapMedicineEndpoints()
-        .MapBarcodeEndpoints();
+        .MapBarcodeEndpoints()
+        .MapPriceEndpoints();
 }

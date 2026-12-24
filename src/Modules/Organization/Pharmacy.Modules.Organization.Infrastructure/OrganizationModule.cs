@@ -12,6 +12,7 @@ public static class OrganizationModule
     {
         services.AddSingleton<IBranchDirectory, BranchDirectory>();
         services.AddSingleton(sp => new SettingsService(sp.GetRequiredService<Db>().ConnectionString));
+        services.AddSingleton<ISettingsReader>(sp => sp.GetRequiredService<SettingsService>());
         return services;
     }
 

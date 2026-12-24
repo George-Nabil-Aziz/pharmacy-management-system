@@ -39,6 +39,10 @@ public static class SettingsRegistry
         new SettingDefinition("NearExpiryThresholdDays", SettingScope.OrgWithBranchOverride, SettingType.WholeNumber, J(90), Min: 1, Max: 730),
         new SettingDefinition("DoNotSellWindowDays", SettingScope.OrgWithBranchOverride, SettingType.WholeNumber, J(0), Min: 0, Max: 365),
         new SettingDefinition("AdjustmentApprovalThresholdAmount", SettingScope.OrgWithBranchOverride, SettingType.Number, J(1000.00m), Min: 0),
+
+        // SPEC-03: catalog prices
+        new SettingDefinition("AllowBranchPriceOverride", SettingScope.Organization, SettingType.Boolean, J(true)),
+        new SettingDefinition("PriceChangeConfirmThresholdPercent", SettingScope.Organization, SettingType.WholeNumber, J(20), Min: 1, Max: 1000),
     }.ToDictionary(d => d.Key, StringComparer.Ordinal);
 
     private static JsonElement J<T>(T value) => JsonSerializer.SerializeToElement(value);

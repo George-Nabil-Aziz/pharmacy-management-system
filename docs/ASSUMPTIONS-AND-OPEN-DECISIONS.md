@@ -77,6 +77,7 @@ Every open decision has a default that the documentation and stories already fol
 | **2026-12-24** | **One ETag per medicine:** `If-Match` of every medicine operation, including organization price and branch override, is the ETag of `GET /catalog/medicines/{id}`; each change renews it. Barcodes need no `If-Match` (SPEC-03 §10) | US-03-04, US-03-07, US-03-08 |
 | **2026-12-24** | A strength text that the system composed is composed again when the ingredients change; only a text typed by a user is preserved (US-03-05-AC2). Otherwise a medicine would keep showing the old strength | US-03-05 |
 | **2026-12-24** | **Catalog integration events are not published yet:** no module subscribes to them in the first release. The price history and the audit log record the changes; `IDomainEventPublisher` calls are added with the first subscriber (D-13) | US-03-07, US-03-08, US-03-09, US-03-19 |
+| **2026-12-24** | The large-change confirmation applies to the organization price only (US-03-07). Removing a branch override takes the reason in the request body and needs no `If-Match` (SPEC-03 §10); removing one that does not exist is a successful no-op. While `AllowBranchPriceOverride` is off, existing overrides stay effective (BR-03-010) and can be neither set nor removed (FR-03-022) | US-03-07, US-03-08 |
 
 ## 3. Global open decisions
 

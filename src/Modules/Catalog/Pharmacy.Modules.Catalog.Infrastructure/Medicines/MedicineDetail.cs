@@ -10,6 +10,8 @@ public sealed record MedicineIngredient(Guid ActiveIngredientId, string NameEn, 
 /// <param name="EffectiveBaseUnitPrice">The price one base unit is sold for; null when the pack may not be split.</param>
 public sealed record MedicinePrice(decimal PackPrice, decimal? BaseUnitPrice, decimal? EffectiveBaseUnitPrice);
 
+public sealed record BranchPrice(Guid BranchId, decimal PackPrice, decimal? BaseUnitPrice, decimal? EffectiveBaseUnitPrice);
+
 /// <summary>Everything a user may see about one medicine (US-03-12-AC2).</summary>
 public sealed record MedicineDetail
 {
@@ -45,6 +47,9 @@ public sealed record MedicineDetail
     public string? StorageInstructionsEn { get; init; }
     public string? StorageInstructionsAr { get; init; }
     public required MedicinePrice Price { get; init; }
+
+    /// <summary>Overrides of the branches the user can access.</summary>
+    public required IReadOnlyList<BranchPrice> BranchPrices { get; init; }
 
     /// <summary>Per base unit. Left out of the response without <c>catalog.costs.read</c> (BR-03-021), and when no cost is known.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
