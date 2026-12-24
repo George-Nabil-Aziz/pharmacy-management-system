@@ -63,6 +63,7 @@ Key business drivers:
 
 
 
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 

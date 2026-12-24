@@ -4,8 +4,9 @@
 >
 > - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-03-057: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
-> - **D-13 Transactional outbox / asynchronous integration events** — affects acceptance criteria AC1: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
 
 
 
@@ -43,7 +44,7 @@ Branch-scoped overrides support local pricing while retaining a consistent organ
 ### US-03-08-AC1: Set a branch override
 - **Given** a medicine with an organization default and an assigned Branch
 - **When** the manager sets a valid override with a reason and current `If-Match`
-- **Then** the branch price becomes the effective price, history/audit/outbox are written atomically, and other branches remain unchanged.
+- **Then** the branch price becomes the effective price, history and audit are written atomically, and other branches remain unchanged. (amended 2026-12-24: no event until a module subscribes, D-13)
 
 ### US-03-08-AC2: Remove override and resolve fallback
 - **Given** a Branch has a price override
@@ -71,14 +72,15 @@ Branch-scoped overrides support local pricing while retaining a consistent organ
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Missing permission or other assigned Branch | 403 `IDENTITY.PERMISSION_DENIED` |
+| Missing permission or other Branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Overrides disabled | 409 `CATALOG.BRANCH_PRICE_OVERRIDE_DISABLED` |
 | Invalid price or reason | 400 `COMMON.VALIDATION_FAILED` |
 | Other-Organization resource | 404 `CATALOG.MEDICINE_NOT_FOUND` |
 | Stale or missing ETag | 412 `COMMON.CONCURRENCY_CONFLICT` / 428 `COMMON.PRECONDITION_REQUIRED` |
 
 ## Edge Cases
-- If no override exists, effective price is always the organization default.
+- If no override exists, effective price is always the organization default. Removing an override that does not exist succeeds without effect and without `If-Match`; the reason is in the request body.
+- While overrides are disabled, existing ones stay effective and can be neither set nor removed. The large-change confirmation applies to the organization price only (2026-12-24).
 - Price-history branch filters include only branches the caller can access.
 - Changes affect sales committed after the price change; earlier line snapshots do not change.
 

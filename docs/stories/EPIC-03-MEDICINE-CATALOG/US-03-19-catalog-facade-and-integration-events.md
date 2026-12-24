@@ -19,6 +19,8 @@
 
 
 
+
+
 | Field | Value |
 |---|---|
 | Story ID | US-03-19 |
@@ -46,14 +48,14 @@ The facade preserves module boundaries and ensures price, classification, tax, p
 - **Then** it returns status, class, pack/split-pack data, base-unit names, effective pack/base-unit price, tax category/rate, storage condition, and default minimum stock.
 
 ### US-03-19-AC2: Update last purchase cost idempotently
-- **Given** a valid `GoodsReceiptPosted` event with event id and posting time
-- **When** the facade consumer receives it
-- **Then** `LastPurchaseCost` per base unit and timestamp update only for a later receipt; duplicate event ids are processed at most once and earlier events do not overwrite newer cost.
+- **Given** a posted goods receipt with its posting time (amended 2026-12-24: a direct call in the receipt transaction instead of an event)
+- **When** Procurement calls `ICatalogPurchaseCosts`
+- **Then** `LastPurchaseCost` per base unit and timestamp update only for a later receipt; a repeated call changes nothing and an earlier receipt does not overwrite a newer cost.
 
 ### US-03-19-AC3: Publish catalog changes transactionally
 - **Given** medicine create/update/status/price/classification changes
 - **When** each transaction commits
-- **Then** the corresponding integration event is written to the transactional outbox in the same transaction and published without duplication by event id.
+- **Then** the corresponding integration event is written to the transactional outbox in the same transaction and published without duplication by event id. (amended 2026-12-24: not in the first release, because nothing subscribes; comes with the first subscriber, D-13)
 
 ### US-03-19-AC4: Enforce branch, cost, and Organization boundaries
 - **Given** a caller without cost permission, an unassigned Branch, or a medicine/Branch from another Organization

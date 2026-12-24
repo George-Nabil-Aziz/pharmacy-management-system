@@ -17,6 +17,8 @@
 
 
 
+
+
 | Field | Value |
 |---|---|
 | Story ID | US-03-06 |
@@ -40,7 +42,7 @@ Many Egyptian packs carry an EAN-13 barcode, some medicines have several pack va
 ### US-03-06-AC1: Add a valid GTIN as first (primary) barcode
 - **Given** medicine X has no barcodes
 - **When** the user POSTs `/api/v1/catalog/medicines/{X}/barcodes` with `code = "5901234123457"`, `format = "Gtin"`
-- **Then** the response is 201, the barcode has `isPrimary = true`, `source = "Manual"`, `normalizedCode = "05901234123457"`, and a `BarcodeAdded` audit entry is written.
+- **Then** the response is 201, the barcode has `isPrimary = true`, `source = "Manual"`, `normalizedCode = "05901234123457"`, and a `CATALOG.BARCODE_ADDED` audit entry is written.
 
 ### US-03-06-AC2: Invalid check digit rejected
 - **Given** medicine X

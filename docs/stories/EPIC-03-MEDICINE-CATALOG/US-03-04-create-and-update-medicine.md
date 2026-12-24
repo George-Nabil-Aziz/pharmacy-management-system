@@ -17,6 +17,8 @@
 
 
 
+
+
 | Field | Value |
 |---|---|
 | Story ID | US-03-04 |
@@ -41,7 +43,7 @@ The medicine record is the anchor for every batch, sale, purchase, and prescript
 ### US-03-04-AC1: Create medicine with generated code
 - **Given** a Pharmacist with `catalog.medicines.create` and no medicines in the organization
 - **When** they POST `/api/v1/catalog/medicines` with `tradeNameEn = "Panadol Extra"`, valid category/dosage form, `packSize = 24`, `baseUnitNameEn = "tablet"`, `price.packPrice = 72.00`, no `code`, no `prescriptionClass`, no `taxCategoryId`
-- **Then** the response is 201 with `Location`, `ETag`, `code = "MED-000001"`, `status = "Active"`, `prescriptionClass = "PrescriptionOnly"`, `taxCategoryId` = organization `DefaultTaxCategoryId`; a `MedicinePrice` row (72.0000), a `MedicinePriceHistory` row with `changeType = "Initial"`, and a `MedicineCreated` audit entry exist in the same transaction.
+- **Then** the response is 201 with `Location`, `ETag`, `code = "MED-000001"`, `status = "Active"`, `prescriptionClass = "PrescriptionOnly"`, `taxCategoryId` = the default tax category; a `MedicinePrice` row (72.0000), a `MedicinePriceHistory` row with `changeType = "Initial"`, and a `CATALOG.MEDICINE_CREATED` audit entry exist in the same transaction.
 
 ### US-03-04-AC2: Duplicate code rejected
 - **Given** medicine `MED-000001` exists
@@ -56,7 +58,7 @@ The medicine record is the anchor for every batch, sale, purchase, and prescript
 ### US-03-04-AC4: PackSize change blocked while stock exists
 - **Given** medicine X with `packSize = 24` and the stock probe reports `OnHand = 10` in branch CAI01
 - **When** the user PUTs X with `packSize = 20`
-- **Then** the response is 409 `CATALOG.PACK_SIZE_CHANGE_BLOCKED`; when the probe reports zero on-hand and zero reserved in all branches, the same request returns 200 and a `PackSizeChanged` audit entry records 24 → 20.
+- **Then** the response is 409 `CATALOG.PACK_SIZE_CHANGE_BLOCKED`; when the probe reports zero on-hand and zero reserved in all branches, the same request returns 200 and a `CATALOG.PACK_SIZE_CHANGED` audit entry records 24 → 20.
 
 ### US-03-04-AC5: Storage condition exposed
 - **Given** a medicine created with `storageCondition = "Refrigerated2To8C"` and `protectFromLight = true`

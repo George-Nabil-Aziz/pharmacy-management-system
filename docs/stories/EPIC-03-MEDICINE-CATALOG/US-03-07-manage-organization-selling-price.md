@@ -4,8 +4,10 @@
 >
 > - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-03-053: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
-> - **D-13 Transactional outbox / asynchronous integration events** — affects acceptance criteria AC1; test scenarios TS-03-050: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
+> - **D-13 Transactional outbox / asynchronous integration events** — affects test scenarios TS-03-050: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
 
 
 
@@ -43,7 +45,7 @@ One organization default gives every branch a predictable fallback while preserv
 ### US-03-07-AC1: Change organization default price
 - **Given** a medicine with current pack price and `AllowSplitPack` settings
 - **When** an authorized user submits a new pack price, optional valid base-unit price, reason, and current `If-Match`
-- **Then** the current price is updated, immutable price history and audit are written in the same transaction, and a `MedicinePriceChanged` event is published through the outbox.
+- **Then** the current price is updated, immutable price history and audit are written in the same transaction. (amended 2026-12-24: the `MedicinePriceChanged` event is published once a module subscribes to it, D-13)
 
 ### US-03-07-AC2: Confirm large changes and preserve history
 - **Given** an organization price change exceeds `PriceChangeConfirmThresholdPercent`

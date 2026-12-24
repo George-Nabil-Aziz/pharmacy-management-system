@@ -19,7 +19,7 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 
 ## Test cases touching deferred items
 
-278 cases touch at least one deferred item. They stay as written; items marked with ? are open scope questions. Details: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+277 cases touch at least one deferred item. They stay as written; items marked with ? are open scope questions. Details: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
 
 | Item | Cases |
 |---|---|
@@ -29,7 +29,7 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 | D-06 | 7 |
 | D-10 | 5 |
 | D-11 | 5 |
-| D-13 | 14 |
+| D-13 | 13 |
 | D-15 | 1 |
 | D-17 | 61 |
 

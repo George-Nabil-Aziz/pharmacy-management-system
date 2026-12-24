@@ -66,6 +66,7 @@ Platform administrators (the SaaS operator) manage organizations but have no acc
 
 
 
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -521,7 +522,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors` and loc
 | Dependency | Direction | Detail |
 |---|---|---|
 | SPEC-01 Identity & Access | Inbound/outbound | Token claims (`org_id`, `support_grant_id`), user/role creation at provisioning, invitation, refresh token revocation on suspension, platform administrator identities, login rejection for suspended organizations. |
-| SPEC-03 Catalog | Outbound | `TaxCategory` for `DefaultTaxCategoryId`. |
+| SPEC-03 Catalog | Outbound | Seeds dosage forms and the default tax category of a new organization. |
 | SPEC-04 Inventory | Outbound | Consumes transfer route/approver policies, branch settings, document numbers; provides precondition counts (stock, transfers, pending adjustments/stocktakes). |
 | SPEC-05 Procurement | Outbound | Consumes document numbers; provides draft goods receipt count. |
 | SPEC-06 Sales | Outbound | Consumes settings and document numbers; provides open cash session count. |
@@ -585,6 +586,6 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors` and loc
 
 - REG-04 — Owner contact data and support access scope (platform administrator access to organization data; data residency of the shared database).
 - REG-05 — Retention of organization, branch, and audit records after suspension or deactivation.
-- REG-06 — Tax defaults per branch (`DefaultTaxCategoryId`, `PricesIncludeTax`).
+- REG-06 — Tax defaults (default tax category of SPEC-03, `PricesIncludeTax`).
 - REG-07 — Tax registration number format and document numbering requirements for electronic invoicing/receipts.
 - REG-08 — Pharmacy license fields (per branch) and any licensed pharmacist presence requirement per branch.

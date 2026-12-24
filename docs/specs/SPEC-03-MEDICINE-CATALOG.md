@@ -59,6 +59,8 @@ No official national drug database is integrated. Any external catalog source (f
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -70,7 +72,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
 | D-03 | Cross-organization isolation checks (CS-08, 404) | FR-03-045 | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
 | D-06 | MinIO / S3 object storage | FR-03-038 | files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06. |
-| D-13 | Transactional outbox / asynchronous integration events | FR-03-019, FR-03-025, FR-03-043 | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
+| D-13 | Transactional outbox / asynchronous integration events | FR-03-043 | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
 <!-- scope-note:end -->
 
 ## 5. Actors and Permissions
@@ -103,7 +105,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | `catalog.medicines.classify` | **New (SPEC-03)** | Set a classification other than `PrescriptionOnly` at creation, or change the classification of an existing medicine |
 | `catalog.costs.read` | **New (SPEC-03)** | See `LastPurchaseCost` in API responses and exports |
 
-### 5.3 Default role grants (seeded; editable per organization)
+### 5.3 Default role grants (the matrix of SPEC-01 §5.3, corrected 2026-12-24)
 
 | Permission | OWNER | MANAGER | PHARMACIST | CASHIER | INVENTORY | ACCOUNTANT |
 |---|---|---|---|---|---|---|
@@ -112,42 +114,42 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | `catalog.medicines.update` | ✓ | ✓ | ✓ | | ✓ | |
 | `catalog.medicines.deactivate` | ✓ | ✓ | | | | |
 | `catalog.medicines.classify` | ✓ | | ✓ | | | |
-| `catalog.medicines.import` | ✓ | ✓ | | | | |
-| `catalog.medicines.export` | ✓ | ✓ | | | | ✓ |
+| `catalog.medicines.import` | ✓ | | | | | |
+| `catalog.medicines.export` | ✓ | ✓ | | | | |
 | `catalog.prices.update` | ✓ | ✓ | | | | |
-| `catalog.costs.read` | ✓ | ✓ | | | ✓ | ✓ |
-| `catalog.reference-data.manage` | ✓ | ✓ | ✓ | | | |
+| `catalog.costs.read` | ✓ | | | | | |
+| `catalog.reference-data.manage` | ✓ | ✓ | | | | |
 | `settings.organization.manage` | ✓ | | | | | |
 
 ## 6. Functional Requirements
 
 | ID | Requirement | Priority | BRQ | Stories |
 |---|---|---|---|---|
-| FR-03-001 | The system shall let a user with `catalog.reference-data.manage` create, update, list, and view manufacturers with `NameEn` (required), `NameAr` (optional), and `CountryCode` (optional ISO 3166-1 alpha-2), with names unique per organization after normalization (§13.1). | P0 | BRQ-03 | US-03-01 |
-| FR-03-002 | The system shall let a user with `catalog.reference-data.manage` create, update, list, and view active ingredients with `NameEn` (required) and `NameAr` (optional), unique per organization after normalization. | P0 | BRQ-03 | US-03-01 |
+| FR-03-001 | The system shall let a user with `catalog.reference-data.manage` create, update, list, and view manufacturers with `NameEn` (required), `NameAr` (optional), and `CountryCode` (optional ISO 3166-1 alpha-2), with English and Arabic names each unique among the active rows of the organization after normalization (§13.1). | P0 | BRQ-03 | US-03-01 |
+| FR-03-002 | The system shall let a user with `catalog.reference-data.manage` create, update, list, and view active ingredients with `NameEn` (required) and `NameAr` (optional), each unique among the active rows of the organization after normalization. | P0 | BRQ-03 | US-03-01 |
 | FR-03-003 | The system shall seed each new organization with the dosage-form list in §8.4 and let a user with `catalog.reference-data.manage` create, rename, and deactivate dosage forms, with `Code` unique per organization. | P0 | BRQ-03 | US-03-01 |
 | FR-03-004 | The system shall allow deactivation and reactivation of any reference-data item (category, manufacturer, active ingredient, dosage form); an inactive item shall be rejected on medicine create/update with `CATALOG.REFERENCE_DATA_INACTIVE` while existing assignments remain unchanged, and hard deletion shall succeed only when the item is referenced by no medicine (otherwise 409 `CATALOG.REFERENCE_DATA_IN_USE`). | P0 | BRQ-03 | US-03-01, US-03-02 |
-| FR-03-005 | The system shall maintain hierarchical medicine categories with a maximum depth of 3 levels, reject moves that create a cycle (`CATALOG.CATEGORY_CYCLE`) or exceed depth 3 including the moved subtree (`CATALOG.CATEGORY_DEPTH_EXCEEDED`), enforce name uniqueness among siblings, and reject deactivation of a category that has active child categories (`CATALOG.CATEGORY_HAS_ACTIVE_CHILDREN`). | P0 | BRQ-03 | US-03-02 |
-| FR-03-006 | The system shall let a user with `settings.organization.manage` create, update, and deactivate tax categories (`Code`, `NameEn`, `NameAr`, `RatePercent` 0.00–100.00), seed one category `DEFAULT` at 0.00% marked `RequiresReview = true` (REG-06), apply rate changes only to transactions completed after the change commits, and reject deactivation of the category referenced by organization setting `DefaultTaxCategoryId` (`CATALOG.TAX_CATEGORY_IS_DEFAULT`). | P0 | BRQ-15 | US-03-03 |
+| FR-03-005 | The system shall maintain hierarchical medicine categories with a maximum depth of 3 levels, reject moves that create a cycle (`CATALOG.CATEGORY_CYCLE`) or exceed depth 3 including the moved subtree (`CATALOG.CATEGORY_DEPTH_EXCEEDED`), enforce name uniqueness among active siblings, reject deactivation of a category that has active child categories (`CATALOG.CATEGORY_HAS_ACTIVE_CHILDREN`), and reject an active category under an inactive parent (`CATALOG.REFERENCE_DATA_INACTIVE`). | P0 | BRQ-03 | US-03-02 |
+| FR-03-006 | The system shall let a user with `settings.organization.manage` create, update, and deactivate tax categories (`Code`, `NameEn`, `NameAr`, `RatePercent` 0.00–100.00), seed one category `DEFAULT` at 0.00% marked `RequiresReview = true` (REG-06), apply rate changes only to transactions completed after the change commits, keep exactly one active default category per organization, and reject deactivation of the default (`CATALOG.TAX_CATEGORY_IS_DEFAULT`). | P0 | BRQ-15 | US-03-03 |
 | FR-03-007 | The system shall let a user with `catalog.medicines.create` create a medicine with the attributes in §8.2, returning 201 with `Location` and `ETag`, status `Active`, and a generated `Code` of the form `MED-NNNNNN` (6-digit organization sequence) when no code is supplied. | P0 | BRQ-03 | US-03-04 |
 | FR-03-008 | The system shall let a user with `catalog.medicines.update` update medicine attributes only with a matching `If-Match` ETag, returning 412 `COMMON.CONCURRENCY_CONFLICT` on mismatch and 428 `COMMON.PRECONDITION_REQUIRED` when `If-Match` is absent. | P0 | BRQ-03 | US-03-04 |
 | FR-03-009 | The system shall store package information — `PackSize` (integer 1–10,000 base units per pack), `BaseUnitNameEn`/`BaseUnitNameAr`, `AllowSplitPack`, `PackDescription` — and reject a `PackSize` change with 409 `CATALOG.PACK_SIZE_CHANGE_BLOCKED` while any batch of the medicine in any branch has `OnHand > 0` or `Reserved > 0`. | P0 | BRQ-03 | US-03-04 |
 | FR-03-010 | The system shall store `StorageCondition` (`RoomTemperature`, `Refrigerated2To8C`, `Frozen`), `ProtectFromLight`, and bilingual storage instructions (≤ 500 characters each), and expose `IsRefrigerated = (StorageCondition = Refrigerated2To8C)` in medicine read models. | P1 | BRQ-03 | US-03-04 |
 | FR-03-011 | The system shall store an optional `DefaultMinStock` (integer base units, 0–1,000,000) per medicine and expose it through the catalog facade so that SPEC-04 resolves the effective threshold as the branch `ReorderSetting` minimum when present, otherwise `DefaultMinStock`. | P1 | BRQ-11 | US-03-04, US-03-19 |
 | FR-03-012 | On create, the system shall reject with 409 `CATALOG.POSSIBLE_DUPLICATE` (listing up to 5 matching medicine ids/codes/names) when an active medicine exists with the same normalized `TradeNameEn`, `DosageFormId`, and normalized `StrengthText`, unless the request sets `confirmDuplicate = true`. | P2 | BRQ-03 | US-03-04 |
-| FR-03-013 | The system shall let a user with `catalog.medicines.update` replace a medicine's active-ingredient composition (0–10 rows, each with `ActiveIngredientId`, `StrengthValue` > 0, `StrengthUnit` from §8.4, `SortOrder`), rejecting duplicate ingredients (`CATALOG.INGREDIENT_DUPLICATE`), and compose `StrengthText` from the rows when `StrengthText` is empty. | P0 | BRQ-03 | US-03-05 |
+| FR-03-013 | The system shall let a user with `catalog.medicines.update` replace a medicine's active-ingredient composition (0–10 rows, each with `ActiveIngredientId`, `StrengthValue` > 0, `StrengthUnit` from §8.4, `SortOrder`), rejecting duplicate ingredients (`CATALOG.INGREDIENT_DUPLICATE`), and compose `StrengthText` from the rows when `StrengthText` is empty or was composed by the system; a text typed by a user is preserved. | P0 | BRQ-03 | US-03-05 |
 | FR-03-014 | The system shall allow 0–10 barcodes per medicine, each with `Format` (`Gtin` or `Internal`) and `Source` (`Manual`, `Import`, `Generated`), keep exactly one `IsPrimary = true` barcode whenever at least one exists, and promote the oldest remaining barcode to primary when the primary is removed. | P0 | BRQ-03 | US-03-06 |
 | FR-03-015 | The system shall validate `Gtin` barcodes as 8, 12, 13, or 14 digits with a valid GS1 mod-10 check digit (`CATALOG.BARCODE_INVALID_CHECKSUM`), and `Internal` barcodes as 1–32 characters from `[A-Za-z0-9-._]` (`CATALOG.BARCODE_INVALID_FORMAT`). | P0 | BRQ-03 | US-03-06 |
 | FR-03-016 | The system shall enforce barcode uniqueness per organization across active and inactive medicines, comparing `Gtin` barcodes in their 14-digit left-zero-padded normalized form, returning 409 `CATALOG.BARCODE_DUPLICATE` that identifies the conflicting medicine's id and code. | P0 | BRQ-03 | US-03-06 |
 | FR-03-017 | The system shall resolve a scanned or typed barcode to exactly one medicine by exact match on the normalized value (digits-only inputs of length 8/12/13/14 normalized to 14 digits), returning the medicine with its status, or 404 `CATALOG.BARCODE_NOT_FOUND`. | P0 | BRQ-03, BRQ-07 | US-03-06, US-03-11 |
-| FR-03-018 | The system shall require an organization default selling price `PackPrice` (> 0, ≤ 1,000,000.0000, `numeric(19,4)`) at medicine creation, accept an optional explicit `BaseUnitPrice` only when `AllowSplitPack = true`, and otherwise derive the base-unit price as `round(PackPrice / PackSize, 2, AwayFromZero)`. | P0 | BRQ-03, BRQ-07 | US-03-04, US-03-07 |
-| FR-03-019 | The system shall let a user with `catalog.prices.update` and organization-wide scope change the organization default price with a mandatory reason (3–200 characters), writing in one transaction the new `MedicinePrice`, an append-only `MedicinePriceHistory` row (old/new pack and base-unit prices, scope, reason, user, timestamp), an audit log entry, and a `MedicinePriceChanged` outbox event. | P0 | BRQ-03, BRQ-12 | US-03-07 |
+| FR-03-018 | The system shall require an organization default selling price `PackPrice` (> 0, ≤ 1,000,000.0000, `numeric(19,4)`) at medicine creation, accept an optional explicit `BaseUnitPrice` only when `AllowSplitPack = true`, and otherwise derive the base-unit price as `round(PackPrice / PackSize, 4, AwayFromZero)`; the base-unit price is null when the pack may not be split. | P0 | BRQ-03, BRQ-07 | US-03-04, US-03-07 |
+| FR-03-019 | The system shall let a user with `catalog.prices.update` and organization-wide scope change the organization default price with a mandatory reason (3–200 characters), writing in one transaction the new `MedicinePrice`, an append-only `MedicinePriceHistory` row (old/new pack and base-unit prices, scope, reason, user, timestamp), and an audit log entry (and the `MedicinePriceChanged` event once a module subscribes, FR-03-043). | P0 | BRQ-03, BRQ-12 | US-03-07 |
 | FR-03-020 | The system shall reject a price change whose pack price differs from the current price by more than organization setting `PriceChangeConfirmThresholdPercent` (default 20) with 422 `CATALOG.PRICE_CHANGE_CONFIRMATION_REQUIRED` unless the request sets `confirmLargeChange = true`. | P1 | BRQ-03 | US-03-07 |
 | FR-03-021 | The system shall return a medicine's price history newest first, paginated, filterable by scope (`Organization` or a `branchId`), restricted to the organization default and to branches the user can access. | P1 | BRQ-03, BRQ-12 | US-03-07, US-03-08 |
-| FR-03-022 | When organization setting `AllowBranchPriceOverride` is ON (default ON), the system shall let a user with `catalog.prices.update` assigned to the branch set or remove a branch price override (`PackPrice`, optional `BaseUnitPrice`) with a reason, recording history, audit, and event as in FR-03-019; when OFF it shall reject with 409 `CATALOG.BRANCH_PRICE_OVERRIDE_DISABLED`. | P1 | BRQ-03 | US-03-08 |
+| FR-03-022 | When organization setting `AllowBranchPriceOverride` is ON (default ON), the system shall let a user with `catalog.prices.update` assigned to the branch set or remove a branch price override (`PackPrice`, optional `BaseUnitPrice`) with a reason, recording history and audit as in FR-03-019; when OFF it shall reject both with 409 `CATALOG.BRANCH_PRICE_OVERRIDE_DISABLED`, while existing overrides stay effective. The confirmation of FR-03-020 does not apply to branch overrides; removing an override that does not exist succeeds without effect. | P1 | BRQ-03 | US-03-08 |
 | FR-03-023 | The system shall resolve the effective selling price for a (medicine, branch) as the branch override when one exists, otherwise the organization default, and apply any price change only to sales completed after the change commits (BR-G-20). | P0 | BRQ-07 | US-03-08, US-03-19 |
 | FR-03-024 | The system shall require `PrescriptionClass` ∈ {`OTC`, `PrescriptionOnly`, `Controlled`} on every medicine; a creator without `catalog.medicines.classify` may only create `PrescriptionOnly` medicines (the default when the field is omitted), otherwise 403 `CATALOG.CLASSIFY_PERMISSION_REQUIRED`. | P0 | BRQ-09, BRQ-15 | US-03-04, US-03-09 |
-| FR-03-025 | The system shall let a user with `catalog.medicines.classify` change an existing medicine's classification through a dedicated endpoint with a mandatory reason (3–200 characters), writing an audit entry with old/new values and a `MedicineClassificationChanged` outbox event in the same transaction; the general update endpoint shall reject a `PrescriptionClass` value different from the stored one with 422 `CATALOG.USE_CLASSIFICATION_ENDPOINT`. | P0 | BRQ-09, BRQ-12 | US-03-09 |
+| FR-03-025 | The system shall let a user with `catalog.medicines.classify` change an existing medicine's classification through a dedicated endpoint with a mandatory reason (3–200 characters), writing an audit entry with old/new values in the same transaction (and the `MedicineClassificationChanged` event once a module subscribes, FR-03-043); the general update endpoint shall reject a `PrescriptionClass` value different from the stored one with 422 `CATALOG.USE_CLASSIFICATION_ENDPOINT`. | P0 | BRQ-09, BRQ-12 | US-03-09 |
 | FR-03-026 | The system shall let a user with `catalog.medicines.deactivate` deactivate a medicine with a reason (requiring `acknowledgeStock = true` when any branch holds `OnHand > 0`, otherwise 409 `CATALOG.MEDICINE_HAS_STOCK`), reactivate it, and hard-delete it only when no batch, document line, prescription item, or dispensing record references it (otherwise 409 `CATALOG.MEDICINE_IN_USE`) (BR-G-33). | P0 | BRQ-03 | US-03-10 |
 | FR-03-027 | The system shall provide medicine search over `TradeNameEn`, `TradeNameAr`, `GenericName`, active-ingredient names (en/ar), `Code`, and barcodes, requiring ≥ 2 characters (except exact code/barcode), returning at most `limit` (default 20, max 50) results, Active medicines only unless `includeInactive = true`, and the effective price when an accessible `branchId` is supplied. | P0 | BRQ-03, BRQ-07 | US-03-11 |
 | FR-03-028 | The system shall apply the normalization in §13.1 (Arabic alef/yaa/taa-marbuta/hamza folding, tashkeel and tatweel removal, Arabic-Indic digit folding, Latin case folding, whitespace collapsing) identically to stored searchable text and to queries. | P0 | BRQ-03, BRQ-13 | US-03-11 |
@@ -164,8 +166,8 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | FR-03-039 | The system shall generate, on request, an internal EAN-13 barcode for a medicine composed of organization setting `InternalBarcodePrefix` (2 digits, 20–29), a 10-digit organization sequence, and a mod-10 check digit, stored with `Format = Internal`, `Source = Generated`, and guaranteed unique per organization. | P2 | BRQ-03 | US-03-17 |
 | FR-03-040 | The system shall generate a printable PDF of shelf labels for a branch (1–500 medicines, 1–100 copies each, ≤ 2,000 labels) in two templates (38×25 mm and 50×30 mm) showing trade name (en and ar), strength text, dosage form, effective branch pack price, primary barcode (EAN-13 symbology for 13-digit numeric codes, Code 128 otherwise), and print date in the branch time zone. | P2 | BRQ-03, BRQ-13 | US-03-18 |
 | FR-03-041 | The catalog shall expose an in-process facade and a REST read endpoint returning, for a (medicine, branch), status, prescription class, `PackSize`, `AllowSplitPack`, base unit names, effective pack and base-unit price, tax category and rate, storage condition, and `DefaultMinStock`, resolvable by medicine id or barcode, always within the caller's organization. | P0 | BRQ-03, BRQ-07 | US-03-19 |
-| FR-03-042 | The system shall update `LastPurchaseCost` (per base unit, `numeric(19,4)`) and `LastPurchaseCostAt` on consuming a `GoodsReceiptPosted` event from SPEC-05, only when the receipt's posting time is later than the stored `LastPurchaseCostAt`, processing each event id at most once. | P1 | BRQ-03, BRQ-10 | US-03-19 |
-| FR-03-043 | The system shall publish through the transactional outbox the integration events `MedicineCreated`, `MedicineUpdated`, `MedicineStatusChanged`, `MedicinePriceChanged`, and `MedicineClassificationChanged`, each committed in the same transaction as the change. | P1 | BRQ-03 | US-03-19 |
+| FR-03-042 | The system shall update `LastPurchaseCost` (per base unit, `numeric(19,4)`) and `LastPurchaseCostAt` when SPEC-05 posts a goods receipt, by a direct call in the receipt transaction (`ICatalogPurchaseCosts.RecordAsync`), only when the receipt's posting time is later than the stored `LastPurchaseCostAt`, so a repeated or late call changes nothing. | P1 | BRQ-03, BRQ-10 | US-03-19 |
+| FR-03-043 | The system shall publish through the transactional outbox the integration events `MedicineCreated`, `MedicineUpdated`, `MedicineStatusChanged`, `MedicinePriceChanged`, and `MedicineClassificationChanged`, each committed in the same transaction as the change. (Not published in the first release, because no module subscribes to them: price history and audit log record the changes, and the calls are added with the first subscriber, D-13; decision 2026-12-24.) | P1 | BRQ-03 | US-03-19 |
 | FR-03-044 | The system shall write an audit log entry, in the same transaction, for: medicine create, `PackSize` change, deactivate/reactivate/delete, barcode add/remove/primary change, price change (organization and branch, including override removal), classification change, tax category create/rate change/deactivate/set-default, and import commit (one entry per job with outcome totals) (BR-G-16). | P0 | BRQ-12 | US-03-03, US-03-06, US-03-07, US-03-08, US-03-09, US-03-10, US-03-15 |
 | FR-03-045 | The system shall enforce organization isolation on every catalog endpoint and facade call: a medicine, reference-data item, import job, or price of another organization shall return 404 with the same body as a non-existent resource (CS-08), and a branch-scoped call for a branch outside the user's assignments shall return 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07). | P0 | BRQ-01, BRQ-02 | US-03-01, US-03-02, US-03-03, US-03-04, US-03-05, US-03-06, US-03-07, US-03-08, US-03-09, US-03-10, US-03-11, US-03-12, US-03-13, US-03-14, US-03-15, US-03-16, US-03-17, US-03-18, US-03-19 |
 
@@ -179,7 +181,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | BR-03-004 | A barcode value identifies at most one medicine per organization, including inactive medicines. `Gtin` values are compared in 14-digit normalized form so that `5901234123457` and `05901234123457` are the same barcode. | — |
 | BR-03-005 | An `Inactive` medicine cannot be added to a new sale, purchase order, goods receipt, or prescription dispensing. Existing stock of an inactive medicine remains visible and may be adjusted, written off, transferred, counted, or returned to a supplier (SPEC-04/SPEC-05). | BR-G-33 |
 | BR-03-006 | `PackSize` is an integer ≥ 1 and cannot change while any batch of the medicine has `OnHand > 0` or `Reserved > 0` in any branch. | §6.3 conventions |
-| BR-03-007 | When `AllowSplitPack = true` and no explicit `BaseUnitPrice` is set, the base-unit price is `round(PackPrice / PackSize, 2)` with `MidpointRounding.AwayFromZero`. | BR-G-18 |
+| BR-03-007 | When `AllowSplitPack = true` and no explicit `BaseUnitPrice` is set, the base-unit price is `round(PackPrice / PackSize, 4)` with `MidpointRounding.AwayFromZero`; search, POS and sale use this one number (amended 2026-12-24, FR-06-011). | BR-G-18 |
 | BR-03-008 | Price, tax-rate, and classification changes apply only to transactions completed after the change commits; completed documents keep their snapshots. | BR-G-20, BR-G-11 |
 | BR-03-009 | `MedicinePriceHistory` is append-only; rows are never updated or deleted. | BR-G-25 |
 | BR-03-010 | Effective selling price for (medicine, branch) = branch override if present, else organization default. Removing an override reverts to the organization default immediately. | — |
@@ -197,6 +199,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | BR-03-022 | No external drug database or national catalog is integrated in v1; any external catalog source requires licensing approval (REG-09). | — |
 | BR-03-023 | Sensitive catalog operations (FR-03-044) are audited in the same transaction as the change. | BR-G-16 |
 | BR-03-024 | Authorization is enforced on the backend for every request; cross-organization access returns 404 and out-of-assignment branch access returns 403. | BR-G-17 |
+| BR-03-025 | "In use" (BR-03-003) is decided by foreign keys: every table of another module that stores a medicine id references `catalog.medicines (organization_id, id)` without cascade, and the refused delete becomes 409 `CATALOG.MEDICINE_IN_USE`. | BR-G-33 |
 
 ## 8. Data Requirements
 
@@ -240,7 +243,7 @@ All tables follow §6 conventions (UUIDv7 `Id`, `OrganizationId`, audit columns,
 | PackDescription | varchar(100) | Optional (e.g., "3 strips × 10 tablets") |
 | DescriptionEn / DescriptionAr | varchar(2000) | Optional |
 | PrescriptionClass | enum | `OTC`, `PrescriptionOnly`, `Controlled`; default `PrescriptionOnly` |
-| TaxCategoryId | uuid FK TaxCategory | Required; defaults to `DefaultTaxCategoryId` |
+| TaxCategoryId | uuid FK TaxCategory | Required; defaults to the default tax category |
 | DefaultMinStock | int | Optional; 0–1,000,000 base units |
 | StorageCondition | enum | `RoomTemperature` (default), `Refrigerated2To8C`, `Frozen` |
 | ProtectFromLight | bool | Default false |
@@ -249,7 +252,7 @@ All tables follow §6 conventions (UUIDv7 `Id`, `OrganizationId`, audit columns,
 | LastPurchaseCostAt | timestamptz | Optional |
 | Status | enum | `Active`, `Inactive` |
 | DeactivatedAt / DeactivatedBy / DeactivationReason | timestamptz / uuid / varchar(200) | Set on deactivation, cleared on reactivation |
-| SearchText | text | Internal; normalized concatenation (§13.1); GIN trigram index |
+| SearchText | text | Internal; normalized concatenation (§13.1). GIN trigram indexes are on generated columns with a Latin transcription of the names (§13.2) |
 
 **MedicineIngredient** — MedicineId, ActiveIngredientId, StrengthValue `numeric(12,4)` > 0, StrengthUnit (enum §8.4), SortOrder int; unique (MedicineId, ActiveIngredientId); max 10 per medicine.
 
@@ -263,28 +266,33 @@ All tables follow §6 conventions (UUIDv7 `Id`, `OrganizationId`, audit columns,
 
 **DosageForm** — Code varchar(30), NameEn varchar(100), NameAr varchar(100), IsActive, IsSeeded.
 
-**TaxCategory** — Code varchar(20), NameEn, NameAr varchar(100), RatePercent numeric(5,2) 0–100, RequiresReview bool, IsActive.
+**TaxCategory** — Code varchar(20), NameEn, NameAr varchar(100), RatePercent numeric(5,2) 0–100, RequiresReview bool, IsDefault bool, IsActive. A unique index allows one default per organization and a check keeps the default active.
 
 **MedicinePrice** (organization default; 1:1 with Medicine) — PackPrice numeric(19,4), BaseUnitPrice numeric(19,4) nullable, UpdatedAt/By, RowVersion.
 
 **BranchMedicinePrice** (override) — MedicineId, BranchId, PackPrice numeric(19,4), BaseUnitPrice numeric(19,4) nullable; unique (MedicineId, BranchId).
 
-**MedicinePriceHistory** (**new entity**, append-only) — MedicineId, BranchId (null = organization default), ChangeType (`Initial`, `Change`, `OverrideSet`, `OverrideRemoved`, `Import`), OldPackPrice, NewPackPrice, OldBaseUnitPrice, NewBaseUnitPrice, Reason varchar(200), ImportJobId nullable, ChangedAt, ChangedBy.
+**MedicinePriceHistory** (**new entity**, append-only) — MedicineId, BranchId (null = organization default), ChangeType (`Initial`, `Change`, `OverrideSet`, `OverrideRemoved`; `Import` is added with the import), OldPackPrice, NewPackPrice, OldBaseUnitPrice, NewBaseUnitPrice, Reason varchar(200), ImportJobId nullable, ChangedAt, ChangedBy.
 
 **MedicineAlternative** — MedicineId, AlternativeMedicineId, CreatedAt/By, Note varchar(200); unique (MedicineId, AlternativeMedicineId); check MedicineId ≠ AlternativeMedicineId.
 
 **CatalogImportJob** (**new entity**) — FileObjectId (source), ReportFileObjectId, Format (`Csv`, `Xlsx`), DryRun bool, MatchBy (`Barcode`, `Code`), Mode (`AllOrNothing`, `SkipInvalid`), CreateMissingReferenceData bool, ConfirmLargePriceChanges bool, Status (`Queued`, `Running`, `Completed`, `CompletedWithErrors`, `Failed`), TotalRows, CreatedCount, UpdatedCount, UnchangedCount, ErrorCount, FileSha256, IdempotencyKey, StartedAt, FinishedAt, ReportExpiresAt (FinishedAt + 30 days).
 
-Sequences: `MED-NNNNNN` codes and internal barcode sequence numbers use the organization's `DocumentSequence` with document types `MedicineCode` and `InternalBarcode` (organization scope, no branch, no yearly reset).
+Sequences: `MED-NNNNNN` codes come from `catalog.medicine_code_counters` (one row per organization, no yearly reset), because `org.document_sequences` is per branch and year. The internal barcode sequence is added with US-03-17.
 
-### 8.3 Organization settings introduced (in `OrganizationSettings`)
+Not built yet: `MedicineAlternative`, `CatalogImportJob`. The normalized names used for uniqueness and search are stored next to the names (`normalized_name_en`, `normalized_name_ar`).
+
+**Facade for other modules** (project `Catalog.Contracts`): `ICatalogQueries` (facts, classification, tax rate, composition and effective price of medicines for a branch; lookup by barcode), `IMedicineSearch` (ranked ids for the POS), `IActiveIngredientQueries` (names for allergies), `ICatalogPurchaseCosts` (FR-03-042), `IMedicineStockProbe` (implemented by Inventory; until then a stub that reports no stock).
+
+### 8.3 Organization settings introduced (SPEC-10 registry)
 
 | Setting | Type | Default | Range |
 |---|---|---|---|
 | `AllowBranchPriceOverride` | bool | true | — |
 | `PriceChangeConfirmThresholdPercent` | int | 20 | 1–1000 |
-| `DefaultTaxCategoryId` | uuid | seeded `DEFAULT` | active tax category |
-| `InternalBarcodePrefix` | char(2) | `20` | `20`–`29` |
+| `InternalBarcodePrefix` | char(2) | `20` | `20`–`29`; added with US-03-17 |
+
+The default tax category is not a setting: it is the flag `IsDefault` on `TaxCategory` (decision 2026-12-24).
 
 ### 8.4 Controlled lists
 
@@ -337,11 +345,12 @@ Field-level failures return 400 `COMMON.VALIDATION_FAILED` with per-field codes 
 | VR-03-007 | Medicine.PrescriptionClass, StorageCondition | Member of enum | `COMMON.INVALID_ENUM` |
 | VR-03-008 | Medicine.DefaultMinStock | Null or integer 0–1,000,000 | `COMMON.OUT_OF_RANGE` |
 | VR-03-009 | Description / StorageInstructions / PackDescription | ≤ 2000 / ≤ 500 / ≤ 100 characters | `COMMON.MAX_LENGTH` |
+| VR-03-030 | Price history `scope`, list `sort` and filters | `Organization` or a branch id in scope; supported fields only | `COMMON.INVALID_ENUM` |
 | VR-03-010 | Ingredients | ≤ 10 rows; no duplicate `ActiveIngredientId` | `CATALOG.INGREDIENT_LIMIT_EXCEEDED`, `CATALOG.INGREDIENT_DUPLICATE` |
 | VR-03-011 | Ingredient.StrengthValue / StrengthUnit | > 0 and ≤ 999,999.9999, ≤ 4 decimals; unit in §8.4 | `COMMON.OUT_OF_RANGE`, `COMMON.INVALID_ENUM` |
 | VR-03-012 | Barcode (Internal) | 1–32 characters `[A-Za-z0-9-._]` | `CATALOG.BARCODE_INVALID_FORMAT` |
 | VR-03-013 | Barcode (Gtin) | Digits only, length 8/12/13/14; valid mod-10 check digit | `CATALOG.BARCODE_INVALID_FORMAT`, `CATALOG.BARCODE_INVALID_CHECKSUM` |
-| VR-03-014 | Barcodes per medicine | ≤ 10 | `CATALOG.BARCODE_LIMIT_EXCEEDED` |
+| VR-03-014 | Barcodes per medicine | ≤ 10 | 422 `CATALOG.BARCODE_LIMIT_EXCEEDED` |
 | VR-03-015 | Barcode uniqueness | Normalized code unused in organization | 409 `CATALOG.BARCODE_DUPLICATE` |
 | VR-03-016 | Price.PackPrice | > 0, ≤ 1,000,000.0000, ≤ 4 decimals | `CATALOG.PRICE_INVALID` |
 | VR-03-017 | Price.BaseUnitPrice | Null, or > 0 and ≤ PackPrice, only when `AllowSplitPack = true` | `CATALOG.PRICE_INVALID` |
@@ -360,7 +369,9 @@ Field-level failures return 400 `COMMON.VALIDATION_FAILED` with per-field codes 
 
 ## 10. API Requirements
 
-Base path `/api/v1`. Organization from token. Updates of `Medicine`, reference data, and prices require `If-Match`.
+Base path `/api/v1`. Organization from token. Updates of `Medicine`, reference data, and prices require `If-Match`. There is one ETag per medicine, the one of `GET /catalog/medicines/{id}`: every operation on the medicine, its composition, classification, organization price and branch override uses it and renews it. Barcode, status and delete operations and the removal of an override need no `If-Match`.
+
+Alternatives, import, export, shelf labels and generated barcodes are V1 or later and not built.
 
 | Method | Path | Purpose | Permission | Idempotency |
 |---|---|---|---|---|
@@ -398,7 +409,7 @@ Base path `/api/v1`. Organization from token. Updates of `Medicine`, reference d
 | GET | `/catalog/tax-categories` | List tax categories | `catalog.medicines.read` | N/A |
 | POST/PUT | `/catalog/tax-categories[/{id}]` | Create / update (incl. rate) | `settings.organization.manage` | Not required |
 | POST | `/catalog/tax-categories/{id}/deactivate` | Deactivate | `settings.organization.manage` | Not required |
-| POST | `/catalog/tax-categories/{id}/set-default` | Set `DefaultTaxCategoryId` | `settings.organization.manage` | Not required |
+| POST | `/catalog/tax-categories/{id}/set-default` | Make it the default tax category | `settings.organization.manage` | Not required |
 | GET | `/catalog/imports/template?format=csv\|xlsx` | Template download | `catalog.medicines.import` | N/A |
 | POST | `/catalog/imports` (multipart: file, dryRun, matchBy, mode, createMissingReferenceData, confirmLargePriceChanges) | Start dry run or commit → 202 + job | `catalog.medicines.import` | **Required when `dryRun = false`** |
 | GET | `/catalog/imports/{jobId}` | Job status and totals | `catalog.medicines.import` | N/A |
@@ -412,7 +423,7 @@ Catalog-specific idempotency: import commit is added to the `Idempotency-Key` re
 ## 11. Authorization Requirements
 
 1. Every endpoint requires an authenticated user (NFR-G-07) and the permission listed in §10.
-2. All queries are filtered by the token's `OrganizationId` (EF Core global filter + RLS, ADR-002). Any id belonging to another organization yields 404 with the same body as a non-existent id (CS-08), including ids supplied inside request bodies (category, manufacturer, alternative target), which yield `CATALOG.REFERENCE_DATA_NOT_FOUND` / `CATALOG.MEDICINE_NOT_FOUND`.
+2. All queries are filtered by the caller's organization (explicit condition in every query; RLS deferred, D-02). Any id belonging to another organization yields 404 with the same body as a non-existent id (CS-08), including ids supplied inside request bodies (category, manufacturer, alternative target), which yield `CATALOG.REFERENCE_DATA_NOT_FOUND` / `CATALOG.MEDICINE_NOT_FOUND`.
 3. Branch-scoped endpoints validate `branchId` against the user's assignments or organization-wide scope → 403 `IDENTITY.BRANCH_ACCESS_DENIED` otherwise (CS-07). `branchId` query parameters on organization-level endpoints (search, alternatives) follow the same rule.
 4. Changing the organization default price requires `catalog.prices.update` **and** organization-wide scope (Owner by default); branch-scoped users with `catalog.prices.update` may only manage overrides for assigned branches.
 5. Price history and detail responses include branch overrides only for branches the user can access.
@@ -449,7 +460,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, localized `messa
 | 409 | `CATALOG.BARCODE_SEQUENCE_EXHAUSTED` | Internal sequence reached 9,999,999,999 |
 | 412 | `COMMON.CONCURRENCY_CONFLICT` | `If-Match` mismatch |
 | 413 | `CATALOG.IMPORT_FILE_TOO_LARGE` | File > 10 MB |
-| 422 | `CATALOG.REFERENCE_DATA_INACTIVE`, `CATALOG.CATEGORY_DEPTH_EXCEEDED`, `CATALOG.CATEGORY_CYCLE`, `CATALOG.PRICE_CHANGE_CONFIRMATION_REQUIRED`, `CATALOG.USE_CLASSIFICATION_ENDPOINT`, `CATALOG.MEDICINE_INACTIVE`, `CATALOG.ALTERNATIVE_SELF_REFERENCE`, `CATALOG.ALTERNATIVE_LIMIT_EXCEEDED`, `CATALOG.IMPORT_TOO_MANY_ROWS`, `CATALOG.IMPORT_HAS_ERRORS`, `CATALOG.LABEL_LIMIT_EXCEEDED`, `CATALOG.SEARCH_QUERY_TOO_SHORT`, `COMMON.IDEMPOTENCY_KEY_REUSED` | Business-rule violations |
+| 422 | `CATALOG.BARCODE_LIMIT_EXCEEDED`, `CATALOG.REFERENCE_DATA_INACTIVE`, `CATALOG.CATEGORY_DEPTH_EXCEEDED`, `CATALOG.CATEGORY_CYCLE`, `CATALOG.PRICE_CHANGE_CONFIRMATION_REQUIRED`, `CATALOG.USE_CLASSIFICATION_ENDPOINT`, `CATALOG.MEDICINE_INACTIVE`, `CATALOG.ALTERNATIVE_SELF_REFERENCE`, `CATALOG.ALTERNATIVE_LIMIT_EXCEEDED`, `CATALOG.IMPORT_TOO_MANY_ROWS`, `CATALOG.IMPORT_HAS_ERRORS`, `CATALOG.LABEL_LIMIT_EXCEEDED`, `CATALOG.SEARCH_QUERY_TOO_SHORT`, `COMMON.IDEMPOTENCY_KEY_REUSED` | Business-rule violations |
 | 428 | `COMMON.PRECONDITION_REQUIRED` | Update without `If-Match` |
 
 `CATALOG.IMPORT_HAS_ERRORS` is recorded as the job's failure reason (status `Failed`) for an `AllOrNothing` commit with ≥ 1 row error; it is returned by `GET /catalog/imports/{jobId}`.
@@ -464,7 +475,9 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, localized `messa
 5. Replace punctuation other than `%`, `/`, `.` with a space; collapse runs of whitespace; trim.
 
 ### 13.2 Search ranking tiers
-1. Exact normalized barcode or code match. 2. Exact normalized trade name (en or ar). 3. Trade name starts with query, then any trade-name word starts with query. 4. Generic name or ingredient name (en/ar) prefix. 5. Trigram similarity ≥ 0.30 on trade/generic names (queries ≥ 3 normalized characters). Medicines appear once, at their highest tier.
+1. Exact normalized barcode or code match. 2. Exact normalized trade name (en or ar). 3. Trade name starts with query, then any trade-name word starts with query. 4. Generic name or ingredient name (en/ar) prefix. 5. Trigram similarity ≥ 0.30 on trade/generic names (queries ≥ 3 normalized characters). Medicines appear once, at their highest tier. (The code counts the two halves of step 3 as tiers 3 and 4, so similarity is tier 6.)
+
+`pg_trgm` ignores every letter that the database locale does not know, and with the `C` locale that is all Arabic. Trigrams are therefore built from a Latin transcription (`catalog.trigram_key`) stored in generated columns; words are compared in the original normalized text, only the similarity tier uses the transcription (decision 2026-12-24).
 
 ### 13.3 Other edge cases
 - A 12-digit UPC-A and its 13-digit EAN form (leading `0`) are the same barcode (BR-03-004).
@@ -480,7 +493,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, localized `messa
 - Import file with BOM, CRLF, or `;` delimiter: BOM and CRLF accepted; delimiter must be `,` (otherwise `CATALOG.IMPORT_FILE_INVALID`).
 - Import of a row that matches an `Inactive` medicine with `status` empty: the medicine is updated and stays `Inactive`.
 - Tax category rate changed during an open POS cart: the cart re-prices at completion (SPEC-06 re-reads effective data at completion).
-- `GoodsReceiptPosted` events arriving out of order: older events do not overwrite a newer `LastPurchaseCost` (FR-03-042).
+- Goods receipts recorded out of order: an older posting time does not overwrite a newer `LastPurchaseCost` (FR-03-042).
 
 ## 14. Acceptance Criteria
 
@@ -504,7 +517,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, localized `messa
 | SPEC-01 Identity & Access | Authentication, permissions, role seeding of the two new permissions |
 | SPEC-02 Organization & Branches | Organization/branch existence, `OrganizationSettings`, `DocumentSequence`, branch time zone |
 | SPEC-04 Batch & Inventory | `IMedicineStockProbe` implementation (stock checks for PackSize lock and deactivation); consumes catalog facade and `DefaultMinStock` |
-| SPEC-05 Procurement | `GoodsReceiptPosted` event (LastPurchaseCost); consumes catalog facade |
+| SPEC-05 Procurement | Calls `ICatalogPurchaseCosts` when a receipt is posted (LastPurchaseCost); consumes catalog facade |
 | SPEC-06 Sales & POS | Consumes search, barcode lookup, effective sale info, alternatives; enforces BR-03-005 and classification (BR-G-21/22) |
 | SPEC-08 Prescriptions | Consumes medicine lookup and classification |
 | SPEC-09 Reporting | Consumes catalog dimensions (category, manufacturer) |

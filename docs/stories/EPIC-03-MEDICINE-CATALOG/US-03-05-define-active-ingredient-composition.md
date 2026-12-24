@@ -17,6 +17,8 @@
 
 
 
+
+
 | Field | Value |
 |---|---|
 | Story ID | US-03-05 |
@@ -45,7 +47,7 @@ Structured composition (ingredient + value + unit) is the basis for ingredient s
 ### US-03-05-AC2: Explicit strength text is preserved
 - **Given** medicine X with `strengthText = "500/65 mg"`
 - **When** the composition is replaced
-- **Then** `strengthText` remains `"500/65 mg"`.
+- **Then** `strengthText` remains `"500/65 mg"`. (amended 2026-12-24: only a text typed by a user is preserved; a text composed by the system is composed again)
 
 ### US-03-05-AC3: Duplicate ingredient rejected
 - **Given** medicine X

@@ -545,7 +545,7 @@
 1. they POST `/api/v1/catalog/tax-categories` with `code = "STD14"`, `nameEn = "Standard 14%"`, `nameAr = "قياسي 14%"`, `ratePercent = 14.00`
 
 *Expected results*
-1. the response is 201, the category is active, and an audit entry `TaxCategoryCreated` is written in the same transaction.
+1. the response is 201, the category is active, and an audit entry `CATALOG.TAX_CATEGORY_CREATED` is written in the same transaction. (amended 2026-12-24: SPEC-10 event code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -594,7 +594,7 @@
 **US-03-03-AC3 — Default category cannot be deactivated**
 
 *Preconditions / test data*
-1. `DEFAULT` is the organization's `DefaultTaxCategoryId`
+1. `DEFAULT` is the organization's default tax category
 
 *Steps*
 1. the Owner POSTs `/api/v1/catalog/tax-categories/{DEFAULT}/deactivate`
@@ -654,7 +654,7 @@
 1. the Owner POSTs `/api/v1/catalog/tax-categories/{STD14}/set-default`, then POSTs the same for `OLD5`
 
 *Expected results*
-1. the first returns 200, `OrganizationSettings.DefaultTaxCategoryId = STD14`, and an audit entry is written
+1. the first returns 200, `STD14` has `isDefault = true` and no other category has (amended 2026-12-24: a flag on the category, not a setting), and an audit entry is written
 2. the second returns 422 `CATALOG.REFERENCE_DATA_INACTIVE` and the default remains `STD14`.
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
@@ -726,8 +726,8 @@
 1. they POST `/api/v1/catalog/medicines` with `tradeNameEn = "Panadol Extra"`, valid category/dosage form, `packSize = 24`, `baseUnitNameEn = "tablet"`, `price.packPrice = 72.00`, no `code`, no `prescriptionClass`, no `taxCategoryId`
 
 *Expected results*
-1. the response is 201 with `Location`, `ETag`, `code = "MED-000001"`, `status = "Active"`, `prescriptionClass = "PrescriptionOnly"`, `taxCategoryId` = organization `DefaultTaxCategoryId`
-2. a `MedicinePrice` row (72.0000), a `MedicinePriceHistory` row with `changeType = "Initial"`, and a `MedicineCreated` audit entry exist in the same transaction.
+1. the response is 201 with `Location`, `ETag`, `code = "MED-000001"`, `status = "Active"`, `prescriptionClass = "PrescriptionOnly"`, `taxCategoryId` = the default tax category
+2. a `MedicinePrice` row (72.0000), a `MedicinePriceHistory` row with `changeType = "Initial"`, and a `CATALOG.MEDICINE_CREATED` audit entry exist in the same transaction.
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -812,7 +812,7 @@
 
 *Expected results*
 1. the response is 409 `CATALOG.PACK_SIZE_CHANGE_BLOCKED`
-2. when the probe reports zero on-hand and zero reserved in all branches, the same request returns 200 and a `PackSizeChanged` audit entry records 24 → 20.
+2. when the probe reports zero on-hand and zero reserved in all branches, the same request returns 200 and a `CATALOG.PACK_SIZE_CHANGED` audit entry records 24 → 20.
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1012,8 +1012,8 @@
 1. they POST `/api/v1/catalog/medicines` with `tradeNameEn = "Panadol Extra"`, valid category/dosage form, `packSize = 24`, `baseUnitNameEn = "tablet"`, `price.packPrice = 72.00`, no `code`, no `prescriptionClass`, no `taxCategoryId`
 
 *Expected results*
-1. the response is 201 with `Location`, `ETag`, `code = "MED-000001"`, `status = "Active"`, `prescriptionClass = "PrescriptionOnly"`, `taxCategoryId` = organization `DefaultTaxCategoryId`
-2. a `MedicinePrice` row (72.0000), a `MedicinePriceHistory` row with `changeType = "Initial"`, and a `MedicineCreated` audit entry exist in the same transaction.
+1. the response is 201 with `Location`, `ETag`, `code = "MED-000001"`, `status = "Active"`, `prescriptionClass = "PrescriptionOnly"`, `taxCategoryId` = the default tax category
+2. a `MedicinePrice` row (72.0000), a `MedicinePriceHistory` row with `changeType = "Initial"`, and a `CATALOG.MEDICINE_CREATED` audit entry exist in the same transaction.
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1070,7 +1070,8 @@
 1. the composition is replaced
 
 *Expected results*
-1. `strengthText` remains `"500/65 mg"`.
+1. `strengthText` remains `"500/65 mg"`. (amended 2026-12-24: only a text typed by a user is preserved
+2. a text composed by the system is composed again)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1265,7 +1266,7 @@
 1. the user POSTs `/api/v1/catalog/medicines/{X}/barcodes` with `code = "5901234123457"`, `format = "Gtin"`
 
 *Expected results*
-1. the response is 201, the barcode has `isPrimary = true`, `source = "Manual"`, `normalizedCode = "05901234123457"`, and a `BarcodeAdded` audit entry is written.
+1. the response is 201, the barcode has `isPrimary = true`, `source = "Manual"`, `normalizedCode = "05901234123457"`, and a `CATALOG.BARCODE_ADDED` audit entry is written.
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1545,7 +1546,7 @@
 1. an authorized user submits a new pack price, optional valid base-unit price, reason, and current `If-Match`
 
 *Expected results*
-1. the current price is updated, immutable price history and audit are written in the same transaction, and a `MedicinePriceChanged` event is published through the outbox.
+1. the current price is updated, immutable price history and audit are written in the same transaction. (amended 2026-12-24: the `MedicinePriceChanged` event is published once a module subscribes to it, D-13)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1648,7 +1649,6 @@
 | Priority | T2 (story P1) |
 | Release | MVP |
 | Covers | US-03-08-AC1 |
-| Deferred scope | D-13 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-021, FR-03-022, FR-03-023, FR-03-044, FR-03-045 |
 
 **Story preconditions**
@@ -1664,7 +1664,7 @@
 1. the manager sets a valid override with a reason and current `If-Match`
 
 *Expected results*
-1. the branch price becomes the effective price, history/audit/outbox are written atomically, and other branches remain unchanged.
+1. the branch price becomes the effective price, history and audit are written atomically, and other branches remain unchanged. (amended 2026-12-24: no event until a module subscribes, D-13)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1812,7 +1812,7 @@
 1. they update classification using the dedicated endpoint
 
 *Expected results*
-1. the response returns the new class and ETag, with old/new audit values and a `MedicineClassificationChanged` outbox event in the same transaction.
+1. the response returns the new class and ETag, with old/new audit values in the same transaction. (amended 2026-12-24: the event is published once a module subscribes to it, D-13)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2991,14 +2991,14 @@
 **US-03-19-AC2 — Update last purchase cost idempotently**
 
 *Preconditions / test data*
-1. a valid `GoodsReceiptPosted` event with event id and posting time
+1. a posted goods receipt with its posting time (amended 2026-12-24: a direct call in the receipt transaction instead of an event)
 
 *Steps*
-1. the facade consumer receives it
+1. Procurement calls `ICatalogPurchaseCosts`
 
 *Expected results*
 1. `LastPurchaseCost` per base unit and timestamp update only for a later receipt
-2. duplicate event ids are processed at most once and earlier events do not overwrite newer cost.
+2. a repeated call changes nothing and an earlier receipt does not overwrite a newer cost.
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -3027,7 +3027,8 @@
 1. each transaction commits
 
 *Expected results*
-1. the corresponding integration event is written to the transactional outbox in the same transaction and published without duplication by event id.
+1. the corresponding integration event is written to the transactional outbox in the same transaction and published without duplication by event id. (amended 2026-12-24: not in the first release, because nothing subscribes
+2. comes with the first subscriber, D-13)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
