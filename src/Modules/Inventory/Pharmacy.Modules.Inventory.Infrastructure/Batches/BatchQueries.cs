@@ -1,0 +1,87 @@
+using Pharmacy.BuildingBlocks.Application;
+using Pharmacy.BuildingBlocks.Domain;
+using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.BuildingBlocks.Web;
+using Pharmacy.Modules.Catalog.Contracts;
+using Pharmacy.Modules.Inventory.Contracts;
+using Pharmacy.Modules.Inventory.Domain;
+using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
+
+namespace Pharmacy.Modules.Inventory.Infrastructure.Batches;
+
+/// <param name="BatchNumber">Start of the batch number.</param>
+public sealed record BatchFilter(Guid? MedicineId, string? Status, DateOnly? ExpiryFrom, DateOnly? ExpiryTo, string? BatchNumber, Guid? SupplierId, bool? OnlyWithStock, int? Page, int? PageSize);
+
+/// <summary>Batch list and detail of a branch (US-04-01).</summary>
+public sealed class BatchQueries(Db db, StockContexts contexts, ICatalogQueries catalog)
+{
+    internal const string CostPermission = "reports.inventory.read";
+
+    private const string From = """
+         FROM inventory.batches b JOIN inventory.batch_balances l ON l.batch_id = b.id
+         WHERE b.organization_id = @o AND b.branch_id = @b
+           AND (@medicine::uuid IS NULL OR b.medicine_id = @medicine)
+           AND (@status::text IS NULL OR b.status = @status)
+           AND (@from::date IS NULL OR b.expiry_date >= @from)
+           AND (@to::date IS NULL OR b.expiry_date <= @to)
+           AND (@number::text IS NULL OR b.batch_number LIKE @number)
+           AND (@supplier::uuid IS NULL OR b.supplier_id = @supplier)
+           AND (NOT @withStock OR l.on_hand > 0)
+        """;
+
+    public async Task<Result<Page<BatchView>>> ListAsync(Actor actor, Guid branchId, BatchFilter filter, CancellationToken ct)
+    {
+        var errors = new FieldErrors();
+        errors.AddIf(filter.Status is not null && !BatchStatus.All.Contains(filter.Status), "status", "COMMON.INVALID_ENUM");
+        errors.AddIf(filter.ExpiryFrom > filter.ExpiryTo, "expiryFrom", "COMMON.OUT_OF_RANGE");
+        var paging = Paging.From(filter.Page, filter.PageSize);
+        if ((errors.ToError() ?? paging.Error) is { } invalid)
+        {
+            return Result<Page<BatchView>>.Failure(invalid);
+        }
+
+        var context = await contexts.CreateAsync(actor, branchId, ct);
+        (string, object?)[] parameters =
+        [
+            ("o", actor.OrganizationId), ("b", branchId), ("medicine", filter.MedicineId), ("status", filter.Status), ("from", filter.ExpiryFrom), ("to", filter.ExpiryTo),
+            ("number", BatchFormat.NormalizeNumber(filter.BatchNumber) is { Length: > 0 } number ? Texts.StartsWithPattern(number) : null),
+            ("supplier", filter.SupplierId), ("withStock", filter.OnlyWithStock ?? false), ("limit", paging.Value!.Size), ("offset", paging.Value.Offset),
+        ];
+        long total;
+        List<(Guid Id, Guid MedicineId)> ids;
+        await using (var s = await db.OpenAsync(ct))
+        {
+            total = await s.ScalarAsync<long>("SELECT count(*)" + From, parameters);
+            ids = await s.QueryAsync("SELECT b.id, b.medicine_id" + From + " ORDER BY b.expiry_date, b.created_at, b.id LIMIT @limit OFFSET @offset", r => (r.GetGuid(0), r.GetGuid(1)), parameters);
+        }
+
+        var items = await ReadAsync(actor, context, [.. ids.Select(i => i.Id)], [.. ids.Select(i => i.MedicineId)], ct);
+        return Result<Page<BatchView>>.Success(new Page<BatchView>(items, paging.Value.Number, paging.Value.Size, total));
+    }
+
+    /// <summary>One batch with its last 20 movements.</summary>
+    public async Task<Result<BatchView>> GetAsync(Actor actor, Guid branchId, Guid id, CancellationToken ct)
+    {
+        var context = await contexts.CreateAsync(actor, branchId, ct);
+        Guid? medicineId;
+        List<MovementView> movements;
+        await using (var s = await db.OpenAsync(ct))
+        {
+            medicineId = await s.ScalarAsync<Guid?>("SELECT medicine_id FROM inventory.batches WHERE organization_id = @o AND branch_id = @b AND id = @id", ("o", actor.OrganizationId), ("b", branchId), ("id", id));
+            movements = await s.QueryAsync(MovementView.Select + " AND m.batch_id = @id ORDER BY m.batch_sequence DESC LIMIT 20", r => MovementView.Map(r, actor.Can(CostPermission)),
+                ("o", actor.OrganizationId), ("b", branchId), ("id", id));
+        }
+
+        return medicineId is null
+            ? Result<BatchView>.Failure(InventoryErrors.NotFound)
+            : Result<BatchView>.Success((await ReadAsync(actor, context, [id], [medicineId.Value], ct)).Single() with { Movements = movements });
+    }
+
+    private async Task<List<BatchView>> ReadAsync(Actor actor, StockContext context, Guid[] ids, Guid[] medicineIds, CancellationToken ct)
+    {
+        var medicines = await catalog.GetMedicinesAsync(actor.OrganizationId, null, [.. medicineIds.Distinct()], null, ct);
+        await using var s = await db.OpenAsync(ct);
+        return await s.QueryAsync($"SELECT {BatchView.Columns} FROM inventory.batches b JOIN inventory.batch_balances l ON l.batch_id = b.id WHERE b.organization_id = @o AND b.id = ANY(@ids) ORDER BY b.expiry_date, b.created_at, b.id",
+            r => BatchView.Map(r, context, actor.Can(CostPermission), m => MedicineName.Of(medicines[m])), ("o", actor.OrganizationId), ("ids", ids));
+    }
+}
