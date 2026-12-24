@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
+using Pharmacy.Modules.Sales.Contracts;
 using Pharmacy.Modules.Sales.Infrastructure.CashSessions;
 using Pharmacy.Modules.Sales.Infrastructure.Endpoints;
 using Pharmacy.Modules.Sales.Infrastructure.Pricing;
+using Pharmacy.Modules.Sales.Infrastructure.Reporting;
 using Pharmacy.Modules.Sales.Infrastructure.Selling;
 
 namespace Pharmacy.Modules.Sales.Infrastructure;
@@ -19,6 +21,7 @@ public static class SalesModule
             .AddSingleton<CashInOut>()
             .AddSingleton<CashSessionCloser>()
             .AddSingleton<CashSessionReports>()
+            .AddSingleton<ISalesReporting, SalesReporting>()
             .AddSingleton<PosMedicines>()
             .AddSingleton<CartReader>()
             .AddSingleton<DiscountApprovals>()

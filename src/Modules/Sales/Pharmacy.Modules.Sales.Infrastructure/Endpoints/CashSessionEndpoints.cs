@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.Modules.Sales.Infrastructure.CashSessions;
@@ -11,6 +12,8 @@ namespace Pharmacy.Modules.Sales.Infrastructure.Endpoints;
 public static class CashSessionEndpoints
 {
     private const string OpenClose = "sales.cash-sessions.open-close";
+    private static readonly Error ReportDenied = new("IDENTITY.PERMISSION_DENIED", "You do not have permission to see the report of this cash session.", ErrorKind.Forbidden);
+    private static readonly Error ReportNotFound = new("REPORTS.CASH_SESSION_NOT_FOUND", "The cash session was not found.", ErrorKind.NotFound);
 
     public static IEndpointRouteBuilder MapCashSessionEndpoints(this IEndpointRouteBuilder app)
     {
@@ -39,6 +42,19 @@ public static class CashSessionEndpoints
 
         sessions.MapGet("{sessionId:guid}/report", async (Guid branchId, Guid sessionId, HttpContext http, CashSessionReports reports, CancellationToken ct)
             => http.Reply(await reports.GetAsync(http.Actor(), branchId, sessionId, ct))).RequirePermission(OpenClose);
+
+        // The same report among the reports of SPEC-09, where an accountant reaches it too (US-09-07). Several permissions open it, so it checks them itself.
+        app.MapGet("/api/v1/branches/{branchId}/reports/cash-sessions/{sessionId:guid}", async (Guid branchId, Guid sessionId, HttpContext http, CashSessionReports reports, CancellationToken ct) =>
+        {
+            var actor = http.Actor();
+            if (!actor.Can(OpenClose) && !actor.Can(CashSessionService.Manage) && !actor.Can(CashSessionService.FinanceReports))
+            {
+                return http.Problem(ReportDenied);
+            }
+
+            var report = await reports.GetAsync(actor, branchId, sessionId, ct);
+            return report.Error == CashLedger.NotFound ? http.Problem(ReportNotFound) : report.Error == CashLedger.NotOwned ? http.Problem(ReportDenied) : http.Reply(report);
+        }).RequireSignedIn();
 
         sessions.MapPost("{sessionId:guid}/movements", async (Guid branchId, Guid sessionId, CashInOutInput body, HttpContext http, CashInOut service, CancellationToken ct)
             => http.ReplyCreated(await service.RecordAsync(http.Actor(), branchId, sessionId, body, http.IdempotentRequest(), ct), _ => Url(branchId, sessionId)))
