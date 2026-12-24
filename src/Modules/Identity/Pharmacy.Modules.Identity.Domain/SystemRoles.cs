@@ -56,8 +56,10 @@ public static class SystemRoles
         [
             "catalog.medicines.read", "catalog.medicines.create", "catalog.medicines.update", "catalog.medicines.classify",
             "inventory.stock.read", "inventory.batches.read", "inventory.movements.read",
-            "sales.pos.sell", "sales.sales.read", "sales.discounts.apply", "sales.returns.create", "sales.cash-sessions.open-close",
+            "sales.pos.sell", "sales.sales.read", "sales.discounts.apply", "sales.returns.create", "sales.returns.inspect",
+            "sales.cash-sessions.open-close",
             "patients.profiles.read", "patients.profiles.manage", "patients.medical.read", "patients.medical.manage",
+            "patients.allergy-alerts.acknowledge",
             "prescriptions.prescriptions.read", "prescriptions.prescriptions.create", "prescriptions.prescriptions.verify",
             "prescriptions.prescriptions.cancel", "prescriptions.dispense", "prescriptions.controlled.dispense",
             "notifications.read",

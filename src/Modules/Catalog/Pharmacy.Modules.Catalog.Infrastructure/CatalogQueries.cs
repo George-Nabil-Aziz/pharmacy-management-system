@@ -4,6 +4,7 @@ using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Catalog.Domain;
 using Pharmacy.Modules.Catalog.Infrastructure.Medicines;
+using Pharmacy.Modules.Catalog.Infrastructure.ReferenceData;
 
 namespace Pharmacy.Modules.Catalog.Infrastructure;
 
@@ -39,6 +40,38 @@ public sealed class CatalogQueries(Db db) : ICatalogQueries
             {PriceJoins}
             WHERE m.organization_id = @o AND m.id = ANY(@ids)
             """, r => Map(r, [.. ingredients[r.Get<Guid>("id")]]), parameters)).ToDictionary(m => m.Id);
+    }
+
+    public async Task<IReadOnlyList<Guid>> FindIdsAsync(Guid organizationId, string? search, Guid? categoryId, CancellationToken cancellationToken)
+    {
+        var typed = Barcode.Clean(search);
+        await using var s = await db.OpenAsync(cancellationToken);
+        return await s.QueryAsync("SELECT m.id FROM catalog.medicines m WHERE m.organization_id = @o AND " + MedicineList.InCategory + """
+             AND (@word::text IS NULL OR m.search_text LIKE @word OR m.code = @code
+                  OR EXISTS (SELECT 1 FROM catalog.medicine_barcodes b WHERE b.organization_id = @o AND b.medicine_id = m.id AND b.normalized_code = @barcode))
+            ORDER BY m.normalized_name_en, m.id
+            """, r => r.GetGuid(0), ("o", organizationId), ("category", categoryId), ("word", search.Normalized() is { } word ? $"% {LikePattern.Escape(word)}%" : null),
+            ("code", typed.ToUpperInvariant()), ("barcode", Barcode.Normalize(typed)));
+    }
+
+    public async Task<IReadOnlyDictionary<string, Guid>> FindByCodesAsync(Guid organizationId, IReadOnlyCollection<string> codes, CancellationToken cancellationToken)
+    {
+        var typed = codes.Distinct().Select(c => (Text: c, Code: Barcode.Clean(c).ToUpperInvariant(), Barcode: Barcode.Normalize(Barcode.Clean(c)))).ToList();
+        await using var s = await db.OpenAsync(cancellationToken);
+        return (await s.QueryAsync("""
+            SELECT t.text, COALESCE(m.id, b.medicine_id) FROM unnest(@texts, @codes, @barcodes) AS t (text, code, barcode)
+            LEFT JOIN catalog.medicines m ON m.organization_id = @o AND m.code = t.code
+            LEFT JOIN catalog.medicine_barcodes b ON b.organization_id = @o AND b.normalized_code = t.barcode
+            WHERE m.id IS NOT NULL OR b.medicine_id IS NOT NULL
+            """, r => (Text: r.GetString(0), Id: r.GetGuid(1)), ("texts", typed.Select(t => t.Text).ToArray()), ("codes", typed.Select(t => t.Code).ToArray()),
+            ("barcodes", typed.Select(t => t.Barcode).ToArray()), ("o", organizationId))).ToDictionary(m => m.Text, m => m.Id);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> GetDefaultMinStocksAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var s = await db.OpenAsync(cancellationToken);
+        return (await s.QueryAsync("SELECT id, default_min_stock FROM catalog.medicines WHERE organization_id = @o AND status = 'Active' AND default_min_stock IS NOT NULL",
+            r => (Id: r.GetGuid(0), Min: r.GetInt32(1)), ("o", organizationId))).ToDictionary(m => m.Id, m => m.Min);
     }
 
     public async Task<Guid?> FindByBarcodeAsync(Guid organizationId, string barcode, CancellationToken cancellationToken)

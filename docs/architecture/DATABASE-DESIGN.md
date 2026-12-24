@@ -297,6 +297,8 @@ erDiagram
 
 `reorder_settings`, `inventory_valuation_snapshots` and `rebalancing_suggestions` are keyed by branch + medicine and have no relationship to the document aggregates above.
 
+**As built (2026-12-24)**, migrations `0003_InventoryDocuments` to `0005_InventoryReconciliation`: `stock_documents` with `stock_document_lines` (adjustments, write-offs and opening balances share them), `opening_balance_locks`, `reorder_settings`, `low_stock` (medicines that are low now), `expiry_notices` (one notification per type, branch and business date), `reconciliation_runs`, `reconciliation_findings` and `valuation_snapshots`. None is partitioned, and nothing refers to `platform.background_job_runs`. `rebalancing_suggestions` is not created.
+
 **batches** — ⟨T⟩ ⟨B⟩ ⟨A⟩ ⟨V⟩ (SPEC-04 FR-04-001, §8.1)
 
 | Column | Type | Null | Notes |
@@ -374,9 +376,9 @@ Ck: `ck_batch_balances_on_hand_nonneg CHECK (on_hand >= 0)` (BR-G-08/10 final gu
 
 **reorder_settings** — ⟨T⟩ ⟨B⟩ ⟨A⟩ ⟨V⟩: `medicine_id NN`, `min_quantity int NN CHECK (>= 0)`, `max_quantity int NN`, `is_active boolean NN`, `low_stock_state text NN` (`Normal`, `Low`), `low_stock_since N`, `last_evaluated_at N`. Ux `(branch_id, medicine_id)`. Ck `max_quantity > min_quantity`.
 
-**reconciliation_findings** (`ReconciliationFinding`, SPEC-04 §8.1) — ⟨T⟩ ⟨B⟩: `run_id NN` (FK → `platform.background_job_runs`), `run_date date NN`, `batch_id N`, `transfer_id N`, `check_code text NN` (`ON_HAND_SUM`, `BALANCE_AFTER`, `SEQUENCE_GAP`, `RESERVED_SUM`, `STATUS_DERIVATION`, `TRANSFER_CONSERVATION`), `expected_value bigint N`, `actual_value bigint N`, `detected_at NN`, `first_detected_run_id NN`, `resolved boolean NN DEFAULT false`. Upsert key `(coalesce(batch_id, transfer_id), check_code, run_date)`; never deleted.
+**reconciliation_findings** (`ReconciliationFinding`, SPEC-04 §8.1) — ⟨T⟩ ⟨B⟩: `run_id NN` (FK → `platform.background_job_runs`), `run_date date NN`, `batch_id N`, `transfer_id N`, `check_code text NN` (`ON_HAND_SUM`, `BALANCE_AFTER`, `SEQUENCE_GAP`, `RESERVED_SUM`, `STATUS_DERIVATION`, `TRANSFER_CONSERVATION`), `expected_value bigint N`, `actual_value bigint N`, `detected_at NN`, `first_detected_run_id NN`, `resolved boolean NN DEFAULT false`. Upsert key `(coalesce(batch_id, transfer_id), check_code, run_date)`; never deleted. (amended 2026-12-24: one open row per `(batch_id, check_code)` with `first_run_id`, `first_detected_at`, `last_detected_at` and `resolved_at`; values are text; no transfers.)
 
-**inventory_valuation_snapshots** (`InventoryValuationSnapshot`, FR-04-062) — ⟨T⟩ ⟨B⟩: `business_date date NN`, `medicine_id NN`, quantity and value pairs per bucket: `sellable_qty`/`sellable_value`, `near_expiry_qty`/`near_expiry_value`, `expired_qty`/`expired_value`, `quarantined_qty`/`quarantined_value`, `in_transit_outbound_qty`/`in_transit_outbound_value` (int / numeric(19,2), NN DEFAULT 0). Ux `(branch_id, business_date, medicine_id)`; only medicines with a non-zero bucket; range-partitioned monthly by `business_date`.
+**inventory_valuation_snapshots** (`InventoryValuationSnapshot`, FR-04-062; amended 2026-12-24: named `valuation_snapshots`, without in-transit columns and partitions) — ⟨T⟩ ⟨B⟩: `business_date date NN`, `medicine_id NN`, quantity and value pairs per bucket: `sellable_qty`/`sellable_value`, `near_expiry_qty`/`near_expiry_value`, `expired_qty`/`expired_value`, `quarantined_qty`/`quarantined_value`, `in_transit_outbound_qty`/`in_transit_outbound_value` (int / numeric(19,2), NN DEFAULT 0). Ux `(branch_id, business_date, medicine_id)`; only medicines with a non-zero bucket; range-partitioned monthly by `business_date`.
 
 **rebalancing_suggestions** (`RebalancingSuggestion`, P3, FR-04-064) — ⟨T⟩: `source_branch_id NN`, `destination_branch_id NN`, `medicine_id NN`, `suggested_quantity int NN CHECK (> 0)`, `rationale text NN` (`SourceAboveMax`, `NearExpirySurplus`), `status text NN` (`Open`, `Converted`, `Expired`), `generated_run_id NN`, `converted_transfer_id N`.
 
@@ -703,7 +705,7 @@ Isolation level is READ COMMITTED unless stated; correctness relies on explicit 
 | Refresh token rotation | refresh_tokens (rotate + insert), user_sessions.last_activity_at; on reuse: revoke family + session, audit (own committed transaction) | Token row `FOR UPDATE` by hash | RC |
 | Audit chain sealing (sealer, every 10 s per chain) | platform.audit_logs (seal columns, once), platform.audit_chain_heads | `audit_chain_heads` row `FOR UPDATE` for the chain key | RC |
 | Financial report snapshot / export | none (read) | none | REPEATABLE READ, READ ONLY |
-| Reconciliation job (per branch, chunked) | inventory.reconciliation_findings | none | REPEATABLE READ, READ ONLY for checks; findings in a separate short RC transaction |
+| Reconciliation job (amended 2026-12-24: whole organization, one statement) | inventory.reconciliation_runs, inventory.reconciliation_findings | advisory lock per organization | READ COMMITTED; the checks are one statement, so one snapshot |
 
 ---
 

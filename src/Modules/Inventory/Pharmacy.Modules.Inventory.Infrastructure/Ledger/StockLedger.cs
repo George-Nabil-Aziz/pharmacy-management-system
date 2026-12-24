@@ -74,8 +74,8 @@ public static class StockLedger
             INSERT INTO inventory.stock_movements (id, organization_id, branch_id, medicine_id, batch_id, batch_sequence, type, quantity_delta, balance_after, unit_cost,
                 source_document_type, source_document_id, source_line_id, occurred_at, business_date, user_id, correlation_id)
             SELECT m.id, @o, @b, m.medicine, m.batch, m.sequence, m.type, m.delta, m.balance, m.cost, m.document_type, @document, m.line, @at, @date, @u, @correlation
-            FROM unnest(@ids, @medicines, @batches, @sequences, @types, @deltas, @balances, @costs, @documentTypes, @lines)
-                AS m (id, medicine, batch, sequence, type, delta, balance, cost, document_type, line)
+            FROM unnest(@ids, @medicines, @batches, @sequences, @types, @deltas, @balances, @costs, @documentTypes, @lines) WITH ORDINALITY
+                AS m (id, medicine, batch, sequence, type, delta, balance, cost, document_type, line, position) ORDER BY m.position
             """,
             ("o", context.OrganizationId), ("b", context.BranchId), ("document", documentId), ("at", context.At.UtcDateTime), ("date", context.BusinessDate), ("u", context.UserId), ("correlation", context.CorrelationId),
             ("ids", movements.Select(_ => Guid.CreateVersion7()).ToArray()),

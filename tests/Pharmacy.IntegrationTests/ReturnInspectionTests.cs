@@ -84,6 +84,24 @@ public sealed class ReturnInspectionTests(TestPharmacy pharmacy) : InventoryTest
         (await manager.PostAsync(Pharmacy.ReturnUrl($"/{done.Id}/lines/{Guid.NewGuid()}/disposition"), new { disposition = "Discarded" }, key: CashDrawer.NewKey())).Code.Should().Be("COMMON.NOT_FOUND");
     }
 
+    [Fact] // US-06-24 (user story), SPEC-01 §5.3; US-04-08-AC1: the stock card names the return
+    public async Task A_pharmacist_restocks_an_item_and_the_stock_card_shows_the_return()
+    {
+        var pharmacist = await Pharmacy.UserAsync(SystemRoles.Pharmacist);
+        var (_, batch, done) = await ReturnedAsync();
+        (await pharmacist.GetAsync(Pharmacy.ReturnUrl("/inspection-queue?pageSize=100"))).Text.Should().Contain(done.Id.ToString());
+
+        var restocked = await pharmacist.InspectAsync(done, "Restocked");
+
+        restocked.Status.Should().Be(200, restocked.Text);
+        restocked["lines"][0].GetProperty("dispositionByUserId").GetGuid().Should().Be(pharmacist.Id);
+        (await Pharmacy.BalanceAsync(batch)).OnHand.Should().Be(20);
+        var card = await Pharmacy.Owner.GetAsync($"{Url}/medicines/{done["lines"][0].GetProperty("medicineId").GetGuid()}/stock-card");
+        card.Status.Should().Be(200, card.Text);
+        var movement = card["items"].EnumerateArray().Single(m => m.GetProperty("type").GetString() == "SalesReturn");
+        (movement.GetProperty("sourceDocumentId").GetGuid(), movement.GetProperty("sourceDocumentNumber").GetString()).Should().Be((done.Id, done["returnNumber"].GetString()));
+    }
+
     [Fact] // US-06-24 edge case, TS-06-146
     public async Task Simultaneous_inspections_decide_once()
     {

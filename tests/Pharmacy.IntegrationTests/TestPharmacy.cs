@@ -169,7 +169,7 @@ public sealed record TestUser(TestPharmacy Pharmacy, Guid Id, string Email, stri
     public async Task<ApiResponse> SendAsync(HttpMethod method, string url, object? body = null, string? ifMatch = null, string? key = null)
     {
         using var client = Pharmacy.Client();
-        using var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
+        using var request = new HttpRequestMessage(method, url) { Content = body is null ? null : body as HttpContent ?? JsonContent.Create(body) };
         request.Headers.Authorization = new("Bearer", Token);
         if (ifMatch is not null) request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
         if (key is not null) request.Headers.Add("Idempotency-Key", key);

@@ -35,7 +35,7 @@ Continuous verification of the core inventory invariant (ADR-003); also the test
 ### US-04-18-AC1: Clean run
 - **Given** a dataset produced only through the posting contracts (all movement types, transfers, stocktakes)
 - **When** the job runs
-- **Then** zero findings are recorded and the run is `Succeeded` with counts of batches and transfers checked
+- **Then** zero findings are recorded and the run is `Succeeded` with counts of batches and transfers checked (amended 2026-12-24: transfers come with D-17)
 
 ### US-04-18-AC2: On-hand drift detected and alerted
 - **Given** a test fixture sets batch B's OnHand to 51 directly while Σ QuantityDelta = 50
@@ -55,12 +55,12 @@ Continuous verification of the core inventory invariant (ADR-003); also the test
 ### US-04-18-AC5: Reservation and transfer conservation checks
 - **Given** batch R has Reserved 10 but open transfer reservations total 6 and supplier-return reservations 0, and transfer T has Σ TransferOut 20, Σ TransferIn 12, Σ TransferReturn 3, outstanding 4
 - **When** the job runs
-- **Then** findings `RESERVED_SUM` (expected 6, actual 10) for R and `TRANSFER_CONSERVATION` (gap 1) for T are recorded
+- **Then** findings `RESERVED_SUM` (expected 6, actual 10) for R and `TRANSFER_CONSERVATION` (gap 1) for T are recorded (amended 2026-12-24: until D-17 every reservation is a finding with expected value 0, transfers are not checked)
 
 ### US-04-18-AC6: Idempotent findings and on-demand run
 - **Given** B's drift persists across two days, and an owner with `inventory.reconciliation.read` triggers an on-demand run
 - **When** the runs execute
-- **Then** B's finding keeps its FirstDetectedRunId and no duplicate exists per (batch, check, run date); a second drift event is not emitted for an unchanged finding
+- **Then** B's finding keeps its FirstDetectedRunId and no duplicate exists per (batch, check, run date) (amended 2026-12-24: one row for as long as the difference lasts); a second drift event is not emitted for an unchanged finding
 
 ### US-04-18-AC7: Authorization on findings API
 - **Given** a manager without `inventory.reconciliation.read` and an owner of another organization
