@@ -10,8 +10,9 @@ public enum DiscountType
 
 public sealed record Discount(DiscountType Type, decimal Value);
 
-/// <summary>A quantity sold at one unit price.</summary>
-public sealed record PricePart(decimal UnitPrice, int Quantity);
+/// <summary>A quantity sold at one price.</summary>
+/// <param name="PriceQuantity">How many the price is for: 1, or the pack size when base units are sold at the price of a pack (<see cref="BatchPricing"/>).</param>
+public sealed record PricePart(decimal UnitPrice, int Quantity, int PriceQuantity = 1);
 
 /// <param name="Parts">One part, or one per distinct price when the batches of the line have different prices (BR-06-033).</param>
 public sealed record CartLine(IReadOnlyList<PricePart> Parts, decimal TaxRatePercent, Discount? Discount = null);
@@ -43,7 +44,7 @@ public static class PricingCalculator
         for (var i = 0; i < cart.Count; i++)
         {
             var (line, index) = (cart[i], i);
-            decimal[] gross = [.. line.Parts.Select(p => Round(p.UnitPrice * p.Quantity))];
+            decimal[] gross = [.. line.Parts.Select(p => Round(p.UnitPrice * p.Quantity / p.PriceQuantity))];
             var lineGross = gross.Sum();
             if (!IsPossible(line.Discount, lineGross))
             {
@@ -92,7 +93,7 @@ public static class PricingCalculator
         var tax = Round(discounted * rate / (pricesIncludeTax ? 100 + rate : 100));
         var (net, total) = pricesIncludeTax ? (discounted - tax, discounted) : (discounted, discounted + tax);
         var discountExTax = pricesIncludeTax ? Round((discount + share) * 100 / (100 + rate)) : discount + share;
-        return new PricedLine(cartLine, part.UnitPrice, part.Quantity, gross, discount, share, discountExTax, net, rate, tax, total);
+        return new PricedLine(cartLine, Money.RoundUnit(part.UnitPrice / part.PriceQuantity), part.Quantity, gross, discount, share, discountExTax, net, rate, tax, total);
     }
 
     /// <summary>VR-06-009 to VR-06-011.</summary>

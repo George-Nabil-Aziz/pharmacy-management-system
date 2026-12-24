@@ -15,6 +15,9 @@ public static class InventoryErrors
     public static Error BatchNotSellable(Guid batchId, string reason)
         => new("INVENTORY.BATCH_NOT_SELLABLE", "This batch may not be sold.", ErrorKind.Unprocessable, Extensions: new Dictionary<string, object?> { ["batchId"] = batchId, ["reason"] = reason });
 
+    public static readonly Error FefoOverrideNotPermitted
+        = new("INVENTORY.FEFO_OVERRIDE_NOT_PERMITTED", "You may not choose another batch than the first to expire.", ErrorKind.Forbidden);
+
     public static Error ExpiryMismatch(Guid medicineId, string batchNumber, DateOnly existing)
         => new("INVENTORY.BATCH_EXPIRY_MISMATCH", "This batch number is known with another expiry date.", ErrorKind.Unprocessable,
             Extensions: new Dictionary<string, object?> { ["medicineId"] = medicineId, ["batchNumber"] = batchNumber, ["existingExpiryDate"] = existing });

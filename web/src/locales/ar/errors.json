@@ -233,5 +233,16 @@
   "INVENTORY.BATCH_NUMBER_INVALID": "اكتب رقم التشغيلة: 40 حرفًا أو رقمًا على الأكثر.",
   "INVENTORY.EXPIRY_DATE_INVALID": "اكتب تاريخ صلاحية صحيحًا.",
   "INVENTORY.UNIT_COST_INVALID": "اكتب تكلفة صحيحة.",
-  "INVENTORY.SELLING_PRICE_INVALID": "اكتب سعرًا أكبر من صفر."
+  "INVENTORY.SELLING_PRICE_INVALID": "اكتب سعرًا أكبر من صفر.",
+  "COMMON.TRANSIENT_CONFLICT": "البيانات مشغولة. حاول بعد لحظات.",
+  "COMMON.INTERNAL_ERROR": "حدث خطأ في الخادم. حاول مرة أخرى.",
+  "SALES.CARD_REFERENCE_REQUIRED": "اكتب رقم العملية من جهاز البطاقات.",
+  "SALES.CARD_REFERENCE_INVALID": "رقم العملية من 4 إلى 40 حرفًا إنجليزيًا أو رقمًا.",
+  "SALES.PAYMENT_INSUFFICIENT": "المبلغ المدفوع أقل من الإجمالي.",
+  "SALES.PAYMENT_EXCEEDS_TOTAL": "المدفوع بالبطاقة أكبر من الإجمالي.",
+  "SALES.PAYMENT_NOT_NEEDED": "البطاقة تغطي الإجمالي، فلا حاجة إلى مبلغ نقدي.",
+  "SALES.TOO_MANY_PAYMENTS": "مسموح بدفعة نقدية واحدة وثلاث بطاقات على الأكثر.",
+  "SALES.PRESCRIPTION_REQUIRED": "هذا الدواء لا يُباع إلا بروشتة.",
+  "SALES.CONTROLLED_DISPENSE_FORBIDDEN": "دواء خاضع للرقابة: يصرفه صيدلي بروشتة معتمدة فقط.",
+  "SALES.PRICE_MISMATCH": "تغيّر السعر. راجع الإجمالي الجديد مع العميل قبل المتابعة."
 }

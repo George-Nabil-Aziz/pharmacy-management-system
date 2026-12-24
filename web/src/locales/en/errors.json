@@ -233,5 +233,16 @@
   "INVENTORY.BATCH_NUMBER_INVALID": "Enter the batch number: at most 40 letters or digits.",
   "INVENTORY.EXPIRY_DATE_INVALID": "Enter a valid expiry date.",
   "INVENTORY.UNIT_COST_INVALID": "Enter a valid cost.",
-  "INVENTORY.SELLING_PRICE_INVALID": "Enter a price above zero."
+  "INVENTORY.SELLING_PRICE_INVALID": "Enter a price above zero.",
+  "COMMON.TRANSIENT_CONFLICT": "The data is busy. Please try again in a moment.",
+  "COMMON.INTERNAL_ERROR": "Something went wrong on the server. Please try again.",
+  "SALES.CARD_REFERENCE_REQUIRED": "Enter the reference from the card terminal.",
+  "SALES.CARD_REFERENCE_INVALID": "The reference has 4 to 40 English letters or digits.",
+  "SALES.PAYMENT_INSUFFICIENT": "The payments are less than the total.",
+  "SALES.PAYMENT_EXCEEDS_TOTAL": "The card payments are more than the total.",
+  "SALES.PAYMENT_NOT_NEEDED": "The card covers the total, so no cash is needed.",
+  "SALES.TOO_MANY_PAYMENTS": "One cash payment and at most three cards are possible.",
+  "SALES.PRESCRIPTION_REQUIRED": "This medicine is sold only with a prescription.",
+  "SALES.CONTROLLED_DISPENSE_FORBIDDEN": "Controlled medicine: only a pharmacist may dispense it, with a verified prescription.",
+  "SALES.PRICE_MISMATCH": "The price has changed. Tell the customer the new total before you continue."
 }

@@ -8,6 +8,8 @@ namespace Pharmacy.BuildingBlocks.Infrastructure.Database;
 /// <summary>Opens database sessions. One instance per application.</summary>
 public sealed class Db(string connectionString)
 {
+    private const int MaxAttempts = 3;
+
     public string ConnectionString { get; } = connectionString;
 
     /// <summary>A session without a transaction, for queries.</summary>
@@ -28,11 +30,27 @@ public sealed class Db(string connectionString)
 
     /// <summary>
     /// Runs one business operation in a transaction: commits when it returns success, rolls everything back when it
-    /// returns a failure or throws (BR-G-19). Lock waits are limited to 3 seconds.
+    /// returns a failure or throws (BR-G-19). Lock waits are limited to 3 seconds. After a deadlock the whole operation runs
+    /// again, at most twice (DATABASE-DESIGN §8.4), so it must have no effect outside its session.
     /// </summary>
     public async Task<Result<T>> TransactAsync<T>(Func<DbSession, Task<Result<T>>> operation, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(operation);
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await RunAsync(operation, cancellationToken);
+            }
+            catch (PostgresException ex) when (attempt < MaxAttempts && ex.SqlState is PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure)
+            {
+                await Task.Delay(Random.Shared.Next(50, 200), cancellationToken);
+            }
+        }
+    }
+
+    private async Task<Result<T>> RunAsync<T>(Func<DbSession, Task<Result<T>>> operation, CancellationToken cancellationToken)
+    {
         await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);

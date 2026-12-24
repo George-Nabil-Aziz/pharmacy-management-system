@@ -21,6 +21,7 @@ public sealed class UnhandledExceptionTests(TestingFactory factory) : IClassFixt
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
         using var json = JsonDocument.Parse(body);
         json.RootElement.GetProperty("status").GetInt32().Should().Be(500);
+        json.RootElement.GetProperty("code").GetString().Should().Be("COMMON.INTERNAL_ERROR");
         body.Should().NotContain("at Program").And.NotContain("InvalidOperationException").And.NotContain("secret-internal-detail");
     }
 }

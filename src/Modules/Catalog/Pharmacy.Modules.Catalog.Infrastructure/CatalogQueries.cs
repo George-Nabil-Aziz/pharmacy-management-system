@@ -32,7 +32,7 @@ public sealed class CatalogQueries(Db db) : ICatalogQueries
             .ToLookup(i => i.MedicineId, i => i.Item);
 
         return (await s.QueryAsync($"""
-            SELECT m.*, f.name_en AS form_en, f.name_ar AS form_ar, t.rate_percent, {PriceColumns}
+            SELECT m.*, f.name_en AS form_en, f.name_ar AS form_ar, t.code AS tax_code, t.rate_percent, {PriceColumns}
             FROM catalog.medicines m
             JOIN catalog.dosage_forms f ON f.id = m.dosage_form_id
             JOIN catalog.tax_categories t ON t.id = m.tax_category_id
@@ -69,6 +69,7 @@ public sealed class CatalogQueries(Db db) : ICatalogQueries
             BaseUnitNameAr = r.Get<string>("base_unit_name_ar"),
             DefaultMinStock = r.Get<int?>("default_min_stock"),
             TaxCategoryId = r.Get<Guid>("tax_category_id"),
+            TaxCategoryCode = r.Get<string>("tax_code")!,
             TaxRatePercent = r.Get<decimal>("rate_percent"),
             PackPrice = price.Pack,
             BaseUnitPrice = price.UnitPrice(packSize, split),
