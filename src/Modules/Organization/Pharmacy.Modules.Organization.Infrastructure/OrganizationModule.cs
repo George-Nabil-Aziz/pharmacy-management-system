@@ -10,6 +10,7 @@ public static class OrganizationModule
     public static IServiceCollection AddOrganizationModule(this IServiceCollection services)
     {
         services.AddSingleton<IBranchDirectory, BranchDirectory>();
+        services.AddSingleton<IDocumentNumbers, DocumentNumbers.DocumentNumbers>();
         services.AddSingleton<OrganizationService>();
         services.AddSingleton<BranchService>();
         services.AddSingleton<SettingsService>();
