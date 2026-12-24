@@ -26,5 +26,6 @@
   "suppliers": "الموردون",
   "patients": "المرضى",
   "cashSessions": "جلسات الخزينة",
-  "prescriptions": "الروشتات"
+  "prescriptions": "الروشتات",
+  "goodsReceipts": "أذون الاستلام"
 }

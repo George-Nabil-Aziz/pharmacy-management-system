@@ -51,7 +51,8 @@
     "CashSession": "جلسة خزينة",
     "CashMovement": "حركة نقدية",
     "Prescription": "روشتة",
-    "Prescriber": "طبيب"
+    "Prescriber": "طبيب",
+    "GoodsReceipt": "إذن استلام"
   },
   "fields": {
     "fullName": "الاسم الكامل",
@@ -134,6 +135,12 @@
     "itemCount": "عدد الأدوية",
     "itemId": "رقم الدواء في الروشتة",
     "attachmentId": "رقم المرفق",
-    "checklistVersion": "نسخة قائمة المراجعة"
+    "checklistVersion": "نسخة قائمة المراجعة",
+    "number": "الرقم",
+    "lineCount": "عدد الأصناف",
+    "totalNetAmount": "الإجمالي",
+    "supplierDeliveryNoteNumber": "رقم إذن التسليم من المورد",
+    "supplierDeliveryDate": "تاريخ التسليم",
+    "lines": "الأصناف"
   }
 }

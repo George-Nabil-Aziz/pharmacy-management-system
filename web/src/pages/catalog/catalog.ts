@@ -120,6 +120,7 @@ export const referencePath = (kind: ReferenceKind | 'categories' | 'tax-categori
 /** Search of a reference list for a Combobox: `<Combobox {...referenceChoices('manufacturers', language)} … />`. */
 export const referenceChoices = (kind: ReferenceKind, language: Language) => ({
   queryKey: [...CATALOG, kind, 'choices', language],
+  load: async (id: string) => localName(await apiFetch<ReferenceItem>(`${referencePath(kind)}/${id}`), language),
   search: async (q: string): Promise<Choice[]> =>
     (await apiFetch<Page<ReferenceItem>>(withQuery(referencePath(kind), { q, isActive: 'true', pageSize: 20 }))).items.map((i) => ({ id: i.id, label: localName(i, language) })),
 });

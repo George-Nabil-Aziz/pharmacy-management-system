@@ -31,6 +31,9 @@ const SuppliersPage = lazyPage(() => import('./pages/suppliers/SuppliersPage'), 
 const NewSupplierPage = lazyPage(() => import('./pages/suppliers/SupplierForm'), 'NewSupplierPage');
 const EditSupplierPage = lazyPage(() => import('./pages/suppliers/SupplierForm'), 'EditSupplierPage');
 const SupplierPage = lazyPage(() => import('./pages/suppliers/SupplierPage'), 'SupplierPage');
+const ReceiptsPage = lazyPage(() => import('./pages/receipts/ReceiptsPage'), 'ReceiptsPage');
+const ReceiptPage = lazyPage(() => import('./pages/receipts/ReceiptPage'), 'ReceiptPage');
+const PurchaseHistoryPage = lazyPage(() => import('./pages/receipts/PurchaseHistoryPage'), 'PurchaseHistoryPage');
 const PatientsPage = lazyPage(() => import('./pages/patients/PatientsPage'), 'PatientsPage');
 const NewPatientPage = lazyPage(() => import('./pages/patients/PatientForm'), 'NewPatientPage');
 const EditPatientPage = lazyPage(() => import('./pages/patients/PatientForm'), 'EditPatientPage');
@@ -78,6 +81,9 @@ export const routes: RouteObject[] = [
               only('procurement.suppliers.manage', '/suppliers/new', <NewSupplierPage />),
               only('procurement.suppliers.read', '/suppliers/:supplierId', <SupplierPage />),
               only('procurement.suppliers.manage', '/suppliers/:supplierId/edit', <EditSupplierPage />),
+              only('procurement.receipts.read', '/b/:branchId/procurement/receipts', <ReceiptsPage />),
+              only('procurement.receipts.read', '/b/:branchId/procurement/receipts/:receiptId', <ReceiptPage />),
+              only('procurement.receipts.read', '/b/:branchId/procurement/purchase-history', <PurchaseHistoryPage />),
               only('patients.profiles.read', '/patients', <PatientsPage />),
               only('patients.profiles.manage', '/patients/new', <NewPatientPage />),
               only('patients.profiles.read', '/patients/:patientId', <PatientPage />),

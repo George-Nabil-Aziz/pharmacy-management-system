@@ -1,5 +1,5 @@
-import { useQuery, type QueryKey } from '@tanstack/react-query';
-import { useEffect, useId, useState, type KeyboardEvent, type Ref } from 'react';
+import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { control, FieldFrame } from './Field';
 
@@ -22,10 +22,16 @@ interface Props {
   ref?: Ref<HTMLInputElement>;
 }
 
-/** Choice from a list too long for a select: type a part of the name, then pick with the arrows and Enter or the mouse. */
+/**
+ * Choice from a list too long for a select: type a part of the name, then pick with the arrows and Enter or the mouse.
+ * A barcode scanner works too: it types and presses Enter before the list is there, so Enter then searches at once and
+ * takes the only match.
+ */
 export function Combobox({ label, error, hint, value, onChange, queryKey, search, minLength = 0, ref }: Props) {
   const { t } = useTranslation();
   const id = useId();
+  const queries = useQueryClient();
+  const latest = useRef(''); // what is typed now, for an answer that arrives later
   /** What is being typed; null while the chosen value is shown. */
   const [typed, setTyped] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -36,12 +42,23 @@ export function Combobox({ label, error, hint, value, onChange, queryKey, search
   const choices = (!tooShort && found.data) || [];
 
   const finish = () => {
+    latest.current = '';
     setOpen(false);
     setTyped(null);
   };
   const choose = (choice: Choice | null) => {
     onChange(choice);
     finish();
+  };
+  const pick = async () => {
+    const wanted = latest.current.trim();
+    if (wanted === text) {
+      if (choices[active]) choose(choices[active]);
+      if (!found.isPending) return;
+    }
+    if (wanted.length < Math.max(minLength, 1)) return;
+    const matches = await queries.fetchQuery({ queryKey: [...queryKey, wanted], queryFn: () => search(wanted) }).catch(() => []); // the list shows the failure
+    if (matches.length === 1 && latest.current.trim() === wanted) choose(matches[0]);
   };
   const show = () => {
     setOpen(true);
@@ -54,7 +71,7 @@ export function Combobox({ label, error, hint, value, onChange, queryKey, search
       else if (choices.length > 0) setActive((active + (e.key === 'ArrowDown' ? 1 : choices.length - 1)) % choices.length);
     } else if (e.key === 'Enter' && open) {
       e.preventDefault(); // picks a choice instead of sending the form
-      if (choices[active]) choose(choices[active]);
+      void pick();
     } else if (e.key === 'Escape' && open) {
       e.preventDefault(); // closes the list, not the dialog around it
       finish();
@@ -81,6 +98,7 @@ export function Combobox({ label, error, hint, value, onChange, queryKey, search
           className={control}
           value={typed ?? value?.label ?? ''}
           onChange={(e) => {
+            latest.current = e.target.value;
             setTyped(e.target.value);
             show();
           }}
