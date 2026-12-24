@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Pharmacy.Modules.Identity.Application\Pharmacy.Modules.Identity.Application.csproj" />
+    <ProjectReference Include="..\Pharmacy.Modules.Identity.Contracts\Pharmacy.Modules.Identity.Contracts.csproj" />
     <ProjectReference Include="..\Pharmacy.Modules.Identity.Domain\Pharmacy.Modules.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\Organization\Pharmacy.Modules.Organization.Contracts\Pharmacy.Modules.Organization.Contracts.csproj" />
     <ProjectReference Include="..\Pharmacy.Modules.Identity.Contracts\Pharmacy.Modules.Identity.Contracts.csproj" />

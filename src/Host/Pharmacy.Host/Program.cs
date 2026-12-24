@@ -1,5 +1,8 @@
 using System.Net;
 using Pharmacy.BuildingBlocks.Domain;
+using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.BuildingBlocks.Infrastructure.Email;
+using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Host;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
@@ -20,6 +23,22 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DatabaseExceptionHandler>();
 builder.Services.AddHealthChecks();
 builder.Services.AddModules(builder.Configuration, builder.Environment);
+
+// Background jobs (ADR-007 amended). Not in the integration tests: they run a job themselves when they need it.
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    var email = builder.Configuration.GetSection("Email").Get<EmailOptions>() ?? new EmailOptions();
+    if (!string.IsNullOrWhiteSpace(email.SmtpHost) && string.IsNullOrWhiteSpace(builder.Configuration["App:PublicUrl"]))
+    {
+        throw new InvalidOperationException("App:PublicUrl must be configured when e-mail is: the links in e-mails start with it.");
+    }
+
+    builder.Services.AddSingleton(email);
+    builder.Services.AddSingleton<IBackgroundJob, EmailJob>();
+    builder.Services.AddSingleton<IJobRunStore>(sp => new PostgresJobRunStore(sp.GetRequiredService<Db>().ConnectionString));
+    builder.Services.AddSingleton<JobScheduler>();
+    builder.Services.AddHostedService<JobHostedService>();
+}
 
 var app = builder.Build();
 

@@ -13,6 +13,7 @@ public static class OrganizationModule
         services.AddSingleton<OrganizationService>();
         services.AddSingleton<BranchService>();
         services.AddSingleton<SettingsService>();
+        services.AddSingleton<IOrganizationDirectory, OrganizationDirectory>();
         services.AddSingleton<ISettingsReader>(sp => sp.GetRequiredService<SettingsService>());
         return services;
     }

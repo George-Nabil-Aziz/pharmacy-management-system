@@ -16,17 +16,9 @@ public sealed class ActorLoader(Db db, IBranchDirectory branches) : IActorLoader
 
     public async Task<Actor?> LoadAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken)
     {
-        await using var s = await db.OpenAsync(cancellationToken);
-        var user = await s.FirstAsync("""
-            SELECT u.organization_id, u.full_name, u.all_branches, u.must_change_password,
-                   ARRAY(SELECT r.system_code::text FROM identity.user_roles ur JOIN identity.roles r ON r.id = ur.role_id
-                         WHERE ur.user_id = u.id AND r.system_code IS NOT NULL) AS roles,
-                   ARRAY(SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id) AS branch_ids,
-                   (SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id AND b.is_default) AS default_branch
-            FROM identity.users u JOIN identity.sessions s ON s.user_id = u.id
-            WHERE u.id = @u AND s.id = @s AND s.revoked_at IS NULL AND u.status IN ('Active', 'Locked')
-            """, r => new UserRow(r.GetGuid(0), r.GetString(1), r.GetBoolean(2), r.GetBoolean(3), r.GetFieldValue<string[]>(4), r.GetFieldValue<Guid[]>(5), r.IsDBNull(6) ? null : r.GetGuid(6)),
-            ("u", userId), ("s", sessionId));
+        // The branches are read on another connection, so this one is returned first: a request that holds one connection
+        // while waiting for a second can exhaust the pool under load.
+        var user = await FindUserAsync(userId, sessionId, cancellationToken);
         if (user is null)
         {
             return null;
@@ -49,5 +41,20 @@ public sealed class ActorLoader(Db db, IBranchDirectory branches) : IActorLoader
         {
             OrganizationBranchIds = all.Select(b => b.Id).ToHashSet(),
         };
+    }
+
+    private async Task<UserRow?> FindUserAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken)
+    {
+        await using var s = await db.OpenAsync(cancellationToken);
+        return await s.FirstAsync("""
+            SELECT u.organization_id, u.full_name, u.all_branches, u.must_change_password,
+                   ARRAY(SELECT r.system_code::text FROM identity.user_roles ur JOIN identity.roles r ON r.id = ur.role_id
+                         WHERE ur.user_id = u.id AND r.system_code IS NOT NULL) AS roles,
+                   ARRAY(SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id) AS branch_ids,
+                   (SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id AND b.is_default) AS default_branch
+            FROM identity.users u JOIN identity.sessions s ON s.user_id = u.id
+            WHERE u.id = @u AND s.id = @s AND s.revoked_at IS NULL AND u.status IN ('Active', 'Locked')
+            """, r => new UserRow(r.GetGuid(0), r.GetString(1), r.GetBoolean(2), r.GetBoolean(3), r.GetFieldValue<string[]>(4), r.GetFieldValue<Guid[]>(5), r.IsDBNull(6) ? null : r.GetGuid(6)),
+            ("u", userId), ("s", sessionId));
     }
 }

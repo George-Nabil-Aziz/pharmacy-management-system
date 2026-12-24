@@ -16,6 +16,7 @@ public sealed partial class AuthorizationTests(TestPharmacy pharmacy) : IClassFi
     {
         "/health/live", "/test/throw",
         "POST /api/v1/auth/login", "POST /api/v1/auth/refresh",
+        "POST /api/v1/auth/logout", // ends only the session whose cookie or token is presented; 204 without either (US-01-04-AC2)
         "POST /api/v1/auth/password/forgot", "POST /api/v1/auth/password/reset",
         "POST /api/v1/auth/invitations/validate", "POST /api/v1/auth/invitations/accept",
     };
@@ -127,6 +128,14 @@ public sealed partial class AuthorizationTests(TestPharmacy pharmacy) : IClassFi
         (await cashier.GetAsync($"/test/branches/{pharmacy.BranchId}")).Status.Should().Be(200);
         await pharmacy.ExecuteAsync("DELETE FROM identity.user_branches WHERE user_id = @u", ("u", cashier.Id));
         (await cashier.GetAsync($"/test/branches/{pharmacy.BranchId}")).Code.Should().Be("IDENTITY.BRANCH_ACCESS_DENIED", "a change applies to the next request, without signing in again (US-01-10-AC7)");
+    }
+
+    [Fact] // More requests than the 50 connections of the test pool: none may wait for a connection while holding one
+    public async Task Many_simultaneous_requests_do_not_exhaust_the_connection_pool()
+    {
+        var responses = await Task.WhenAll(Enumerable.Range(0, 200).Select(_ => pharmacy.Owner.GetAsync("/api/v1/auth/me")));
+
+        responses.Should().OnlyContain(r => r.Status == 200);
     }
 
     [Fact]

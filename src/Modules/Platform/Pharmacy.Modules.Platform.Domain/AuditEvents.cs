@@ -4,7 +4,7 @@ namespace Pharmacy.Modules.Platform.Domain;
 public sealed record AuditEvent(string Code, string Category)
 {
     /// <summary>Rows are written together with the change, so only the events that record a refusal have failed.</summary>
-    public string Outcome => Code == "IDENTITY.LOGIN_FAILED" ? "Failed" : "Succeeded";
+    public string Outcome => Code is "IDENTITY.LOGIN_FAILED" or "IDENTITY.OVERRIDE_DENIED" ? "Failed" : "Succeeded";
 }
 
 /// <summary>
@@ -19,6 +19,8 @@ public static class AuditEvents
             "IDENTITY.LOGIN_SUCCEEDED", "IDENTITY.LOGIN_FAILED", "IDENTITY.ACCOUNT_LOCKED", "IDENTITY.PASSWORD_RESET_REQUESTED", "IDENTITY.PASSWORD_RESET_COMPLETED",
             "IDENTITY.PASSWORD_CHANGED", "IDENTITY.USER_CREATED", "IDENTITY.USER_UPDATED", "IDENTITY.USER_DEACTIVATED", "IDENTITY.USER_REACTIVATED",
             "IDENTITY.ROLE_PERMISSIONS_CHANGED", "IDENTITY.USER_ROLES_CHANGED", "IDENTITY.SESSION_REVOKED", "IDENTITY.REFRESH_TOKEN_REUSE_DETECTED",
+            "IDENTITY.ACCOUNT_UNLOCKED", "IDENTITY.USER_ACTIVATED", "IDENTITY.INVITATION_RESENT",
+            "IDENTITY.OVERRIDE_GRANTED", "IDENTITY.OVERRIDE_DENIED", "IDENTITY.OVERRIDE_CONSUMED",
             "ORG.BRANCH_ASSIGNMENT_CHANGED"),
         Events("Configuration",
             "ORG.ORGANIZATION_PROVISIONED", "ORG.ORGANIZATION_UPDATED", "ORG.BRANCH_CREATED", "ORG.BRANCH_UPDATED", "ORG.BRANCH_DEACTIVATED",

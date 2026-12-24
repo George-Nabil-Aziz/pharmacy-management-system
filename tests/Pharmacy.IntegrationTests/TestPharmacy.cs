@@ -81,6 +81,26 @@ public sealed class TestPharmacy : IAsyncLifetime
         return new TestUser(this, id, email, body.GetProperty("accessToken").GetString()!);
     }
 
+    /// <summary>Calls an anonymous endpoint, from a random IP address so that tests do not share rate limits.</summary>
+    public async Task<ApiResponse> AnonymousAsync(string url, object? body = null, string? ip = null)
+    {
+        using var client = Client();
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = body is null ? null : JsonContent.Create(body) };
+        request.Headers.Add("X-Test-Remote-Ip", ip ?? $"10.{Random.Shared.Next(1, 250)}.{Random.Shared.Next(1, 250)}.{Random.Shared.Next(1, 250)}");
+        using var response = await client.SendAsync(request);
+        return await TestUser.ReadAsync(response);
+    }
+
+    public Task<ApiResponse> LoginAsync(string email, string password = Password) => AnonymousAsync("/api/v1/auth/login", new { email, password });
+
+    public Task<Guid> RoleIdAsync(string systemCode) => ScalarAsync<Guid>("SELECT id FROM identity.roles WHERE system_code = @c", ("c", systemCode));
+
+    /// <summary>Text of the newest e-mail queued for this address.</summary>
+    public Task<string> LastEmailAsync(string recipient) => ScalarAsync<string>("SELECT body FROM platform.emails WHERE recipient = @r ORDER BY id DESC LIMIT 1", ("r", recipient));
+
+    /// <summary>The token of the link in the newest e-mail to this address.</summary>
+    public async Task<string> LastTokenAsync(string recipient) => (await LastEmailAsync(recipient)).Split("token=")[1].Split('\n')[0].Trim();
+
     public async Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters)
     {
         await using var connection = new NpgsqlConnection(ConnectionString);

@@ -35,7 +35,7 @@ public static class RoleStore
     public static Task<List<RoleRow>> ListAsync(DbSession s, Guid organizationId)
     {
         ArgumentNullException.ThrowIfNull(s);
-        return s.QueryAsync(Columns + " ORDER BY created_at, id", Map, ("o", organizationId));
+        return s.QueryAsync(Columns + " ORDER BY created_at, name_en", Map, ("o", organizationId));
     }
 
     public static Task<RoleRow?> FindAsync(DbSession s, Guid organizationId, Guid roleId)

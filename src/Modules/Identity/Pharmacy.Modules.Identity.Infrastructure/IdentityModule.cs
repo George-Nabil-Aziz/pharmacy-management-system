@@ -28,14 +28,26 @@ public static class IdentityModule
         string ConnectionString(IServiceProvider _) => configuration.GetConnectionString("Default")
             ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
 
+        var publicUrl = configuration["App:PublicUrl"] ?? ""; // the links in e-mails start with it
+
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(sp => new TokenService(signingKey, Issuer, sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp => new AuthService(ConnectionString(sp), sp.GetRequiredService<TokenService>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp => new UserStore(ConnectionString(sp), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp => new Db(ConnectionString(sp)));
         services.AddSingleton<IActorLoader, ActorLoader>();
-        services.AddSingleton<IUserDirectory, UserDirectory>();
-        services.AddSingleton(sp => new LoginRateLimiter(sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IUserDirectory, UserLookup>();
+        services.AddSingleton<AttemptLimiter>();
+        services.AddSingleton<UserCreation>();
+        services.AddSingleton<UserDirectory>();
+        services.AddSingleton<UserAssignments>();
+        services.AddSingleton<UserStatus>();
+        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<Invitations>(sp, publicUrl));
+        services.AddSingleton<LoginHistory>();
+        services.AddSingleton<SessionManagement>();
+        services.AddSingleton<ManagerOverrides>();
+        services.AddSingleton<IManagerOverrides>(sp => sp.GetRequiredService<ManagerOverrides>());
+        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<PasswordResets>(sp, publicUrl));
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
         {

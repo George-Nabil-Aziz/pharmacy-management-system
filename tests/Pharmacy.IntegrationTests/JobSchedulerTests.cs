@@ -97,4 +97,32 @@ public sealed class JobSchedulerTests(PostgreSqlFixture db) : IClassFixture<Post
 
         await act.Should().NotThrowAsync();
     }
+
+    private sealed class BrokenStore : IJobRunStore
+    {
+        public TaskCompletionSource Called { get; } = new();
+
+        public Task<DateTimeOffset?> LastStartedAsync(string jobName, CancellationToken cancellationToken)
+        {
+            Called.TrySetResult();
+            throw new NpgsqlException("the database is down");
+        }
+
+        public Task RecordAsync(string jobName, DateTimeOffset startedAt, DateTimeOffset finishedAt, bool succeeded, string? error, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    [Fact] // an unhandled exception in a hosted service would stop the whole API
+    public async Task The_job_host_survives_a_database_outage()
+    {
+        var store = new BrokenStore();
+        var scheduler = new JobScheduler([new CountingJob("test.outage", TimeSpan.Zero)], store, TimeProvider.System, NullLogger<JobScheduler>.Instance);
+        using var host = new JobHostedService(scheduler, NullLogger<JobHostedService>.Instance);
+
+        await host.StartAsync(CancellationToken.None);
+        await store.Called.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.Delay(100);
+
+        host.ExecuteTask!.IsCompleted.Should().BeFalse("it waits for the next tick");
+        await host.StopAsync(CancellationToken.None);
+    }
 }
