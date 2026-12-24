@@ -81,6 +81,12 @@ Implements the default REG-11 behaviour: no automatic restocking of returned med
 - Lines of a `PendingApproval` or `Rejected` return never appear in the queue.
 - Controlled-medicine dispositions follow OD-06-10 / REG-02.
 
+## As Built (2026-12-24)
+- The line stores who, when and the business date. The stock movement is found by its source, which is the return and the line; its id is not stored again.
+- `SALES.RESTOCK_NOT_ALLOWED` has a `reason`: `Expired`, `DoNotSellWindow` or `Quarantined`.
+- A disposition applies to the whole line. To restock one part and discard another, return them as two returns.
+- Net COGS and return loss are shown per line and per sale with `sales.sales.read-cost` (US-06-19-AC3).
+
 ## Testing Notes
 | Test ID | Type | Scenario | Covers |
 |---|---|---|---|
