@@ -2,6 +2,7 @@
 
 
 
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -63,7 +64,7 @@ Supports repeat chronic-medication customers. The system records what the pharma
 ### US-07-08-AC5: Invalid onset year
 - **Given** P's birth year is 1980
 - **When** a condition with `onsetYear` 1975 is posted
-- **Then** the response is 400 `PATIENTS.INVALID_CONDITION`
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_CONDITION` (amended 2026-12-24: field code)
 
 ### US-07-08-AC6: Read logged; permission denied
 - **Given** a pharmacist with `patients.medical.read` and a cashier without it
@@ -84,8 +85,8 @@ VR-07-015, VR-07-017, VR-07-019, VR-07-023.
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Name empty or > 200 characters | 400 `PATIENTS.INVALID_CONDITION` |
-| Status change without reason | 400 `PATIENTS.REASON_REQUIRED` |
+| Name empty or > 200 characters | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_CONDITION` |
+| Status change without reason | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.REASON_REQUIRED` |
 | No consent | 422 `PATIENTS.CONSENT_REQUIRED` |
 | Stale ETag | 412 `COMMON.CONCURRENCY_CONFLICT` |
 | Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |

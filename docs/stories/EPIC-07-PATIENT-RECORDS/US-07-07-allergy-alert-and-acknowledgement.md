@@ -2,6 +2,7 @@
 
 
 
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -74,7 +75,7 @@ Decision support that reduces the risk of supplying a medicine containing a reco
 ### US-07-07-AC7: Reason text required for "Other"
 - **Given** an acknowledgement with `reasonCode` "Other" and empty `reasonText`
 - **When** the sale is completed
-- **Then** the response is 400 `PATIENTS.ALLERGY_ACK_REASON_REQUIRED`
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.ALLERGY_ACK_REASON_REQUIRED` (amended 2026-12-24: field code)
 
 ### US-07-07-AC8: Block mode
 - **Given** `AllergyAlertMode` = `Block`
@@ -112,10 +113,10 @@ VR-07-021, VR-07-022, VR-07-023.
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| > 100 medicine ids or unknown medicine | 400 `PATIENTS.INVALID_ALLERGY_CHECK` |
+| > 100 medicine ids or unknown medicine | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_ALLERGY_CHECK` |
 | Unacknowledged match (Warn) | 422 `PATIENTS.ALLERGY_ACKNOWLEDGEMENT_REQUIRED` |
 | Match in Block mode | 422 `PATIENTS.ALLERGY_BLOCKED` |
-| `Other` without text | 400 `PATIENTS.ALLERGY_ACK_REASON_REQUIRED` |
+| `Other` without text | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.ALLERGY_ACK_REASON_REQUIRED` |
 | Access-log write failure | 503 `PATIENTS.ACCESS_LOG_UNAVAILABLE` (sale with linked patient cannot complete) |
 | Branch not assigned | 403 `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Foreign patient | 404 `PATIENTS.NOT_FOUND` |

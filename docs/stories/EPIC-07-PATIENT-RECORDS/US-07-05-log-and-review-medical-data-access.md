@@ -1,12 +1,14 @@
 # US-07-05: Log and Review Medical Data Access
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC8; test scenarios TS-07-038: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
 
 
 
@@ -58,12 +60,12 @@ Individual accountability for sensitive health data (BRQ-12) and the basis for r
 ### US-07-05-AC4: Review access log
 - **Given** an owner with `patients.access-logs.read` and P has 120 log entries
 - **When** they GET `/api/v1/patients/{P}/access-logs?limit=50&category=Allergies`
-- **Then** entries are returned newest first, filtered to the category, with a `nextCursor`, showing user display name, branch, access type, categories, and time; and the view itself writes an audit log entry
+- **Then** entries are returned newest first, filtered to the category, with a `nextCursor`, showing user display name, branch, access type, categories, and time; and the view itself writes an audit log entry (`PATIENTS.ACCESS_LOG_VIEWED`)
 
 ### US-07-05-AC5: Logs are append-only
 - **Given** existing access-log rows
 - **When** any application code path attempts UPDATE or DELETE on `patients.patient_access_logs`
-- **Then** the database rejects it (no privilege) and the rows are unchanged
+- **Then** the database rejects it and the rows are unchanged (amended 2026-12-24: by a trigger, which also protects against the table owner)
 
 ### US-07-05-AC6: Writes audited without medical values
 - **Given** a pharmacist edits an allergy reaction

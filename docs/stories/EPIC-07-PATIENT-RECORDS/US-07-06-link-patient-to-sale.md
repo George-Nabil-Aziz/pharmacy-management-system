@@ -2,6 +2,7 @@
 
 
 
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -82,7 +83,7 @@ VR-07-001, VR-07-002, VR-07-023.
 | Patient `Inactive` | 422 `PATIENTS.PATIENT_INACTIVE` |
 | Patient `Merged` | 422 `PATIENTS.PATIENT_MERGED` (+ `survivingPatientId`) |
 | Patient `Anonymized` | 422 `PATIENTS.PATIENT_ANONYMIZED` |
-| Quick-create invalid phone | 400 `PATIENTS.INVALID_PHONE` |
+| Quick-create invalid phone | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_PHONE` |
 | Other organization's patient | 404 `PATIENTS.NOT_FOUND` |
 
 ## Edge Cases

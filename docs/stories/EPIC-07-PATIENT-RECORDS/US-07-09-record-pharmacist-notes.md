@@ -2,6 +2,7 @@
 
 
 
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -58,7 +59,7 @@ Preserves professional context (for example, "prefers sugar-free syrups") while 
 ### US-07-09-AC4: Length validation
 - **Given** a pharmacist with `patients.medical.manage`
 - **When** they post a note of 2,001 characters, or an amendment referencing another patient's note
-- **Then** the response is 400 `PATIENTS.INVALID_NOTE`
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_NOTE` (amended 2026-12-24: field code)
 
 ### US-07-09-AC5: Restricted read, logged
 - **Given** a cashier without `patients.medical.read`
@@ -79,7 +80,7 @@ VR-07-017, VR-07-020, VR-07-023.
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Text empty or > 2,000 characters | 400 `PATIENTS.INVALID_NOTE` |
+| Text empty or > 2,000 characters | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_NOTE` |
 | No consent | 422 `PATIENTS.CONSENT_REQUIRED` |
 | Edit/delete attempt | 405 |
 | Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |

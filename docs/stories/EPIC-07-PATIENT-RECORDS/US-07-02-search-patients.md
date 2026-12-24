@@ -2,6 +2,7 @@
 
 
 
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -68,7 +69,7 @@ Fast, privacy-preserving lookup reduces duplicate profiles and keeps medical dat
 ### US-07-02-AC6: Search term too short
 - **Given** a user with `patients.profiles.read`
 - **When** they search `q=أ` or `phone=1234`
-- **Then** the response is 400 `PATIENTS.SEARCH_TERM_TOO_SHORT`
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.SEARCH_TERM_TOO_SHORT` (amended 2026-12-24: field code)
 
 ### US-07-02-AC7: Inactive, merged, anonymized handling
 - **Given** an `Inactive` patient and a `Merged` patient matching the query
@@ -94,7 +95,7 @@ VR-07-009; pagination `pageSize` ≤ 100 (default 25).
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| No search parameter | 400 `PATIENTS.SEARCH_TERM_TOO_SHORT` |
+| No search parameter | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.SEARCH_TERM_TOO_SHORT` |
 | `pageSize` = 500 | 400 `COMMON.VALIDATION_FAILED` |
 | Rate limit exceeded | 429 `COMMON.RATE_LIMITED` |
 | Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
