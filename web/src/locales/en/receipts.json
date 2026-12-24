@@ -79,7 +79,7 @@
     "open": "Post",
     "title": "Post the goods receipt",
     "confirm": "Add to stock",
-    "summary": "Supplier: {{supplier}}. Lines: {{lines}}. Total: {{total}}.",
+    "summary": "Supplier: {{supplier}}. Lines: {{lines}}. Total: {{total}}",
     "help": "The quantities are added to stock, and the receipt can no longer be edited.",
     "short": "The remaining shelf life of these lines is below the minimum. Say why you accept each of them.",
     "shortTitle": "Short shelf life",

@@ -41,7 +41,7 @@ export function ReceiptView({ branchId, receipt: r, posted, onSaved }: Props) {
   const supplier = <bdi>{localName(r.supplier, format.language)}</bdi>;
   const moment = (at: string, by: string | null) => (
     <>
-      <bdi>{formatDateTime(at, format)}</bdi> {by && userName && <bdi className="block">{userName(by)}</bdi>}
+      <bdi>{formatDateTime(at, format)}</bdi> {by && userName && <span className="block"><bdi>{userName(by)}</bdi></span>}
     </>
   );
   return (
@@ -132,7 +132,7 @@ function Lines({ lines }: { lines: ReceiptLine[] }) {
                 {l.medicine.strengthText}
               </bdi>
               {l.shelfLifeOverrideBy && (
-                <span className="block text-sm">
+                <span className="block min-w-56 text-sm print:min-w-0">
                   {t('line.accepted', { days: number(l.remainingShelfLifeDays ?? 0) })} <bdi>{l.shelfLifeOverrideReason}</bdi>
                 </span>
               )}

@@ -278,7 +278,7 @@ describe('posting', () => {
     let lost = true;
     api.on(`POST ${RECEIPT}/post`, () => (lost ? { status: 503, body: { code: 'COMMON.LOCK_TIMEOUT' } } : { body: posted, etag: '9' }));
     await userEvent.click(button('Post'));
-    expect(await screen.findByText('Supplier: United Pharmacists. Lines: 1. Total: EGP 969.00.')).toBeInTheDocument();
+    expect(await screen.findByText('Supplier: United Pharmacists. Lines: 1. Total: EGP 969.00')).toBeInTheDocument();
     await userEvent.click(dialog().getByRole('button', { name: 'Add to stock' }));
     await screen.findByText(/busy/i);
     lost = false;

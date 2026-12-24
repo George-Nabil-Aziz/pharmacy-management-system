@@ -244,5 +244,7 @@
   "SALES.TOO_MANY_PAYMENTS": "مسموح بدفعة نقدية واحدة وثلاث بطاقات على الأكثر.",
   "SALES.PRESCRIPTION_REQUIRED": "هذا الدواء لا يُباع إلا بروشتة.",
   "SALES.CONTROLLED_DISPENSE_FORBIDDEN": "دواء خاضع للرقابة: يصرفه صيدلي بروشتة معتمدة فقط.",
-  "SALES.PRICE_MISMATCH": "تغيّر السعر. راجع الإجمالي الجديد مع العميل قبل المتابعة."
+  "SALES.PRICE_MISMATCH": "تغيّر السعر. راجع الإجمالي الجديد مع العميل قبل المتابعة.",
+  "INVENTORY.FEFO_OVERRIDE_NOT_PERMITTED": "لا يمكنك اختيار تشغيلة غير الأقرب انتهاءً.",
+  "INVENTORY.DOCUMENT_LINES_INVALID": "يجب أن يكون عدد الأصناف من 1 إلى 200."
 }

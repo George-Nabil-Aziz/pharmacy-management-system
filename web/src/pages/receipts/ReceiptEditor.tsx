@@ -241,7 +241,9 @@ export function ReceiptEditor({ branchId, record, onCreated, onPosted, onReload 
               <>
                 <div aria-hidden className={`hidden gap-2 border-b border-line px-3 py-2 text-sm font-semibold lg:grid ${COLUMNS}`}>
                   {headings.map((h) => (
-                    <span key={h}>{t(h)}</span>
+                    <span key={h} className={h === 'line.net' ? 'text-end' : undefined}>
+                      {t(h)}
+                    </span>
                   ))}
                 </div>
                 <ol>

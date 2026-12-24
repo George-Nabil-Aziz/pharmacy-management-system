@@ -244,5 +244,7 @@
   "SALES.TOO_MANY_PAYMENTS": "One cash payment and at most three cards are possible.",
   "SALES.PRESCRIPTION_REQUIRED": "This medicine is sold only with a prescription.",
   "SALES.CONTROLLED_DISPENSE_FORBIDDEN": "Controlled medicine: only a pharmacist may dispense it, with a verified prescription.",
-  "SALES.PRICE_MISMATCH": "The price has changed. Tell the customer the new total before you continue."
+  "SALES.PRICE_MISMATCH": "The price has changed. Tell the customer the new total before you continue.",
+  "INVENTORY.FEFO_OVERRIDE_NOT_PERMITTED": "You may not choose another batch than the first to expire.",
+  "INVENTORY.DOCUMENT_LINES_INVALID": "There must be 1 to 200 items."
 }
