@@ -6,6 +6,8 @@
   "COMMON.NETWORK_ERROR": "تعذّر الوصول إلى الخادم. تأكد من الاتصال وحاول مرة أخرى.",
   "COMMON.CONCURRENCY_CONFLICT": "عدّل شخص آخر هذا السجل. أعد تحميله وحاول مرة أخرى.",
   "COMMON.LOCK_TIMEOUT": "البيانات مشغولة. حاول بعد لحظات.",
+  "COMMON.TRANSIENT_CONFLICT": "البيانات مشغولة. حاول بعد لحظات.",
+  "COMMON.INTERNAL_ERROR": "حدث خطأ في الخادم. حاول مرة أخرى.",
   "COMMON.RATE_LIMITED": "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.",
   "COMMON.IDEMPOTENCY_KEY_REUSED": "أُرسلت هذه العملية من قبل ببيانات مختلفة. أعد تحميل الصفحة وتأكد من آخر عملية.",
   "COMMON.IDEMPOTENCY_KEY_REQUIRED": "تعذّر تنفيذ العملية. أعد تحميل الصفحة وحاول مرة أخرى.",

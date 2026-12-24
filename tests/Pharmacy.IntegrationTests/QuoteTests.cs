@@ -9,6 +9,7 @@ using Pharmacy.Modules.Identity.Domain;
 using Pharmacy.Modules.Sales.Domain;
 using Pharmacy.Modules.Sales.Infrastructure.Pricing;
 using static Pharmacy.IntegrationTests.CatalogData;
+using static Pharmacy.IntegrationTests.SaleData;
 
 namespace Pharmacy.IntegrationTests;
 
@@ -17,49 +18,22 @@ public sealed class QuoteTests(TestPharmacy pharmacy) : IClassFixture<TestPharma
 {
     private string Url => $"/api/v1/branches/{pharmacy.BranchId}/pos/quote";
 
-    public Task InitializeAsync() => SetPricesIncludeTaxAsync(false);
+    public Task InitializeAsync() => pharmacy.PricesIncludeTaxAsync(false);
 
     public Task DisposeAsync() => Task.CompletedTask;
-
-    private static object Line(Guid medicineId, int quantity = 1, string unit = "Pack", object? discount = null) => new { medicineId, unit, quantity, discount };
-
-    private static object Percent(decimal value) => new { type = "Percent", value };
 
     private static object Amount(decimal value) => new { type = "Amount", value };
 
     private async Task<Guid> MedicineAsync(decimal packPrice, int packSize = 10, Guid? taxCategoryId = null)
-        => (await pharmacy.MedicineAsync(new { packSize, price = new { packPrice }, taxCategoryId })).Id;
-
-    private async Task<Guid> TaxAsync(decimal ratePercent)
-        => (await pharmacy.Owner.PostAsync("/api/v1/catalog/tax-categories", new { code = $"T{Guid.NewGuid():N}"[..10].ToUpperInvariant(), nameEn = Unique("Tax"), ratePercent })).Id;
-
-    private async Task SetPricesIncludeTaxAsync(bool value)
-    {
-        const string settings = "/api/v1/settings/organization";
-        var etag = (await pharmacy.Owner.GetAsync(settings)).ETag;
-        var saved = await pharmacy.Owner.PatchAsync(settings, new { values = new Dictionary<string, bool> { ["PricesIncludeTax"] = value } }, etag);
-        saved.Status.Should().Be(200, saved.Text);
-    }
+        => (await pharmacy.MedicineAsync(new { packSize, price = new { packPrice }, taxCategoryId, prescriptionClass = "OTC" })).Id;
 
     private static decimal[] Column(ApiResponse quote, string name) => [.. quote["lines"].EnumerateArray().Select(l => l.GetProperty(name).GetDecimal())];
-
-    /// <summary>The override a manager grants for this cart and percentage, as the POS requests it.</summary>
-    private async Task<Guid> GrantAsync(TestUser cashier, TestUser approver, Guid cartId, decimal percent)
-    {
-        var granted = await cashier.PostAsync($"/api/v1/branches/{pharmacy.BranchId}/auth/override", new
-        {
-            overriderEmail = approver.Email, password = TestPharmacy.Password, permission = "sales.discounts.override", contextType = "DiscountAboveLimit",
-            contextHash = DiscountOverrideContext.Hash(cartId, percent), reason = "Loyal customer",
-        });
-        granted.Status.Should().Be(200, granted.Text);
-        return granted["managerOverrideId"].GetGuid();
-    }
 
     [Fact] // US-06-04-AC3, US-06-05-AC1, US-06-07-AC2 (quote), TS-06-020: the worked example of SPEC-06 §7.2
     public async Task The_worked_example_is_quoted_and_nothing_is_stored()
     {
         var (cashier, manager, cartId) = (await pharmacy.UserAsync(SystemRoles.Cashier), await pharmacy.UserAsync(SystemRoles.Manager), Guid.CreateVersion7());
-        var (exempt, taxed) = (await TaxAsync(0), await TaxAsync(14));
+        var (exempt, taxed) = (await pharmacy.TaxAsync(0), await pharmacy.TaxAsync(14));
         var (a, b, c) = (await MedicineAsync(85.5m, 10, exempt), await MedicineAsync(120, 20, taxed), await MedicineAsync(12.345m, 10, taxed));
         var lines = new[] { Line(a, 2, discount: Percent(10)), Line(b, 7, "BaseUnit"), Line(c, 5) };
 
@@ -78,7 +52,7 @@ public sealed class QuoteTests(TestPharmacy pharmacy) : IClassFixture<TestPharma
         var required = first["requiredOverride"];
         required.GetProperty("approvedDiscountPercent").GetDecimal().Should().Be(10);
         required.GetProperty("contextHash").GetString().Should().Be(DiscountOverrideContext.Hash(cartId, 10));
-        var overrideId = await GrantAsync(cashier, manager, cartId, 10);
+        var overrideId = await cashier.GrantAsync(manager, cartId, 10);
 
         for (var i = 0; i < 2; i++)
         {
@@ -105,12 +79,12 @@ public sealed class QuoteTests(TestPharmacy pharmacy) : IClassFixture<TestPharma
     [Fact] // US-06-05-AC2 and the quote part of AC3
     public async Task Tax_follows_the_setting_and_the_current_rate()
     {
-        var tax = await TaxAsync(14);
+        var tax = await pharmacy.TaxAsync(14);
         var line = Line(await MedicineAsync(40.37m, taxCategoryId: tax));
 
         (await pharmacy.Owner.PostAsync(Url, new { lines = new[] { line } }))["totalAmount"].GetDecimal().Should().Be(46.02m);
 
-        await SetPricesIncludeTaxAsync(true);
+        await pharmacy.PricesIncludeTaxAsync(true);
         var inclusive = await pharmacy.Owner.PostAsync(Url, new { lines = new[] { line } });
         (inclusive["totalAmount"].GetDecimal(), inclusive["taxAmount"].GetDecimal(), inclusive["netAmount"].GetDecimal()).Should().Be((40.37m, 4.96m, 35.41m));
 
@@ -191,8 +165,8 @@ public sealed class QuoteTests(TestPharmacy pharmacy) : IClassFixture<TestPharma
     {
         var (cashier, colleague, cartId) = (await pharmacy.UserAsync(SystemRoles.Cashier), await pharmacy.UserAsync(SystemRoles.Cashier), Guid.CreateVersion7());
         var lines = new[] { Line(await MedicineAsync(100), discount: Percent(12)) };
-        var valid = await GrantAsync(cashier, pharmacy.Owner, cartId, 15);
-        var expired = await GrantAsync(cashier, pharmacy.Owner, cartId, 15);
+        var valid = await cashier.GrantAsync(pharmacy.Owner, cartId, 15);
+        var expired = await cashier.GrantAsync(pharmacy.Owner, cartId, 15);
         await pharmacy.ExecuteAsync("UPDATE identity.manager_overrides SET issued_at = now() - interval '1 hour', expires_at = now() - interval '1 minute' WHERE id = @id", ("id", expired));
 
         (await WarningsAsync(cashier, valid, cartId, 15)).Should().BeEmpty("the approval covers more than the discount");
@@ -220,8 +194,8 @@ public sealed class QuoteTests(TestPharmacy pharmacy) : IClassFixture<TestPharma
     public async Task A_sale_uses_the_override_once_within_the_limit_of_the_approver()
     {
         var (cashier, manager, cartId) = (await pharmacy.UserAsync(SystemRoles.Cashier), await pharmacy.UserAsync(SystemRoles.Manager), Guid.CreateVersion7());
-        var good = await GrantAsync(cashier, manager, cartId, 20);
-        var tooHigh = await GrantAsync(cashier, manager, cartId, 25);
+        var good = await cashier.GrantAsync(manager, cartId, 20);
+        var tooHigh = await cashier.GrantAsync(manager, cartId, 25);
 
         (await ApproveAsync(4, null, null)).Value.Should().BeNull("4% is within the limit of a cashier");
         (await ApproveAsync(10, null, null)).Error!.Code.Should().Be("SALES.DISCOUNT_LIMIT_EXCEEDED");

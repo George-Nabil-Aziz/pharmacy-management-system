@@ -4,6 +4,7 @@ using Pharmacy.Modules.Organization.Contracts;
 using Pharmacy.Modules.Sales.Infrastructure.CashSessions;
 using Pharmacy.Modules.Sales.Infrastructure.Endpoints;
 using Pharmacy.Modules.Sales.Infrastructure.Pricing;
+using Pharmacy.Modules.Sales.Infrastructure.Selling;
 
 namespace Pharmacy.Modules.Sales.Infrastructure;
 
@@ -21,8 +22,11 @@ public static class SalesModule
             .AddSingleton<CartReader>()
             .AddSingleton<DiscountApprovals>()
             .AddSingleton<QuoteService>()
+            .AddSingleton<SaleCompletion>()
+            .AddSingleton<SaleQueries>()
+            .AddSingleton<ReceiptPrinting>()
             .AddSingleton<IOpenCashSessionCheck, OpenCashSessionCheck>();
 
     public static IEndpointRouteBuilder MapSalesEndpoints(this IEndpointRouteBuilder app)
-        => app.MapCashSessionEndpoints().MapPosEndpoints();
+        => app.MapCashSessionEndpoints().MapPosEndpoints().MapSaleEndpoints();
 }

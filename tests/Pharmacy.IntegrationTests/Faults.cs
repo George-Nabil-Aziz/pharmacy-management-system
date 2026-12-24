@@ -50,12 +50,12 @@ internal static class Faults
         }
     }
 
-    private static async Task<Dictionary<string, string>> SnapshotAsync(TestPharmacy pharmacy)
+    public static async Task<Dictionary<string, string>> SnapshotAsync(this TestPharmacy pharmacy)
     {
         await using var s = await new Db(pharmacy.ConnectionString).OpenAsync();
         var tables = await s.QueryAsync("""
             SELECT schemaname || '.' || tablename FROM pg_tables
-            WHERE schemaname IN ('inventory', 'catalog') OR (schemaname, tablename) IN (('org', 'document_sequences'), ('platform', 'audit_logs'), ('platform', 'idempotency_records'))
+            WHERE schemaname IN ('inventory', 'catalog', 'sales') OR (schemaname, tablename) IN (('identity', 'manager_overrides'), ('org', 'document_sequences'), ('platform', 'audit_logs'), ('platform', 'idempotency_records'))
             """, r => r.GetString(0));
         var content = new Dictionary<string, string>();
         foreach (var table in tables)
