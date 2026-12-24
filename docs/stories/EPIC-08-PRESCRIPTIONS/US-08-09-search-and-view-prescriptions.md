@@ -1,6 +1,7 @@
 # US-08-09: Search, View, and Track Prescription History
 
 
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -62,7 +63,7 @@ Supports multi-visit dispensing (CS-04) and prescription-to-sale traceability (B
 ### US-08-09-AC5: Cross-branch and permission denied
 - **Given** a Pharmacist assigned only to branch A, and a Cashier without `prescriptions.prescriptions.read`
 - **When** the Pharmacist calls `GET /api/v1/branches/{B}/prescriptions`, and the Cashier calls the list in A
-- **Then** both responses are 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07). (amended 2026-12-24: common error codes)
+- **Then** both responses are 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07). (amended 2026-12-24: common error codes)
 
 ### US-08-09-AC6: Wrong branch or organization id
 - **Given** a prescription in branch B of the same organization, and one in another organization

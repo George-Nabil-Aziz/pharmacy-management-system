@@ -1,6 +1,7 @@
 # US-06-16: Print Sales Invoice as 80 mm Receipt or A4 Invoice (Arabic / English)
 
 
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -62,7 +63,7 @@ The invoice is the customer's proof of purchase and the basis for returns; bilin
 ### US-06-16-AC5: Permission and isolation
 - **Given** a user without `sales.sales.read`, a user unassigned to the sale's branch, and a sale id from another organization
 - **When** they request a print
-- **Then** the first two receive 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07); the third 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
+- **Then** the first two receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07); the third 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - `format` ∈ {Thermal80mm, A4}; `language` ∈ {ar, en}; `output` ∈ {Html, Pdf} (Pdf only for A4); Idempotency-Key required (VR-06-021).

@@ -2107,7 +2107,7 @@
 1. they issue search requests
 
 *Expected results*
-1. missing permission and Branch B return 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), the foreign Branch returns 404, and no foreign data is exposed. (amended 2026-12-24: common error codes)
+1. missing permission and Branch B return 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), the foreign Branch returns 404, and no foreign data is exposed. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 

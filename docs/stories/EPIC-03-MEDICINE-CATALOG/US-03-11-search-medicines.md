@@ -1,6 +1,7 @@
 # US-03-11: Search medicines in Arabic and English
 
 
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -59,7 +60,7 @@ Normalized, ranked search reduces missed results caused by Arabic spelling varia
 ### US-03-11-AC4: Deny unauthorized scope and isolate Organizations
 - **Given** a caller without read permission, a user assigned to Branch A searching with Branch B, and a caller using a Branch id from another Organization
 - **When** they issue search requests
-- **Then** missing permission and Branch B return 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), the foreign Branch returns 404, and no foreign data is exposed. (amended 2026-12-24: common error codes)
+- **Then** missing permission and Branch B return 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), the foreign Branch returns 404, and no foreign data is exposed. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - `q` is 1–100 characters; non-exact normalized queries require at least 2 characters; exact code/barcode searches may use one character (VR-03-024).

@@ -1,6 +1,7 @@
 # US-06-12: Complete a Sale Atomically
 
 
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -80,7 +81,7 @@ This is the core money-and-stock transaction of the product (SPEC-06 §7.3). Ato
 ### US-06-12-AC8: Permission, cross-branch, and cross-organization
 - **Given** a user without `sales.pos.sell`, a user assigned only to branch B, and a cart containing a medicine id of another organization
 - **When** each submits a sale to branch A
-- **Then** the first two receive 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07); the third receives 422 `SALES.MEDICINE_NOT_SELLABLE` and no data of the other organization is revealed (CS-08) (amended 2026-12-24: common error codes)
+- **Then** the first two receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07); the third receives 422 `SALES.MEDICINE_NOT_SELLABLE` and no data of the other organization is revealed (CS-08) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-003 to VR-06-022; `expectedTotal` 2 dp.

@@ -1,11 +1,13 @@
 # US-06-04: Price Resolution and Server Quote
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
 
 
 
@@ -81,6 +83,8 @@ Correct price resolution protects margins and customer trust; the quote endpoint
 ## Edge Cases
 - Branch override with a future effective date is ignored until effective (SPEC-03 effective dating).
 - Price change between quote and completion is caught by FR-06-029.
+- When several lines cannot be sold, the answer has the code of the first one and `errors` names all of them (2026-12-24).
+- The quote takes `cartId`, `overrideId` and `approvedDiscountPercent` and returns `requiredOverride` with the context hash when a manager must approve (SPEC-06 §8.5).
 - Quote of a cart containing an expired override id returns totals and flags `SALES.OVERRIDE_INVALID` as a warning (not consumed).
 
 ## Testing Notes

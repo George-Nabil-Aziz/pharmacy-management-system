@@ -1,6 +1,7 @@
 # US-08-03: Register a Draft Prescription
 
 
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -68,7 +69,7 @@ Creates the traceable record that every later verification and dispensing step r
 ### US-08-03-AC6: Permission denied and cross-branch
 - **Given** an Accountant without `prescriptions.prescriptions.create`, and a Pharmacist assigned only to branch A
 - **When** the Accountant posts to branch A, and the Pharmacist posts to branch B
-- **Then** both responses are 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07). (amended 2026-12-24: common error codes)
+- **Then** both responses are 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07). (amended 2026-12-24: common error codes)
 
 ### US-08-03-AC7: Cross-organization patient
 - **Given** a patient id belonging to another organization

@@ -724,7 +724,7 @@ Every transaction acquires locks in this class order, and within a class by asce
 
 1. `platform.idempotency_records` (insert; unique key)
 2. The business document row(s) being posted or transitioned (`sales.sales` for void/return, `stock_transfers`, `goods_receipts`, adjustments, stocktakes, …), then `procurement.purchase_orders`
-3. `sales.cash_sessions` (`FOR SHARE` for sales/refunds; `FOR UPDATE` for close)
+3. `sales.cash_sessions` (`FOR UPDATE` for every writer: sale, void, refund, cash in/out, close; decision 2026-12-24)
 4. `identity.manager_overrides` (consumption)
 5. Child counters: `prescriptions.prescription_items`, `procurement.purchase_order_lines`, `procurement.suppliers`, `procurement.supplier_invoices`, `catalog.medicines` (`last_purchase_cost` only)
 6. `inventory.batches` creation (find-or-create through the unique receipt or lineage key)

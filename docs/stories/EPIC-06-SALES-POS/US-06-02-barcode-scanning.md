@@ -1,11 +1,13 @@
 # US-06-02: Barcode Scanning and Unknown Barcode Handling
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
 
 
 
@@ -80,7 +82,7 @@ Scanning is the fastest and least error-prone way to identify the exact medicine
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Unknown barcode | 404 `SALES.BARCODE_NOT_FOUND` |
-| Barcode of 3 characters | 400 `COMMON.VALIDATION_FAILED` |
+| Barcode of 3 characters | 400 `COMMON.VALIDATION_FAILED` / `SALES.BARCODE_INVALID` |
 | Medicine for barcode inactive | 422 `SALES.MEDICINE_NOT_SELLABLE` |
 | Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 

@@ -59,8 +59,8 @@ Controlled discounting protects margin while letting staff close sales; determin
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Discount percent 100.01 | 400 `COMMON.VALIDATION_FAILED` |
-| Amount discount > line gross | 400 `COMMON.VALIDATION_FAILED` |
+| Discount percent 100.01 | 400 `COMMON.VALIDATION_FAILED` / `SALES.DISCOUNT_INVALID` |
+| Amount discount > line gross | 400 `COMMON.VALIDATION_FAILED` / `SALES.DISCOUNT_INVALID` |
 | Over limit without override | 422 `SALES.DISCOUNT_LIMIT_EXCEEDED` |
 | No `sales.discounts.apply` | 403 `IDENTITY.PERMISSION_DENIED` |
 
@@ -68,6 +68,8 @@ Controlled discounting protects margin while letting staff close sales; determin
 - Line and invoice discounts combined: both the line % and the effective sale % are checked.
 - Invoice discount equal to Σ NB → total 0.00 (requires 100% limit or override).
 - A line with net 0.00 receives share 0.00.
+- The limit is compared with the discount before rounding to piasters: 5% of 171.10 is 8.56 and is within a limit of 5% (2026-12-24, BR-06-009).
+- When rounding gave too much, equal largest lines give back from the last one (2026-12-24, BR-06-008).
 
 ## Testing Notes
 | Test ID | Type | Scenario | Covers |

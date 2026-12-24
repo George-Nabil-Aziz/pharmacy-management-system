@@ -63,6 +63,7 @@ A pharmacy organization in Egypt typically runs one to several branches staffed 
 
 
 
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 

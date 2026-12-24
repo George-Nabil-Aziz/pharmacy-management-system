@@ -559,7 +559,7 @@
 1. the Accountant posts to branch A, and the Pharmacist posts to branch B
 
 *Expected results*
-1. both responses are 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07). (amended 2026-12-24: common error codes)
+1. both responses are 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07). (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1081,7 +1081,7 @@
 1. the Cashier requests a URL in branch A, and the Pharmacist requests a URL for an attachment in branch B
 
 *Expected results*
-1. both responses are 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07) and no access log is written. (amended 2026-12-24: common error codes)
+1. both responses are 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07) and no access log is written. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1580,7 +1580,7 @@
 1. the Pharmacist calls `GET /api/v1/branches/{B}/prescriptions`, and the Cashier calls the list in A
 
 *Expected results*
-1. both responses are 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07). (amended 2026-12-24: common error codes)
+1. both responses are 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07). (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 

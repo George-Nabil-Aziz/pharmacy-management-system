@@ -1,11 +1,13 @@
 # US-06-09: Cash In and Cash Out Movements
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5; test scenarios TS-06-051: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
 
 
 
@@ -80,6 +82,7 @@ Unrecorded drawer movements are the most common source of cash variance; recordi
 
 ## Edge Cases
 - Concurrent cash out and cash refund on the same session serialize on the session row lock (`FOR UPDATE`); the second re-checks available cash.
+- The answer contains the movement and no balance, because the user can be the cashier who later counts the drawer (2026-12-24).
 - Retried request with the same Idempotency-Key does not double the movement.
 
 ## Testing Notes

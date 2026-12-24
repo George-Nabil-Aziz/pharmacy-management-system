@@ -1499,10 +1499,11 @@
 1. session `CS2` of `C1` is `Open` with opening float 300.00 and one cash sale of 120.00
 
 *Steps*
-1. `C1` requests the report for `CS2`
+1. a Manager requests the report for `CS2`, and `C1` requests the same (amended 2026-12-24: the count is blind for the owner of a session, SPEC-06 §11)
 
 *Expected results*
-1. the report has `type = "X"`, `final = false`, `expectedCash = 420.00`, and contains no `countedCash` or `variance` fields
+1. the Manager gets a report with `type = "X"`, `final = false`, `expectedCash = 420.00`, and no `countedCash` or `variance` fields
+2. `C1` gets 403 `IDENTITY.PERMISSION_DENIED`
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 

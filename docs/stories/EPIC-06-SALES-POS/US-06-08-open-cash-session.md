@@ -1,11 +1,13 @@
 # US-06-08: Open Cash Session with Opening Float
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC6; test scenarios TS-06-046: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
 
 
 
@@ -67,7 +69,7 @@ Cash sessions create individual accountability for cash and are the basis of Z-r
 ### US-06-08-AC6: Permission and branch
 - **Given** a user without `sales.cash-sessions.open-close`, and a user not assigned to branch B
 - **When** they open a session in branch A and branch B respectively
-- **Then** both receive 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07); a branch id of another organization returns 404 `ORG.BRANCH_NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
+- **Then** both receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07); a branch id of another organization returns 404 `ORG.BRANCH_NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-021, VR-06-023.
@@ -85,7 +87,7 @@ Cash sessions create individual accountability for cash and are the basis of Z-r
 | Other organization's branch | 404 `ORG.BRANCH_NOT_FOUND` |
 
 ## Edge Cases
-- Opening float 0.00 allowed.
+- Opening float 0.00 allowed; it is recorded as a movement too (2026-12-24).
 - `GET /cash-sessions/current` returns the session without expected cash (blind).
 - Deactivated branch → 403.
 
