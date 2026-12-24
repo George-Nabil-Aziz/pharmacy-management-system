@@ -72,6 +72,8 @@ Every open decision has a default that the documentation and stories already fol
 | 2026-11-10 | `PricesIncludeTax` is organization-level only (uniform tax mode) | SPEC-06, SPEC-02 OD-02-11 |
 | 2026-11-10 | Per-role discount limits stored in the `RoleDiscountLimits` organization setting, not on `Role` | SPEC-06, SPEC-01 OD-01-04 |
 | 2026-11-10 | Error prefix `IDENTITY.*` (not `AUTH.*`); POS override entity `ManagerOverride`; audit chain sealed asynchronously every 10 s with daily external anchoring in V1; ledger partitioned by `business_date`; lock timeout 3 s with 2 retries; restock into expired/quarantined batch forbidden | ADR-003, ADR-005, ADR-008, SPEC-01, SPEC-04, SPEC-06, SPEC-10 |
+| **2026-12-24** | **Suppliers:** SPEC-10 §8.3 has no event codes for supplier master data, so these are used: `PROCUREMENT.SUPPLIER_CREATED`, `_UPDATED`, `_DEACTIVATED`, `_REACTIVATED`, `PROCUREMENT.SUPPLIER_CONTACT_ADDED`, `_UPDATED`, `_REMOVED`. Two field codes were missing too: `PROCUREMENT.SUPPLIER_CODE_INVALID` (VR-05-002 format) and `PROCUREMENT.CONTACT_NAME_INVALID` | US-05-01, US-05-02, US-05-03 |
+| **2026-12-24** | Supplier contacts are removed physically with the old values in the audit log (nothing refers to them). Contact changes of one supplier run one after the other on the supplier row lock, so of two simultaneous switches of the primary contact the last one wins instead of answering 412; there is never more than one primary | US-05-03, DATABASE-DESIGN §3.5 |
 
 ## 3. Global open decisions
 

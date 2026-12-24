@@ -28,6 +28,7 @@
     <Project Path="tests/Pharmacy.BuildingBlocks.Tests/Pharmacy.BuildingBlocks.Tests.csproj" />
     <Project Path="tests/Pharmacy.IntegrationTests/Pharmacy.IntegrationTests.csproj" />
     <Project Path="tests/Pharmacy.Modules.Identity.Tests/Pharmacy.Modules.Identity.Tests.csproj" />
+    <Project Path="tests/Pharmacy.Modules.Procurement.Tests/Pharmacy.Modules.Procurement.Tests.csproj" />
     <Project Path="tests/Pharmacy.TestKit/Pharmacy.TestKit.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Catalog/">
