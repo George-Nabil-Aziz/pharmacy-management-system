@@ -6,9 +6,10 @@ import { ApiError, toFieldErrors } from '../api/client';
 
 /**
  * React Hook Form with a Zod schema whose messages are error codes. Errors the server reports for a field of the form
- * appear under that field; anything else is returned as `failure` for the page to show.
+ * appear under that field; anything else is returned as `failure` for the page to show. `serverNames` lists the fields
+ * the server calls differently: `{ password: 'newPassword' }`.
  */
-export function useApiForm<T extends FieldValues>(schema: z.ZodType<T, T>, defaultValues: DefaultValues<T>, submit: (values: T) => Promise<unknown>) {
+export function useApiForm<T extends FieldValues>(schema: z.ZodType<T, T>, defaultValues: DefaultValues<T>, submit: (values: T) => Promise<unknown>, serverNames: Record<string, Path<T>> = {}) {
   const form = useForm<T, unknown, T>({ resolver: zodResolver(schema), defaultValues });
   const [failure, setFailure] = useState<unknown>(null);
 
@@ -17,7 +18,7 @@ export function useApiForm<T extends FieldValues>(schema: z.ZodType<T, T>, defau
     try {
       await submit(values);
     } catch (error) {
-      const fields = error instanceof ApiError ? Object.entries(toFieldErrors(error)).filter(([name]) => name in values) : [];
+      const fields = error instanceof ApiError ? Object.entries(toFieldErrors(error)).map(([name, code]) => [serverNames[name] ?? name, code]).filter(([name]) => name in values) : [];
       for (const [name, code] of fields) form.setError(name as Path<T>, { message: code });
       if (fields.length === 0) setFailure(error);
     }

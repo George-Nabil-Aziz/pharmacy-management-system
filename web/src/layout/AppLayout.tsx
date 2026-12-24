@@ -1,9 +1,12 @@
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet } from 'react-router';
 import { signOut } from '../auth/actions';
-import { useSession } from '../auth/session';
+import { chooseTheme } from '../auth/preferences';
+import { useActiveBranch, useSession } from '../auth/session';
 import { usePreferences, type Theme } from '../stores/preferences';
 import { Button } from '../ui/Button';
+import { Loading } from '../ui/QueryView';
 import { LanguageButton } from './LanguageButton';
 import { NAVIGATION } from './navigation';
 
@@ -13,8 +16,8 @@ const THEMES: Theme[] = ['system', 'light', 'dark'];
 export function AppLayout() {
   const { t } = useTranslation('navigation');
   const me = useSession((s) => s.me)!;
-  const { theme, setTheme } = usePreferences();
-  const branch = me.branches.find((b) => b.isDefault) ?? me.branches[0];
+  const theme = usePreferences((s) => s.theme);
+  const branch = useActiveBranch();
   const items = NAVIGATION.filter((i) => (!i.permission || me.permissions.includes(i.permission)) && (branch || !i.path.includes(':branchId')));
 
   return (
@@ -33,7 +36,7 @@ export function AppLayout() {
         </p>
         <label className="flex items-center gap-2">
           <span className="text-muted">{t('theme')}</span>
-          <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)} className="rounded-md border border-field-line bg-surface px-2 py-1">
+          <select value={theme} onChange={(e) => chooseTheme(e.target.value as Theme)} className="rounded-md border border-field-line bg-surface px-2 py-1">
             {THEMES.map((value) => (
               <option key={value} value={value}>
                 {t(`themes.${value}`)}
@@ -56,7 +59,7 @@ export function AppLayout() {
               <li key={item.path}>
                 <NavLink
                   to={item.path.replace(':branchId', branch?.id ?? '')}
-                  end={item.path === '/'}
+                  end={NAVIGATION.some((other) => other !== item && other.path.startsWith(item.path))}
                   className={({ isActive }) => `block rounded-md px-3 py-2 ${isActive ? 'bg-accent-soft font-semibold' : 'hover:bg-accent-soft'}`}
                 >
                   {t(item.label)}
@@ -66,7 +69,7 @@ export function AppLayout() {
           </ul>
         </nav>
         <main id="content" className="min-w-0 flex-1 p-6">
-          {branch ? <Outlet /> : <p>{t('noBranch')}</p>}
+          <Suspense fallback={<Loading />}>{branch ? <Outlet /> : <p>{t('noBranch')}</p>}</Suspense>
         </main>
       </div>
     </div>

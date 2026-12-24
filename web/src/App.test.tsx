@@ -1,42 +1,16 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import App from './App';
+import { describe, expect, it } from 'vitest';
 import { apiFetch } from './api/client';
+import { chooseTheme } from './auth/preferences';
 import { useSession } from './auth/session';
-import { usePreferences } from './stores/preferences';
+import { api, me, openAs, renderApp, stubApi } from './test/app';
 
-type Handler = (request: { method: string; headers: Headers; body: unknown }) => { status?: number; body?: unknown };
-let handlers: Record<string, Handler>;
-let calls: string[];
-
-const me = {
-  userId: 'u1', fullName: 'منى عادل', email: 'mona@example.eg', roles: ['CASHIER'], permissions: ['sales.pos.sell'],
-  branches: [{ id: 'b1', code: 'CAI01', name: 'الفرع الرئيسي', timeZone: 'Africa/Cairo', isDefault: true }], mustChangePassword: false,
-};
-const signedOut: Handler = () => ({ status: 401, body: { code: 'IDENTITY.REFRESH_TOKEN_INVALID' } });
-
-beforeEach(() => {
-  calls = [];
-  handlers = { 'POST /auth/refresh': signedOut };
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
-    const name = `${init.method ?? 'GET'} ${url.replace('/api/v1', '')}`;
-    calls.push(name);
-    const { status = 200, body } = handlers[name]?.({ method: init.method ?? 'GET', headers: new Headers(init.headers), body: init.body ? JSON.parse(init.body as string) : undefined }) ?? { status: 404, body: { code: 'COMMON.NOT_FOUND' } };
-    return new Response(body === undefined ? null : JSON.stringify(body), { status });
-  });
-  window.history.replaceState(null, '', '/');
-  useSession.setState({ status: 'unknown', accessToken: null, me: null });
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  act(() => usePreferences.setState({ language: 'ar', theme: 'system' }));
-});
+stubApi();
 
 describe('App', () => {
   it('starts at the login page in Arabic RTL and switches to English LTR', async () => {
-    render(<App />);
+    renderApp();
     expect(await screen.findByRole('heading', { name: 'تسجيل الدخول' })).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('dir', 'rtl');
 
@@ -48,19 +22,19 @@ describe('App', () => {
   });
 
   it('applies the dark class for the dark theme and removes it for light', async () => {
-    render(<App />);
+    renderApp();
     await screen.findByRole('heading');
-    act(() => usePreferences.getState().setTheme('dark'));
+    act(() => chooseTheme('dark'));
     expect(document.documentElement).toHaveClass('dark');
-    act(() => usePreferences.getState().setTheme('light'));
+    act(() => chooseTheme('light'));
     expect(document.documentElement).not.toHaveClass('dark');
   });
 
   it('signs in and out', async () => {
-    handlers['POST /auth/login'] = () => ({ body: { accessToken: 't1' } });
-    handlers['GET /auth/me'] = ({ headers }) => (headers.get('Authorization') === 'Bearer t1' ? { body: me } : { status: 401, body: {} });
-    handlers['POST /auth/logout'] = () => ({ status: 204 });
-    render(<App />);
+    api.on('POST /auth/login', () => ({ body: { accessToken: 't1' } }));
+    api.on('GET /auth/me', ({ headers }) => (headers.get('Authorization') === 'Bearer t1' ? { body: me } : { status: 401, body: {} }));
+    api.on('POST /auth/logout', () => ({ status: 204 }));
+    renderApp();
     await userEvent.type(await screen.findByLabelText('البريد الإلكتروني'), 'mona@example.eg');
     await userEvent.type(screen.getByLabelText('كلمة المرور'), 'Nile-Pharma-2026{Enter}');
 
@@ -72,41 +46,64 @@ describe('App', () => {
   });
 
   it('explains a locked account in the user language', async () => {
-    handlers['POST /auth/login'] = () => ({ status: 423, body: { code: 'IDENTITY.ACCOUNT_LOCKED', title: 'x', retryAfterSeconds: 900 } });
-    render(<App />);
+    api.on('POST /auth/login', () => ({ status: 423, body: { code: 'IDENTITY.ACCOUNT_LOCKED', title: 'x', retryAfterSeconds: 900 } }));
+    renderApp();
     await userEvent.type(await screen.findByLabelText('البريد الإلكتروني'), 'mona@example.eg');
     await userEvent.type(screen.getByLabelText('كلمة المرور'), 'wrong{Enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent('حاول بعد 15 دقيقة');
   });
 
   it('continues the session after a page load, and asks for a new password when that is required', async () => {
-    handlers['POST /auth/refresh'] = () => ({ body: { accessToken: 't2' } });
-    handlers['GET /auth/me'] = () => ({ body: { ...me, mustChangePassword: true } });
-    render(<App />);
+    api.on('POST /auth/refresh', () => ({ body: { accessToken: 't2' } }));
+    api.on('GET /auth/me', () => ({ body: { ...me, mustChangePassword: true } }));
+    renderApp();
     expect(await screen.findByRole('heading', { name: 'تغيير كلمة المرور' })).toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText('كلمة المرور الحالية'), 'temp');
     await userEvent.type(screen.getByLabelText('كلمة المرور الجديدة'), 'short1');
     await userEvent.click(screen.getByRole('button', { name: 'حفظ كلمة المرور' }));
     expect(await screen.findByText('استخدم 10 أحرف على الأقل.')).toBeInTheDocument();
-    expect(calls).not.toContain('POST /auth/password/change');
+    expect(api.sent('POST /auth/password/change')).toHaveLength(0);
   });
 
   it('renews an expired token once for simultaneous requests, because a reused refresh token ends the session', async () => {
     useSession.setState({ status: 'signedIn', accessToken: 'old', me });
-    handlers['POST /auth/refresh'] = () => ({ body: { accessToken: 'new' } });
-    handlers['GET /things'] = ({ headers }) => (headers.get('Authorization') === 'Bearer new' ? { body: ['ok'] } : { status: 401, body: {} });
+    api.on('POST /auth/refresh', () => ({ body: { accessToken: 'new' } }));
+    api.on('GET /things', ({ headers }) => (headers.get('Authorization') === 'Bearer new' ? { body: ['ok'] } : { status: 401, body: {} }));
 
     const results = await Promise.all([apiFetch('/things'), apiFetch('/things'), apiFetch('/things')]);
 
     expect(results).toEqual([['ok'], ['ok'], ['ok']]);
-    expect(calls.filter((c) => c === 'POST /auth/refresh')).toHaveLength(1);
+    expect(api.sent('POST /auth/refresh')).toHaveLength(1);
   });
 
   it('returns to the login page when the session has ended', async () => {
     useSession.setState({ status: 'signedIn', accessToken: 'old', me });
-    handlers['GET /things'] = () => ({ status: 401, body: { code: 'IDENTITY.SESSION_REVOKED' } });
+    api.on('GET /things', () => ({ status: 401, body: { code: 'IDENTITY.SESSION_REVOKED' } }));
     await expect(apiFetch('/things')).rejects.toMatchObject({ code: 'IDENTITY.SESSION_REVOKED' });
     await waitFor(() => expect(useSession.getState().status).toBe('signedOut'));
+  });
+
+  it('applies the language and theme kept on the server after sign-in and saves a new choice there (US-10-20)', async () => {
+    openAs('/', {}, 'en');
+    api.on('GET /me/preferences', () => ({ body: { language: null, theme: 'Dark', effectiveLanguage: 'en' } }));
+    api.on('PUT /me/preferences', () => ({ body: {} }));
+    const theme = await screen.findByLabelText('Theme');
+    expect(theme).toHaveValue('dark');
+
+    await userEvent.selectOptions(theme, 'Light');
+    await waitFor(() => expect(api.sent('PUT /me/preferences')[0]?.body).toEqual({ language: null, theme: 'Light' }));
+    await userEvent.click(screen.getByRole('button', { name: 'العربية' }));
+    await waitFor(() => expect(api.sent('PUT /me/preferences')[1]?.body).toEqual({ language: 'ar', theme: 'Light' }));
+  });
+
+  it('shows what the server says about the password of an invitation under the field', async () => {
+    window.history.replaceState(null, '', '/accept-invitation?token=abc');
+    api.on('POST /auth/invitations/accept', () => ({ status: 400, body: { code: 'COMMON.VALIDATION_FAILED', errors: { password: ['IDENTITY.PASSWORD_BLOCKLISTED'] } } }));
+    renderApp();
+    await userEvent.type(await screen.findByLabelText('كلمة المرور الجديدة'), 'password123');
+    await userEvent.type(screen.getByLabelText('أعد كتابة كلمة المرور الجديدة'), 'password123{Enter}');
+    expect(await screen.findByText('كلمة المرور شائعة جدًا. اختر غيرها.')).toBeInTheDocument();
+    expect(screen.getByLabelText('كلمة المرور الجديدة')).toBeInvalid();
   });
 });
