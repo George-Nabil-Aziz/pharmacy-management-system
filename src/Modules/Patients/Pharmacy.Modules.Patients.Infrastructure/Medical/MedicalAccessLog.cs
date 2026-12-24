@@ -7,6 +7,7 @@ using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Organization.Contracts;
+using Pharmacy.Modules.Patients.Contracts;
 
 namespace Pharmacy.Modules.Patients.Infrastructure.Medical;
 
@@ -23,13 +24,14 @@ public sealed record AccessLogPage(IReadOnlyList<AccessLogEntry> Items, string? 
 /// The log of every answer that contains medical data (US-07-05, BR-G-29). An endpoint may answer with medical data only
 /// after <see cref="WriteAsync"/> returned no error and its transaction was committed.
 /// </summary>
-public sealed partial class MedicalAccessLog(Db db, IBranchDirectory branches, TimeProvider clock, ILogger<MedicalAccessLog> logger)
+public sealed partial class MedicalAccessLog(Db db, IBranchDirectory branches, TimeProvider clock, ILogger<MedicalAccessLog> logger) : IMedicalAccessLog
 {
     public const string AllergyStatus = "AllergyStatus";
     public const string Allergies = "Allergies";
+    private const string Prescriptions = "Prescriptions";
 
     private static readonly string[] Categories =
-        [AllergyStatus, Allergies, "Conditions", "Notes", "MedicationHistory", "Prescriptions", "Timeline", "Acknowledgements", "NationalId", "FullExport"];
+        [AllergyStatus, Allergies, "Conditions", "Notes", "MedicationHistory", Prescriptions, "Timeline", "Acknowledgements", "NationalId", "FullExport"];
 
     private static readonly Error Unavailable = new("PATIENTS.ACCESS_LOG_UNAVAILABLE", "Medical data cannot be shown because the access could not be recorded.", ErrorKind.Unavailable);
 
@@ -57,6 +59,14 @@ public sealed partial class MedicalAccessLog(Db db, IBranchDirectory branches, T
             LogWriteFailed(ex, access.Endpoint);
             return Unavailable;
         }
+    }
+
+    public async Task<bool> TryRecordAsync(DbTransaction transaction, PrescriptionAccess access, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(access);
+        var none = new HashSet<string>();
+        var actor = new Actor(access.UserId, access.OrganizationId, Guid.Empty, access.UserName, none, none, false, [], false, access.TraceId);
+        return await WriteAsync(DbSession.Join(transaction, cancellationToken), new MedicalAccess(actor, access.BranchId, access.Endpoint), access.PatientId, Prescriptions) is null;
     }
 
     /// <summary>Entries of one patient, newest first (FR-07-019). Reading them is itself audited.</summary>
