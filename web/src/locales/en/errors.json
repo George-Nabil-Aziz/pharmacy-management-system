@@ -235,5 +235,14 @@
   "PRESCRIPTIONS.ITEM_MEDICINE_XOR_TEXT": "Choose a medicine or type a name, not both.",
   "PRESCRIPTIONS.QUANTITY_INVALID": "Enter a whole number: a quantity from 1 to 9,999, or 1 to 365 days.",
   "PRESCRIPTIONS.ROUTE_INVALID": "Choose the route from the list.",
-  "PRESCRIPTIONS.QUERY_INVALID": "The filters are not valid. The first date must not be after the last one."
+  "PRESCRIPTIONS.QUERY_INVALID": "The filters are not valid. The first date must not be after the last one.",
+  "SALES.CARD_REFERENCE_REQUIRED": "Enter the reference from the card terminal.",
+  "SALES.CARD_REFERENCE_INVALID": "The reference has 4 to 40 English letters or digits.",
+  "SALES.PAYMENT_INSUFFICIENT": "The payments are less than the total.",
+  "SALES.PAYMENT_EXCEEDS_TOTAL": "The card payments are more than the total.",
+  "SALES.PAYMENT_NOT_NEEDED": "The card covers the total, so no cash is needed.",
+  "SALES.TOO_MANY_PAYMENTS": "One cash payment and at most three cards are possible.",
+  "SALES.PRESCRIPTION_REQUIRED": "This medicine is sold only with a prescription.",
+  "SALES.CONTROLLED_DISPENSE_FORBIDDEN": "Controlled medicine: only a pharmacist may dispense it, with a verified prescription.",
+  "SALES.PRICE_MISMATCH": "The price has changed. Tell the customer the new total before you continue."
 }
