@@ -1,10 +1,12 @@
 # US-05-03: Manage supplier contacts
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5; test scenarios TS-05-015: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -76,6 +78,7 @@ VR-05-005, VR-05-006, VR-05-007; contact name 2–100 chars; job title ≤ 100 c
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | 21st contact | 422 `PROCUREMENT.CONTACT_LIMIT_EXCEEDED` |
+| Name missing or not 2–100 characters | 400 `COMMON.VALIDATION_FAILED` (`PROCUREMENT.CONTACT_NAME_INVALID`) |
 | Invalid mobile / email | 400 `COMMON.VALIDATION_FAILED` (`PROCUREMENT.PHONE_INVALID` / `PROCUREMENT.EMAIL_INVALID`) |
 | Stale If-Match | 412 `COMMON.CONCURRENCY_CONFLICT` |
 | Contact id of another supplier or organization | 404 `COMMON.NOT_FOUND` |
@@ -84,7 +87,8 @@ VR-05-005, VR-05-006, VR-05-007; contact name 2–100 chars; job title ≤ 100 c
 ## Edge Cases
 - Phone numbers are stored normalized to `+20` E.164 form; "01012345678" and "+201012345678" are equal.
 - Removing the primary contact leaves the supplier with no primary contact (allowed).
-- Two concurrent requests both setting a different primary: the partial unique index guarantees one succeeds; the other returns 412 and can retry.
+- Two concurrent requests both setting a different primary run one after the other (supplier row lock), so the last one wins; there is never more than one primary (amended 2026-12-24).
+- A removed contact is deleted physically; the audit entry keeps the old values.
 
 ## Testing Notes
 | Test ID | Type | Scenario | Covers |

@@ -61,6 +61,8 @@ A pharmacy organization in Egypt typically runs one to several branches staffed 
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -113,9 +115,9 @@ Every authenticated user may, without any permission: call `/auth/me`, read and 
 
 ### 5.3 Default permission sets of system roles
 
-System roles are seeded per organization at provisioning and are read-only (BR-01-012). The matrix below was confirmed by the product owner on 2026-12-24 (OD-01-10). `OWNER` always holds every organization permission of the catalog, including permissions added in later releases; the platform-only permissions (`org.platform-organizations.*`) are never granted to an organization role.
+System roles are seeded per organization at provisioning and are read-only (BR-01-012). The matrix below is what the system grants. The product owner decided its disputed points on 2026-12-24 (OD-01-10). `OWNER` always holds every organization permission of the catalog, including permissions added in later releases; the platform-only permissions (`org.platform-organizations.*`) are never granted to an organization role.
 
-The matrix is code (`SystemRoles`), not data: a release changes the permissions of a system role for every organization at once. There is no `role_permissions` table until custom roles are built (US-01-09). Where another specification lists default grants (its §5.2) and differs, this matrix wins.
+The matrix is code (`SystemRoles`), not data: a release changes the permissions of a system role for every organization at once. There is no `role_permissions` table until custom roles are built (US-01-09). Where another specification lists default grants and differs, this matrix is what applies; grants that a specification asks for and this matrix lacks are listed for the owner in [SDD-GAPS.md](../roadmap/SDD-GAPS.md).
 
 | Role | Default permissions |
 |---|---|
@@ -579,7 +581,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 | OD-01-07 | Email-existence disclosure via 409 on invite/signup versus an enumeration-safe asynchronous flow | v1: 409 with rate limiting |
 | OD-01-08 | Storage of platform administrator audit events (outside organization hash chains) | Separate platform audit stream in SPEC-10 |
 | OD-01-09 | Make MFA mandatory for platform administrators before SaaS launch (MFA is P2) | Mandatory for platform admins as soon as US-01-18 ships |
-| OD-01-10 | Confirmation of the default system role permission matrix (§5.3) | **Resolved 2026-12-24 by the product owner:** the matrix of §5.3, with these additions to the first proposal: `PHARMACIST` and `INVENTORY` create and edit medicines, `PHARMACIST` classifies them, `CASHIER` registers prescriptions, `MANAGER` may assign `PHARMACIST` and `CASHIER`. |
+| OD-01-10 | Confirmation of the default system role permission matrix (§5.3) | **Resolved 2026-12-24 by the product owner:** `PHARMACIST` and `INVENTORY` create and edit medicines, `PHARMACIST` classifies them, `CASHIER` registers prescriptions, only `OWNER` and `PHARMACIST` verify, cancel and dispense them, `MANAGER` may assign `PHARMACIST` and `CASHIER`. The rest is as proposed in §5.3; further grants that module specifications ask for are open (SDD-GAPS). |
 | OD-01-11 | Password reset via SMS/WhatsApp OTP for the Egyptian market | Out of scope v1 |
 
 ## 20. Regulatory Review Items
