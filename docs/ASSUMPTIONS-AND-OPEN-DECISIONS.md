@@ -149,6 +149,7 @@ Every open decision has a default that the documentation and stories already fol
 | **2026-12-24** | Neither the submitter nor the person who entered the document may approve or reject it; the database enforces this for approvals | BR-G-28, SPEC-04 §11 rule 5, FR-04-037 |
 | **2026-12-24** | A document that needs approval must already be possible when it is submitted (enough stock), and is checked again when it is approved | US-04-11-AC4, US-04-12-AC4 |
 | **2026-12-24** | **Not built with adjustments and write-offs:** the notifications to approvers and submitters (`ADJUSTMENT_PENDING_APPROVAL` is US-10-10, V1; the list can be filtered by `PendingApproval`), and the optional evidence file of a write-off. New codes: 422 `INVENTORY.NO_EXPIRED_STOCK` when there is nothing to prefill, audit event `INVENTORY.WRITE_OFF_SUBMITTED` | US-04-11-AC2, US-04-12-AC3, FR-04-039, FR-10-027 |
+| **2026-12-24** | A correction that would make a batch equal to another one (same number, expiry date, cost and supplier) is refused with the new code 409 `INVENTORY.BATCH_EXISTS`; the stock is moved with a reclassification. Setting the selling price of a batch is audited as `INVENTORY.BATCH_METADATA_UPDATED` | US-04-14, BR-04-004 |
 
 ## 3. Global open decisions
 

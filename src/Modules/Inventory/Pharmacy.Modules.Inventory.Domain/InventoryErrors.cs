@@ -22,6 +22,11 @@ public static class InventoryErrors
         => new("INVENTORY.BATCH_EXPIRY_MISMATCH", "This batch number is known with another expiry date.", ErrorKind.Unprocessable,
             Extensions: new Dictionary<string, object?> { ["medicineId"] = medicineId, ["batchNumber"] = batchNumber, ["existingExpiryDate"] = existing });
 
+    public static readonly Error BatchMetadataLocked
+        = new("INVENTORY.BATCH_METADATA_LOCKED", "This batch already has movements. Correct it with a reclassification adjustment.", ErrorKind.Conflict);
+
+    public static readonly Error BatchExists = new("INVENTORY.BATCH_EXISTS", "The same batch exists already. Move the stock with a reclassification adjustment.", ErrorKind.Conflict);
+
     public static Error MedicineInactive(Guid medicineId)
         => new("INVENTORY.MEDICINE_INACTIVE", "An inactive medicine cannot get new stock.", ErrorKind.Unprocessable, Extensions: new Dictionary<string, object?> { ["medicineId"] = medicineId });
 

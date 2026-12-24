@@ -7,7 +7,7 @@ using Pharmacy.Modules.Inventory.Infrastructure.Batches;
 
 namespace Pharmacy.Modules.Inventory.Infrastructure.Endpoints;
 
-/// <summary>Batches of a branch (US-04-01).</summary>
+/// <summary>Batches of a branch and their corrections (US-04-01, US-04-14).</summary>
 public static class BatchEndpoints
 {
     internal const string BranchPath = "/api/v1/branches/{branchId}/inventory";
@@ -22,6 +22,12 @@ public static class BatchEndpoints
 
         app.MapGet(BranchPath + "/batches/{id:guid}", async (Guid branchId, Guid id, HttpContext http, BatchQueries batches, CancellationToken ct)
             => http.Reply(await batches.GetAsync(http.Actor(), branchId, id, ct), b => b.Etag)).RequirePermission("inventory.batches.read");
+
+        app.MapPatch(BranchPath + "/batches/{id:guid}/metadata", async (Guid branchId, Guid id, BatchMetadataInput input, HttpContext http, BatchCorrection correction, CancellationToken ct)
+            => http.Reply(await correction.CorrectAsync(http.Actor(), branchId, id, input, http.IfMatch(), ct), b => b.Etag)).RequirePermission("inventory.batches.update-metadata");
+
+        app.MapPut(BranchPath + "/batches/{id:guid}/selling-price-override", async (Guid branchId, Guid id, BatchPriceInput input, HttpContext http, BatchCorrection correction, CancellationToken ct)
+            => http.Reply(await correction.SetPriceAsync(http.Actor(), branchId, id, input, http.IfMatch(), ct), b => b.Etag)).RequirePermission("inventory.batches.update-metadata");
         return app;
     }
 }

@@ -19,6 +19,7 @@ public static class InventoryModule
         .AddSingleton<IInventoryLedger, InventoryLedger>()
         .AddSingleton<IInventoryAllocation, InventoryAllocation>()
         .AddSingleton<BatchQueries>()
+        .AddSingleton<BatchCorrection>()
         .AddSingleton<StockOverview>()
         .AddSingleton<StockDocuments>()
         .AddSingleton<OpeningBalanceService>()
