@@ -5,6 +5,24 @@ public sealed record AuditEvent(string Code, string Category)
 {
     /// <summary>Rows are written together with the change, so only the events that record a refusal have failed.</summary>
     public string Outcome => Code is "IDENTITY.LOGIN_FAILED" or "IDENTITY.OVERRIDE_DENIED" ? "Failed" : "Succeeded";
+
+    /// <summary>The specification that defines the event.</summary>
+    public string OwnerSpec => Code.Split('.')[0] switch
+    {
+        "IDENTITY" => "SPEC-01",
+        "ORG" => "SPEC-02",
+        "CATALOG" => "SPEC-03",
+        "INVENTORY" => "SPEC-04",
+        "PROCUREMENT" => "SPEC-05",
+        "SALES" => "SPEC-06",
+        "PATIENTS" => "SPEC-07",
+        "PRESCRIPTIONS" => "SPEC-08",
+        "FINANCE" => "SPEC-09",
+        _ => "SPEC-10",
+    };
+
+    /// <summary>How long entries are kept (SPEC-10 §8.3); today all of them are kept for good.</summary>
+    public string RetentionClass => Category switch { "Security" => "SEC", "Financial" => "FIN", "Medical" => "PHI", _ => "CFG" };
 }
 
 /// <summary>

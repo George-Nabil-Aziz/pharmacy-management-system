@@ -100,6 +100,7 @@ public sealed class PrescriptionAttachmentsTests(TestPharmacy pharmacy) : IClass
         (await pharmacy.Owner.DeleteAsync($"{url}/{first["attachmentId"].GetGuid()}")).Status.Should().Be(204);
         (await pharmacy.Owner.DeleteAsync($"{url}/{first["attachmentId"].GetGuid()}")).Code.Should().Be("PRESCRIPTIONS.NOT_FOUND");
         StoredFiles.Should().Be(files, "the file is kept");
+        (await pharmacy.AuditCountAsync("PRESCRIPTIONS.ATTACHMENT_REMOVED", prescription.Id)).Should().Be(1);
         (await pharmacy.Owner.GetAsync(url)).Body.GetArrayLength().Should().Be(1);
         var pharmacist = await pharmacy.UserAsync(SystemRoles.Pharmacist);
         (await pharmacist.GetAsync(Content(url, first))).Code.Should().Be("PRESCRIPTIONS.NOT_FOUND");

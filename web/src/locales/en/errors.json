@@ -60,6 +60,7 @@
   "IDENTITY.REASON_REQUIRED": "Give a reason of 3 to 500 characters.",
   "IDENTITY.RESET_MODE_INVALID": "Choose how to reset the password.",
   "IDENTITY.SESSION_NOT_FOUND": "The session was not found.",
+  "IDENTITY.ORIGIN_NOT_ALLOWED": "The request did not come from the pharmacy application. Open it at its usual address and try again.",
   "IDENTITY.OVERRIDE_DENIED": "Not approved. Check the manager's sign-in details and permissions.",
   "IDENTITY.OVERRIDE_CONTEXT_INVALID": "The approval request is not valid.",
   "IDENTITY.OVERRIDE_PERMISSION_NOT_ELIGIBLE": "A manager cannot approve this action here.",
@@ -244,5 +245,7 @@
   "SALES.TOO_MANY_PAYMENTS": "One cash payment and at most three cards are possible.",
   "SALES.PRESCRIPTION_REQUIRED": "This medicine is sold only with a prescription.",
   "SALES.CONTROLLED_DISPENSE_FORBIDDEN": "Controlled medicine: only a pharmacist may dispense it, with a verified prescription.",
-  "SALES.PRICE_MISMATCH": "The price has changed. Tell the customer the new total before you continue."
+  "SALES.PRICE_MISMATCH": "The price has changed. Tell the customer the new total before you continue.",
+  "COMMON.METHOD_NOT_ALLOWED": "This is not possible here.",
+  "AUDIT.WRITE_FAILED": "The change was not saved because it could not be recorded in the audit log. Tell the person who looks after the system."
 }

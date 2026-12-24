@@ -1,21 +1,41 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Npgsql;
+using Pharmacy.BuildingBlocks.Domain;
+using Pharmacy.BuildingBlocks.Infrastructure.Audit;
+using Pharmacy.BuildingBlocks.Web;
 
 namespace Pharmacy.Host;
 
-/// <summary>Lock timeouts, and deadlocks that repeat, are temporary: the client gets 503 and may retry (DATABASE-DESIGN §8.4).</summary>
+/// <summary>
+/// Lock timeouts, and deadlocks that repeat, are temporary: the client gets 503 and may retry (DATABASE-DESIGN §8.4). A failed
+/// audit entry has a code of its own, because it means that nobody can work until it is repaired (US-10-01-AC2).
+/// </summary>
 public sealed class DatabaseExceptionHandler : IExceptionHandler
 {
+    private static readonly Error LockTimeout = new("COMMON.LOCK_TIMEOUT", "The data is busy. Please try again.", ErrorKind.Unavailable);
+    private static readonly Error TransientConflict = new("COMMON.TRANSIENT_CONFLICT", "The data is busy. Please try again.", ErrorKind.Unavailable);
+    private static readonly Error AuditFailed = new("AUDIT.WRITE_FAILED", "The change was not saved because it could not be recorded in the audit log.", ErrorKind.Internal);
+
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        if (exception is not PostgresException { SqlState: PostgresErrorCodes.LockNotAvailable or PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure } busy)
+        var error = exception switch
+        {
+            PostgresException { SqlState: PostgresErrorCodes.LockNotAvailable } => LockTimeout,
+            PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure } => TransientConflict,
+            AuditWriteException => AuditFailed,
+            _ => null,
+        };
+        if (error is null)
         {
             return false;
         }
 
-        httpContext.Response.Headers.RetryAfter = "1";
-        await Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "The data is busy. Please try again.",
-            extensions: new Dictionary<string, object?> { ["code"] = busy.SqlState == PostgresErrorCodes.LockNotAvailable ? "COMMON.LOCK_TIMEOUT" : "COMMON.TRANSIENT_CONFLICT", ["traceId"] = httpContext.TraceIdentifier }).ExecuteAsync(httpContext);
+        if (error.Kind == ErrorKind.Unavailable)
+        {
+            httpContext.Response.Headers.RetryAfter = "1";
+        }
+
+        await httpContext.Problem(error).ExecuteAsync(httpContext);
         return true;
     }
 }

@@ -40,6 +40,9 @@ internal static class OrganizationEndpoints
                 ? http.Reply(await service.UpdateAsync(http.Actor(), branchId, request, etag, http.RequestAborted), b => b.ETag)
                 : http.Problem(Errors.PreconditionRequired)).RequirePermission("org.branches.update");
 
+        api.MapGet("/branches/{branchId}/document-sequences", async (Guid branchId, int? year, HttpContext http, DocumentNumbers.DocumentSequences sequences)
+            => http.Reply(await sequences.ListAsync(http.Actor(), branchId, year, http.RequestAborted))).RequirePermission("settings.branch.manage");
+
         api.MapGet("/settings/definitions", () => Results.Ok(SettingsRegistry.All.Values.Select(d
             => new { d.Key, Scope = d.Scope.ToString(), Type = d.Type.ToString(), d.Default, d.Min, d.Max, d.MaxLength, d.Values }))).RequireSignedIn();
         api.MapGet("/settings/organization", (HttpContext http, SettingsService service) => ViewAsync(http, service, null)).RequireSignedIn();

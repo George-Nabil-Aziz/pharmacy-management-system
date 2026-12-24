@@ -45,7 +45,8 @@ internal static class Credentials
             return Result<Account>.Failure(Locked(row.LockedUntil.Value - now));
         }
 
-        if (Matches(account?.PasswordHash ?? DummyHash, password) && account is { Status: "Active" or "Locked" })
+        var match = UserStore.Hasher.VerifyHashedPassword(new object(), account?.PasswordHash ?? DummyHash, password);
+        if (match != PasswordVerificationResult.Failed && account is { Status: "Active" or "Locked" })
         {
             await ClearLockAsync(s, email);
             if (account.Status == "Locked")
@@ -53,7 +54,7 @@ internal static class Credentials
                 await SetLockedUntilAsync(s, account.Id, null, now);
             }
 
-            return Result<Account>.Success(account);
+            return Result<Account>.Success(match == PasswordVerificationResult.SuccessRehashNeeded ? await RehashAsync(s, account, password) : account);
         }
 
         var lockNow = row.FailedCount + 1 >= MaxFailedAttempts;
@@ -70,15 +71,26 @@ internal static class Credentials
         return Result<Account>.Failure(lockNow ? Locked(LockoutDuration) : Invalid);
     }
 
+    /// <summary>The hash was made with weaker parameters than today's; now that the password is known it can be renewed (FR-01-012).</summary>
+    private static async Task<Account> RehashAsync(DbSession s, Account account, string password)
+    {
+        var hash = UserPasswords.Hash(password);
+        await s.ExecuteAsync("UPDATE identity.users SET password_hash = @h WHERE id = @id", ("h", hash), ("id", account.Id));
+        return account with { PasswordHash = hash };
+    }
+
     public static bool Matches(string hash, string password)
         => UserStore.Hasher.VerifyHashedPassword(new object(), hash, password) != PasswordVerificationResult.Failed;
 
-    public static Task<Account?> FindForUpdateAsync(DbSession s, string email)
-        => s.FirstAsync("""
-            SELECT id, organization_id, email, full_name, preferred_language, password_hash, status, must_change_password
-            FROM identity.users WHERE email = @email FOR UPDATE
-            """, r => new Account(r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.GetString(6), r.GetBoolean(7)),
-            ("email", email));
+    public static Task<Account?> FindForUpdateAsync(DbSession s, string email) => FindAsync(s, "email = @key FOR UPDATE", email);
+
+    /// <summary>Without a lock, to write to the user.</summary>
+    public static Task<Account?> FindAsync(DbSession s, Guid userId) => FindAsync(s, "id = @key", userId);
+
+    private static Task<Account?> FindAsync(DbSession s, string where, object key)
+        => s.FirstAsync("SELECT id, organization_id, email, full_name, preferred_language, password_hash, status, must_change_password FROM identity.users WHERE " + where,
+            r => new Account(r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.GetString(6), r.GetBoolean(7)),
+            ("key", key));
 
     /// <summary>Forgets the failed attempts of an e-mail.</summary>
     public static Task ClearLockAsync(DbSession s, string email)

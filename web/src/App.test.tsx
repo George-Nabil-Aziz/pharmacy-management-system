@@ -43,6 +43,8 @@ describe('App', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'تسجيل الخروج' }));
     expect(await screen.findByRole('heading', { name: 'تسجيل الدخول' })).toBeInTheDocument();
+    // The server refuses the two endpoints that use the cookie without this header (ADR-005 §4.4).
+    for (const name of ['POST /auth/refresh', 'POST /auth/logout']) expect(api.sent(name)[0].headers.get('X-Requested-With'), name).toBe('XMLHttpRequest');
   });
 
   it('explains a locked account in the user language', async () => {

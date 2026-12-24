@@ -6,7 +6,9 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Modules.Identity.Contracts;
+using Pharmacy.Modules.Identity.Infrastructure.Endpoints;
 
 namespace Pharmacy.Modules.Identity.Infrastructure;
 
@@ -38,6 +40,10 @@ public static class IdentityModule
         services.AddSingleton<IActorLoader, ActorLoader>();
         services.AddSingleton<IUserDirectory, UserLookup>();
         services.AddSingleton<AttemptLimiter>();
+        services.AddSingleton(new RequestOrigins(publicUrl));
+        services.AddSingleton(new RequestLimitOptions(configuration.GetValue("RateLimits:RequestsPerUserPerMinute", 300)));
+        services.AddSingleton<IBackgroundJob>(sp => new SignInCleanupJob(sp.GetRequiredService<Db>(), sp.GetRequiredService<TimeProvider>(),
+            TimeSpan.FromDays(configuration.GetValue("Identity:LoginAttemptRetentionDays", 180))));
         services.AddSingleton<UserCreation>();
         services.AddSingleton<UserDirectory>();
         services.AddSingleton<UserAssignments>();

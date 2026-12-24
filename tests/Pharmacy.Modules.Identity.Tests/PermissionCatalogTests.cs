@@ -44,6 +44,14 @@ public class PermissionCatalogTests
     public void Every_permission_has_english_and_arabic_names()
         => PermissionCatalog.All.Should().OnlyContain(p => p.NameEn.Length > 0 && p.NameAr.Length > 0 && p.Module.Length > 0);
 
+    [Fact] // US-01-08-AC1
+    public void Every_permission_has_its_own_description_in_both_languages()
+    {
+        PermissionCatalog.All.Should().OnlyContain(p => p.DescriptionEn.Length > 10 && p.DescriptionAr.Length > 10 && p.DescriptionAr.Any(c => c >= '\u0600'));
+        PermissionCatalog.All.Select(p => p.DescriptionEn).Should().OnlyHaveUniqueItems();
+        PermissionCatalog.All.Select(p => p.DescriptionAr).Should().OnlyHaveUniqueItems();
+    }
+
     [Fact]
     public void Codes_are_unique()
         => PermissionCatalog.All.Select(p => p.Code).Should().OnlyHaveUniqueItems();

@@ -35,6 +35,9 @@ public static class DocumentNumberService
         command.Parameters.AddWithValue("year", year);
 
         var value = (int)(await command.ExecuteScalarAsync(cancellationToken))!;
-        return string.Create(CultureInfo.InvariantCulture, $"{branchCode}-{documentType}-{year}-{value:D6}");
+        return Format(branchCode, documentType, year, value);
     }
+
+    public static string Format(string branchCode, string documentType, int year, int value)
+        => string.Create(CultureInfo.InvariantCulture, $"{branchCode}-{documentType}-{year}-{value:D6}");
 }

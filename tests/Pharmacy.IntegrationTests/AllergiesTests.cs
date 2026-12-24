@@ -59,6 +59,7 @@ public sealed class AllergiesTests(TestPharmacy pharmacy) : IClassFixture<TestPh
         var edited = await pharmacist.PutAsync($"{url}/allergies/{created.Id}", new { reaction = "Swelling zzsecret", severity = "Moderate", source = "PatientReported" }, created.ETag);
         edited["reaction"].GetString().Should().Be("Swelling zzsecret");
         var audits = await pharmacy.ScalarAsync<string>("SELECT string_agg(coalesce(before_json::text, '') || after_json::text, ' ' ORDER BY occurred_at) FROM platform.audit_logs WHERE entity_id = @e", ("e", created.Id));
+        (await pharmacy.AuditCountAsync("PATIENTS.MEDICAL_DATA_CHANGED", created.Id)).Should().Be(2);
         audits.Should().Contain("""["activeIngredientId", "reaction", "severity", "source"]""").And.Contain("""["reaction"]""").And.NotContain("zzsecret").And.NotContain("Moderate");
     }
 

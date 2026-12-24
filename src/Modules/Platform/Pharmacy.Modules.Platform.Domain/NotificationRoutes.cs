@@ -17,6 +17,8 @@ public static class NotificationRoutes
         new("NEAR_EXPIRY", "nearExpiry", "Warning", "inventory.stock.read", ["MANAGER", "INVENTORY", "PHARMACIST"], ["batchCount", "valuation", "businessDate"]),
         new("EXPIRED_DETECTED", "expiredDetected", "Critical", "inventory.stock.read", ["MANAGER", "INVENTORY", "PHARMACIST"], ["batchCount", "valuation", "businessDate"]),
         new("CASH_VARIANCE_ABOVE_THRESHOLD", "cashVarianceAboveThreshold", "Warning", "sales.cash-sessions.manage", ["MANAGER", "ACCOUNTANT", "OWNER"], ["cashierName", "variance", "businessDate"]),
+        new("CASH_SESSION_FORCE_CLOSED", "cashSessionForceClosed", "Warning", "sales.cash-sessions.open-close", ["CASHIER", "PHARMACIST", "MANAGER", "OWNER"], ["managerName", "businessDate"]),
+        new("CASH_SESSION_STILL_OPEN", "cashSessionStillOpen", "Warning", "sales.cash-sessions.manage", ["MANAGER", "OWNER"], ["cashierName", "businessDate"]),
         new("RECONCILIATION_DRIFT_DETECTED", "reconciliationDriftDetected", "Critical", "inventory.stock.read", ["OWNER", "MANAGER"], ["batchCount", "businessDate"]),
     }.ToDictionary(r => r.Type, StringComparer.Ordinal);
 }

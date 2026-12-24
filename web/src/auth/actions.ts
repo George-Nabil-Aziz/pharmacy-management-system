@@ -1,4 +1,5 @@
 import { apiFetch } from '../api/client';
+import { FROM_APP } from '../api/config';
 import { loadPreferences, savePreferences } from './preferences';
 import { clearSession, refreshAccessToken, useSession, type Me } from './session';
 
@@ -29,7 +30,7 @@ export async function restoreSession(): Promise<void> {
 
 export async function signOut(): Promise<void> {
   try {
-    await apiFetch('/auth/logout', { method: 'POST' });
+    await apiFetch('/auth/logout', { method: 'POST', headers: FROM_APP });
   } finally {
     clearSession();
   }

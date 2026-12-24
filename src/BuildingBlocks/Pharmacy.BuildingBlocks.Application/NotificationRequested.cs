@@ -17,6 +17,12 @@ public static class NotificationType
     /// <summary>Parameters: cashierName, variance, businessDate.</summary>
     public const string CashVarianceAboveThreshold = "CASH_VARIANCE_ABOVE_THRESHOLD";
 
+    /// <summary>To the owner of the session only. Parameters: managerName, businessDate.</summary>
+    public const string CashSessionForceClosed = "CASH_SESSION_FORCE_CLOSED";
+
+    /// <summary>Parameters: cashierName, businessDate (when it was opened).</summary>
+    public const string CashSessionStillOpen = "CASH_SESSION_STILL_OPEN";
+
     /// <summary>Parameters: batchCount, businessDate.</summary>
     public const string ReconciliationDriftDetected = "RECONCILIATION_DRIFT_DETECTED";
 }
@@ -32,6 +38,7 @@ public static class NotificationType
 /// A second request with the same key within 24 hours is ignored, also when both arrive at once. Examples:
 /// <c>LOW_STOCK:{branch}:{medicine}</c>, <c>NEAR_EXPIRY:{branch}:{businessDate}</c>. Null: never ignored.
 /// </param>
+/// <param name="RecipientUserId">Only this user gets it, when their role may receive the type.</param>
 public sealed record NotificationRequested(
     DbTransaction Transaction,
     Guid OrganizationId,
@@ -40,4 +47,5 @@ public sealed record NotificationRequested(
     IReadOnlyDictionary<string, object?> Parameters,
     string? EntityType = null,
     Guid? EntityId = null,
-    string? DedupKey = null) : IDomainEvent;
+    string? DedupKey = null,
+    Guid? RecipientUserId = null) : IDomainEvent;

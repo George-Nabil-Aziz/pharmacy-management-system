@@ -135,5 +135,10 @@
     "itemId": "Item ID",
     "attachmentId": "Attachment ID",
     "checklistVersion": "Checklist version"
-  }
+  },
+  "system": "The system",
+  "users": "Users",
+  "actorType": "Done by",
+  "ipAddress": "Network address",
+  "userAgent": "Browser"
 }

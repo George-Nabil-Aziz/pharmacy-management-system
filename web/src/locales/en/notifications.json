@@ -44,5 +44,13 @@
   "reconciliationDriftDetected": {
     "title": "Stock balances do not match",
     "body": "Batches whose balance does not match their movements on {{businessDate}}: {{batchCount}}. Check them with the system administrator."
+  },
+  "cashSessionForceClosed": {
+    "title": "Your cash session was closed",
+    "body": "{{managerName}} closed your session on {{businessDate}}. Check the counted cash and the reason."
+  },
+  "cashSessionStillOpen": {
+    "title": "Cash session still open",
+    "body": "The session of {{cashierName}} has been open since {{businessDate}}. Ask them to close it, or count the cash and close it."
   }
 }

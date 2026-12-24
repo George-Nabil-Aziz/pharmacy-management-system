@@ -57,6 +57,7 @@ public sealed class CatalogTaxCategoryTests(TestPharmacy pharmacy) : IClassFixtu
 
         var (std, old) = (await CreateAsync("NEWDEF", 14), await CreateAsync("OLD5", 5));
         (await pharmacy.Owner.PostAsync($"{Url}/{old.Id}/deactivate"))["isActive"].GetBoolean().Should().BeFalse();
+        (await pharmacy.AuditCountAsync("CATALOG.TAX_CATEGORY_DEACTIVATED", old.Id)).Should().Be(1);
         (await pharmacy.Owner.PostAsync($"{Url}/{std.Id}/set-default"))["isDefault"].GetBoolean().Should().BeTrue();
         (await pharmacy.AuditCountAsync("CATALOG.TAX_CATEGORY_SET_DEFAULT", std.Id)).Should().Be(1);
 

@@ -20,6 +20,7 @@ public sealed class ApiFactory(PostgreSqlFixture db) : WebApplicationFactory<Pro
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", db.ConnectionString);
         builder.UseSetting("Files:RootPath", FilesPath);
+        builder.UseSetting("RateLimits:RequestsPerUserPerMinute", "100000"); // one user calls hundreds of endpoints here; the limit has its own test
         builder.UseSetting("Serilog:MinimumLevel", "Warning"); // writing a line per request slows the suite down
     }
 
@@ -59,6 +60,8 @@ public sealed class AuthEndpointsTests : IClassFixture<PostgreSqlFixture>, IDisp
     private static HttpRequestMessage Post(string url, object? body = null, string? cookie = null, string? bearer = null, string? ip = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = body is null ? null : JsonContent.Create(body) };
+        request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+        request.Headers.Add("Origin", "http://localhost");
         if (cookie is not null) request.Headers.Add("Cookie", cookie);
         if (bearer is not null) request.Headers.Authorization = new("Bearer", bearer);
         if (ip is not null) request.Headers.Add("X-Test-Remote-Ip", ip);

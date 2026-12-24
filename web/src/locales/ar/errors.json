@@ -60,6 +60,7 @@
   "IDENTITY.REASON_REQUIRED": "اكتب سببًا من 3 إلى 500 حرف.",
   "IDENTITY.RESET_MODE_INVALID": "اختر طريقة إعادة التعيين.",
   "IDENTITY.SESSION_NOT_FOUND": "الجلسة غير موجودة.",
+  "IDENTITY.ORIGIN_NOT_ALLOWED": "لم يصل الطلب من تطبيق الصيدلية. افتح التطبيق من عنوانه المعتاد وحاول مرة أخرى.",
   "IDENTITY.OVERRIDE_DENIED": "لم تتم الموافقة. راجع بيانات المدير وصلاحياته.",
   "IDENTITY.OVERRIDE_CONTEXT_INVALID": "بيانات طلب الموافقة غير صحيحة.",
   "IDENTITY.OVERRIDE_PERMISSION_NOT_ELIGIBLE": "هذا الإجراء لا يقبل موافقة المدير.",
@@ -244,5 +245,7 @@
   "SALES.TOO_MANY_PAYMENTS": "مسموح بدفعة نقدية واحدة وثلاث بطاقات على الأكثر.",
   "SALES.PRESCRIPTION_REQUIRED": "هذا الدواء لا يُباع إلا بروشتة.",
   "SALES.CONTROLLED_DISPENSE_FORBIDDEN": "دواء خاضع للرقابة: يصرفه صيدلي بروشتة معتمدة فقط.",
-  "SALES.PRICE_MISMATCH": "تغيّر السعر. راجع الإجمالي الجديد مع العميل قبل المتابعة."
+  "SALES.PRICE_MISMATCH": "تغيّر السعر. راجع الإجمالي الجديد مع العميل قبل المتابعة.",
+  "COMMON.METHOD_NOT_ALLOWED": "هذه العملية غير ممكنة هنا.",
+  "AUDIT.WRITE_FAILED": "لم يُحفظ التغيير لأنه تعذّر تسجيله في سجل التدقيق. أبلغ المسؤول عن النظام."
 }

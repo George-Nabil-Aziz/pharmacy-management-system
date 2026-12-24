@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
@@ -40,6 +41,13 @@ public sealed class AuthorizationMiddleware(RequestDelegate next)
             return;
         }
 
+        // Not an endpoint of ours but an answer of the routing itself, for example 405 for a method that a route does not have.
+        if (endpoint is not RouteEndpoint)
+        {
+            await next(context);
+            return;
+        }
+
         var denial = Check(actor, endpoint.Metadata.GetMetadata<AccessPolicy>(), context.Request.RouteValues);
         if (denial is not null)
         {
@@ -51,7 +59,7 @@ public sealed class AuthorizationMiddleware(RequestDelegate next)
         await next(context);
     }
 
-    private static Error? Check(Actor actor, AccessPolicy? policy, Microsoft.AspNetCore.Routing.RouteValueDictionary route)
+    private static Error? Check(Actor actor, AccessPolicy? policy, RouteValueDictionary route)
     {
         if (actor.MustChangePassword && policy?.AllowedWhilePasswordChangeIsRequired != true)
         {

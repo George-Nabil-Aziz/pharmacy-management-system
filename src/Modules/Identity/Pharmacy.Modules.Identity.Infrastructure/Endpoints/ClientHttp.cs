@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Http;
+using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Web;
 
@@ -7,7 +8,7 @@ namespace Pharmacy.Modules.Identity.Infrastructure.Endpoints;
 
 internal static class ClientHttp
 {
-    public static string ClientIp(this HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    public static string ClientIp(this HttpContext http) => RequestSource.Current?.IpAddress?.ToString() ?? "unknown";
 
     /// <summary>429 with the <c>Retry-After</c> header.</summary>
     public static IResult RateLimited(this HttpContext http, TimeSpan wait)

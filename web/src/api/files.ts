@@ -3,7 +3,7 @@ import { readAnswer, withAccessToken } from './client';
 
 /** Reads a private file. It has no address a browser could open on its own: every request carries the access token. */
 export async function apiFetchBlob(path: string): Promise<Blob> {
-  const response = await withAccessToken((accessToken) => fetch(`${API_BASE_URL}${path}`, { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}, credentials: 'include', cache: 'no-store' }));
+  const response = await withAccessToken((accessToken) => fetch(`${API_BASE_URL}${path}`, { headers: { 'Accept-Language': document.documentElement.lang, ...(accessToken && { Authorization: `Bearer ${accessToken}` }) }, credentials: 'include', cache: 'no-store' }));
   return response.ok ? response.blob() : readAnswer<never>(response.status, await response.text());
 }
 
@@ -17,6 +17,7 @@ export async function apiUpload<T>(path: string, file: File, onProgress: (sent: 
         const request = new XMLHttpRequest();
         request.open('POST', `${API_BASE_URL}${path}`);
         request.setRequestHeader('Accept', 'application/json, application/problem+json');
+        request.setRequestHeader('Accept-Language', document.documentElement.lang);
         if (accessToken) request.setRequestHeader('Authorization', `Bearer ${accessToken}`);
         request.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
         request.onload = () => resolve({ status: request.status, text: request.responseText });
