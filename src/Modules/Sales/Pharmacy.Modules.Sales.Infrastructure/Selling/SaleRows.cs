@@ -4,6 +4,7 @@ using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
 using Pharmacy.Modules.Patients.Contracts;
+using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Sales.Domain;
 using Pharmacy.Modules.Sales.Infrastructure.Pricing;
 
@@ -18,7 +19,8 @@ internal sealed record SaleRow(
 internal sealed record SaleLineRow(
     Guid Id, Guid OrganizationId, Guid BranchId, Guid SaleId, int LineNumber, int CartLine, Guid MedicineId, string MedicineNameEn, string? MedicineNameAr, bool IsRxOnly, bool IsControlled,
     string Unit, int PackSize, string BaseUnitNameEn, string? BaseUnitNameAr, int Quantity, int QuantityBaseUnits, decimal UnitPrice, decimal GrossAmount, decimal LineDiscountAmount,
-    decimal InvoiceDiscountShare, decimal DiscountAmountExTax, decimal NetAmount, string TaxCategoryCode, decimal TaxRatePercent, decimal TaxAmount, decimal TotalAmount, int ReturnedQuantityBaseUnits = 0);
+    decimal InvoiceDiscountShare, decimal DiscountAmountExTax, decimal NetAmount, string TaxCategoryCode, decimal TaxRatePercent, decimal TaxAmount, decimal TotalAmount,
+    Guid? PrescriptionItemId, string? PrescriptionNumber, int? PrescriptionRemainingBaseUnits, int ReturnedQuantityBaseUnits = 0);
 
 internal sealed record AllocationRow(
     Guid Id, Guid OrganizationId, Guid SaleLineId, Guid BatchId, string BatchNumber, DateOnly ExpiryDate, int QuantityBaseUnits, decimal UnitCost,
@@ -34,7 +36,7 @@ internal sealed record SaleRows(SaleRow Sale, IReadOnlyList<SaleLineRow> Lines, 
 
     public static SaleRows Create(
         Guid saleId, Actor actor, StockContext context, Guid cashSessionId, SellerProfile seller, PricedSale priced, IReadOnlyList<SettledPayment> payments, DiscountApproval? approval, string? discountReason,
-        SalePatient? patient)
+        SalePatient? patient, DispensingPlan? dispensing)
     {
         var (a, organizationId) = (priced.Amounts, context.OrganizationId);
         var sale = new SaleRow(
@@ -44,10 +46,12 @@ internal sealed record SaleRows(SaleRow Sale, IReadOnlyList<SaleLineRow> Lines, 
         SaleLineRow[] lines = [.. priced.Lines.Zip(a.Lines).Select((l, i) =>
         {
             var ((line, amounts), medicine) = (l, l.First.Item.Medicine);
+            var item = line.Item.PrescriptionItemId is { } id ? dispensing!.Items[id] : null;
             return new SaleLineRow(
                 Guid.CreateVersion7(), organizationId, context.BranchId, saleId, i + 1, line.CartLine, medicine.Id, medicine.TradeNameEn, medicine.TradeNameAr, medicine.RequiresPrescription, medicine.IsControlled,
                 line.Unit, medicine.PackSize, medicine.BaseUnitNameEn, medicine.BaseUnitNameAr, amounts.Quantity, line.Part.QuantityBaseUnits, amounts.UnitPrice, amounts.Gross, amounts.LineDiscount,
-                amounts.InvoiceDiscountShare, amounts.DiscountExTax, amounts.Net, medicine.TaxCategoryCode, amounts.TaxRatePercent, amounts.Tax, amounts.Total);
+                amounts.InvoiceDiscountShare, amounts.DiscountExTax, amounts.Net, medicine.TaxCategoryCode, amounts.TaxRatePercent, amounts.Tax, amounts.Total,
+                item?.PrescriptionItemId, item?.PrescriptionNumber, item?.RemainingAfter);
         })];
         return new SaleRows(sale, lines,
             [.. priced.Lines.Zip(lines).SelectMany(l => l.First.Batches.Select(b => new AllocationRow(

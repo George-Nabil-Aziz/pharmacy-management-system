@@ -130,7 +130,7 @@ public sealed class SalePatients(Db db, MedicalAccessLog accessLog, ICatalogQuer
         for (var i = 0; i < acknowledgements.Count; i++)
         {
             var given = acknowledgements[i];
-            if (!AllergyRules.IsReason(given?.ReasonCode)) errors.Add(($"allergyAcknowledgements[{i}].reasonCode", "COMMON.VALUE_INVALID"));
+            if (!AllergyRules.IsReason(given?.ReasonCode)) errors.Add(($"allergyAcknowledgements[{i}].reasonCode", "PATIENTS.ALLERGY_ACK_REASON_REQUIRED"));
             else if (!AllergyRules.IsReasonText(given!.ReasonCode, Text.Clean(given.ReasonText))) errors.Add(($"allergyAcknowledgements[{i}].reasonText", "PATIENTS.ALLERGY_ACK_REASON_REQUIRED"));
         }
 

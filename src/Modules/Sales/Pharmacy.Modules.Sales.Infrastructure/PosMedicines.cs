@@ -54,6 +54,14 @@ public sealed class PosMedicines(IMedicineSearch search, ICatalogQueries catalog
         return medicine is { IsActive: true } ? Result<PosMedicine>.Success(ToPos(medicine, await StockAsync(actor, branchId, [id], ct))) : Result<PosMedicine>.Failure(SalesErrors.MedicineNotSellable);
     }
 
+    /// <summary>The active ones of these medicines.</summary>
+    internal async Task<IReadOnlyDictionary<Guid, PosMedicine>> FindAsync(Actor actor, Guid branchId, IReadOnlyCollection<Guid> ids, CancellationToken ct)
+    {
+        var found = await catalog.GetMedicinesAsync(actor.OrganizationId, branchId, ids, null, ct);
+        var stock = await StockAsync(actor, branchId, ids, ct);
+        return found.Values.Where(m => m.IsActive).ToDictionary(m => m.Id, m => ToPos(m, stock));
+    }
+
     private async Task<IReadOnlyDictionary<Guid, SellableStock>> StockAsync(Actor actor, Guid branchId, IReadOnlyCollection<Guid> medicineIds, CancellationToken ct)
         => await allocation.GetSellableAsync(await inventory.PrepareAsync(actor.OrganizationId, branchId, actor.UserId, actor.CorrelationId, ct), medicineIds, ct);
 

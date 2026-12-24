@@ -15,6 +15,9 @@ internal static class SalesErrors
     public static readonly Error OverrideInvalid = new("SALES.OVERRIDE_INVALID", "The manager approval does not cover this discount or is no longer valid.", ErrorKind.Unprocessable);
     public static readonly Error PrescriptionRequired = new("SALES.PRESCRIPTION_REQUIRED", "This medicine is sold only with a prescription.", ErrorKind.Unprocessable);
     public static readonly Error ControlledDispenseForbidden = new("SALES.CONTROLLED_DISPENSE_FORBIDDEN", "A controlled medicine needs a verified prescription and a pharmacist.", ErrorKind.Forbidden);
+    public static readonly Error PrescriptionNotDispensable = new("SALES.PRESCRIPTION_NOT_DISPENSABLE", "The prescription does not allow this line.", ErrorKind.Unprocessable);
+    public static readonly Error PrescriptionQuantityExceeded = new("SALES.PRESCRIPTION_QUANTITY_EXCEEDED", "More would be dispensed than remains of the prescription.", ErrorKind.Unprocessable);
+    public static readonly Error DispenseNotPermitted = new("IDENTITY.PERMISSION_DENIED", "You do not have permission to dispense prescriptions.", ErrorKind.Forbidden);
     public static readonly Error SaleNotFound = new("COMMON.NOT_FOUND", "The sale was not found.", ErrorKind.NotFound);
 
     public static readonly Error VoidNotPermitted = new("IDENTITY.PERMISSION_DENIED", "You do not have permission to void a sale. A manager can approve it.", ErrorKind.Forbidden);

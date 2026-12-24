@@ -168,21 +168,24 @@ public sealed class SaleCompletionTests(TestPharmacy pharmacy) : InventoryTest(p
         await Pharmacy.RefusedAsync(400, "COMMON.VALIDATION_FAILED", () => Pay(Cash(5), Cash(5)));
     }
 
-    [Fact] // BR-G-21, BR-G-22, US-06-26-AC2, AC3 (CS-13): until dispensing exists (T-6.7) nothing with a prescription is sold
-    public async Task Prescription_medicines_are_refused()
+    [Fact] // BR-G-21, BR-G-22, US-06-26-AC3, AC4, US-08-13-AC1, AC3, AC4, TS-08-074, TS-08-076, TS-08-077, TS-06-156 (CS-13)
+    public async Task Prescription_medicines_are_refused_without_a_prescription()
     {
         var pharmacist = await Pharmacy.DrawerAsync(SystemRoles.Pharmacist);
         var (free, rxOnly, controlled) = (await Pharmacy.InStockAsync(10), await Pharmacy.InStockAsync(100, prescriptionClass: "PrescriptionOnly"), await Pharmacy.InStockAsync(100, prescriptionClass: "Controlled"));
 
         var refused = await Pharmacy.RefusedAsync(422, "SALES.PRESCRIPTION_REQUIRED", () => pharmacist.SellAsync(20, [Line(free), Line(rxOnly)]));
-        refused["errors"].EnumerateObject().Select(e => e.Name).Should().Equal("lines[1].medicineId");
+        refused["errors"].EnumerateObject().Select(e => e.Name).Should().Equal("lines[1].prescriptionItemId");
+        refused.LineError(1).Should().Be("PRESCRIPTIONS.PRESCRIPTION_REQUIRED");
         await Pharmacy.RefusedAsync(403, "SALES.CONTROLLED_DISPENSE_FORBIDDEN", () => pharmacist.SellAsync(10, [Line(controlled)]));
         var quote = await pharmacist.User.PostAsync($"/api/v1/branches/{Pharmacy.BranchId}/pos/quote", new { lines = new[] { Line(rxOnly) } });
         quote["warnings"].EnumerateArray().Select(w => w.GetString()).Should().Equal(["SALES.PRESCRIPTION_REQUIRED"], "the cashier knows before taking the money");
 
         await Pharmacy.SetAsync("/api/v1/settings/organization", "EnforcePrescriptionForRxOnly", false);
-        await pharmacist.SoldAsync(10, Line(rxOnly));
-        await Pharmacy.RefusedAsync(403, "SALES.CONTROLLED_DISPENSE_FORBIDDEN", () => pharmacist.SellAsync(10, [Line(controlled)]));
+        var sold = await pharmacist.SoldAsync(20, Line(rxOnly), Line(free));
+        (await Pharmacy.AuditCountAsync("SALES.RX_ONLY_SOLD_WITHOUT_PRESCRIPTION", sold.Id)).Should().Be(1, "one entry per line without its prescription");
+        (await Pharmacy.RefusedAsync(403, "SALES.CONTROLLED_DISPENSE_FORBIDDEN", () => pharmacist.SellAsync(10, [Line(controlled)])))
+            .LineError(0).Should().Be("PRESCRIPTIONS.PRESCRIPTION_REQUIRED", "the setting does not apply to controlled medicines");
         await Pharmacy.SetAsync("/api/v1/settings/organization", "EnforcePrescriptionForRxOnly", true);
     }
 

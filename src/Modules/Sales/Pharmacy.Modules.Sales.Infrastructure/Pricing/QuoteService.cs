@@ -34,7 +34,8 @@ public sealed record QuoteShortage(int CartLine, Guid MedicineId, int Requested,
 /// <param name="RequiredOverride">Null when no approval is needed, or when the submitted override is valid.</param>
 /// <param name="Warnings">
 /// Codes of problems that do not prevent a quote but would refuse the sale: <c>SALES.OVERRIDE_INVALID</c>,
-/// <c>SALES.PRESCRIPTION_REQUIRED</c>, <c>SALES.CONTROLLED_DISPENSE_FORBIDDEN</c>.
+/// <c>SALES.PRESCRIPTION_REQUIRED</c>, <c>SALES.CONTROLLED_DISPENSE_FORBIDDEN</c>, <c>IDENTITY.PERMISSION_DENIED</c> for a user who may not
+/// dispense. What remains of a prescription is checked by the sale only.
 /// </param>
 /// <param name="Shortages">Not empty: the sale would be refused with <c>INVENTORY.INSUFFICIENT_STOCK</c>. These lines have the catalog price.</param>
 public sealed record Quote(
@@ -90,7 +91,7 @@ public sealed class QuoteService(Db db, CartReader carts, DiscountApprovals appr
         var refusal = percent <= limit ? null
             : input.OverrideId is null ? SalesErrors.DiscountLimitExceeded
             : await TryOverrideAsync(actor, branchId, percent, input, limits, ct);
-        var prescription = PrescriptionRules.Refusal(cart.Value!, await settings.GetAsync(PharmacySettings.EnforcePrescriptionForRxOnly, actor.OrganizationId, branchId, ct));
+        var prescription = PrescriptionRules.Refusal(actor, cart.Value!, await settings.GetAsync(PharmacySettings.EnforcePrescriptionForRxOnly, actor.OrganizationId, branchId, ct));
         return Result<Quote>.Success(Quote.Of(priced.Value!, limit, input.CartId, needsApproval: refusal is not null,
             [.. new[] { refusal == SalesErrors.OverrideInvalid ? refusal.Code : null, prescription?.Code }.OfType<string>()], allocated.Shortages));
     }

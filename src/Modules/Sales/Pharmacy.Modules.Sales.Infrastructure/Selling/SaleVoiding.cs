@@ -5,6 +5,7 @@ using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Identity.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
+using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Sales.Domain;
 using Pharmacy.Modules.Sales.Infrastructure.CashSessions;
 using Pharmacy.Modules.Sales.Infrastructure.Pricing;
@@ -16,9 +17,10 @@ public sealed record VoidSaleInput(string? Reason, Guid? OverrideId);
 
 /// <summary>
 /// Cancels a sale of the same day completely: stock, payments and cash go back, the document and its number stay (US-06-20).
-/// Lock order: idempotency record, sale, cash session, manager override, [prescription items, T-6.7], batch balances.
+/// Lock order: idempotency record, sale, cash session, manager override, prescriptions and their items, batch balances,
+/// number of the controlled register.
 /// </summary>
-public sealed class SaleVoiding(Db db, CashLedger cash, IManagerOverrides overrides, IInventoryLedger inventory)
+public sealed class SaleVoiding(Db db, CashLedger cash, IManagerOverrides overrides, IInventoryLedger inventory, IPrescriptionDispensing dispensing)
 {
     public async Task<Result<SaleDetail>> VoidAsync(Actor actor, Guid branchId, Guid saleId, VoidSaleInput input, IdempotentRequest request, CancellationToken ct)
     {
@@ -89,7 +91,7 @@ public sealed class SaleVoiding(Db db, CashLedger cash, IManagerOverrides overri
             return Refuse(SalesErrors.NotEnoughCash);
         }
 
-        // Dispensing (T-6.7): lock the prescription items of the sale here, before any stock is locked, and reverse what was dispensed.
+        await dispensing.LockSaleAsync(s.Transaction!, actor.OrganizationId, saleId, s.Ct);
         var taken = await s.QueryAsync("""
             SELECT a.batch_id, a.quantity_base_units, a.sale_line_id FROM sales.sale_line_allocations a JOIN sales.sale_lines l ON l.id = a.sale_line_id
             WHERE l.organization_id = @o AND l.sale_id = @id ORDER BY l.line_number, a.batch_id
@@ -99,6 +101,8 @@ public sealed class SaleVoiding(Db db, CashLedger cash, IManagerOverrides overri
             return Refuse(refused.ToError());
         }
 
+        var controlled = await s.QueryAsync("SELECT DISTINCT medicine_id FROM sales.sale_lines WHERE organization_id = @o AND sale_id = @id AND is_controlled", r => r.GetGuid(0), key);
+        await dispensing.ReverseAsync(s.Transaction!, context.For(actor), saleId, sale.InvoiceNumber, await inventory.GetOnHandAsync(s.Transaction!, context, controlled, s.Ct), s.Ct);
         await s.ExecuteAsync("UPDATE sales.sales SET status = 'Voided', voided_at = @at, voided_by_user_id = @u, void_reason = @reason WHERE organization_id = @o AND id = @id",
             [.. key, ("at", context.At), ("u", actor.UserId), ("reason", reason)]);
         await s.ExecuteAsync("""

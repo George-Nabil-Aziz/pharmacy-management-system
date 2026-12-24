@@ -84,6 +84,16 @@ public sealed class InventoryLedger(StockContexts contexts, IMedicineLocks medic
         return (await PostAsync(s, context, stock, type == StockReturn.SaleVoid ? MovementType.SaleVoid : MovementType.SalesReturn, documentId, lines))?.ToFailure();
     }
 
+    public async Task<IReadOnlyDictionary<Guid, int>> GetOnHandAsync(DbTransaction transaction, StockContext context, IReadOnlyCollection<Guid> medicineIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(medicineIds);
+        return medicineIds.Count == 0 ? new Dictionary<Guid, int>() : (await DbSession.Join(transaction, cancellationToken).QueryAsync("""
+            SELECT n.id, COALESCE(sum(l.on_hand), 0)::integer FROM unnest(@ids) AS n (id)
+            LEFT JOIN inventory.batch_balances l ON l.organization_id = @o AND l.branch_id = @b AND l.medicine_id = n.id GROUP BY n.id
+            """, r => (Id: r.GetGuid(0), OnHand: r.GetInt32(1)), ("o", context.OrganizationId), ("b", context.BranchId), ("ids", medicineIds.Distinct().ToArray()))).ToDictionary(m => m.Id, m => m.OnHand);
+    }
+
     /// <summary>The medicines of batches that will get stock back; they are locked before the balances.</summary>
     internal static Task<List<Guid>> MedicinesOfAsync(DbSession s, StockContext context, Guid[] batchIds)
         => s.QueryAsync("SELECT DISTINCT medicine_id FROM inventory.batches WHERE organization_id = @o AND branch_id = @b AND id = ANY(@ids)", r => r.GetGuid(0),

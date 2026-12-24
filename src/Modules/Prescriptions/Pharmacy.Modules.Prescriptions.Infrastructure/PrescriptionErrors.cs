@@ -21,6 +21,9 @@ internal static class PrescriptionErrors
     public static readonly Error AttachmentRequired = Unprocessable("ATTACHMENT_REQUIRED", "An image of the prescription is required.");
     public static readonly Error ChecklistIncomplete = Unprocessable("CHECKLIST_INCOMPLETE", "Confirm every checklist entry and every item.");
 
+    public static readonly Error NotDispensable = Unprocessable("NOT_DISPENSABLE", "The prescription is not verified, or nothing of it can be dispensed.");
+    public static readonly Error RegisterRangeTooLarge = Unprocessable("REGISTER_RANGE_TOO_LARGE", "Choose a period of at most 366 days.");
+
     /// <summary>The code of the Patients module, because it is the same refusal.</summary>
     public static readonly Error AccessLogUnavailable = new("PATIENTS.ACCESS_LOG_UNAVAILABLE", "Medical data cannot be shown because the access could not be recorded.", ErrorKind.Unavailable);
 

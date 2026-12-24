@@ -28,13 +28,18 @@ public sealed record SaleRefund(Guid Id, string Method, decimal Amount, string? 
 public sealed record SaleVoid(DateTimeOffset VoidedAt, Guid VoidedByUserId, string Reason);
 
 /// <param name="CartLine">Lines with the same number come from one cart line, whose batches had different prices.</param>
+/// <param name="Prescription">Null for a line without a prescription.</param>
 /// <param name="ReturnedQuantityBaseUnits">Already returned, also by a return that waits for an approval; the rest can still be returned.</param>
 public sealed record SaleDetailLine(
     Guid Id, int LineNumber, int CartLine, Guid MedicineId, string MedicineNameEn, string? MedicineNameAr, bool IsRxOnly, bool IsControlled, string Unit, int PackSize, string BaseUnitNameEn, string? BaseUnitNameAr,
     int Quantity, int QuantityBaseUnits, decimal UnitPrice, decimal GrossAmount, decimal LineDiscountAmount, decimal InvoiceDiscountShare, decimal NetAmount,
-    string TaxCategoryCode, decimal TaxRatePercent, decimal TaxAmount, decimal TotalAmount, int ReturnedQuantityBaseUnits, IReadOnlyList<SaleBatch> Batches,
+    string TaxCategoryCode, decimal TaxRatePercent, decimal TaxAmount, decimal TotalAmount, int ReturnedQuantityBaseUnits, DispensedItem? Prescription, IReadOnlyList<SaleBatch> Batches,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Cogs, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? GrossProfit,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? NetCogs, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? ReturnLoss);
+
+/// <summary>The prescription item a line was dispensed for. Several lines can have the same one.</summary>
+/// <param name="RemainingBaseUnits">Left to dispense after this sale, for the receipt (US-06-27).</param>
+public sealed record DispensedItem(Guid ItemId, string PrescriptionNumber, int RemainingBaseUnits);
 
 public sealed record SaleBatch(
     Guid Id, Guid BatchId, string BatchNumber, DateOnly ExpiryDate, int QuantityBaseUnits, int ReturnedQuantityBaseUnits,
@@ -84,6 +89,7 @@ internal static class SaleReader
                 r.Get<string>("unit")!, r.Get<int>("pack_size"), r.Get<string>("base_unit_name_en")!, r.Get<string>("base_unit_name_ar"), r.Get<int>("quantity"), r.Get<int>("quantity_base_units"),
                 r.Get<decimal>("unit_price"), r.Get<decimal>("gross_amount"), r.Get<decimal>("line_discount_amount"), r.Get<decimal>("invoice_discount_share"), net,
                 r.Get<string>("tax_category_code")!, r.Get<decimal>("tax_rate_percent"), r.Get<decimal>("tax_amount"), r.Get<decimal>("total_amount"), r.Get<int>("returned_quantity_base_units"),
+                r.Get<Guid?>("prescription_item_id") is { } item ? new DispensedItem(item, r.Get<string>("prescription_number")!, r.Get<int>("prescription_remaining_base_units")) : null,
                 [.. batches[id]], cogs, net - cogs, cogs - CostOf("Restocked"), withCosts ? CostOf("Discarded") : null);
 
             decimal CostOf(string disposition) => inspected.Where(i => i.LineId == id && i.Disposition == disposition).Sum(i => i.Cost);

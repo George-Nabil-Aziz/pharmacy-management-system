@@ -35,10 +35,20 @@ public static class PosEndpoints
         {
             http.Response.Headers.CacheControl = "no-store";
             var actor = http.Actor();
-            var access = new SaleAccess(actor.OrganizationId, branchId, actor.UserId, actor.FullName, $"{http.Request.Method} {(http.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText}", actor.CorrelationId);
+            var access = new SaleAccess(actor.OrganizationId, branchId, actor.UserId, actor.FullName, Endpoint(http), actor.CorrelationId);
             return http.Reply(await patients.CheckAsync(access, actor, patientId, body, ct));
         }).RequirePermission(Sell);
 
+        // The URL of SPEC-08, here for the same reason: the cart needs prices and stock, which Prescriptions does not know.
+        app.MapGet("/api/v1/branches/{branchId}/prescriptions/{prescriptionId:guid}/dispensing-context", async (Guid branchId, Guid prescriptionId, HttpContext http, PrescriptionCarts carts, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            return http.Reply(await carts.GetAsync(http.Actor(), branchId, prescriptionId, Endpoint(http), ct));
+        }).RequirePermission(PrescriptionRules.Dispense);
+
         return app;
     }
+
+    /// <summary>Method and route pattern, for the access log.</summary>
+    private static string Endpoint(HttpContext http) => $"{http.Request.Method} {(http.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText}";
 }

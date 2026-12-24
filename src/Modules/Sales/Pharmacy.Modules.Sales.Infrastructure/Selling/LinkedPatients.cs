@@ -3,6 +3,7 @@ using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Identity.Contracts;
 using Pharmacy.Modules.Patients.Contracts;
+using Pharmacy.Modules.Sales.Infrastructure.Pricing;
 
 namespace Pharmacy.Modules.Sales.Infrastructure.Selling;
 
@@ -38,7 +39,7 @@ public sealed class LinkedPatients(ISalePatients patients, IManagerOverrides ove
         var chosen = c.Matches.SelectMany(m => given[(m.MedicineId, m.AllergyId)].Take(1)).ToList();
         var mayAcknowledge = actor.Can(Acknowledge);
         return Result<AllergyCheckView>.Success(new AllergyCheckView(
-            c.PatientId, c.Mode, c.Matches, c.UnmatchedFreeTextAllergyCount, c.AllergyStatus, c.MedicinesWithoutIngredients, c.Disclaimer, mayAcknowledge,
+            c.PatientId, c.Mode, c.Matches, c.UnmatchedFreeTextAllergyCount, c.AllergyStatus, c.MedicinesWithoutIngredients, AllergyCheck.Disclaimer, mayAcknowledge,
             !mayAcknowledge && c.Matches.Count > 0 && chosen.Count == c.Matches.Count ? SaleOverrideRequest.Allergies(patientId, chosen) : null));
     }
 
@@ -71,7 +72,7 @@ public sealed class LinkedPatients(ISalePatients patients, IManagerOverrides ove
 
     /// <summary>The refusal of a sale. One that names allergies is medical data, so it is logged first, after the rollback of the sale.</summary>
     internal async Task<Error> AnswerAsync(SaleAccess access, Error refusal, CancellationToken ct)
-        => refusal.Code.StartsWith("PATIENTS.ALLERGY_", StringComparison.Ordinal) && refusal.Extensions?["patientId"] is Guid patientId
+        => refusal.Extensions?.ContainsKey("matches") == true && refusal.Extensions["patientId"] is Guid patientId
             && await patients.TryLogRefusalAsync(access, patientId, ct) is { } notLogged ? notLogged.ToError() : refusal;
 
     /// <summary>One acknowledgement for each match on every line with the medicine.</summary>
@@ -80,7 +81,7 @@ public sealed class LinkedPatients(ISalePatients patients, IManagerOverrides ove
         if (linked.AcknowledgedBy is { } acknowledgedBy)
         {
             await patients.AcknowledgeAsync(s.Transaction!, access, rows.Sale.Id, linked.Patient.Id, acknowledgedBy, rows.Sale.CompletedAt,
-                [.. rows.Lines.SelectMany(l => linked.Patient.Acknowledged.Where(a => a.MedicineId == l.MedicineId).Select(a => new AcknowledgedLine(a, l.Id, null)))], s.Ct);
+                [.. rows.Lines.SelectMany(l => linked.Patient.Acknowledged.Where(a => a.MedicineId == l.MedicineId).Select(a => new AcknowledgedLine(a, l.Id, l.PrescriptionItemId)))], s.Ct);
         }
     }
 }

@@ -3,12 +3,13 @@ using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Patients.Contracts;
+using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Attachments;
 
 namespace Pharmacy.Modules.Prescriptions.Infrastructure;
 
 /// <summary>Reads a complete prescription and logs that it was shown. Every answer with a prescription, also to a change, comes from here.</summary>
-public sealed class PrescriptionReader(Db db, IMedicalAccessLog accessLog, IPatientDirectory patients, ICatalogQueries catalog)
+public sealed class PrescriptionReader(Db db, IMedicalAccessLog accessLog, IPatientDirectory patients, ICatalogQueries catalog, ISaleReturnNumbers returns)
 {
     public Task<Result<PrescriptionView>> GetAsync(BranchAccess access, Guid id, CancellationToken ct)
         => db.TransactAsync(s => ReadAsync(s, access, id), ct);
@@ -44,8 +45,24 @@ public sealed class PrescriptionReader(Db db, IMedicalAccessLog accessLog, IPati
             Items = [.. items.Where(i => !i.IsRemoved)],
             RemovedItems = [.. items.Where(i => i.IsRemoved)],
             Attachments = await AttachmentService.ListAsync(s, access, id),
+            DispensingRecords = await DispensingRecordsAsync(s, access, id),
             History = await HistoryAsync(s, access, id),
         });
+    }
+
+    private async Task<List<DispensingRecordView>> DispensingRecordsAsync(DbSession s, BranchAccess access, Guid id)
+    {
+        var records = await s.QueryAsync("SELECT * FROM prescriptions.dispensing_records WHERE organization_id = @o AND prescription_id = @id ORDER BY seq",
+            r => new DispensingRecordView(r.Get<Guid>("id"), r.Get<Guid>("prescription_item_id"), r.Get<Guid>("sale_id"), r.Get<string>("sale_number")!, r.Get<Guid>("sale_line_id"), r.Get<Guid>("medicine_id"),
+                r.Get<Guid>("batch_id"), r.Get<string>("batch_number")!, r.Get<DateOnly>("expiry_date"), r.Get<int>("quantity_base_units"), r.Get<int>("rounding_excess_base_units"), r.Get<int>("fill_number"),
+                r.Get<Guid>("pharmacist_user_id"), r.Get<string>("pharmacist_name")!, r.Get<DateTimeOffset>("dispensed_at"), r.Get<Guid?>("reverses_dispensing_record_id")), ("o", access.Actor.OrganizationId), ("id", id));
+        if (records.Count == 0)
+        {
+            return records;
+        }
+
+        var returned = await returns.FindAsync(s.Transaction!, access.Actor.OrganizationId, [.. records.Select(r => r.SaleLineId).Distinct()], s.Ct);
+        return [.. records.Select(r => r with { ReturnNumbers = returned.GetValueOrDefault(r.SaleLineId) ?? [] })];
     }
 
     private static Task<List<StatusChange>> HistoryAsync(DbSession s, BranchAccess access, Guid id)

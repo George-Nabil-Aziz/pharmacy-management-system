@@ -22,7 +22,7 @@ public sealed record AllergyMatch(
 public sealed record AllergyCheck(
     Guid PatientId, string Mode, IReadOnlyList<AllergyMatch> Matches, int UnmatchedFreeTextAllergyCount, string AllergyStatus, IReadOnlyList<Guid> MedicinesWithoutIngredients)
 {
-    public string Disclaimer => "Decision support only. Exact ingredient match; no cross-reactivity checked.";
+    public const string Disclaimer = "Decision support only. Exact ingredient match; no cross-reactivity checked.";
 }
 
 public sealed record AllergyCheckResult(AllergyCheck? Check, PatientFailure? Failure);
@@ -53,8 +53,8 @@ public interface ISalePatients
     /// <summary>
     /// Checks patient and allergies again inside the sale, whatever the POS showed before. The patient stays locked until the
     /// transaction ends, so neither the status nor an allergy can change before the sale is stored. Writes the access log in the
-    /// same transaction. A failure whose code starts with <c>PATIENTS.ALLERGY_</c> names the matches in <c>matches</c>, which is
-    /// medical data: call <see cref="TryLogRefusalAsync"/> before answering with it.
+    /// same transaction. A refusal because of allergies names them in the extension <c>matches</c>, which is medical data:
+    /// call <see cref="TryLogRefusalAsync"/> before answering with it.
     /// </summary>
     /// <param name="mode">The setting <c>AllergyAlertMode</c>, read before the transaction.</param>
     Task<SalePatientResult> CheckForSaleAsync(

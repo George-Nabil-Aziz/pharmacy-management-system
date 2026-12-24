@@ -56,4 +56,10 @@ public interface IInventoryLedger
 
     /// <summary>Puts stock back into the batches it came from. Null when it is done.</summary>
     Task<StockFailure?> ReturnAsync(DbTransaction transaction, StockContext context, StockReturn type, Guid documentId, IReadOnlyList<BatchQuantity> lines, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Everything the branch has of each medicine, whatever the state of the batches, in base units. After a posting in the same
+    /// transaction it contains that posting (US-08-15).
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, int>> GetOnHandAsync(DbTransaction transaction, StockContext context, IReadOnlyCollection<Guid> medicineIds, CancellationToken cancellationToken);
 }

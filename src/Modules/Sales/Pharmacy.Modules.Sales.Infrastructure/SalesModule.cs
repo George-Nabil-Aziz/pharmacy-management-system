@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
+using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Sales.Infrastructure.CashSessions;
 using Pharmacy.Modules.Sales.Infrastructure.Endpoints;
 using Pharmacy.Modules.Sales.Infrastructure.Pricing;
@@ -25,6 +26,8 @@ public static class SalesModule
             .AddSingleton<DiscountApprovals>()
             .AddSingleton<QuoteService>()
             .AddSingleton<LinkedPatients>()
+            .AddSingleton<PrescriptionCarts>()
+            .AddSingleton<ISaleReturnNumbers, DispensedReturns>()
             .AddSingleton<SaleCompletion>()
             .AddSingleton<SaleVoiding>()
             .AddSingleton<SaleQueries>()
