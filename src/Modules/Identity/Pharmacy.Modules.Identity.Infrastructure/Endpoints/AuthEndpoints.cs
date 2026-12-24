@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Web;
+using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.Modules.Identity.Domain;
 
 namespace Pharmacy.Modules.Identity.Infrastructure.Endpoints;
@@ -51,8 +52,8 @@ public static class AuthEndpoints
 
             var login = result.Value!;
             SetRefreshCookie(http, login.RefreshToken);
-            return Results.Ok(new { accessToken = login.AccessToken, expiresIn = login.ExpiresInSeconds, sessionId = login.SessionId, mfaRequired = false });
-        });
+            return Results.Ok(new { accessToken = login.AccessToken, expiresIn = login.ExpiresInSeconds, sessionId = login.SessionId, restriction = login.MustChangePassword ? "PasswordChangeRequired" : null, mfaRequired = false });
+        }).AllowAnonymous();
 
         auth.MapPost("/refresh", async (HttpContext http, AuthService authService, CancellationToken ct) =>
         {
@@ -66,50 +67,43 @@ public static class AuthEndpoints
 
             SetRefreshCookie(http, result.Value!.RefreshToken);
             return Results.Ok(new { accessToken = result.Value.AccessToken, expiresIn = result.Value.ExpiresInSeconds });
-        });
+        }).AllowAnonymous();
 
         auth.MapPost("/logout", async (HttpContext http, AuthService authService, CancellationToken ct) =>
         {
-            if (Guid.TryParse(http.User.FindFirst("sid")?.Value, out var sessionId))
-            {
-                await authService.LogoutAsync(sessionId, ct);
-            }
-
+            await authService.LogoutAsync(http.Actor().SessionId, ct);
             ClearRefreshCookie(http);
             return Results.NoContent();
-        }).RequireAuthorization();
+        }).RequireSignedIn(allowedWhilePasswordChangeIsRequired: true);
 
         auth.MapPost("/password/change", async (ChangePasswordRequest request, HttpContext http, AuthService authService, CancellationToken ct) =>
         {
-            if (!Guid.TryParse(http.User.FindFirst("sub")?.Value, out var userId) || !Guid.TryParse(http.User.FindFirst("sid")?.Value, out var sessionId))
-            {
-                return Results.Unauthorized();
-            }
-
-            var result = await authService.ChangePasswordAsync(userId, sessionId, request.CurrentPassword ?? string.Empty, request.NewPassword ?? string.Empty, ct);
+            var actor = http.Actor();
+            var result = await authService.ChangePasswordAsync(actor.UserId, actor.SessionId, request.CurrentPassword ?? string.Empty, request.NewPassword ?? string.Empty, ct);
             return result.IsSuccess ? Results.NoContent() : ProblemDetailsMapping.ToHttpResult(result.Error!, http);
-        }).RequireAuthorization();
+        }).RequireSignedIn(allowedWhilePasswordChangeIsRequired: true);
 
         auth.MapGet("/me", async (HttpContext http, UserStore users, CancellationToken ct) =>
         {
-            if (!Guid.TryParse(http.User.FindFirst("sub")?.Value, out var userId))
+            var actor = http.Actor();
+            var profile = (await users.GetProfileAsync(actor.UserId, ct))!;
+            return Results.Ok(new
             {
-                return Results.Unauthorized();
-            }
+                userId = profile.Id,
+                organizationId = profile.OrganizationId,
+                email = profile.Email,
+                fullName = profile.FullName,
+                status = profile.Status,
+                mustChangePassword = profile.MustChangePassword,
+                restriction = profile.MustChangePassword ? "PasswordChangeRequired" : null,
+                roles = actor.Roles.Order(StringComparer.Ordinal),
+                permissions = actor.Permissions.Order(StringComparer.Ordinal),
+                allBranches = actor.AllBranches,
+                branches = actor.Branches,
+            });
+        }).RequireSignedIn(allowedWhilePasswordChangeIsRequired: true);
 
-            var profile = await users.GetProfileAsync(userId, ct);
-            return profile is null
-                ? Results.Unauthorized()
-                : Results.Ok(new
-                {
-                    userId = profile.Id,
-                    organizationId = profile.OrganizationId,
-                    email = profile.Email,
-                    fullName = profile.FullName,
-                    status = profile.Status,
-                    mustChangePassword = profile.MustChangePassword,
-                });
-        }).RequireAuthorization();
+        app.MapRoleEndpoints();
 
         return app;
     }

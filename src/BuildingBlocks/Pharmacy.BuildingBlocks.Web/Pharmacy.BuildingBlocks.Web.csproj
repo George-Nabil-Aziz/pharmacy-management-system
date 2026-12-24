@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\Pharmacy.BuildingBlocks.Application\Pharmacy.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\Pharmacy.BuildingBlocks.Domain\Pharmacy.BuildingBlocks.Domain.csproj" />
   </ItemGroup>
 

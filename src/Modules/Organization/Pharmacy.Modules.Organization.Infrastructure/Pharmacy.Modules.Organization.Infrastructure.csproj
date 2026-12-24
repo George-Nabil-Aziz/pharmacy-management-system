@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Pharmacy.Modules.Organization.Contracts\Pharmacy.Modules.Organization.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Pharmacy.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\Pharmacy.Modules.Organization.Domain\Pharmacy.Modules.Organization.Domain.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Pharmacy.BuildingBlocks.Application\Pharmacy.BuildingBlocks.Application.csproj" />

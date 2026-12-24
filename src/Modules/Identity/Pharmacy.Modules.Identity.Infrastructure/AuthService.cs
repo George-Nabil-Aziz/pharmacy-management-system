@@ -6,7 +6,7 @@ using Pharmacy.Modules.Identity.Domain;
 
 namespace Pharmacy.Modules.Identity.Infrastructure;
 
-public sealed record LoginResult(string AccessToken, int ExpiresInSeconds, Guid SessionId, Guid UserId, Guid OrganizationId, string RefreshToken);
+public sealed record LoginResult(string AccessToken, int ExpiresInSeconds, Guid SessionId, Guid UserId, Guid OrganizationId, string RefreshToken, bool MustChangePassword);
 
 public sealed record RefreshResult(string AccessToken, int ExpiresInSeconds, Guid SessionId, string RefreshToken);
 
@@ -101,7 +101,7 @@ public sealed class AuthService(string connectionString, TokenService tokens, Ti
         await tx.CommitAsync(cancellationToken);
 
         var accessToken = tokens.CreateAccessToken(user.Id, user.OrganizationId, sessionId);
-        return Result<LoginResult>.Success(new LoginResult(accessToken, (int)TokenService.AccessTokenLifetime.TotalSeconds, sessionId, user.Id, user.OrganizationId, refreshToken));
+        return Result<LoginResult>.Success(new LoginResult(accessToken, (int)TokenService.AccessTokenLifetime.TotalSeconds, sessionId, user.Id, user.OrganizationId, refreshToken, user.MustChangePassword));
     }
 
     public async Task<Result<RefreshResult>> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default)
@@ -160,7 +160,7 @@ public sealed class AuthService(string connectionString, TokenService tokens, Ti
         }
 
         var expired = now - sessionCreatedAt > RefreshAbsoluteLifetime || now - issuedAt > RefreshSlidingLifetime;
-        if (expired || userStatus != "Active")
+        if (expired || userStatus is not ("Active" or "Locked"))
         {
             await RevokeSessionAsync(connection, tx, sessionId, expired ? "Expired" : "UserInactive", now, cancellationToken);
             await tx.CommitAsync(cancellationToken);
@@ -295,16 +295,16 @@ public sealed class AuthService(string connectionString, TokenService tokens, Ti
             Extensions: new Dictionary<string, object?> { ["retryAfterSeconds"] = seconds });
     }
 
-    private sealed record UserRow(Guid Id, Guid OrganizationId, string? PasswordHash, string Status);
+    private sealed record UserRow(Guid Id, Guid OrganizationId, string? PasswordHash, string Status, bool MustChangePassword);
 
     private static async Task<UserRow?> FindUserAsync(NpgsqlConnection connection, NpgsqlTransaction tx, string email, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand(
-            "SELECT id, organization_id, password_hash, status FROM identity.users WHERE email = @email FOR UPDATE", connection, tx);
+            "SELECT id, organization_id, password_hash, status, must_change_password FROM identity.users WHERE email = @email FOR UPDATE", connection, tx);
         command.Parameters.AddWithValue("email", email);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
-            ? new UserRow(reader.GetGuid(0), reader.GetGuid(1), reader.IsDBNull(2) ? null : reader.GetString(2), reader.GetString(3))
+            ? new UserRow(reader.GetGuid(0), reader.GetGuid(1), reader.IsDBNull(2) ? null : reader.GetString(2), reader.GetString(3), reader.GetBoolean(4))
             : null;
     }
 

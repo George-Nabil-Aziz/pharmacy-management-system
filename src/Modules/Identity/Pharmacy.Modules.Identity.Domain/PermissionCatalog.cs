@@ -6,7 +6,11 @@ namespace Pharmacy.Modules.Identity.Domain;
 /// token audience, SPEC-01 FR-01-045). They are never granted to an organization role, OWNER included
 /// (DOCUMENTATION-CONVENTIONS §5.2.1).
 /// </param>
-public sealed record PermissionDefinition(string Code, string Module, string NameEn, string NameAr, bool IsPlatformOnly = false);
+public sealed record PermissionDefinition(string Code, string Module, string NameEn, string NameAr, bool IsPlatformOnly = false)
+{
+    /// <summary>True when a manager can approve the operation at the POS with their own credentials (US-01-17).</summary>
+    public bool IsOverrideEligible => Code is "sales.discounts.override" or "sales.sales.void" or "sales.returns.approve";
+}
 
 /// <summary>
 /// The permission catalog: every code of DOCUMENTATION-CONVENTIONS §5.2 (canonical list) and §5.2.1 (permissions

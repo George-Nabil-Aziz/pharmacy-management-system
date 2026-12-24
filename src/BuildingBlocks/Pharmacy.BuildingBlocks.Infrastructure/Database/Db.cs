@@ -1,0 +1,157 @@
+using System.Data.Common;
+using System.Globalization;
+using Npgsql;
+using Pharmacy.BuildingBlocks.Domain;
+
+namespace Pharmacy.BuildingBlocks.Infrastructure.Database;
+
+/// <summary>Opens database sessions. One instance per application.</summary>
+public sealed class Db(string connectionString)
+{
+    public string ConnectionString { get; } = connectionString;
+
+    /// <summary>A session without a transaction, for queries.</summary>
+    public async Task<DbSession> OpenAsync(CancellationToken cancellationToken = default)
+    {
+        var connection = new NpgsqlConnection(ConnectionString);
+        try
+        {
+            await connection.OpenAsync(cancellationToken);
+            return new DbSession(connection, null, ownsConnection: true, cancellationToken);
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Runs one business operation in a transaction: commits when it returns success, rolls everything back when it
+    /// returns a failure or throws (BR-G-19). Lock waits are limited to 3 seconds.
+    /// </summary>
+    public async Task<Result<T>> TransactAsync<T>(Func<DbSession, Task<Result<T>>> operation, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        var session = new DbSession(connection, transaction, ownsConnection: false, cancellationToken);
+        await session.ExecuteAsync("SET LOCAL lock_timeout = '3s'");
+        var result = await operation(session);
+        if (result.IsSuccess)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return result;
+    }
+
+    public async Task<Result> TransactAsync(Func<DbSession, Task<Result>> operation, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        var result = await TransactAsync<bool>(async s =>
+        {
+            var inner = await operation(s);
+            return inner.IsSuccess ? Result<bool>.Success(true) : Result<bool>.Failure(inner.Error!);
+        }, cancellationToken);
+        return result.IsSuccess ? Result.Success() : Result.Failure(result.Error!);
+    }
+}
+
+/// <summary>
+/// A connection with its optional transaction and short helpers for parameterized SQL. SQL text must be a constant or
+/// built from constants; every value is passed as a parameter.
+/// </summary>
+public sealed class DbSession : IAsyncDisposable
+{
+    private readonly bool _ownsConnection;
+
+    public DbSession(NpgsqlConnection connection, NpgsqlTransaction? transaction, bool ownsConnection, CancellationToken cancellationToken)
+    {
+        Connection = connection;
+        Transaction = transaction;
+        _ownsConnection = ownsConnection;
+        Ct = cancellationToken;
+    }
+
+    public NpgsqlConnection Connection { get; }
+
+    public NpgsqlTransaction? Transaction { get; }
+
+    public CancellationToken Ct { get; }
+
+    /// <summary>Joins the transaction another module opened; the caller keeps control of commit and rollback.</summary>
+    public static DbSession Join(DbTransaction transaction, CancellationToken cancellationToken)
+    {
+        var npgsql = (NpgsqlTransaction)transaction;
+        return new DbSession(npgsql.Connection!, npgsql, ownsConnection: false, cancellationToken);
+    }
+
+    public async Task<int> ExecuteAsync(string sql, params (string Name, object? Value)[] parameters)
+    {
+        await using var command = Command(sql, parameters);
+        return await command.ExecuteNonQueryAsync(Ct);
+    }
+
+    /// <summary>First column of the first row; default when there is no row or the value is NULL.</summary>
+    public async Task<T?> ScalarAsync<T>(string sql, params (string Name, object? Value)[] parameters)
+    {
+        await using var command = Command(sql, parameters);
+        await using var reader = await command.ExecuteReaderAsync(Ct);
+        return await reader.ReadAsync(Ct) && !reader.IsDBNull(0) ? reader.GetFieldValue<T>(0) : default;
+    }
+
+    public async Task<List<T>> QueryAsync<T>(string sql, Func<NpgsqlDataReader, T> map, params (string Name, object? Value)[] parameters)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        await using var command = Command(sql, parameters);
+        await using var reader = await command.ExecuteReaderAsync(Ct);
+        var rows = new List<T>();
+        while (await reader.ReadAsync(Ct))
+        {
+            rows.Add(map(reader));
+        }
+
+        return rows;
+    }
+
+    /// <summary>The first row, or null when nothing matches.</summary>
+    public async Task<T?> FirstAsync<T>(string sql, Func<NpgsqlDataReader, T> map, params (string Name, object? Value)[] parameters)
+        where T : class
+        => (await QueryAsync(sql, map, parameters)).FirstOrDefault();
+
+    public ValueTask DisposeAsync() => _ownsConnection ? Connection.DisposeAsync() : ValueTask.CompletedTask;
+
+    private NpgsqlCommand Command(string sql, (string Name, object? Value)[] parameters)
+    {
+#pragma warning disable CA2100 // See the class remarks: SQL is constant, values are parameters.
+        var command = new NpgsqlCommand(sql, Connection, Transaction);
+#pragma warning restore CA2100
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        }
+
+        return command;
+    }
+}
+
+public static class ReaderExtensions
+{
+    /// <summary>Reads a column by name; NULL becomes null/default.</summary>
+    public static T? Get<T>(this NpgsqlDataReader reader, string column)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        var ordinal = reader.GetOrdinal(column);
+        if (reader.IsDBNull(ordinal))
+        {
+            return default;
+        }
+
+        return reader.GetFieldValue<T>(ordinal);
+    }
+
+    /// <summary>Row version for the ETag; select it as <c>xmin::text AS etag</c>.</summary>
+    public static string ETag(this NpgsqlDataReader reader) => string.Create(CultureInfo.InvariantCulture, $"\"{reader.Get<string>("etag")}\"");
+}

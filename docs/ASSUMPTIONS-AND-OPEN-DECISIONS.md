@@ -49,6 +49,9 @@ Every open decision has a default that the documentation and stories already fol
 
 | Date | Decision | Where recorded |
 |---|---|---|
+| **2026-12-24** | **Authorization error codes are the SPEC-01 ones in every module:** 403 `IDENTITY.PERMISSION_DENIED` / `IDENTITY.BRANCH_ACCESS_DENIED`, and 404 `ORG.BRANCH_NOT_FOUND` for an unknown or malformed branch id. Where another spec says `COMMON.FORBIDDEN` for these checks, read these codes: one evaluator serves all modules | SPEC-01 §11/§12, US-01-10, US-02-10 |
+| **2026-12-24** | Permissions of the six system roles are read from code, not from a `role_permissions` table; the table arrives with custom roles (US-01-09). Roles, scope and status are read from the database on every request, so changes apply at once and no cache invalidation is needed on a single server | SPEC-01 §5.3, US-01-08 |
+| **2026-12-24** | A lockout blocks new sign-ins only; existing sessions of the locked user continue (US-01-07 edge case wins over SYSTEM-ARCHITECTURE §8) | US-01-07 |
 | 2026-11-09 | Modular monolith + Clean Architecture per module | ADR-001 |
 | 2026-11-09 | Shared database, shared schema, `OrganizationId` discriminator | ADR-002 |
 | **2026-11-10** | **PostgreSQL RLS enabled and forced from Phase 0 / MVP** (product-owner decision; originally Phase 9) | ADR-002 (amended), SPEC-02 OD-02-08, US-02-03, DATABASE-DESIGN §12 |

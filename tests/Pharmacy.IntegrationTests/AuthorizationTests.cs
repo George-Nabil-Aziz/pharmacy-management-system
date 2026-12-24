@@ -1,0 +1,172 @@
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.BuildingBlocks.Web.Authorization;
+using Pharmacy.Modules.Identity.Domain;
+
+namespace Pharmacy.IntegrationTests;
+
+/// <summary>US-01-10 / US-02-10: one evaluator for every endpoint. The matrix is generated from the endpoint table, so new endpoints are covered automatically.</summary>
+public sealed partial class AuthorizationTests(TestPharmacy pharmacy) : IClassFixture<TestPharmacy>
+{
+    // NFR-G-07 (as amended by OD-01-06): the only routes that work without signing in.
+    private static readonly HashSet<string> Anonymous = new(StringComparer.Ordinal)
+    {
+        "/health/live", "/test/throw",
+        "POST /api/v1/auth/login", "POST /api/v1/auth/refresh",
+        "POST /api/v1/auth/password/forgot", "POST /api/v1/auth/password/reset",
+        "POST /api/v1/auth/invitations/validate", "POST /api/v1/auth/invitations/accept",
+    };
+
+    [GeneratedRegex(@"\{[^}]*\}")]
+    private static partial Regex RouteParameter();
+
+    private List<RouteEndpoint> Endpoints()
+    {
+        using var client = pharmacy.Client();
+        return [.. pharmacy.Factory.Services.GetServices<EndpointDataSource>().SelectMany(s => s.Endpoints).OfType<RouteEndpoint>()
+            .Where(e => !e.RoutePattern.RawText!.StartsWith("/test/unprotected", StringComparison.Ordinal))];
+    }
+
+    private static string Path(RouteEndpoint e) => "/" + e.RoutePattern.RawText!.TrimStart('/').TrimEnd('/');
+
+    private static string Method(RouteEndpoint e) => e.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods[0] ?? "GET";
+
+    private static string Url(RouteEndpoint e, Guid branchId)
+        => RouteParameter().Replace(Path(e).Replace("{branchId}", branchId.ToString(), StringComparison.Ordinal), Guid.NewGuid().ToString());
+
+    [Fact] // TS-01-047, AT-08
+    public void Every_endpoint_declares_a_policy_or_is_on_the_anonymous_list()
+    {
+        foreach (var endpoint in Endpoints())
+        {
+            var name = $"{Method(endpoint)} {Path(endpoint)}";
+            if (endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null)
+            {
+                (Anonymous.Contains(name) || Anonymous.Contains(Path(endpoint))).Should().BeTrue($"{name} is anonymous but not on the allow-list");
+                continue;
+            }
+
+            var policy = endpoint.Metadata.GetMetadata<AccessPolicy>();
+            policy.Should().NotBeNull($"{name} must call RequirePermission or RequireSignedIn");
+            if (policy!.Permission is not null)
+            {
+                PermissionCatalog.OrganizationPermissions.Should().Contain(p => p.Code == policy.Permission, $"{name} uses it");
+            }
+        }
+    }
+
+    [Fact] // AT-09
+    public void Branch_routes_use_the_branchId_parameter_so_the_branch_check_applies()
+    {
+        foreach (var endpoint in Endpoints().Where(e => Path(e).StartsWith("/api/v1/branches/{", StringComparison.Ordinal)))
+        {
+            Path(endpoint).Should().StartWith("/api/v1/branches/{branchId}");
+        }
+    }
+
+    [Fact] // TS-01-047
+    public async Task An_endpoint_without_a_policy_is_denied_even_to_the_owner()
+    {
+        var response = await pharmacy.Owner.GetAsync("/test/unprotected");
+
+        response.Status.Should().Be(403);
+        response.Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+    }
+
+    [Fact] // TS-01-053, TS-01-048: endpoint x system role
+    public async Task Every_role_without_the_permission_is_denied_on_every_endpoint()
+    {
+        var endpoints = Endpoints().Where(e => e.Metadata.GetMetadata<AccessPolicy>()?.Permission is not null).ToList();
+        endpoints.Should().NotBeEmpty();
+        foreach (var role in SystemRoles.All.Select(r => r.Code))
+        {
+            var user = await pharmacy.UserAsync(role);
+            var denied = endpoints.Where(e => !SystemRoles.PermissionsOf(role).Contains(e.Metadata.GetMetadata<AccessPolicy>()!.Permission!));
+            await Parallel.ForEachAsync(denied, new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (endpoint, _) =>
+            {
+                var response = await user.SendAsync(new HttpMethod(Method(endpoint)), Url(endpoint, pharmacy.BranchId));
+                response.Status.Should().Be(403, $"{role} must not call {Method(endpoint)} {Path(endpoint)}");
+                response.Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+            });
+        }
+    }
+
+    [Fact] // TS-01-049, TS-02-053, TS-02-057 (CS-07)
+    public async Task A_user_of_one_branch_is_denied_on_every_route_of_another_branch()
+    {
+        var manager = await pharmacy.UserAsync(SystemRoles.Manager);
+        var routes = Endpoints().Where(e => Path(e).Contains("{branchId}", StringComparison.Ordinal)).ToList();
+        routes.Should().NotBeEmpty();
+        await Parallel.ForEachAsync(routes, new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (endpoint, _) =>
+        {
+            var name = $"{Method(endpoint)} {Path(endpoint)}";
+            var permission = endpoint.Metadata.GetMetadata<AccessPolicy>()!.Permission;
+            var other = await manager.SendAsync(new HttpMethod(Method(endpoint)), Url(endpoint, pharmacy.OtherBranchId));
+            other.Status.Should().Be(403, name);
+            other.Code.Should().Be(permission is null || SystemRoles.PermissionsOf(SystemRoles.Manager).Contains(permission) ? "IDENTITY.BRANCH_ACCESS_DENIED" : "IDENTITY.PERMISSION_DENIED", name);
+
+            var unknown = await manager.SendAsync(new HttpMethod(Method(endpoint)), Url(endpoint, Guid.NewGuid()));
+            unknown.Status.Should().Be(404, name);
+            unknown.Code.Should().Be("ORG.BRANCH_NOT_FOUND", name);
+        });
+    }
+
+    [Fact] // TS-01-051 (US-01-10-AC5)
+    public async Task Organization_wide_scope_reaches_every_branch_and_an_unassigned_user_reaches_none()
+    {
+        var accountant = await pharmacy.UserAsync(SystemRoles.Accountant, allBranches: true);
+        foreach (var branch in new[] { pharmacy.BranchId, pharmacy.OtherBranchId })
+        {
+            (await accountant.GetAsync($"/test/branches/{branch}")).Status.Should().Be(200);
+        }
+
+        var cashier = await pharmacy.UserAsync(SystemRoles.Cashier);
+        (await cashier.GetAsync($"/test/branches/{pharmacy.BranchId}")).Status.Should().Be(200);
+        await pharmacy.ExecuteAsync("DELETE FROM identity.user_branches WHERE user_id = @u", ("u", cashier.Id));
+        (await cashier.GetAsync($"/test/branches/{pharmacy.BranchId}")).Code.Should().Be("IDENTITY.BRANCH_ACCESS_DENIED", "a change applies to the next request, without signing in again (US-01-10-AC7)");
+    }
+
+    [Fact]
+    public async Task A_malformed_branch_id_is_not_found()
+        => (await pharmacy.Owner.GetAsync("/test/branches/not-a-guid")).Status.Should().Be(404);
+
+    [Fact] // US-01-12-AC2, BR-01-023
+    public async Task A_user_who_must_change_the_password_can_only_do_that()
+    {
+        var user = await pharmacy.UserAsync(SystemRoles.Manager);
+        await pharmacy.ExecuteAsync("UPDATE identity.users SET must_change_password = true WHERE id = @u", ("u", user.Id));
+
+        (await user.GetAsync("/api/v1/roles")).Code.Should().Be("IDENTITY.PASSWORD_CHANGE_REQUIRED");
+        (await user.GetAsync("/api/v1/auth/me"))["restriction"].GetString().Should().Be("PasswordChangeRequired");
+
+        (await user.PostAsync("/api/v1/auth/password/change", new { currentPassword = TestPharmacy.Password, newPassword = "Delta-Clinic-77" })).Status.Should().Be(204);
+        (await user.GetAsync("/api/v1/roles")).Status.Should().Be(200);
+    }
+
+    [Fact] // US-01-07 edge case: otherwise anyone could throw a colleague out by typing wrong passwords
+    public async Task A_lockout_does_not_end_the_existing_session()
+    {
+        var user = await pharmacy.UserAsync(SystemRoles.Cashier);
+        await pharmacy.ExecuteAsync("UPDATE identity.users SET status = 'Locked', locked_until = now() + interval '15 minutes' WHERE id = @u", ("u", user.Id));
+
+        (await user.GetAsync("/api/v1/auth/me")).Status.Should().Be(200);
+    }
+
+    [Theory] // BR-01-004, BR-G-30
+    [InlineData("UPDATE identity.users SET status = 'Deactivated' WHERE id = @u")]
+    [InlineData("UPDATE identity.sessions SET revoked_at = now() WHERE user_id = @u")]
+    public async Task An_access_token_stops_working_when_the_user_or_session_ends(string sql)
+    {
+        var user = await pharmacy.UserAsync(SystemRoles.Cashier);
+        (await user.GetAsync("/api/v1/auth/me")).Status.Should().Be(200);
+
+        await pharmacy.ExecuteAsync(sql, ("u", user.Id));
+
+        var response = await user.GetAsync("/api/v1/auth/me");
+        response.Status.Should().Be(401);
+        response.Code.Should().Be("IDENTITY.SESSION_REVOKED");
+    }
+}

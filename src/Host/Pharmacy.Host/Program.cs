@@ -1,8 +1,12 @@
 using System.Net;
+using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.BuildingBlocks.Web;
+using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.BuildingBlocks.Web.Logging;
 using Pharmacy.Modules.Identity.Infrastructure;
 using Pharmacy.Modules.Identity.Infrastructure.Endpoints;
+using Pharmacy.Modules.Organization.Infrastructure;
 using Pharmacy.Modules.Organization.Infrastructure.DocumentNumbers;
 using Serilog;
 using Serilog.Formatting.Compact;
@@ -18,6 +22,7 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+builder.Services.AddOrganizationModule();
 builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
@@ -64,6 +69,22 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 // Unhandled exceptions become RFC 9457 problem responses without stack traces (API-DESIGN §5).
 app.UseExceptionHandler();
 
+// Failures produced by the framework itself (unknown route, malformed JSON) get a problem body with a stable code too.
+app.UseStatusCodePages(async context =>
+{
+    var http = context.HttpContext;
+    var error = http.Response.StatusCode switch
+    {
+        StatusCodes.Status400BadRequest => new Error("COMMON.VALIDATION_FAILED", "The request is not valid.", ErrorKind.Validation),
+        StatusCodes.Status404NotFound => new Error("COMMON.NOT_FOUND", "The resource was not found.", ErrorKind.NotFound),
+        _ => null,
+    };
+    if (error is not null)
+    {
+        await ProblemDetailsMapping.ToHttpResult(error, http).ExecuteAsync(http);
+    }
+});
+
 if (app.Environment.IsEnvironment("Testing"))
 {
     // Integration tests simulate client IP addresses (rate limiting) with a header; only in the Testing environment.
@@ -76,13 +97,15 @@ if (app.Environment.IsEnvironment("Testing"))
 
         await next(context);
     });
-    app.MapGet("/test/throw", (Func<IResult>)(() => throw new InvalidOperationException("secret-internal-detail")));
+    app.MapGet("/test/throw", (Func<IResult>)(() => throw new InvalidOperationException("secret-internal-detail"))).AllowAnonymous();
+    app.MapGet("/test/unprotected", () => "reached");
+    app.MapGet("/test/branches/{branchId}", (Guid branchId) => branchId).RequireSignedIn();
 }
 
 app.UseAuthentication();
-app.UseAuthorization();
+app.UseMiddleware<AuthorizationMiddleware>();
 
-app.MapHealthChecks("/health/live");
+app.MapHealthChecks("/health/live").AllowAnonymous();
 app.MapIdentityEndpoints();
 
 await app.RunAsync();
