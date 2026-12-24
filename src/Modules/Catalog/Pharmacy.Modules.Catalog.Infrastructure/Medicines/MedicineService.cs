@@ -22,6 +22,7 @@ public sealed class MedicineService(Db db, IMedicineStockProbe stock)
     public async Task<Result<MedicineDetail>> CreateAsync(Actor actor, NewMedicineInput input, CancellationToken ct)
     {
         IReadOnlyList<IngredientInput> ingredients = [.. (input.Ingredients ?? []).OfType<IngredientInput>()]; // drops JSON nulls
+        IReadOnlyList<BarcodeInput> barcodes = [.. (input.Barcodes ?? []).OfType<BarcodeInput>()];
         var price = input.Price?.ToPrice();
         var errors = new FieldErrors();
         errors.Medicine(input);
@@ -32,7 +33,13 @@ public sealed class MedicineService(Db db, IMedicineStockProbe stock)
             errors.Price(price, input.AllowSplitPack, "price.");
         }
 
-        if (errors.ToError() is { } invalid)
+        for (var i = 0; i < barcodes.Count; i++)
+        {
+            errors.Barcode(barcodes[i], $"barcodes[{i}].");
+        }
+
+        errors.AddIf(barcodes.GroupBy(b => Barcode.Normalize(Barcode.Clean(b.Code))).Any(g => g.Count() > 1), "barcodes", CatalogErrors.BarcodeDuplicate.Code);
+        if ((errors.ToError() ?? (barcodes.Count > Barcode.MaxPerMedicine ? CatalogErrors.BarcodeLimitExceeded : null)) is { } invalid)
         {
             return Result<MedicineDetail>.Failure(invalid);
         }
@@ -67,8 +74,16 @@ public sealed class MedicineService(Db db, IMedicineStockProbe stock)
             await s.ExecuteAsync("INSERT INTO catalog.medicine_prices (organization_id, medicine_id, pack_price, base_unit_price, updated_by) VALUES (@o, @m, @pack, @unit, @u)",
                 ("o", actor.OrganizationId), ("m", id), ("pack", price!.Pack), ("unit", price.BaseUnit), ("u", actor.UserId));
             await MedicineWriter.RecordPriceChangeAsync(s, actor, id, null, "Initial", null, price, null);
+            foreach (var barcode in barcodes)
+            {
+                if ((await BarcodeService.InsertAsync(s, actor, id, barcode, isPrimary: barcode == barcodes[0])).Error is { } duplicate)
+                {
+                    return Result<MedicineDetail>.Failure(duplicate);
+                }
+            }
+
             await MedicineWriter.RefreshSearchTextAsync(s, actor.OrganizationId, [id]);
-            await s.AuditAsync(actor, "CATALOG.MEDICINE_CREATED", "Medicine", id, after: new { code, tradeNameEn = medicine.TradeNameEn, prescriptionClass, medicine.PackSize, packPrice = price.Pack, baseUnitPrice = price.BaseUnit });
+            await s.AuditAsync(actor, "CATALOG.MEDICINE_CREATED", "Medicine", id, after: new { code, tradeNameEn = medicine.TradeNameEn, prescriptionClass, medicine.PackSize, packPrice = price.Pack, baseUnitPrice = price.BaseUnit, barcodes = barcodes.Select(b => b.Code) });
             return Result<MedicineDetail>.Success((await MedicineReader.FindAsync(s, actor, id))!);
         }, ct);
     }

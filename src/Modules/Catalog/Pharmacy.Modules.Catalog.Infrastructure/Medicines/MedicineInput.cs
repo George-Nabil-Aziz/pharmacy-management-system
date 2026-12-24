@@ -49,6 +49,9 @@ public sealed record NewMedicineInput : MedicineInput
     public IReadOnlyList<IngredientInput>? Ingredients { get; init; }
     public PriceInput? Price { get; init; }
 
+    /// <summary>The first one becomes the primary barcode.</summary>
+    public IReadOnlyList<BarcodeInput>? Barcodes { get; init; }
+
     /// <summary>Creates the medicine although an active one has the same name, dosage form and strength.</summary>
     public bool ConfirmDuplicate { get; init; }
 }
@@ -92,6 +95,16 @@ internal static partial class MedicineValidation
             errors.AddIf(rows[i].ActiveIngredientId is null, $"ingredients[{i}].activeIngredientId", "COMMON.REQUIRED");
             errors.AddIf(!Composition.IsValidStrength(rows[i].StrengthValue ?? 0), $"ingredients[{i}].strengthValue", "COMMON.OUT_OF_RANGE");
             errors.AddIf(!Composition.StrengthUnits.Contains(rows[i].StrengthUnit), $"ingredients[{i}].strengthUnit", "COMMON.INVALID_ENUM");
+        }
+    }
+
+    public static void Barcode(this FieldErrors errors, BarcodeInput input, string prefix = "")
+    {
+        var knownFormat = Domain.Barcode.Formats.Contains(input.Format);
+        errors.AddIf(!knownFormat, prefix + "format", "COMMON.INVALID_ENUM");
+        if (knownFormat && Domain.Barcode.Validate(Domain.Barcode.Clean(input.Code), input.Format!) is { } code)
+        {
+            errors.Add(prefix + "code", code);
         }
     }
 

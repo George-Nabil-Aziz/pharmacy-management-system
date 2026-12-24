@@ -37,10 +37,16 @@ internal static class MedicineReader
             """, r => new MedicineIngredient(r.GetGuid(0), r.GetString(1), r.Get<string>("name_ar"), r.GetDecimal(3), r.GetString(4), r.GetInt32(5)),
             ("o", actor.OrganizationId), ("id", id));
 
-        return await s.FirstAsync(Sql, r => Map(r, ingredients, actor.Can("catalog.costs.read")), ("o", actor.OrganizationId), ("id", id));
+        var barcodes = await s.QueryAsync("""
+            SELECT id, code, normalized_code, format, source, is_primary FROM catalog.medicine_barcodes
+            WHERE organization_id = @o AND medicine_id = @id ORDER BY is_primary DESC, created_at, id
+            """, r => new MedicineBarcode(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetBoolean(5)),
+            ("o", actor.OrganizationId), ("id", id));
+
+        return await s.FirstAsync(Sql, r => Map(r, ingredients, barcodes, actor.Can("catalog.costs.read")), ("o", actor.OrganizationId), ("id", id));
     }
 
-    private static MedicineDetail Map(NpgsqlDataReader r, IReadOnlyList<MedicineIngredient> ingredients, bool canSeeCost)
+    private static MedicineDetail Map(NpgsqlDataReader r, IReadOnlyList<MedicineIngredient> ingredients, IReadOnlyList<MedicineBarcode> barcodes, bool canSeeCost)
     {
         var (packSize, split) = (r.Get<int>("pack_size"), r.Get<bool>("allow_split_pack"));
         var price = new PackPrice(r.Get<decimal>("pack_price"), r.Get<decimal?>("base_unit_price"));
@@ -62,6 +68,7 @@ internal static class MedicineReader
             TaxRatePercent = r.Get<decimal>("rate_percent"),
             StrengthText = r.Get<string>("strength_text"),
             Ingredients = ingredients,
+            Barcodes = barcodes,
             PackSize = packSize,
             BaseUnitNameEn = r.Get<string>("base_unit_name_en")!,
             BaseUnitNameAr = r.Get<string>("base_unit_name_ar"),

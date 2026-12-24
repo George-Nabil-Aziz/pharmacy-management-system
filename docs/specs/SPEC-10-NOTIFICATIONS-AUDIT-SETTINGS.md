@@ -300,6 +300,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 22 | `CATALOG.MEDICINES_IMPORTED` / `CATALOG.MEDICINES_EXPORTED` | SPEC-03 | Bulk import/export | file id, row counts | CFG |
 | 22a | `CATALOG.TAX_CATEGORY_CREATED` / `_UPDATED` / `_DEACTIVATED` / `_SET_DEFAULT` | SPEC-03 | Tax category lifecycle and default (FR-03-044) | tax category id, diff | CFG |
 | 22b | `CATALOG.MEDICINE_CREATED` / `CATALOG.PACK_SIZE_CHANGED` | SPEC-03 | Medicine created; pack size changed (FR-03-044) | medicine id, code, class, price / old and new pack size | CFG |
+| 22c | `CATALOG.BARCODE_ADDED` / `_REMOVED` / `_PRIMARY_CHANGED` | SPEC-03 | Barcodes of a medicine changed (FR-03-044) | medicine id, barcodes before and after | CFG |
 | 23 | `INVENTORY.ADJUSTMENT_SUBMITTED` / `_APPROVED` / `_REJECTED` / `_POSTED` | SPEC-04 | Stock adjustment lifecycle | document id/number, lines (batch, delta, reason), value, approver | FIN |
 | 24 | `INVENTORY.WRITE_OFF_POSTED` (and `_APPROVED`/`_REJECTED`) | SPEC-04 | Damaged/expired write-off | document id, lines, value, reason | FIN |
 | 25 | `INVENTORY.STOCKTAKE_POSTED` (and `_APPROVED`) | SPEC-04 | Stocktake variances posted | stocktake id, variance lines count, net variance value | FIN |

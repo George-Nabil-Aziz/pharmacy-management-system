@@ -29,6 +29,7 @@ public sealed record MedicineDetail
     public required decimal TaxRatePercent { get; init; }
     public string? StrengthText { get; init; }
     public required IReadOnlyList<MedicineIngredient> Ingredients { get; init; }
+    public required IReadOnlyList<MedicineBarcode> Barcodes { get; init; }
     public required int PackSize { get; init; }
     public required string BaseUnitNameEn { get; init; }
     public string? BaseUnitNameAr { get; init; }
