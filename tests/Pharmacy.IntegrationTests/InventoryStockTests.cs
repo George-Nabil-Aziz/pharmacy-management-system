@@ -53,6 +53,29 @@ public sealed class InventoryStockTests(TestPharmacy pharmacy) : InventoryTest(p
         (await cashier.GetAsync($"{Url}/stock?sort=-onHandValue")).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
     }
 
+    [Fact] // US-04-07-AC5, US-02-10-AC4, TS-04-052, TS-02-055 (another organization: D-03; one figure for all branches: D-17)
+    public async Task Stock_is_visible_with_the_permission_and_in_the_own_branches_only()
+    {
+        var medicine = (await Pharmacy.MedicineAsync()).Id;
+        await Pharmacy.BatchAsync(medicine, 5);
+        await Pharmacy.BatchAsync(medicine, 8, branch: Pharmacy.OtherBranchId);
+        var other = $"/api/v1/branches/{Pharmacy.OtherBranchId}/inventory/stock";
+        int OnHand(ApiResponse stock) => Items(stock).Single(i => i.GetProperty("medicine").GetProperty("id").GetGuid() == medicine).GetProperty("onHand").GetInt32();
+
+        var keeper = await Pharmacy.UserAsync("INVENTORY");
+        OnHand(await keeper.GetAsync($"{Url}/stock?pageSize=100")).Should().Be(5);
+        var refused = await keeper.GetAsync(other);
+        (refused.Status, refused.Code).Should().Be((403, "IDENTITY.BRANCH_ACCESS_DENIED"));
+
+        var accountant = await Pharmacy.UserAsync("ACCOUNTANT", allBranches: true);
+        (OnHand(await accountant.GetAsync($"{Url}/stock?pageSize=100")), OnHand(await accountant.GetAsync($"{other}?pageSize=100"))).Should().Be((5, 8));
+
+        // Every role may read stock, so the user without the permission has no role.
+        await Pharmacy.ExecuteAsync("DELETE FROM identity.user_roles WHERE user_id = @u", ("u", keeper.Id));
+        refused = await keeper.GetAsync($"{Url}/stock");
+        (refused.Status, refused.Code).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
+    }
+
     [Fact] // US-04-07-AC3, TS-04-050
     public async Task The_overview_is_searched_filtered_sorted_and_paged()
     {
