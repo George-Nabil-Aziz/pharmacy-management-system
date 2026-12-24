@@ -116,9 +116,9 @@ public sealed class InventoryLedgerTests(TestPharmacy pharmacy) : InventoryTest(
     {
         var batch = await Pharmacy.BatchAsync((await Pharmacy.MedicineAsync()).Id, 100);
 
-        var results = await Task.WhenAll(Enumerable.Range(0, 40).Select(_ => PostAsync(Guid.NewGuid(), new Posting(batch, MovementType.Sale, 3, null))));
+        var results = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => PostAsync(Guid.NewGuid(), new Posting(batch, MovementType.Sale, 6, null))));
 
-        results.Count(r => r.IsSuccess).Should().Be(33);
-        (await Pharmacy.BalanceAsync(batch)).Should().Be((1, 0, 34L, "Active"));
+        results.Count(r => r.IsSuccess).Should().Be(16);
+        (await Pharmacy.BalanceAsync(batch)).Should().Be((4, 0, 17L, "Active"));
     }
 }

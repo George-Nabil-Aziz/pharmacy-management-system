@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
@@ -24,6 +25,20 @@ internal static class StockData
 {
     public static Task<StockContext> StockContextAsync(this TestPharmacy pharmacy)
         => pharmacy.Factory.Services.GetRequiredService<StockContexts>().CreateAsync(pharmacy.OrganizationId, pharmacy.BranchId, pharmacy.OwnerId, "test", CancellationToken.None);
+
+    /// <summary>Copies of one medicine (24 tablets a pack), written directly, for tests that need many.</summary>
+    public static async Task<IReadOnlyList<Guid>> MedicinesAsync(this TestPharmacy pharmacy, int count)
+    {
+        var original = await pharmacy.MedicineAsync();
+        var ids = Enumerable.Range(0, count).Select(_ => Guid.CreateVersion7()).ToArray();
+        await pharmacy.ExecuteAsync("""
+            INSERT INTO catalog.medicines (id, organization_id, code, trade_name_en, normalized_name_en, search_text, category_id, dosage_form_id, tax_category_id, pack_size, base_unit_name_en, allow_split_pack)
+            SELECT n.id, m.organization_id, 'C' || right(replace(n.id::text, '-', ''), 18), m.trade_name_en, m.normalized_name_en, m.search_text, m.category_id, m.dosage_form_id, m.tax_category_id, m.pack_size, m.base_unit_name_en, m.allow_split_pack
+            FROM catalog.medicines m, unnest(@ids) AS n (id) WHERE m.id = @original;
+            INSERT INTO catalog.medicine_prices (organization_id, medicine_id, pack_price) SELECT @o, id, 72 FROM unnest(@ids) AS n (id);
+            """, ("ids", ids), ("original", original.Id), ("o", pharmacy.OrganizationId));
+        return ids;
+    }
 
     /// <summary>Stock that was already there, written directly with its movement. Expires in a year unless <paramref name="expiry"/> is given.</summary>
     public static async Task<Guid> BatchAsync(this TestPharmacy pharmacy, Guid medicineId, int onHand, DateOnly? expiry = null, decimal cost = 12.5m, string? number = null,
@@ -53,6 +68,23 @@ internal static class StockData
         return (await s.QueryAsync("SELECT l.on_hand, l.reserved, l.last_movement_sequence, b.status FROM inventory.batch_balances l JOIN inventory.batches b ON b.id = l.batch_id WHERE l.batch_id = @id",
             r => (r.GetInt32(0), r.GetInt32(1), r.GetInt64(2), r.GetString(3)), ("id", batchId))).Single();
     }
+
+    /// <summary>Sells as sale completion does: allocates, posts and commits, or rolls everything back on a failure.</summary>
+    public static async Task<AllocationResult> SellAsync(this TestPharmacy pharmacy, StockContext context, params AllocationLine[] lines)
+    {
+        var services = pharmacy.Factory.Services;
+        AllocationResult? allocated = null;
+        await services.GetRequiredService<Db>().TransactAsync(async s =>
+        {
+            allocated = await services.GetRequiredService<IInventoryAllocation>().AllocateAsync(s.Transaction!, context, lines, mayOverrideFefo: true, s.Ct);
+            var failure = allocated.Failure ?? await services.GetRequiredService<IInventoryLedger>().IssueAsync(s.Transaction!, context, StockIssue.Sale, Guid.NewGuid(),
+                [.. allocated.Lines.SelectMany(l => l.Batches).Select(b => new BatchQuantity(b.BatchId, b.Quantity, Guid.NewGuid()))], s.Ct);
+            return failure is null ? Result.Success() : Result.Failure(new Error(failure.Code, failure.Message, ErrorKind.Conflict));
+        });
+        return allocated!;
+    }
+
+    public static AllocationLine Line(Guid medicine, int quantity, Guid? batch = null, string key = "L1") => new(key, medicine, quantity, batch);
 
     public static Task<long> MovementCountAsync(this TestPharmacy pharmacy, Guid documentId)
         => pharmacy.ScalarAsync<long>("SELECT count(*) FROM inventory.stock_movements WHERE source_document_id = @d", ("d", documentId));

@@ -15,8 +15,10 @@ public static class InventoryModule
         .AddSingleton<IMedicineStockProbe, MedicineStockProbe>()
         .AddSingleton<StockContexts>()
         .AddSingleton<IInventoryLedger, InventoryLedger>()
+        .AddSingleton<IInventoryAllocation, InventoryAllocation>()
         .AddSingleton<BatchQueries>();
 
     public static IEndpointRouteBuilder MapInventoryEndpoints(this IEndpointRouteBuilder app) => app
-        .MapBatchEndpoints();
+        .MapBatchEndpoints()
+        .MapAllocationEndpoints();
 }
