@@ -26,6 +26,7 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   NEAR_EXPIRY: 'nearExpiry',
   EXPIRED_DETECTED: 'expiredDetected',
   CASH_VARIANCE_ABOVE_THRESHOLD: 'cashVarianceAboveThreshold',
+  ATTACHMENT_INFECTED: 'attachmentInfected',
   RECONCILIATION_DRIFT_DETECTED: 'reconciliationDriftDetected',
 };
 

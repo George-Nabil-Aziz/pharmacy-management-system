@@ -73,6 +73,7 @@
   "PRESCRIPTIONS.ATTACHMENT_ADDED": "Prescription attachment added",
   "PRESCRIPTIONS.ATTACHMENT_REMOVED": "Prescription attachment removed",
   "PRESCRIPTIONS.ATTACHMENT_VIEWED": "Prescription attachment opened",
+  "PRESCRIPTIONS.ATTACHMENT_INFECTED": "Malware found in a prescription attachment",
   "PRESCRIPTIONS.CANCELLED": "Prescription cancelled",
   "PRESCRIPTIONS.CONTROLLED_DISPENSED": "Controlled medicine dispensed",
   "PRESCRIPTIONS.CREATED": "Prescription registered",

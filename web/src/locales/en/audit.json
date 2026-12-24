@@ -134,6 +134,7 @@
     "itemCount": "Items",
     "itemId": "Item ID",
     "attachmentId": "Attachment ID",
+    "malwareName": "Malware",
     "checklistVersion": "Checklist version"
   }
 }

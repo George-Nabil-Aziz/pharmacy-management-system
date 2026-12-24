@@ -22,7 +22,8 @@ public static class PrescriptionsModule
             .AddSingleton<AttachmentService>()
             .AddSingleton<PrescriptionWorkflow>()
             .AddSingleton<PrescriptionSearch>()
-            .AddSingleton<IBackgroundJob, ExpiryJob>();
+            .AddSingleton<IBackgroundJob, ExpiryJob>()
+            .AddSingleton<IBackgroundJob, AttachmentScanJob>();
 
     public static IEndpointRouteBuilder MapPrescriptionsEndpoints(this IEndpointRouteBuilder app)
         => app.MapPrescriberEndpoints().MapPrescriptionEndpoints().MapWorkflowEndpoints().MapAttachmentEndpoints();

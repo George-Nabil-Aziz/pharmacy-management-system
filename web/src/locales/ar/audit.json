@@ -134,6 +134,7 @@
     "itemCount": "عدد الأدوية",
     "itemId": "رقم الدواء في الروشتة",
     "attachmentId": "رقم المرفق",
+    "malwareName": "اسم الفيروس",
     "checklistVersion": "نسخة قائمة المراجعة"
   }
 }

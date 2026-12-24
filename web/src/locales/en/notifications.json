@@ -41,6 +41,10 @@
     "title": "Large cash difference",
     "body": "Session of {{cashierName}} on {{businessDate}}: the difference is {{variance}}."
   },
+  "attachmentInfected": {
+    "title": "Harmful file deleted",
+    "body": "A file you added to prescription {{prescriptionNumber}} contained malware and was deleted. Take a new picture and add it."
+  },
   "reconciliationDriftDetected": {
     "title": "Stock balances do not match",
     "body": "Batches whose balance does not match their movements on {{businessDate}}: {{batchCount}}. Check them with the system administrator."

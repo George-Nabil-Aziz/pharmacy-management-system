@@ -150,6 +150,11 @@
       "ScanFailed": "Check failed",
       "NotScanned": "Not checked"
     },
+    "scanHelp": {
+      "Pending": "The file is being checked for malware. It can be opened as soon as the check is done.",
+      "Infected": "A file contained malware and was deleted. Take a new picture and add it.",
+      "ScanFailed": "A file could not be checked, so it cannot be opened. Add it again."
+    },
     "notScannedHelp": "The system does not check files for malware yet, so they are kept as they were sent.",
     "logged": "Opening a picture is recorded.",
     "show": "Show",

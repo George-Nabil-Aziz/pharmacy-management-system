@@ -41,6 +41,10 @@
     "title": "فرق كبير في الخزينة",
     "body": "جلسة {{cashierName}} يوم {{businessDate}}: الفرق {{variance}}."
   },
+  "attachmentInfected": {
+    "title": "حُذف ملف ضار",
+    "body": "احتوى ملف أضفته إلى الروشتة {{prescriptionNumber}} على فيروس فحُذف. التقط صورة جديدة وأضفها."
+  },
   "reconciliationDriftDetected": {
     "title": "فرق في أرصدة المخزون",
     "body": "عدد التشغيلات التي لا يطابق رصيدها حركاتها يوم {{businessDate}}: {{batchCount}}. راجعها مع مدير النظام."
