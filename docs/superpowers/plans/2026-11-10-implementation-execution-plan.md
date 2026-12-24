@@ -29,6 +29,23 @@
 - **Tests:** test names or traits carry TS/CS IDs. The integration tests use PostgreSQL 17 Testcontainers with RLS on.
 - **No git repository yet** (owner decision 2026-11-10). Commit steps start once the owner approves repository creation.
 
+## Progress
+
+Updated 2026-12-24. Which acceptance criteria have a test is measured by `node scripts/docs/story-coverage.mjs` ([STORY-COVERAGE.md](../../roadmap/STORY-COVERAGE.md)). R1 is complete only when every criterion of the MVP stories has a test, is deferred in [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md), or has a written manual check.
+
+| Phase | Merged | Open |
+|---|---|---|
+| 0 | T-0.1 to T-0.15 | — |
+| 1 | T-1.1 to T-1.5, T-1.7 to T-1.13 | end-to-end tests E2E-01, E2E-02 |
+| 2 | T-2.1 to T-2.6 | T-2.7 (in progress) |
+| 3 | — | T-3.1 to T-3.10 (in progress) |
+| 4 | T-4.1 | T-4.2 to T-4.4 (in progress) |
+| 5 | T-5.1, T-5.3 | T-5.4 to T-5.7 (in progress), T-5.2 screen, T-5.8 to T-5.10 |
+| 6 | T-6.1, T-6.2, T-6.4 to T-6.6 | T-6.3, T-6.7 |
+| 7 | — | all |
+| 8 | T-8.1, T-8.3 | T-8.2 (with T-3.9) |
+| 9 | — | all |
+
 ## How to read the task tables
 
 Each task has:
