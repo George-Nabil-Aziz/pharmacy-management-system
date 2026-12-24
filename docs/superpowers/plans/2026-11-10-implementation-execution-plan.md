@@ -31,7 +31,7 @@
 
 ## Progress
 
-Updated 2026-12-24. Which acceptance criteria have a test is measured by `node scripts/docs/story-coverage.mjs` ([STORY-COVERAGE.md](../../roadmap/STORY-COVERAGE.md)). R1 is complete only when every criterion of the MVP stories has a test, is deferred in [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md), or has a written manual check.
+Updated 2026-12-25. Which acceptance criteria have a test is measured by `node scripts/docs/story-coverage.mjs` ([STORY-COVERAGE.md](../../roadmap/STORY-COVERAGE.md)). R1 is complete only when every criterion of the MVP stories has a test, is deferred in [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md), or has a written manual check.
 
 | Phase | Merged | Open |
 |---|---|---|
@@ -42,7 +42,7 @@ Updated 2026-12-24. Which acceptance criteria have a test is measured by `node s
 | 4 | T-4.1 | T-4.2 to T-4.4 (in progress) |
 | 5 | T-5.1, T-5.3 | T-5.4 to T-5.7 (in progress), T-5.2 screen, T-5.8 and T-5.9 (backend done, on work/sale), T-5.10 |
 | 6 | T-6.1, T-6.2, T-6.4 to T-6.6 | T-6.3, T-6.7 |
-| 7 | — | all |
+| 7 | — | T-7.1 to T-7.5 (done with their screens, on work/reports), end-to-end test E2E-15 |
 | 8 | T-8.1, T-8.3 | T-8.2 (with T-3.9) |
 | 9 | — | all |
 
