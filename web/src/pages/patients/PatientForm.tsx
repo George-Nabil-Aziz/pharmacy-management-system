@@ -1,0 +1,83 @@
+import { useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { useNavigate, useParams } from 'react-router';
+import { apiFetch } from '../../api/client';
+import { dayIn } from '../../lib/format';
+import { useApiForm } from '../../lib/useApiForm';
+import { useFormatSettings } from '../../lib/useFormatSettings';
+import { useRecord, type Versioned } from '../../lib/useRecord';
+import { ErrorAlert } from '../../ui/Alert';
+import { Button, ButtonLink } from '../../ui/Button';
+import { SelectField, TextField } from '../../ui/Field';
+import { PageHeader } from '../../ui/PageHeader';
+import { QueryView } from '../../ui/QueryView';
+import { BIRTH_KINDS, patientBody, PATIENTS, patientSchema, patientValues, type Patient } from './patients';
+
+export function NewPatientPage() {
+  const { t } = useTranslation('patients');
+  return (
+    <>
+      <PageHeader title={t('new')} />
+      <PatientForm />
+    </>
+  );
+}
+
+export function EditPatientPage() {
+  const { t } = useTranslation('patients');
+  const { patientId } = useParams() as { patientId: string };
+  const { query, version, reload } = useRecord<Patient>([...PATIENTS, 'edit', patientId], `/patients/${patientId}`);
+  return (
+    <>
+      <PageHeader title={t('edit')} />
+      <QueryView query={query}>{(record) => <PatientForm key={version} record={record} onReload={reload} />}</QueryView>
+    </>
+  );
+}
+
+/** Creates a patient, or edits `record` (US-07-01). */
+function PatientForm({ record, onReload }: { record?: Versioned<Patient>; onReload?: () => unknown }) {
+  const { t } = useTranslation('patients');
+  const { timeZone } = useFormatSettings();
+  const navigate = useNavigate();
+  const { field, onSubmit, failure, busy, form } = useApiForm(patientSchema, patientValues(record?.data), async (values) => {
+    const { id } = await apiFetch<Patient>(record ? `/patients/${record.data.id}` : '/patients', { method: record ? 'PUT' : 'POST', body: patientBody(values), ifMatch: record?.etag ?? undefined });
+    await navigate(`/patients/${id}`, { state: { message: record ? 'saved' : 'created' } });
+  });
+  const birthKind = useWatch({ control: form.control, name: 'birthKind' });
+  return (
+    <form onSubmit={onSubmit} noValidate className="max-w-4xl space-y-4">
+      <ErrorAlert error={failure} onReload={onReload} />
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        <TextField label={t('fullName')} dir="auto" autoComplete="off" maxLength={150} {...field('fullName')} />
+        <TextField label={t('mobilePhone')} hint={t('phoneHint')} type="tel" dir="ltr" autoComplete="off" {...field('mobilePhone')} />
+        <SelectField label={t('birth')} {...field('birthKind')}>
+          {BIRTH_KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {t(`birthKinds.${kind}`)}
+            </option>
+          ))}
+        </SelectField>
+        {birthKind === 'none' && <div className="hidden sm:block" />}
+        {birthKind === 'date' && <TextField label={t('dateOfBirth')} type="date" max={dayIn(timeZone)} {...field('dateOfBirth')} />}
+        {birthKind === 'year' && <TextField label={t('birthYear')} dir="ltr" inputMode="numeric" maxLength={4} {...field('birthYear')} />}
+        {birthKind === 'age' && <TextField label={t('approximateAge')} dir="ltr" inputMode="numeric" maxLength={3} {...field('approximateAgeYears')} />}
+        <SelectField label={t('gender')} {...field('gender')}>
+          <option value="">{t('notRecorded')}</option>
+          <option value="Male">{t('genders.Male')}</option>
+          <option value="Female">{t('genders.Female')}</option>
+        </SelectField>
+        <TextField label={t('email')} type="email" dir="ltr" autoComplete="off" maxLength={254} {...field('email')} />
+        <TextField label={t('addressLine')} autoComplete="off" maxLength={250} {...field('addressLine')} />
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" busy={busy}>
+          {t(record ? 'common:save' : 'create')}
+        </Button>
+        <ButtonLink to={record ? `/patients/${record.data.id}` : '/patients'} variant="secondary">
+          {t('common:cancel')}
+        </ButtonLink>
+      </div>
+    </form>
+  );
+}

@@ -97,7 +97,7 @@
   "strengthUnit": "Unit of strength",
   "addIngredient": "Add an active ingredient",
   "removeIngredient": "Remove the ingredient",
-  "noIngredients": "The composition is not recorded. Allergy warnings do not work for this medicine.",
+  "noIngredients": "The composition is not recorded, so allergies cannot be checked for this medicine.",
   "changeComposition": "Edit the composition",
   "changeClass": "Change the classification",
   "classifiedLater": "The medicine is added as \"prescription only\". A pharmacist can change the classification afterwards.",

@@ -1,0 +1,107 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useParams } from 'react-router';
+import { apiFetchWithEtag } from '../../api/client';
+import { useCan } from '../../auth/session';
+import { formatDate, formatDateTime, formatNumber } from '../../lib/format';
+import { useFormatSettings } from '../../lib/useFormatSettings';
+import { useHistoryMessage } from '../../lib/useHistoryMessage';
+import { useRecord, type Versioned } from '../../lib/useRecord';
+import { Alert } from '../../ui/Alert';
+import { Badge } from '../../ui/Badge';
+import { Button, ButtonLink } from '../../ui/Button';
+import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { OnDemand } from '../../ui/OnDemand';
+import { PageHeader } from '../../ui/PageHeader';
+import { QueryView } from '../../ui/QueryView';
+import { ReasonDialog } from '../../ui/ReasonDialog';
+import { Facts, Section } from '../../ui/Section';
+import { AccessLog } from './AccessLog';
+import { Allergies } from './Allergies';
+import { Consents } from './Consents';
+import { PATIENTS, REASON, type Patient } from './patients';
+
+/** One patient: details, consents and, when asked for, medical data and who saw it (US-07-01…05). */
+export function PatientPage() {
+  const { patientId } = useParams() as { patientId: string };
+  const { query, saved } = useRecord<Patient>([...PATIENTS, 'detail', patientId], `/patients/${patientId}`);
+  return <QueryView query={query}>{({ data }) => <PatientView key={patientId} patient={data} onSaved={saved} />}</QueryView>;
+}
+
+const TONES = { Active: 'good', Inactive: 'danger', Merged: 'neutral', Anonymized: 'neutral' } as const;
+
+function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (patient: Versioned<Patient>) => void }) {
+  const { t } = useTranslation('patients');
+  const format = useFormatSettings();
+  const [canManage, canReadMedical, canReadLog] = [useCan('patients.profiles.manage'), useCan('patients.medical.read'), useCan('patients.access-logs.read')];
+  const [open, setOpen] = useState<'deactivate' | 'reactivate' | null>(null);
+  const [message, setMessage] = useState(useHistoryMessage());
+  const active = p.status === 'Active';
+  const editable = canManage && (active || p.status === 'Inactive');
+  const path = `/patients/${p.id}`;
+  const change = async (action: 'deactivate' | 'reactivate', body?: unknown) => {
+    onSaved(await apiFetchWithEtag<Patient>(`${path}/${action}`, { method: 'POST', body }));
+    setOpen(null);
+    setMessage(null);
+  };
+  const birth = p.dateOfBirth ? formatDate(p.dateOfBirth, format) : p.birthYear ? t('yearOnly', { year: new Intl.NumberFormat('en', { useGrouping: false }).format(p.birthYear) }) : null;
+
+  return (
+    <>
+      <PageHeader title={p.fullName} description={<Badge tone={TONES[p.status]}>{t(`statuses.${p.status}`)}</Badge>}>
+        {editable && (
+          <>
+            <ButtonLink to={`${path}/edit`} variant="secondary">
+              {t('edit')}
+            </ButtonLink>
+            <Button variant={active ? 'danger' : 'secondary'} onClick={() => setOpen(active ? 'deactivate' : 'reactivate')}>
+              {t(active ? 'common:deactivate' : 'common:reactivate')}
+            </Button>
+          </>
+        )}
+      </PageHeader>
+      <div className="mb-4 space-y-3 empty:hidden">
+        {message && <Alert>{t(`messages.${message}`)}</Alert>}
+        {p.status === 'Inactive' && (
+          <Alert tone="warning">
+            {t('inactiveSince', { date: p.deactivatedAt ? formatDateTime(p.deactivatedAt, format) : '' })} <bdi>{p.deactivationReason}</bdi>
+          </Alert>
+        )}
+      </div>
+      <Section title={t('details')}>
+        <Facts
+          items={[
+            { label: t('patientCode'), value: <bdi dir="ltr">{p.patientCode}</bdi> },
+            { label: t('mobilePhone'), value: <bdi dir="ltr">{p.mobilePhone}</bdi> },
+            { label: t('birth'), value: birth ? <bdi>{birth}</bdi> : t('notRecorded') },
+            { label: t('age'), value: p.ageYears === null ? t('notRecorded') : formatNumber(p.ageYears, format) },
+            { label: t('gender'), value: p.gender ? t(`genders.${p.gender}`) : t('notRecorded') },
+            { label: t('email'), value: p.email ? <bdi dir="ltr">{p.email}</bdi> : t('notRecorded') },
+            { label: t('addressLine'), value: p.addressLine ? <bdi>{p.addressLine}</bdi> : t('notRecorded') },
+          ]}
+        />
+      </Section>
+      <Consents patientId={p.id} canRecord={canManage && active} />
+      {canReadMedical && (
+        <OnDemand title={t('allergies.title')} help={t('allergies.logged')} openLabel={t('allergies.open')}>
+          <Allergies patientId={p.id} active={active} />
+        </OnDemand>
+      )}
+      {canReadLog && (
+        <OnDemand title={t('accessLog.title')} help={t('accessLog.help')} openLabel={t('accessLog.open')}>
+          <AccessLog patientId={p.id} />
+        </OnDemand>
+      )}
+      {open === 'deactivate' && (
+        <ReasonDialog title={t('deactivate')} submitLabel={t('common:deactivate')} rule={REASON} danger onClose={() => setOpen(null)} onSubmit={(reason) => change('deactivate', { reason })}>
+          <p>{t('deactivateHelp')}</p>
+        </ReasonDialog>
+      )}
+      {open === 'reactivate' && (
+        <ConfirmDialog title={t('common:reactivate')} confirmLabel={t('common:reactivate')} onClose={() => setOpen(null)} onConfirm={() => change('reactivate')}>
+          <p>{t('reactivateHelp')}</p>
+        </ConfirmDialog>
+      )}
+    </>
+  );
+}

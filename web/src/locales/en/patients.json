@@ -1,0 +1,166 @@
+{
+  "title": "Patients",
+  "new": "Add a patient",
+  "create": "Add the patient",
+  "edit": "Edit details",
+  "search": "Search by name, phone or patient code",
+  "includeInactive": "Also show inactive files",
+  "searchFirst": "Enter the name of the patient, the last 6 digits of the phone, or the code such as PAT-000001.",
+  "phoneTooShort": "Enter at least the last 6 digits of the phone.",
+  "empty": "No matching patients.",
+  "details": "Details",
+  "fullName": "Full name",
+  "patientCode": "Code",
+  "mobilePhone": "Mobile number",
+  "phoneHint": "Example: 01012345678",
+  "age": "Age",
+  "birth": "Birth",
+  "birthKinds": {
+    "none": "Not known",
+    "date": "Date of birth",
+    "year": "Only the year of birth",
+    "age": "Approximate age"
+  },
+  "dateOfBirth": "Date of birth",
+  "birthYear": "Year of birth",
+  "approximateAge": "Approximate age (years)",
+  "yearOnly": "Year {{year}}",
+  "gender": "Gender",
+  "genders": {
+    "Male": "Male",
+    "Female": "Female"
+  },
+  "notRecorded": "Not recorded",
+  "email": "E-mail",
+  "addressLine": "Address",
+  "date": "Date",
+  "note": "Note",
+  "recordedBy": "Recorded by",
+  "statuses": {
+    "Active": "Active",
+    "Inactive": "Inactive",
+    "Merged": "Merged into another file",
+    "Anonymized": "Anonymized"
+  },
+  "messages": {
+    "created": "The patient was added.",
+    "saved": "Saved."
+  },
+  "inactiveSince": "This file is inactive since {{date}}. Reason:",
+  "deactivate": "Deactivate the file of the patient",
+  "deactivateHelp": "The patient no longer appears in a normal search and the medical data cannot be changed. The record is kept.",
+  "reactivateHelp": "The patient appears in the search again and the file can be used.",
+  "consents": {
+    "title": "Consents of the patient",
+    "purpose": "Consent to",
+    "purposes": {
+      "MedicalDataStorage": "Keeping medical data",
+      "Notifications": "Receiving messages"
+    },
+    "statuses": {
+      "Granted": "Agreed",
+      "Withdrawn": "Does not agree",
+      "NotAsked": "Not asked yet"
+    },
+    "record": {
+      "Granted": "Record the consent",
+      "Withdrawn": "Record the withdrawal"
+    },
+    "help": {
+      "MedicalDataStorage": {
+        "Granted": "Ask the patient first: may the pharmacy keep medical data such as allergies?",
+        "Withdrawn": "Medical data can no longer be added or changed. What was recorded before stays."
+      },
+      "Notifications": {
+        "Granted": "Ask the patient first: may the pharmacy send messages?",
+        "Withdrawn": "The pharmacy will not send messages to the patient."
+      }
+    },
+    "method": "How the patient answered",
+    "methods": {
+      "Verbal": "Verbally",
+      "Written": "In writing",
+      "Electronic": "Electronically"
+    },
+    "history": "History of the consents"
+  },
+  "allergies": {
+    "title": "Allergies",
+    "logged": "This is medical data. Your name and the time are recorded each time it is shown.",
+    "open": "Show the allergies",
+    "add": "Add an allergy",
+    "edit": "Edit the allergy",
+    "editOf": "Edit the allergy to {{name}}",
+    "empty": "No allergies are recorded.",
+    "includeInactive": "Also show what no longer applies",
+    "substance": "Substance",
+    "ingredient": "Active ingredient",
+    "kind": "Allergy to",
+    "kinds": {
+      "ingredient": "An active ingredient of the list",
+      "text": "Another substance"
+    },
+    "kindHints": {
+      "ingredient": "It can be compared with the composition of medicines.",
+      "text": "Such as food or a dye. It is not compared with medicines automatically, so check it yourself."
+    },
+    "severity": "Severity",
+    "severities": {
+      "Mild": "Mild",
+      "Moderate": "Moderate",
+      "Severe": "Severe",
+      "Unknown": "Not known"
+    },
+    "source": "Source",
+    "sources": {
+      "PatientReported": "The patient",
+      "PrescriberReported": "The doctor",
+      "PharmacistObserved": "Seen by the pharmacist",
+      "Document": "Medical document"
+    },
+    "reaction": "What happens to the patient",
+    "statuses": {
+      "Active": "Applies",
+      "Inactive": "No longer applies",
+      "EnteredInError": "Recorded by mistake"
+    },
+    "changeStatus": "Change the status",
+    "changeStatusOf": "Change the status of the allergy to {{name}}",
+    "newStatus": "New status",
+    "patientStatuses": {
+      "HasAllergies": "Has allergies",
+      "NoKnownAllergies": "No known allergies",
+      "Unknown": "Not asked about allergies"
+    },
+    "answers": {
+      "NoKnownAllergies": "Record: no known allergies",
+      "Unknown": "Record: not known"
+    },
+    "answersHelp": {
+      "NoKnownAllergies": "The patient was asked and does not know of any allergy.",
+      "Unknown": "The file will show that the patient was not asked about allergies."
+    }
+  },
+  "accessLog": {
+    "title": "Who saw the medical data",
+    "help": "Shows who opened the medical data of this patient, and when. Opening this log is recorded too.",
+    "open": "Show the log",
+    "empty": "Nobody saw the medical data.",
+    "user": "User",
+    "data": "Data",
+    "branch": "Branch",
+    "noBranch": "No branch",
+    "categories": {
+      "AllergyStatus": "Allergy status",
+      "Allergies": "Allergies",
+      "Conditions": "Chronic conditions",
+      "Notes": "Pharmacist notes",
+      "MedicationHistory": "Past medicines",
+      "Prescriptions": "Prescriptions",
+      "Timeline": "Timeline",
+      "Acknowledgements": "Confirmed warnings",
+      "NationalId": "National ID",
+      "FullExport": "Full export"
+    }
+  }
+}

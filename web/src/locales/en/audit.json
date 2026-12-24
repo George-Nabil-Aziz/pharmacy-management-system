@@ -107,6 +107,11 @@
     "name": "Name",
     "jobTitle": "Job title",
     "contact": "Contact",
-    "supplierId": "Supplier ID"
+    "supplierId": "Supplier ID",
+    "changedFields": "Changed fields",
+    "created": "New record",
+    "purpose": "Purpose",
+    "sections": "Data shown",
+    "patientId": "Patient ID"
   }
 }

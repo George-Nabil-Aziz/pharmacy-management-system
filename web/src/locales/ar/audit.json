@@ -107,6 +107,11 @@
     "name": "الاسم",
     "jobTitle": "الوظيفة",
     "contact": "جهة الاتصال",
-    "supplierId": "معرّف المورد"
+    "supplierId": "معرّف المورد",
+    "changedFields": "الحقول التي تغيّرت",
+    "created": "سجل جديد",
+    "purpose": "الغرض",
+    "sections": "البيانات التي عُرضت",
+    "patientId": "معرّف المريض"
   }
 }
