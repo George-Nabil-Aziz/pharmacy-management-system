@@ -75,6 +75,16 @@ public class PermissionCatalogTests
             "notifications.read",
         ]);
 
+    [Fact] // SPEC-01 §5.3, SPEC-06 §5, SPEC-07 §5.2 (owner decision of 2026-12-24)
+    public void Allergy_alerts_and_returned_items_are_for_the_specified_roles()
+    {
+        static IEnumerable<string> Holders(string permission)
+            => SystemRoles.All.Select(r => r.Code).Where(r => SystemRoles.PermissionsOf(r).Contains(permission));
+
+        Holders("patients.allergy-alerts.acknowledge").Should().BeEquivalentTo(["OWNER", "PHARMACIST"]);
+        Holders("sales.returns.inspect").Should().BeEquivalentTo(["OWNER", "MANAGER", "PHARMACIST"]);
+    }
+
     [Fact]
     public void Manager_holds_all_inventory_procurement_and_sales_permissions_but_not_organization_settings()
     {
