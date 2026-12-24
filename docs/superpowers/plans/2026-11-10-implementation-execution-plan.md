@@ -40,7 +40,7 @@ Updated 2026-12-24. Which acceptance criteria have a test is measured by `node s
 | 2 | T-2.1 to T-2.6 | T-2.7 (in progress) |
 | 3 | — | T-3.1 to T-3.10 (in progress) |
 | 4 | T-4.1 | T-4.2 to T-4.4 (in progress) |
-| 5 | T-5.1, T-5.3 | T-5.4 to T-5.7 (in progress), T-5.2 screen, T-5.8 to T-5.10 |
+| 5 | T-5.1, T-5.3 | T-5.4 to T-5.7 (in progress), T-5.2 screen, T-5.8 and T-5.9 (backend done, on work/sale), T-5.10 |
 | 6 | T-6.1, T-6.2, T-6.4 to T-6.6 | T-6.3, T-6.7 |
 | 7 | — | all |
 | 8 | T-8.1, T-8.3 | T-8.2 (with T-3.9) |

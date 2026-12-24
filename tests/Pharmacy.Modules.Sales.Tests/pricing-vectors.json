@@ -108,5 +108,8 @@
   "discountOverride": [
     { "cartId": "0193a1c2-0000-7000-8000-00000000000a", "approvedPercent": "10", "text": "DiscountAboveLimit|0193a1c2-0000-7000-8000-00000000000a|10.00", "hash": "94fce8a30382827624eb2278a650e71f6c0f2f7b164ef891d734047ad8f57328" },
     { "cartId": "0193a1c2-0000-7000-8000-00000000000a", "approvedPercent": "7.5", "text": "DiscountAboveLimit|0193a1c2-0000-7000-8000-00000000000a|7.50", "hash": "47b14e876f9974f1cec3175577d3ad19c6695db6ca0eb9a0fe9374673a587071" }
+  ],
+  "saleVoidOverride": [
+    { "saleId": "0193a1c2-0000-7000-8000-00000000000b", "text": "SaleVoid|0193a1c2-0000-7000-8000-00000000000b", "hash": "16b99693872ecfb6c521949bce3805c96a0a78b14840edc51e3fa29e131736bf" }
   ]
 }

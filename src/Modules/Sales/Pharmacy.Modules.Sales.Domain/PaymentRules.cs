@@ -21,7 +21,7 @@ public static class PaymentRules
     private const decimal MaxCash = 1_000_000m;
     private const decimal MaxCard = 100_000_000m;
 
-    private static readonly Error ReferenceRequired = new("SALES.CARD_REFERENCE_REQUIRED", "A card payment needs the reference of the terminal.", ErrorKind.Unprocessable);
+    internal static readonly Error ReferenceRequired = new("SALES.CARD_REFERENCE_REQUIRED", "A card payment needs the reference of the terminal.", ErrorKind.Unprocessable);
     private static readonly Error Insufficient = new("SALES.PAYMENT_INSUFFICIENT", "The payments do not cover the total.", ErrorKind.Unprocessable);
     private static readonly Error ExceedsTotal = new("SALES.PAYMENT_EXCEEDS_TOTAL", "The card payments are higher than the total.", ErrorKind.Unprocessable);
 
@@ -77,7 +77,7 @@ public static class PaymentRules
 
     private static bool IsAmount(decimal? amount, decimal max) => amount is { } value && value > 0 && value <= max && decimal.Round(value, 2) == value;
 
-    private static bool IsReference(string reference) => reference.Length is >= 4 and <= 40 && reference.All(char.IsAsciiLetterOrDigit);
+    internal static bool IsReference(string reference) => reference.Length is >= 4 and <= 40 && reference.All(char.IsAsciiLetterOrDigit);
 
     private static Error Invalid(Dictionary<string, string[]> fields) => new("COMMON.VALIDATION_FAILED", "A payment is not valid.", ErrorKind.Validation, fields);
 }

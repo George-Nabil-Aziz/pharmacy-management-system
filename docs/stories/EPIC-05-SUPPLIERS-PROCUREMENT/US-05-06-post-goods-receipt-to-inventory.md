@@ -105,3 +105,5 @@ All of US-05-04 and US-05-05 re-evaluated at posting (FR-05-015); `Idempotency-K
 | TS-05-028 | Integration (CS-11) | 10 parallel + 3 sequential retries with same key → one effect, identical responses; same key different body → 422 | US-05-06-AC4 |
 | TS-05-029 | Integration (CS-10) | Concurrent post of same receipt → one 200, one 409; fault injection mid-posting → full rollback and no number gap | US-05-06-AC5, US-05-06-AC6 |
 | TS-05-030 | Security | post-permission missing 403; unassigned branch 403 (CS-07); other-org receipt 404 (CS-08) | US-05-06-AC7 |
+
+**Screen as built (2026-12-24).** Posting saves the draft first, shows supplier, number of lines and total, and is confirmed in a dialog. A line that Inventory refuses is marked in the editor.

@@ -101,7 +101,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | `inventory.batches.override-fefo` | Select a specific eligible batch instead of FEFO | OWNER, MANAGER, PHARMACIST |
 | `prescriptions.dispense` | Complete a sale containing prescription-linked lines | OWNER, MANAGER, PHARMACIST |
 | `prescriptions.controlled.dispense` | Complete a sale containing controlled medicines | PHARMACIST (and OWNER/MANAGER only if they also hold the Pharmacist role; REG-02) |
-| `patients.profiles.read` / `patients.profiles.manage` | Look up / quick-create a patient at the POS | read: OWNER, MANAGER, PHARMACIST, CASHIER; manage: OWNER, MANAGER, PHARMACIST |
+| `patients.profiles.read` / `patients.profiles.manage` | Look up / quick-create a patient at the POS | read: OWNER, MANAGER, PHARMACIST, CASHIER; manage: OWNER, MANAGER, PHARMACIST, CASHIER (amended 2026-12-24) |
 | `patients.medical.read` | Allergy decision-support check at the POS (access-logged, BR-G-29) | OWNER, MANAGER, PHARMACIST |
 | `catalog.medicines.update` | Link an unknown scanned barcode to a medicine (SPEC-03 function) | OWNER, MANAGER |
 | **`sales.returns.inspect`** (new) | Set return line disposition (`Restocked` / `Discarded`) | OWNER, MANAGER, PHARMACIST |
@@ -204,7 +204,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | BR-06-018 | Voids and returns never update or delete ledger rows; they add compensating stock movements (`SaleVoid`, `SalesReturn`), reversal payments, refunds, and cash movements. | BR-G-25 |
 | BR-06-019 | A return references the original sale and sale lines; per sale line, Σ returned base units in `Completed` and `PendingApproval` returns ≤ sold base units. Voided sales cannot be returned. Returns are processed only in the sale's branch. | BR-G-12 |
 | BR-06-020 | Return window = `ReturnWindowDays` (default 14) between the sale's business date and the return's business date; beyond it, approval with reason is required. | Owner scope |
-| BR-06-021 | Return line refund = round(saleLine.TotalAmount × returnedBaseUnits ÷ saleLine.QuantityBaseUnits, 2), except when the return brings the line's cumulative returned quantity to its full sold quantity, in which case refund = saleLine.TotalAmount − Σ prior refunds for that line. The tax portion is computed the same way from saleLine.TaxAmount. | BR-G-18 |
+| BR-06-021 | Return line refund = round(saleLine.TotalAmount × returnedBaseUnits ÷ saleLine.QuantityBaseUnits, 2), except when the return brings the line's cumulative returned quantity to its full sold quantity, in which case refund = saleLine.TotalAmount − Σ prior refunds for that line. The tax portion is computed the same way from saleLine.TaxAmount. Neither exceeds what is left of it, and a partial refund always leaves at least the tax that is still to be refunded (amended 2026-12-24), so no refund has more tax than amount. | BR-G-18 |
 | BR-06-022 | Approval is required when refund total > `ReturnApprovalThresholdAmount`, the return is outside the window, or it includes a controlled medicine. Approver ≠ creator. | BR-G-28 (by analogy) |
 | BR-06-023 | Refunds default to original methods (cash first, then cards in original order); cash refunds are limited by the session's expected cash; a different method requires a `RefundMethod` override. | Owner scope |
 | BR-06-024 | Return line disposition defaults to `PendingInspection` with no stock movement; `Restocked` returns stock only to the original batch and only if that batch is sellable-eligible (not expired, outside the do-not-sell window, not Quarantined); `Discarded` returns no stock. A disposition, once set, is final. | §10 note, REG-11 |
@@ -296,6 +296,8 @@ sequenceDiagram
 
 **Lock order (all sales-module write operations):** IdempotencyRecord → Sale (void/return only) → CashSession → ManagerOverride → PrescriptionItems (id asc) → BatchBalances (batch id asc) → DocumentSequence. The `DocumentSequence` lock is taken last to minimise the time branch-wide numbering is serialised.
 
+**Voids and returns (2026-12-24):** every operation on a completed sale (void, return, approval, rejection, disposition) locks the sale row first, so two of them never run at the same time. The order after it is cash session, overrides, medicines and batch balances, return number.
+
 **Rollback semantics:**
 
 | Failure point | Outcome | Response |
@@ -339,6 +341,7 @@ Constraints: amounts `numeric(19,2)` ≥ 0; `TotalAmount = NetAmount + TaxAmount
 ### 8.5 SalesReturn, SalesReturnLine, ManagerOverride, SalePrintRecord
 - `SalesReturn`: `Id, OrganizationId, BranchId, ReturnNumber (assigned when Completed; PendingApproval returns hold no number), SaleId, Status (Draft[not persisted in v1]/PendingApproval/Completed/Rejected), BusinessDate, Reason, OutOfWindow bool, OverrideReason?, CreatedBy, ApprovedBy?, ApprovedAt?, RejectedBy?, RejectionReason?, ApprovalOverrideId?, RefundTotal, TaxRefundTotal, CashSessionId?, RowVersion`.
 - `SalesReturnLine`: `Id, SalesReturnId, SaleLineId, SaleLineAllocationId, BatchId, QuantityBaseUnits (>0), RefundAmount, TaxRefundAmount, UnitCost (snapshot from allocation), Disposition (PendingInspection/Restocked/Discarded), DispositionBy?, DispositionAt?, DispositionNote?, StockMovementId?`.
+- **As built (2026-12-24):** the business date of a return is that of its completion, and of the request until then. A return line has a line number and also stores the cost amount and the business date of its disposition, but no `StockMovementId`: the movement has the return and the line as its source. There is no `RowVersion`, because every change locks the sale. Prints of returns are in their own table, `sales_return_print_records`. `ReturnedQuantityBaseUnits` of sale lines and allocations includes pending returns.
 - `ManagerOverride` (canonical entity owned and issued by SPEC-01 Identity, schema `identity`; consumed here inside the sale/return transaction): `Id, OrganizationId, BranchId, Scope (Discount/ReturnApproval/RefundMethod/SaleVoid), PermissionCode, ContextType, ContextHash, RequestedByUserId, ApprovedByUserId, ApprovedMaxDiscountPercent?, Reason?, IssuedAt, ExpiresAt, ConsumedAt?, ConsumedByDocumentType?, ConsumedByDocumentId?` (SPEC-01 §8.1).
 - `SalePrintRecord` (new): `Id, SaleId or SalesReturnId, Format (Thermal80mm/A4), Language (ar/en), Output (Html/Pdf), CopyNumber (0 = original; unique per document), PrintedAt, PrintedBy`.
 - `InvoiceSnapshot` (new, P3): `Id, DocumentType (Sale/SalesReturn), DocumentId, SchemaVersion, Payload jsonb, OriginalSnapshotId?, CreatedAt` — immutable.
@@ -403,7 +406,7 @@ Sales, returns, payments, refunds, cash sessions and movements, overrides, and p
 | VR-06-029 | Void | Conditions of BR-06-017; reason 10–250 chars | `SALES.SALE_NOT_VOIDABLE` / `COMMON.VALIDATION_FAILED` |
 | VR-06-030 | Return sale | Sale in same branch, status `Completed` or `PartiallyReturned` | `SALES.SALE_NOT_RETURNABLE` |
 | VR-06-031 | Return quantity | Integer > 0, ≤ remaining returnable for the sale line and for the chosen allocation | `SALES.RETURN_QUANTITY_EXCEEDED` |
-| VR-06-032 | Return window | Within window, or approval + override reason (10–250 chars) | `SALES.RETURN_WINDOW_EXPIRED` |
+| VR-06-032 | Return window | Within window, or approval + override reason (10–250 chars). With a reason but without an override the return is saved as `PendingApproval` | `SALES.RETURN_WINDOW_EXPIRED` |
 | VR-06-033 | Return reason | 5–250 chars | `COMMON.VALIDATION_FAILED` |
 | VR-06-034 | Refund allocation | Σ refund rows = return refund total; each method within remaining refundable for that method unless override | `SALES.REFUND_METHOD_NOT_ALLOWED` |
 | VR-06-035 | Cash refund | ≤ refunding session expected cash | `SALES.REFUND_EXCEEDS_CASH_AVAILABLE` |
@@ -441,8 +444,9 @@ All paths prefixed `/api/v1`. Branch-scoped resources use `/branches/{branchId}`
 | GET | `/branches/{branchId}/sales?…` | Sales history search | `sales.sales.read` | No |
 | GET | `/branches/{branchId}/sales/{saleId}?include=costs` | Sale detail; cost fields omitted without `sales.sales.read-cost`; explicit `include=costs` without it → 403 | `sales.sales.read` (+ `sales.sales.read-cost`) | No |
 | POST | `/branches/{branchId}/sales/{saleId}/prints` | Render receipt/invoice (original or COPY), record print | `sales.sales.read` | Required |
-| POST | `/branches/{branchId}/sales/{saleId}/void` | Void sale | `sales.sales.void` | Required |
+| POST | `/branches/{branchId}/sales/{saleId}/void` | Void sale | `sales.sales.void`, or `sales.pos.sell` with a `SaleVoid` override of a manager (`overrideId`) | Required |
 | GET | `/branches/{branchId}/sales/{saleId}/returnable` | Remaining returnable quantities, refund preview, default refund allocation | `sales.returns.create` | No |
+| POST | `/branches/{branchId}/sales/{saleId}/return-quote` | Refund, default refund methods, approval reasons and `requiredOverride` for chosen quantities | `sales.returns.create` | No (read-only) |
 | POST | `/branches/{branchId}/sales-returns` | Create return (Completed or PendingApproval) | `sales.returns.create` | Required |
 | GET | `/branches/{branchId}/sales-returns?…` / `/{returnId}` | List / detail returns | `sales.sales.read` | No |
 | POST | `/branches/{branchId}/sales-returns/{returnId}/approve` | Approve & complete pending return | `sales.returns.approve` | Required |
@@ -452,6 +456,16 @@ All paths prefixed `/api/v1`. Branch-scoped resources use `/branches/{branchId}`
 | POST | `/branches/{branchId}/sales-returns/{returnId}/prints` | Print return receipt | `sales.sales.read` | Required |
 | GET | `/branches/{branchId}/sales/{saleId}/einvoice-snapshot` | Structured invoice snapshot (P3, REG-07) | `sales.sales.read` | No |
 | GET/PUT | `/loyalty/settings`, `/patients/{patientId}/loyalty` | Loyalty configuration and balance (P3, OD-06-08) | `sales.loyalty.manage` / `patients.profiles.read` | PUT: If-Match |
+
+**Returns as built (2026-12-24).** `POST /sales-returns` takes `saleId`, `cashSessionId`, `lines` (`saleLineId`, `quantityBaseUnits`, optional `allocationId` and `disposition`), `reason` and, when they apply, `refunds`, `overrideReason`, `approvalOverrideId` and `refundMethodOverrideId`. Without `refunds` the default is used, which works for cash only because a card refund needs its reference. A return that needs an approval and has no `approvalOverrideId` answers 201 with the status `PendingApproval`. `approve` takes `cashSessionId` and `refunds`, `reject` a `reason`, `disposition` the `disposition` and a `note`.
+
+A refusal that an approval would solve carries `requiredOverride` (`permission`, `contextType`, `contextHash`); the POS sends it unchanged to `POST /branches/{branchId}/auth/override`. The hash is the SHA-256 of one of these texts, in lower-case hexadecimal:
+
+| Context | Text |
+|---|---|
+| `SaleVoid` | `SaleVoid\|{saleId}` |
+| `ReturnApproval` | `ReturnApproval\|{saleId}\|{refund total}\|{allocationId}:{base units},…` in the order of the allocation ids |
+| `RefundMethod` | `RefundMethod\|{saleId}\|Card:{amount},Cash:{amount}` with the methods that are used |
 
 **Example — complete sale request (worked example in §7.2):**
 
@@ -526,16 +540,18 @@ All paths prefixed `/api/v1`. Branch-scoped resources use `/branches/{branchId}`
 | `SALES.CASH_COUNT_INVALID` | 422 | Count/denominations inconsistent |
 | `SALES.VARIANCE_REASON_REQUIRED` | 422 | Variance above tolerance without note |
 | `SALES.CASH_OUT_EXCEEDS_AVAILABLE` | 422 | Cash out > expected cash |
-| `SALES.SALE_NOT_VOIDABLE` | 409 | Void conditions not met |
+| `SALES.SALE_NOT_VOIDABLE` | 409 | Void conditions not met; `reason` is `NotCompleted`, `OtherBusinessDate`, `CashSessionClosed` or `HasReturns` |
 | `SALES.SALE_NOT_RETURNABLE` | 409 | Sale voided or fully returned |
-| `SALES.RETURN_QUANTITY_EXCEEDED` | 422 | Over-return |
+| `SALES.RETURN_QUANTITY_EXCEEDED` | 422 | Over-return; with `saleLineId` and `returnableQuantityBaseUnits` |
 | `SALES.RETURN_WINDOW_EXPIRED` | 422 | Outside window without approval |
-| `SALES.REFUND_EXCEEDS_CASH_AVAILABLE` | 422 | Not enough cash in drawer |
+| `SALES.REFUND_EXCEEDS_CASH_AVAILABLE` | 422 | Not enough cash in drawer, for a refund or a void |
+| `SALES.REFUND_TOTAL_INVALID` | field code | The refunds do not add up to the refund total |
 | `SALES.REFUND_METHOD_NOT_ALLOWED` | 422 | Refund method/amount outside original without override |
 | `SALES.RETURN_NOT_PENDING` | 409 | Approve/reject on non-pending return |
+| `SALES.RETURN_NOT_COMPLETED` | 409 | Print or inspection of a return that is pending or rejected |
 | `SALES.SELF_APPROVAL_NOT_ALLOWED` | 403 | Approver = creator |
 | `SALES.DISPOSITION_ALREADY_SET` | 409 | Disposition already final |
-| `SALES.RESTOCK_NOT_ALLOWED` | 422 | Original batch not eligible for restock |
+| `SALES.RESTOCK_NOT_ALLOWED` | 422 | Original batch not eligible for restock; `reason` is `Expired`, `DoNotSellWindow` or `Quarantined` |
 | `SALES.PRESCRIPTION_REQUIRED` | 422 | Rx-only line without prescription |
 | `SALES.PRESCRIPTION_NOT_DISPENSABLE` | 422 | Prescription not verified / expired / cancelled / other patient |
 | `SALES.PRESCRIPTION_QUANTITY_EXCEEDED` | 422 | Line exceeds remaining prescribed quantity |
@@ -621,6 +637,16 @@ Error messages are localized (ar/en) per ADR-009; the POS shows the localized me
 | NFR-06-013 | Sales history search p95 ≤ 500 ms over 1 year and 500,000 sales per branch (NFR-G-03). |
 | NFR-06-014 | Return creation and void p95 ≤ 800 ms. |
 | NFR-06-015 | Lock timeout 3 s; ≤ 2 additional automatic attempts on deadlock; ≤ 0.1% of completions return 503 under the NFR-06-003 load profile. |
+
+**POS and sales screens as built (2026-12-24, US-06-01 to US-06-07, US-06-12 to US-06-14, US-06-16 to US-06-18).**
+
+- **Point of sale** (`/b/{branchId}/pos`): without an open cash session of the user it asks to open one. Search and cart on one side, totals on the other, payment in a dialog.
+- **Keys:** F2 search, F4 quantity of the last line, F8 sale discount, F9 payment, Enter completes the sale when the payments cover the total. In a quantity: up and down change it, Ctrl+Delete removes the line, Enter returns to the search. A scan works wherever the focus is, and what the scanner typed into a field is removed again. While a dialog is open a scan is ignored with a message.
+- **Amounts** come only from the quote, which is requested again 200 ms after the last change. Payment is possible only when the quote belongs to the cart as it is and has no shortage, warning or missing approval. There is no price calculation in the browser, so NFR-06-008 is met without a second engine.
+- **Sale with an unknown result** (no answer within 30 s, lost connection, 5xx, answer without an error code): cart, body and key are stored in the browser before sending. The cart is locked, also after a reload and in other windows, and the sale can only be sent again unchanged with the same key. The server's answer or refusal unlocks it. After 23 hours, when the server is about to forget the key, it is no longer sent. "Give up this sale" empties the cart after pointing to the sales history.
+- **After a sale:** invoice number, total and change in large digits. The receipt prints by itself with `AutoPrintReceipt`, on the paper and in the language of the branch settings.
+- **Sales history** (`/b/{branchId}/sales`) and **sale detail:** lines with batches, payments, prints, and costs when the server sends them; print a copy, or choose paper and language. A PDF is made with the print dialog of the browser.
+- **Not there yet:** void, returns, patient link, allergy check, dispensing (T-5.8, T-5.9, T-6.3, T-6.7), batch choice (US-06-15), alternatives and GS1 data (P2). Prescription-only and controlled medicines can be put in the cart, but not paid for.
 
 ## 17. Security and Privacy Considerations
 

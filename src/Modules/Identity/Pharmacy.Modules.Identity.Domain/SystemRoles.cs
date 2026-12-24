@@ -55,20 +55,21 @@ public static class SystemRoles
         [Pharmacist] = Set(
         [
             "catalog.medicines.read", "catalog.medicines.create", "catalog.medicines.update", "catalog.medicines.classify",
-            "inventory.stock.read", "inventory.batches.read", "inventory.movements.read",
+            "inventory.stock.read", "inventory.batches.read", "inventory.batches.override-fefo", "inventory.movements.read",
             "sales.pos.sell", "sales.sales.read", "sales.discounts.apply", "sales.returns.create", "sales.returns.inspect",
             "sales.cash-sessions.open-close",
             "patients.profiles.read", "patients.profiles.manage", "patients.medical.read", "patients.medical.manage",
             "patients.allergy-alerts.acknowledge",
             "prescriptions.prescriptions.read", "prescriptions.prescriptions.create", "prescriptions.prescriptions.verify",
             "prescriptions.prescriptions.cancel", "prescriptions.dispense", "prescriptions.controlled.dispense",
+            "prescriptions.prescribers.manage", "prescriptions.controlled-register.read",
             "notifications.read",
         ]),
 
         [Cashier] = Set(
         [
             "catalog.medicines.read", "inventory.stock.read", "sales.pos.sell", "sales.sales.read", "sales.discounts.apply",
-            "sales.returns.create", "sales.cash-sessions.open-close", "patients.profiles.read",
+            "sales.returns.create", "sales.cash-sessions.open-close", "patients.profiles.read", "patients.profiles.manage",
             "prescriptions.prescriptions.read", "prescriptions.prescriptions.create", // registers; a pharmacist verifies
             "notifications.read",
         ]),
@@ -78,6 +79,7 @@ public static class SystemRoles
             "catalog.medicines.read", "catalog.medicines.create", "catalog.medicines.update",
             "inventory.stock.read", "inventory.batches.read", "inventory.batches.update-metadata",
             "inventory.movements.read", "inventory.adjustments.create", "inventory.write-offs.create", "inventory.stocktakes.manage",
+            "inventory.reorder-settings.manage",
             "inventory.transfers.create", "inventory.transfers.dispatch", "inventory.transfers.receive",
             "procurement.suppliers.read", "procurement.purchase-orders.read", "procurement.purchase-orders.create",
             "procurement.receipts.read", "procurement.receipts.create", "procurement.receipts.post", "procurement.supplier-returns.create",
@@ -86,9 +88,10 @@ public static class SystemRoles
 
         [Accountant] = Set(
         [
-            "catalog.medicines.read", "inventory.stock.read", "inventory.movements.read", "procurement.suppliers.read",
+            "catalog.medicines.read", "catalog.costs.read", "inventory.stock.read", "inventory.movements.read",
+            "procurement.suppliers.read", "procurement.receipts.read",
             "procurement.purchase-orders.read", "procurement.supplier-invoices.manage", "procurement.supplier-payments.create",
-            "sales.sales.read", "finance.expenses.manage", "finance.cash.manage", "reports.sales.read", "reports.inventory.read",
+            "sales.sales.read", "sales.sales.read-cost", "finance.expenses.manage", "finance.cash.manage", "reports.sales.read", "reports.inventory.read",
             "reports.finance.read", "reports.export", "notifications.read", "audit.logs.read",
         ]),
     };
@@ -106,15 +109,15 @@ public static class SystemRoles
 
     /// <summary>
     /// Whether someone with these roles and permissions may give the role to a user: only what they hold themselves
-    /// (BR-01-009), except that a manager may appoint pharmacists and cashiers although they may do things with prescriptions
-    /// that the manager may not (owner decisions of 2026-12-24).
+    /// (BR-01-009), except that a manager may appoint every role but the owner although a pharmacist and a cashier may do things
+    /// with prescriptions, and an accountant sees purchase costs, that the manager may not (owner decisions of 2026-12-24).
     /// </summary>
     public static bool CanGrant(IReadOnlySet<string> actorRoles, IReadOnlySet<string> actorPermissions, string? roleCode, IReadOnlySet<string> rolePermissions)
     {
         ArgumentNullException.ThrowIfNull(actorRoles);
         ArgumentNullException.ThrowIfNull(rolePermissions);
         return roleCode == Owner ? actorRoles.Contains(Owner)
-            : rolePermissions.IsSubsetOf(actorPermissions) || (roleCode is Pharmacist or Cashier && actorRoles.Contains(Manager));
+            : rolePermissions.IsSubsetOf(actorPermissions) || (roleCode is Pharmacist or Cashier or Accountant && actorRoles.Contains(Manager));
     }
 
     private static IEnumerable<string> AllOfModule(string module)

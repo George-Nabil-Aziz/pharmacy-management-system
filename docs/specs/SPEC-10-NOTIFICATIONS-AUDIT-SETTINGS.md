@@ -242,6 +242,8 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | `ADJUSTMENT_PENDING_APPROVAL` | SPEC-04: stock adjustment / write-off / stocktake → `PendingApproval` | holders of the matching `.approve` permission in branch, excluding submitter | matching `inventory.*.approve` | Warning | 1 per source event | P1 |
 | `CASH_VARIANCE_ABOVE_THRESHOLD` | SPEC-06: cash session closed with abs(variance) > `CashVarianceNotificationThreshold` | MANAGER, ACCOUNTANT, OWNER | `sales.cash-sessions.manage` | Warning | 1 per cash session | P1 |
 | `ATTACHMENT_INFECTED` | SPEC-08: the malware scan found an infected attachment (added 2026-12-24) | uploading user (explicit) | `prescriptions.prescriptions.read` | Critical | 1 per attachment | P0 |
+| `RETURN_PENDING_APPROVAL` | SPEC-06: sales return saved as `PendingApproval` (US-06-22) | MANAGER, OWNER | `sales.returns.approve` | Warning | 1 per return | P1 |
+| `RETURN_REJECTED` | SPEC-06: sales return rejected (US-06-22) | creator of the return (explicit) | `sales.returns.create` | Warning | 1 per return | P1 |
 | `RECONCILIATION_DRIFT_DETECTED` | SPEC-04 nightly reconciliation finds balance ≠ Σ movements | OWNER, MANAGER (mandatory) | `inventory.stock.read` | Critical | 1 per branch per run, only for new differences (amended 2026-12-24) | P1 |
 | `OCR_EXTRACTION_READY` | SPEC-08: OCR extraction completed or failed | uploading user (explicit) | `prescriptions.prescriptions.read` | Info | 1 per extraction | P1 |
 | `EXPORT_READY` | This spec / SPEC-09: export file ready or failed | requester (explicit) | none beyond requester | Info | 1 per export | P1 |

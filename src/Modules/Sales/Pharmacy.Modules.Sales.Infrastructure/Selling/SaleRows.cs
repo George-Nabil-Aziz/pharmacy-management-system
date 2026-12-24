@@ -62,7 +62,7 @@ internal sealed record SaleRows(SaleRow Sale, IReadOnlyList<SaleLineRow> Lines, 
     }
 
     /// <summary>One statement for all rows of a table; PostgreSQL reads JSON numbers as exact numerics.</summary>
-    private static Task InsertAsync<T>(DbSession s, string table, IReadOnlyList<T> rows)
+    internal static Task InsertAsync<T>(DbSession s, string table, IReadOnlyList<T> rows)
     {
         var columns = string.Join(", ", typeof(T).GetProperties().Select(p => JsonNamingPolicy.SnakeCaseLower.ConvertName(p.Name)));
         return rows.Count == 0 ? Task.CompletedTask

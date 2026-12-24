@@ -51,7 +51,9 @@
     "CashSession": "Cash session",
     "CashMovement": "Cash movement",
     "Prescription": "Prescription",
-    "Prescriber": "Prescriber"
+    "Prescriber": "Prescriber",
+    "GoodsReceipt": "Goods receipt",
+    "Sale": "Sale"
   },
   "fields": {
     "fullName": "Full name",
@@ -135,6 +137,12 @@
     "itemId": "Item ID",
     "attachmentId": "Attachment ID",
     "malwareName": "Malware",
-    "checklistVersion": "Checklist version"
+    "checklistVersion": "Checklist version",
+    "number": "Number",
+    "lineCount": "Lines",
+    "totalNetAmount": "Total",
+    "supplierDeliveryNoteNumber": "Supplier's delivery note",
+    "supplierDeliveryDate": "Delivery date",
+    "lines": "Lines"
   }
 }

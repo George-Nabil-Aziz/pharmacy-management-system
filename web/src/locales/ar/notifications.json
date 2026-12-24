@@ -48,5 +48,13 @@
   "reconciliationDriftDetected": {
     "title": "فرق في أرصدة المخزون",
     "body": "عدد التشغيلات التي لا يطابق رصيدها حركاتها يوم {{businessDate}}: {{batchCount}}. راجعها مع مدير النظام."
+  },
+  "returnPendingApproval": {
+    "title": "مرتجع ينتظر الموافقة",
+    "body": "{{userName}} يطلب إرجاع أصناف من الفاتورة {{invoiceNumber}} بمبلغ {{amount}}."
+  },
+  "returnRejected": {
+    "title": "رُفض المرتجع",
+    "body": "رُفض مرتجع الفاتورة {{invoiceNumber}} بمبلغ {{amount}}: {{reason}}"
   }
 }
