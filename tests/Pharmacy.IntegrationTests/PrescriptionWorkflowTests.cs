@@ -213,4 +213,19 @@ public sealed class PrescriptionWorkflowTests(TestPharmacy pharmacy) : IClassFix
         await pharmacy.SetStatusAsync(full.Id, "FullyDispensed");
         await ShouldFailAsync(ActAsync(full, "cancel", new { reason = "Too late now" }), 409, "PRESCRIPTIONS.INVALID_STATUS_TRANSITION");
     }
+
+    [Fact] // US-08-08-AC7, US-08-10-AC4, TS-08-045, TS-08-056
+    public async Task A_cashier_cannot_verify_resolve_or_cancel()
+    {
+        var cashier = await pharmacy.UserAsync(SystemRoles.Cashier);
+        var prescription = await SubmittedAsync(new { items = new[] { new { freeTextMedicineName = "Augmentin 1g", prescribedQuantity = 1, prescribedUnit = "Pack" } } });
+        var before = await GetAsync(prescription);
+        var resolve = $"items/{prescription["items"][0].GetProperty("id").GetGuid()}/resolve";
+
+        await ShouldFailAsync(VerifyAsync(prescription, cashier), 403, "IDENTITY.PERMISSION_DENIED");
+        await ShouldFailAsync(ActAsync(prescription, resolve, new { medicineId = await pharmacy.MedicineIdAsync() }, cashier), 403, "IDENTITY.PERMISSION_DENIED");
+        await ShouldFailAsync(ActAsync(prescription, "cancel", new { reason = "Not mine to decide" }, cashier), 403, "IDENTITY.PERMISSION_DENIED");
+
+        (await GetAsync(prescription)).ETag.Should().Be(before.ETag, "nothing changed");
+    }
 }

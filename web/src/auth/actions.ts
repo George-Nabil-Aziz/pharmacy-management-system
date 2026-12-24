@@ -1,5 +1,6 @@
 import { apiFetch } from '../api/client';
 import { loadPreferences, savePreferences } from './preferences';
+import { forgetCarts } from '../stores/cart';
 import { clearSession, refreshAccessToken, useSession, type Me } from './session';
 
 export async function signIn(email: string, password: string): Promise<void> {
@@ -31,6 +32,7 @@ export async function signOut(): Promise<void> {
   try {
     await apiFetch('/auth/logout', { method: 'POST' });
   } finally {
+    forgetCarts();
     clearSession();
   }
 }

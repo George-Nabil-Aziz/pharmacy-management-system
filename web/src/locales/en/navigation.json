@@ -1,4 +1,6 @@
 {
+  "pos": "Point of sale",
+  "sales": "Sales",
   "home": "Home",
   "menu": "Main menu",
   "skip": "Skip to content",
@@ -26,5 +28,6 @@
   "suppliers": "Suppliers",
   "patients": "Patients",
   "cashSessions": "Cash sessions",
-  "prescriptions": "Prescriptions"
+  "prescriptions": "Prescriptions",
+  "goodsReceipts": "Goods receipts"
 }

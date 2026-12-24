@@ -6,10 +6,12 @@ import { DENOMINATIONS, REASON_CATEGORIES } from './pages/cash/cash';
 import { CLASSES, STORAGE, STRENGTH_UNITS } from './pages/catalog/catalog';
 import { SEVERITIES, SOURCES } from './pages/patients/allergy';
 import { ROUTES, SCAN_STATUSES, STATUSES, UNITS } from './pages/prescriptions/prescriptions';
+import { STATUSES as RECEIPT_STATUSES } from './pages/receipts/receipts';
+import { FORMATS, METHODS, STATUSES as SALE_STATUSES } from './pages/sales/sales';
 import { AREAS } from './pages/settings/settings';
 
 // Lists the server owns and this application translates, read from its source so that neither side can forget the other.
-const files = import.meta.glob<string>(['../../src/Modules/{Identity,Organization,Platform,Catalog,Procurement,Patients,Sales,Prescriptions}/**/*.cs', '../../src/BuildingBlocks/**/*.cs', '!**/obj/**'], { eager: true, query: '?raw', import: 'default' });
+const files = import.meta.glob<string>(['../../src/Modules/{Identity,Organization,Platform,Catalog,Procurement,Patients,Sales,Prescriptions,Inventory}/**/*.cs', '../../src/BuildingBlocks/**/*.cs', '!**/obj/**'], { eager: true, query: '?raw', import: 'default' });
 const source = (name: string) => files[Object.keys(files).find((path) => path.endsWith(`/${name}`))!];
 const all = (text: string, pattern: RegExp) => [...new Set([...text.matchAll(pattern)].map((m) => m[1]))];
 const untranslated = (ns: string, keys: string[]) => keys.filter((key) => !i18n.exists(key, { ns, lng: 'ar', fallbackLng: [], keySeparator: false }));
@@ -23,7 +25,7 @@ describe('server lists have names here', () => {
   });
 
   it('error codes', () => {
-    const codes = all(Object.values(files).join('\n'), /"((?:COMMON|IDENTITY|ORG|SETTINGS|AUDIT|NOTIFICATIONS|CATALOG|PROCUREMENT|PATIENTS|SALES|PRESCRIPTIONS)\.[A-Z_]+)"/g)
+    const codes = all(Object.values(files).join('\n'), /"((?:COMMON|IDENTITY|ORG|SETTINGS|AUDIT|NOTIFICATIONS|CATALOG|PROCUREMENT|PATIENTS|SALES|PRESCRIPTIONS|INVENTORY)\.[A-Z_]+)"/g)
       .concat(all(source('PrescriptionErrors.cs'), /Unprocessable\("([A-Z_]+)"/g).map((name) => `PRESCRIPTIONS.${name}`))
       .filter((code) => !auditEvents.includes(code));
     expect(codes.length).toBeGreaterThan(50);
@@ -81,6 +83,19 @@ describe('server lists have names here', () => {
     expect(all(source('ItemQuantity.cs'), /const string \w+ = "(\w+)"/g)).toEqual([...UNITS]);
     const keys = [...STATUSES.map((s) => `statuses.${s}`), ...ROUTES.map((r) => `routes.${r}`), ...UNITS.map((u) => `units.${u}`), ...SCAN_STATUSES.map((s) => `attachments.scanStatuses.${s}`)];
     expect(keys.filter((key) => !i18n.exists(`prescriptions:${key}`))).toEqual([]);
+  });
+
+  it('statuses of a goods receipt', () => {
+    expect(all(source('ReceiptQueries.cs').match(/Status is not \(null or (.*?)\)/)![1], /"(\w+)"/g)).toEqual([...RECEIPT_STATUSES]);
+    expect(RECEIPT_STATUSES.filter((s) => !i18n.exists(`receipts:statuses.${s}`))).toEqual([]);
+  });
+
+  it('statuses, payment methods and paper of a sale', () => {
+    expect(all(source('SaleQueries.cs').match(/Status is not \(null or (.*?)\)/)![1], /"(\w+)"/g)).toEqual([...SALE_STATUSES]);
+    expect(all(source('PaymentRules.cs'), /const string \w+ = "(\w+)"/g)).toEqual([...METHODS]);
+    expect(all(source('ReceiptPrinting.cs').match(/format is not \((.*?)\)/)![1], /"(\w+)"/g)).toEqual([...FORMATS]);
+    const keys = [...SALE_STATUSES.map((s) => `sales:statuses.${s}`), ...METHODS.flatMap((m) => [`sales:methods.${m}`, `invoice:methods.${m}`]), ...FORMATS.map((f) => `sales:papers.${f}`)];
+    expect(keys.filter((key) => !i18n.exists(key))).toEqual([]);
   });
 
   it('governorates and permission areas', () => {

@@ -1,0 +1,31 @@
+{
+  "title": "Sales invoice",
+  "phone": "Phone:",
+  "taxNumber": "Tax registration no.:",
+  "commercialNumber": "Commercial registration no.:",
+  "copy": "COPY",
+  "copyNumber": "COPY {{number}}",
+  "voided": "VOIDED",
+  "number": "Invoice",
+  "date": "Date",
+  "cashier": "Cashier",
+  "item": "Item",
+  "quantity": "Quantity",
+  "unitPrice": "Price",
+  "discount": "Discount",
+  "taxRate": "Tax",
+  "lineTotal": "Amount",
+  "pack": "pack",
+  "gross": "Before discounts",
+  "discounts": "Discounts",
+  "net": "Net without tax",
+  "taxAt": "Tax {{rate}}%",
+  "total": "Total",
+  "methods": {
+    "Cash": "Cash",
+    "Card": "Card"
+  },
+  "tendered": "Cash received",
+  "change": "Change",
+  "taxIncluded": "Prices include tax."
+}

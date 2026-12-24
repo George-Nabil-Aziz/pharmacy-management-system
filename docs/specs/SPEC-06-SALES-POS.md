@@ -622,6 +622,16 @@ Error messages are localized (ar/en) per ADR-009; the POS shows the localized me
 | NFR-06-014 | Return creation and void p95 ≤ 800 ms. |
 | NFR-06-015 | Lock timeout 3 s; ≤ 2 additional automatic attempts on deadlock; ≤ 0.1% of completions return 503 under the NFR-06-003 load profile. |
 
+**POS and sales screens as built (2026-12-24, US-06-01 to US-06-07, US-06-12 to US-06-14, US-06-16 to US-06-18).**
+
+- **Point of sale** (`/b/{branchId}/pos`): without an open cash session of the user it asks to open one. Search and cart on one side, totals on the other, payment in a dialog.
+- **Keys:** F2 search, F4 quantity of the last line, F8 sale discount, F9 payment, Enter completes the sale when the payments cover the total. In a quantity: up and down change it, Ctrl+Delete removes the line, Enter returns to the search. A scan works wherever the focus is, and what the scanner typed into a field is removed again. While a dialog is open a scan is ignored with a message.
+- **Amounts** come only from the quote, which is requested again 200 ms after the last change. Payment is possible only when the quote belongs to the cart as it is and has no shortage, warning or missing approval. There is no price calculation in the browser, so NFR-06-008 is met without a second engine.
+- **Sale with an unknown result** (no answer within 30 s, lost connection, 5xx, answer without an error code): cart, body and key are stored in the browser before sending. The cart is locked, also after a reload and in other windows, and the sale can only be sent again unchanged with the same key. The server's answer or refusal unlocks it. After 23 hours, when the server is about to forget the key, it is no longer sent. "Give up this sale" empties the cart after pointing to the sales history.
+- **After a sale:** invoice number, total and change in large digits. The receipt prints by itself with `AutoPrintReceipt`, on the paper and in the language of the branch settings.
+- **Sales history** (`/b/{branchId}/sales`) and **sale detail:** lines with batches, payments, prints, and costs when the server sends them; print a copy, or choose paper and language. A PDF is made with the print dialog of the browser.
+- **Not there yet:** void, returns, patient link, allergy check, dispensing (T-5.8, T-5.9, T-6.3, T-6.7), batch choice (US-06-15), alternatives and GS1 data (P2). Prescription-only and controlled medicines can be put in the cart, but not paid for.
+
 ## 17. Security and Privacy Considerations
 
 1. No card numbers (PAN), CVV, or track data are entered, transmitted, logged, or stored; only terminal reference and optional last 4 digits.

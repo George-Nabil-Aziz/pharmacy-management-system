@@ -48,7 +48,8 @@ export function OwnSession({ branchId }: { branchId: string }) {
 
 const schema = z.object({ openingFloat: decimalText(2, 'SALES.AMOUNT_INVALID').refine((v) => v !== '', 'COMMON.REQUIRED').refine((v) => Number(v) <= 100_000, 'SALES.AMOUNT_INVALID') });
 
-function OpenForm({ branchId }: { branchId: string }) {
+/** Opens a cash session; also shown at the POS, where nothing can be sold without one. */
+export function OpenForm({ branchId }: { branchId: string }) {
   const { t } = useTranslation('cash');
   const queries = useQueryClient();
   const keyFor = useIdempotencyKey();

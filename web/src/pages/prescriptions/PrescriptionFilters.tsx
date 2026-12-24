@@ -1,11 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { apiFetch } from '../../api/client';
 import { useCan } from '../../auth/session';
 import { useUrlFilters } from '../../lib/useUrlFilters';
 import { Combobox } from '../../ui/Combobox';
 import { SearchField, SelectField, TextField } from '../../ui/Field';
-import { patientChoices, PATIENTS, type Patient } from '../patients/patients';
+import { FilterCombobox } from '../../ui/FilterCombobox';
+import { patientChoices } from '../patients/patients';
 import { prescriberChoices } from './prescribers';
 import { STATUSES } from './prescriptions';
 
@@ -47,7 +46,7 @@ export function PrescriptionFilters() {
       <details open={MORE.some((name) => get(name) !== '') || undefined}>
         <summary className="w-fit cursor-pointer rounded-md px-1 text-accent">{t('filters.more')}</summary>
         <div className="mt-3 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {canSearchPatients && <PatientFilter />}
+          {canSearchPatients && <FilterCombobox name="patientId" label={t('patient')} {...patientChoices} />}
           <Combobox
             label={t('prescriber')}
             value={prescriberId ? { id: prescriberId, label: get('prescriberName') } : null}
@@ -71,13 +70,4 @@ function DateRange({ from, to }: { from: string; to: string }) {
       <TextField label={t(`filters.${to}`)} type="date" min={get(from)} value={get(to)} onChange={(e) => set({ [to]: e.target.value })} />
     </div>
   );
-}
-
-/** The name of the patient is read again for a page opened from a link. */
-function PatientFilter() {
-  const { t } = useTranslation('prescriptions');
-  const { get, set } = useUrlFilters();
-  const id = get('patientId');
-  const chosen = useQuery({ queryKey: [...PATIENTS, 'name', id], queryFn: async () => (await apiFetch<Patient>(`/patients/${id}`)).fullName, enabled: id !== '' });
-  return <Combobox label={t('patient')} value={id && chosen.data ? { id, label: chosen.data } : null} onChange={(choice) => set({ patientId: choice?.id ?? '' })} {...patientChoices} />;
 }

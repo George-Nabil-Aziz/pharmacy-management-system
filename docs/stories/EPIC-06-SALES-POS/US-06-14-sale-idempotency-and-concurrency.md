@@ -107,3 +107,5 @@ Delivers the hard gates NFR-G-06 and CS-01/CS-10/CS-11; without them stock and c
 | TS-06-087 | E2E | POS key reuse on retry, new key after edit; missing key 400 | US-06-14-AC7 |
 | TS-06-088 | Security | Same key value from other user / CS-08 other organization processed independently | US-06-14-AC8 |
 | TS-06-089 | Fault injection | Invoice-number gap audit over 10,000 completions with 5% injected failures | US-06-14-AC5 |
+
+**Screen as built (2026-12-24).** While the result of a sale is unknown the cart is locked: editing it could record the purchase a second time. "Complete again" of AC7 is the button "Check again and complete", with the same key and body, also after a reload. Editing and a new key are possible once the server has refused the sale.
