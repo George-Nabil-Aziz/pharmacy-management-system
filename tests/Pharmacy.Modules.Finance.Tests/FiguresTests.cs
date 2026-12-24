@@ -23,8 +23,10 @@ public class FiguresTests
     [InlineData(0.0005, 10, "0.01")] // 0.005, away from zero
     [InlineData(-0.0005, 10, "-0.01")]
     [InlineData(35, 0, null)]
-    public void The_margin_has_two_decimals_and_none_without_net_sales(decimal grossProfit, decimal netSales, string? percent)
-        => Figures.GrossMarginPct(grossProfit, netSales)?.ToString(CultureInfo.InvariantCulture).Should().Be(percent);
+    [InlineData(-1430, -1500, null)] // more returned than sold: the formula alone would show a profit of 95.33 %
+    [InlineData(5, -10, null)]
+    public void The_margin_has_two_decimals_and_none_without_positive_net_sales(decimal grossProfit, decimal netSales, string? percent)
+        => (Figures.GrossMarginPct(grossProfit, netSales)?.ToString(CultureInfo.InvariantCulture)).Should().Be(percent);
 
     [Fact] // US-09-03 edge case
     public void There_is_no_average_basket_without_a_sale() => Figures.AverageBasket(0, 0, 0).Should().BeNull();

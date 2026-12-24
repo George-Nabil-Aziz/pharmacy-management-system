@@ -182,7 +182,7 @@ public sealed class SalesReportTests(TestPharmacy pharmacy) : IClassFixture<Test
         (await manager.ApproveAsync(waiting.Id)).Status.Should().Be(200);
         rows = (await pharmacy.Owner.ReportAsync(profit)).Items();
         rows[0].Numbers(Profit).Should().Equal([1850, 1400, 0, 1400, 450, 24.32m], "the return belongs to the day of its approval");
-        rows[1].Numbers(Profit).Should().Equal(-1500, 0, 70, -70, -1430, 95.33m);
+        rows[1].Numbers(Profit).Should().Equal(-1500, 0, 70, -70, -1430, null); // no margin of negative net sales (BR-09-007)
     }
 
     [Fact] // US-09-05-AC4: net sales of zero after a return that was thrown away
@@ -315,10 +315,18 @@ public sealed class SalesReportTests(TestPharmacy pharmacy) : IClassFixture<Test
     public async Task Reports_need_their_permission_and_the_branch()
     {
         var (cashier, inventory, manager) = (await pharmacy.UserAsync(SystemRoles.Cashier), await pharmacy.UserAsync(SystemRoles.Inventory), await pharmacy.UserAsync(SystemRoles.Manager));
+        var pharmacist = await pharmacy.UserAsync(SystemRoles.Pharmacist);
         foreach (var report in new[] { "sales/daily", "profit", "cash-reconciliation" })
         {
             (await cashier.GetAsync(pharmacy.ReportUrl(report + "?preset=Today"))).Code.Should().Be("IDENTITY.PERMISSION_DENIED", report);
             (await inventory.GetAsync(pharmacy.ReportUrl(report + "?preset=Today"))).Code.Should().Be("IDENTITY.PERMISSION_DENIED", report);
+            (await pharmacist.GetAsync(pharmacy.ReportUrl(report + "?preset=Today"))).Code.Should().Be("IDENTITY.PERMISSION_DENIED", report);
+        }
+
+        foreach (var report in new[] { "inventory/valuation", "inventory/near-expiry" })
+        {
+            (await pharmacist.GetAsync(pharmacy.ReportUrl(report))).Status.Should().Be(200, report); // owner decision of 2026-12-25
+            (await cashier.GetAsync(pharmacy.ReportUrl(report))).Code.Should().Be("IDENTITY.PERMISSION_DENIED", report);
         }
 
         foreach (var report in new[] { "sales/daily?preset=Today", "profit?preset=Today", "cash-reconciliation?preset=Today", "inventory/valuation", "inventory/near-expiry" })

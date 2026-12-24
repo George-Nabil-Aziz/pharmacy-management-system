@@ -8,8 +8,8 @@ public static class Figures
     /// <summary>Null without a sale.</summary>
     public static decimal? AverageBasket(decimal grossSales, decimal discounts, int saleCount) => saleCount == 0 ? null : Round((grossSales - discounts) / saleCount);
 
-    /// <summary>In percent, or null when nothing was earned (BR-09-007).</summary>
-    public static decimal? GrossMarginPct(decimal grossProfit, decimal netSales) => netSales == 0 ? null : Round(grossProfit * 100 / netSales);
+    /// <summary>In percent, or null without positive net sales (BR-09-007): of negative ones a loss would look like a profit.</summary>
+    public static decimal? GrossMarginPct(decimal grossProfit, decimal netSales) => netSales <= 0 ? null : Round(grossProfit * 100 / netSales);
 
     /// <summary>What a quantity brings at the price of a pack, as sales calculate it: from the pack price and not from a rounded unit price.</summary>
     public static decimal RetailValue(int baseUnits, decimal packPrice, int packSize) => Round(packPrice * baseUnits / packSize);

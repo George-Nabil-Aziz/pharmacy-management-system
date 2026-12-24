@@ -226,7 +226,7 @@ All amounts are `numeric(19,2)`; intermediate unit-level values `numeric(19,4)`;
 | `cogsRestocked` | Σ round₂(`QuantityDelta` × `UnitCost`) of movements type `SalesReturn` | `inventory.stock_movements` | movement `BusinessDate` (disposition set) | REG-11 disposition |
 | `cogs` | `cogsSold − cogsRestocked` | derived | — | Conventions §2 |
 | `grossProfit` | `netSales − cogs` | derived | — | |
-| `grossMarginPct` | `grossProfit ÷ netSales × 100`, round₂; `null` if `netSales` = 0.00 | derived | — | |
+| `grossMarginPct` | `grossProfit ÷ netSales × 100`, round₂; `null` if `netSales` ≤ 0.00 (amended 2026-12-25) | derived | — | |
 | `returnLoss` | Σ round₂(qty × original allocation unit cost) of return lines with disposition `Discarded` | `sales.sales_return_lines`, `sales.sale_line_allocations` | disposition business date | COGS is not reversed for these |
 | `writeOffLoss` | −Σ round₂(`QuantityDelta` × `UnitCost`) of movements `WriteOffDamaged`, `WriteOffExpired` | `inventory.stock_movements` | movement `BusinessDate` | Positive number |
 | `stocktakeVarianceValue` | Σ round₂(`QuantityDelta` × `UnitCost`) of movements `StocktakeVariance` | `inventory.stock_movements` | movement `BusinessDate` | Signed |
@@ -321,7 +321,7 @@ Revenue 480.00 ≠ gross profit 140.00 ≠ net cash flow −656.00 ≠ inventory
 | BR-09-004 | A voided sale is excluded from gross sales, discounts, tax, COGS, payments, and sale count of its sale business date and is reported only as `voidCount`/`voidedAmount` on the void business date; if a void occurs on a later business date, the original date's summary is recomputed (late correction). | BR-G-11 |
 | BR-09-005 | Sales returns reduce net sales on the return's business date. COGS is reversed only for return lines with disposition `Restocked`, on the disposition business date. `Discarded` lines produce `returnLoss`; `PendingInspection` lines produce neither. | REG-11 note, Conventions §10 |
 | BR-09-006 | COGS uses `SaleLineAllocation.UnitCost` (the batch cost at the time of sale), rounded per allocation. | BR-G-18, BR-G-20 |
-| BR-09-007 | Gross margin % is rounded to 2 decimals and is `null` (displayed "—") when net sales = 0.00; no division by zero occurs. | BR-G-18 |
+| BR-09-007 | Gross margin % is rounded to 2 decimals and is `null` (displayed "—") when net sales are 0.00 or negative; no division by zero occurs. (amended 2026-12-25, owner decision: when more was returned than sold, a loss divided by negative net sales would look like a profit.) | BR-G-18 |
 | BR-09-008 | Inventory is valued at `Batch.UnitCost` (actual receipt cost; transfers carry source cost per BR-G-04). No average costing, no revaluation. | BR-G-04 |
 | BR-09-009 | Valuation class precedence: `Quarantined` > `Expired` (`ExpiryDate` ≤ business date) > `DoNotSellWindow` > `Sellable`. Each batch belongs to exactly one class. | BR-G-07, BR-G-27 |
 | BR-09-010 | A closed cash session's figures are immutable; Z-report generation reads only data of that session and produces identical output on each generation. | BR-G-26 |
