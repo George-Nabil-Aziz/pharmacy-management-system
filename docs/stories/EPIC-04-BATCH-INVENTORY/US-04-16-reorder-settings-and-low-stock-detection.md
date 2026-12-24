@@ -36,12 +36,12 @@ Prevents stock-outs (BRQ-11) and feeds purchase suggestions (SPEC-05).
 ### US-04-16-AC1: Create and update a reorder setting
 - **Given** a user with `inventory.reorder-settings.manage`
 - **When** `PUT …/reorder-settings/M` is sent with min 30, max 120
-- **Then** the setting is stored (state `Normal` until evaluated) and audited; min 50 with max 40 returns 422 `INVENTORY.REORDER_SETTING_INVALID`
+- **Then** the setting is stored (state `Normal` until evaluated) and audited; min 50 with max 40 returns 400 with `INVENTORY.REORDER_SETTING_INVALID` under the field (amended 2026-12-24)
 
 ### US-04-16-AC2: Transition to Low emits one event
 - **Given** M has min 30, max 120, PackSize 30, sellable 35, in-transit inbound 0, state `Normal`
 - **When** a sale reduces sellable to 18 and the debounced evaluation runs
-- **Then** state becomes `Low`, LowStockSince is set, and exactly one `Inventory.StockLevelLowDetected.v1` is emitted with sellableQuantity 18, suggestedOrderQuantityBaseUnits 102, suggestedOrderPacks 4, within 60 s of the sale commit
+- **Then** state becomes `Low`, LowStockSince is set, and exactly one `Inventory.StockLevelLowDetected.v1` is emitted with sellableQuantity 18, suggestedOrderQuantityBaseUnits 102, suggestedOrderPacks 4, within 60 s of the sale commit (amended 2026-12-24: a `LOW_STOCK` notification with sellable quantity and minimum, the suggestion is on the low-stock list)
 
 ### US-04-16-AC3: No repeated event while Low
 - **Given** M is `Low`
@@ -51,7 +51,7 @@ Prevents stock-outs (BRQ-11) and feeds purchase suggestions (SPEC-05).
 ### US-04-16-AC4: Restored to Normal
 - **Given** M is `Low` with sellable 10
 - **When** a receipt raises sellable to 40
-- **Then** state becomes `Normal` and one `Inventory.StockLevelRestored.v1` is emitted
+- **Then** state becomes `Normal` and one `Inventory.StockLevelRestored.v1` is emitted (amended 2026-12-24: no event, the medicine leaves the low-stock list)
 
 ### US-04-16-AC5: Expiry-driven drop detected by the scan
 - **Given** M has sellable 35 in one batch that enters the do-not-sell window at the business-date change without any movement
@@ -61,7 +61,7 @@ Prevents stock-outs (BRQ-11) and feeds purchase suggestions (SPEC-05).
 ### US-04-16-AC6: Low-stock list for purchasing
 - **Given** 3 medicines are `Low` in branch A
 - **When** a user with `inventory.stock.read` calls `GET …/inventory/low-stock`
-- **Then** 3 rows are returned with sellable, min, max, in-transit inbound, suggested quantity (base units and packs), and LowStockSince
+- **Then** 3 rows are returned with sellable, min, max, in-transit inbound, suggested quantity (base units and packs), and LowStockSince (amended 2026-12-24: in-transit comes with D-17)
 
 ### US-04-16-AC7: Authorization
 - **Given** a cashier without `inventory.reorder-settings.manage`, a manager not assigned to branch B, and a medicine of another organization

@@ -1,6 +1,6 @@
 # Test Cases — EPIC-04 Batch & Inventory Management
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-11-17 from the story files in `docs/stories/EPIC-04-BATCH-INVENTORY/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-24 from the story files in `docs/stories/EPIC-04-BATCH-INVENTORY/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -1821,7 +1821,7 @@
 1. a user with `inventory.movements.read` calls `GET /api/v1/branches/A/inventory/medicines/M/stock-card?batchId=B`
 
 *Expected results*
-1. rows are returned in BatchSequence order with balanceAfter 100, 97, 98, 96, each with type, quantityDelta, source document type, document number, link, user display name, occurredAt (branch local time), and businessDate
+1. rows are returned in BatchSequence order with balanceAfter 100, 97, 98, 96, each with type, quantityDelta, source document type, document number, link, user display name, occurredAt (branch local time), and businessDate (amended 2026-12-24: the user is given by id and occurredAt in UTC, the client shows the name and local time)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -1877,7 +1877,7 @@
 
 *Expected results*
 1. a file is produced with the same columns and Arabic/English headers per user language
-2. for > 100,000 rows a background export is created (202 with export id) and completion is notified
+2. for > 100,000 rows a background export is created (202 with export id) and completion is notified (amended 2026-12-24: first release CSV only, above 100,000 rows 422 `INVENTORY.EXPORT_TOO_LARGE`)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3125,7 +3125,7 @@
 1. submitted
 
 *Expected results*
-1. the responses are 422 `INVENTORY.SELLING_PRICE_INVALID`, 422 `INVENTORY.EXPIRY_DATE_INVALID`, and 412 `COMMON.CONCURRENCY_CONFLICT`
+1. the responses are 400 with `INVENTORY.SELLING_PRICE_INVALID` under the field, 400 with `INVENTORY.EXPIRY_DATE_INVALID` under the field, and 412 `COMMON.CONCURRENCY_CONFLICT` (amended 2026-12-24: field errors are 400 `COMMON.VALIDATION_FAILED`)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3186,7 +3186,7 @@
 *Expected results*
 1. E1 and E2 become `Expired`
 2. one `Inventory.BatchExpired.v1` is emitted for E1 only (OnHand > 0)
-3. the run is recorded with key (job, A, 2026-11-09)
+3. the run is recorded with key (job, A, 2026-11-09) (amended 2026-12-24: no event per batch, the morning notification `EXPIRED_DETECTED` counts E1, and the job run is recorded in `platform.job_runs`)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3268,7 +3268,7 @@
 1. the near-expiry scan runs at 06:00 local
 
 *Expected results*
-1. one `Inventory.BatchNearExpiryDetected.v1` for branch A lists N1 and N2 (N3 is beyond 90 days, N4 has no stock), each with `newlyEntered` true on the first run
+1. one `Inventory.BatchNearExpiryDetected.v1` for branch A lists N1 and N2 (N3 is beyond 90 days, N4 has no stock), each with `newlyEntered` true on the first run (amended 2026-12-24: one `NEAR_EXPIRY` notification with batch count 2 and their value)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3296,7 +3296,7 @@
 
 *Expected results*
 1. batches that entered the window on 2026-11-10 or 2026-11-11 are flagged `newlyEntered` true
-2. batches already reported are flagged false
+2. batches already reported are flagged false (amended 2026-12-24: batches already reported are not counted again)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3325,7 +3325,7 @@
 *Expected results*
 1. E1 and E2 become `Expired`
 2. one `Inventory.BatchExpired.v1` is emitted for E1 only (OnHand > 0)
-3. the run is recorded with key (job, A, 2026-11-09)
+3. the run is recorded with key (job, A, 2026-11-09) (amended 2026-12-24: no event per batch, the morning notification `EXPIRED_DETECTED` counts E1, and the job run is recorded in `platform.job_runs`)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3413,7 +3413,7 @@
 
 *Expected results*
 1. the setting is stored (state `Normal` until evaluated) and audited
-2. min 50 with max 40 returns 422 `INVENTORY.REORDER_SETTING_INVALID`
+2. min 50 with max 40 returns 400 with `INVENTORY.REORDER_SETTING_INVALID` under the field (amended 2026-12-24)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3440,7 +3440,7 @@
 1. a sale reduces sellable to 18 and the debounced evaluation runs
 
 *Expected results*
-1. state becomes `Low`, LowStockSince is set, and exactly one `Inventory.StockLevelLowDetected.v1` is emitted with sellableQuantity 18, suggestedOrderQuantityBaseUnits 102, suggestedOrderPacks 4, within 60 s of the sale commit
+1. state becomes `Low`, LowStockSince is set, and exactly one `Inventory.StockLevelLowDetected.v1` is emitted with sellableQuantity 18, suggestedOrderQuantityBaseUnits 102, suggestedOrderPacks 4, within 60 s of the sale commit (amended 2026-12-24: a `LOW_STOCK` notification with sellable quantity and minimum, the suggestion is on the low-stock list)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3494,7 +3494,7 @@
 1. a receipt raises sellable to 40
 
 *Expected results*
-1. state becomes `Normal` and one `Inventory.StockLevelRestored.v1` is emitted
+1. state becomes `Normal` and one `Inventory.StockLevelRestored.v1` is emitted (amended 2026-12-24: no event, the medicine leaves the low-stock list)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3548,7 +3548,7 @@
 1. a user with `inventory.stock.read` calls `GET …/inventory/low-stock`
 
 *Expected results*
-1. 3 rows are returned with sellable, min, max, in-transit inbound, suggested quantity (base units and packs), and LowStockSince
+1. 3 rows are returned with sellable, min, max, in-transit inbound, suggested quantity (base units and packs), and LowStockSince (amended 2026-12-24: in-transit comes with D-17)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3804,7 +3804,7 @@
 1. the job runs
 
 *Expected results*
-1. zero findings are recorded and the run is `Succeeded` with counts of batches and transfers checked
+1. zero findings are recorded and the run is `Succeeded` with counts of batches and transfers checked (amended 2026-12-24: transfers come with D-17)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3912,7 +3912,7 @@
 1. the job runs
 
 *Expected results*
-1. findings `RESERVED_SUM` (expected 6, actual 10) for R and `TRANSFER_CONSERVATION` (gap 1) for T are recorded
+1. findings `RESERVED_SUM` (expected 6, actual 10) for R and `TRANSFER_CONSERVATION` (gap 1) for T are recorded (amended 2026-12-24: until D-17 every reservation is a finding with expected value 0, transfers are not checked)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -3939,7 +3939,7 @@
 1. the runs execute
 
 *Expected results*
-1. B's finding keeps its FirstDetectedRunId and no duplicate exists per (batch, check, run date)
+1. B's finding keeps its FirstDetectedRunId and no duplicate exists per (batch, check, run date) (amended 2026-12-24: one row for as long as the difference lasts)
 2. a second drift event is not emitted for an unchanged finding
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
@@ -3996,7 +3996,7 @@
 1. the job runs
 
 *Expected results*
-1. zero findings are recorded and the run is `Succeeded` with counts of batches and transfers checked
+1. zero findings are recorded and the run is `Succeeded` with counts of batches and transfers checked (amended 2026-12-24: transfers come with D-17)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -5448,7 +5448,7 @@
 1. at end of business date 2026-11-09, medicine M in branch A has sellable batch 40 × 12.5000, near-expiry batch 10 × 13.0000, expired batch 3 × 11.0000, quarantined batch 7 × 12.0000
 
 *Steps*
-1. the snapshot job runs at 00:30 on 2026-11-10
+1. the snapshot job runs at 00:30 on 2026-11-10 (amended 2026-12-24: after 01:30)
 
 *Expected results*
 1. one `InventoryValuationSnapshot` row (A, 2026-11-09, M) stores quantities 40/10/3/7 and values 500.00/130.00/33.00/84.00, computed from movements with BusinessDate ≤ 2026-11-09
@@ -5479,7 +5479,7 @@
 
 *Expected results*
 1. A's row has InTransitOutbound quantity 15 and value 187.50
-2. C's row has no in-transit value
+2. C's row has no in-transit value (amended 2026-12-24: deferred with D-17)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -5533,7 +5533,7 @@
 1. the job reruns for that date
 
 *Expected results*
-1. rows are upserted with identical values and no duplicates exist
+1. rows are upserted with identical values and no duplicates exist (amended 2026-12-24: the existing rows stay)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
