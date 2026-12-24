@@ -24,6 +24,9 @@ public static class PharmacySettings
     public static readonly Setting<string> TimeFormat = new("TimeFormat");
     public static readonly Setting<string> MedicineNameDisplay = new("MedicineNameDisplay");
 
+    // Reports (SPEC-09)
+    public static readonly Setting<string> ReportWeekStartDay = new("ReportWeekStartDay");
+
     // Sales, returns and cash (SPEC-06)
     public static readonly Setting<bool> PricesIncludeTax = new("PricesIncludeTax");
     public static readonly Setting<IReadOnlyDictionary<string, decimal>> RoleDiscountLimits = new("RoleDiscountLimits");

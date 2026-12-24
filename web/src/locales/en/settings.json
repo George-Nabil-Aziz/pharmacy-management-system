@@ -46,6 +46,7 @@
     "DateFormat": "Date format",
     "TimeFormat": "Time format",
     "MedicineNameDisplay": "Medicine name shown first",
+    "ReportWeekStartDay": "First day of the week in reports",
     "PricesIncludeTax": "Prices include tax",
     "RoleDiscountLimits": "Highest discount for each role (%)",
     "ManagerOverrideTtlSeconds": "How long a manager's approval lasts (seconds)",
@@ -107,6 +108,10 @@
     "MedicineNameDisplay": {
       "EnglishPrimary": "The English name",
       "UiLanguagePrimary": "The name in the interface language"
+    },
+    "ReportWeekStartDay": {
+      "Saturday": "Saturday",
+      "Sunday": "Sunday"
     },
     "DefaultReceiptFormat": {
       "Thermal80mm": "Thermal receipt, 80 mm",

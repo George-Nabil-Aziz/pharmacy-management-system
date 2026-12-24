@@ -46,6 +46,7 @@
     "DateFormat": "صيغة التاريخ",
     "TimeFormat": "صيغة الوقت",
     "MedicineNameDisplay": "اسم الدواء الذي يظهر أولًا",
+    "ReportWeekStartDay": "أول يوم في أسبوع التقارير",
     "PricesIncludeTax": "الأسعار شاملة الضريبة",
     "RoleDiscountLimits": "أقصى خصم لكل دور (%)",
     "ManagerOverrideTtlSeconds": "مدة صلاحية موافقة المدير (بالثواني)",
@@ -107,6 +108,10 @@
     "MedicineNameDisplay": {
       "EnglishPrimary": "الاسم الإنجليزي",
       "UiLanguagePrimary": "الاسم بلغة الواجهة"
+    },
+    "ReportWeekStartDay": {
+      "Saturday": "السبت",
+      "Sunday": "الأحد"
     },
     "DefaultReceiptFormat": {
       "Thermal80mm": "إيصال حراري 80 مم",

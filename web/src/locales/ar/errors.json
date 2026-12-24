@@ -260,5 +260,15 @@
   "SALES.TOO_MANY_PAYMENTS": "مسموح بدفعة نقدية واحدة وثلاث بطاقات على الأكثر.",
   "SALES.PRESCRIPTION_REQUIRED": "هذا الدواء لا يُباع إلا بروشتة.",
   "SALES.CONTROLLED_DISPENSE_FORBIDDEN": "دواء خاضع للرقابة: يصرفه صيدلي بروشتة معتمدة فقط.",
-  "SALES.PRICE_MISMATCH": "تغيّر السعر. راجع الإجمالي الجديد مع العميل قبل المتابعة."
+  "SALES.PRICE_MISMATCH": "تغيّر السعر. راجع الإجمالي الجديد مع العميل قبل المتابعة.",
+  "REPORTS.CASH_SESSION_NOT_FOUND": "جلسة الخزينة غير موجودة.",
+  "REPORTS.FUTURE_DATE_NOT_ALLOWED": "لا يمكن أن يكون التاريخ بعد اليوم.",
+  "REPORTS.INVALID_DATE_RANGE": "اختر تاريخ بداية وتاريخ نهاية لا يسبقه.",
+  "REPORTS.INVALID_EXPIRY_WINDOW": "اختر عدد أيام من 1 إلى 730.",
+  "REPORTS.INVALID_GROUP_BY": "لا يمكن تجميع هذا التقرير بهذه الطريقة.",
+  "REPORTS.INVALID_PAGINATION": "الصفحة أو الترتيب غير صحيح.",
+  "REPORTS.INVALID_PRESET": "اختر فترة جاهزة أو تاريخين، وليس الاثنين معًا.",
+  "REPORTS.QUERY_TIMEOUT": "استغرق التقرير وقتًا طويلًا. اختر فترة أقصر.",
+  "REPORTS.RANGE_REQUIRES_EXPORT": "التقرير كبير جدًا. اختر فترة أقصر: 366 يومًا على الأكثر، و5,000 صف في الملف.",
+  "REPORTS.UNSUPPORTED_FORMAT": "صيغة الملف غير متاحة."
 }

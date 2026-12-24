@@ -260,5 +260,15 @@
   "SALES.TOO_MANY_PAYMENTS": "One cash payment and at most three cards are possible.",
   "SALES.PRESCRIPTION_REQUIRED": "This medicine is sold only with a prescription.",
   "SALES.CONTROLLED_DISPENSE_FORBIDDEN": "Controlled medicine: only a pharmacist may dispense it, with a verified prescription.",
-  "SALES.PRICE_MISMATCH": "The price has changed. Tell the customer the new total before you continue."
+  "SALES.PRICE_MISMATCH": "The price has changed. Tell the customer the new total before you continue.",
+  "REPORTS.CASH_SESSION_NOT_FOUND": "The cash session was not found.",
+  "REPORTS.FUTURE_DATE_NOT_ALLOWED": "The date cannot be after today.",
+  "REPORTS.INVALID_DATE_RANGE": "Choose a first date and a last date that is not before it.",
+  "REPORTS.INVALID_EXPIRY_WINDOW": "Choose 1 to 730 days.",
+  "REPORTS.INVALID_GROUP_BY": "This report cannot be grouped like that.",
+  "REPORTS.INVALID_PAGINATION": "The page or the order is not valid.",
+  "REPORTS.INVALID_PRESET": "Choose a ready period or two dates, not both.",
+  "REPORTS.QUERY_TIMEOUT": "The report took too long. Choose a shorter period.",
+  "REPORTS.RANGE_REQUIRES_EXPORT": "The report is too large. Choose a shorter period: at most 366 days, and 5,000 rows in a file.",
+  "REPORTS.UNSUPPORTED_FORMAT": "This file format is not available."
 }

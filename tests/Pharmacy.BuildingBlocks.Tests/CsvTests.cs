@@ -1,7 +1,7 @@
 using FluentAssertions;
-using Pharmacy.Modules.Inventory.Domain;
+using Pharmacy.BuildingBlocks.Domain;
 
-namespace Pharmacy.Modules.Inventory.Tests;
+namespace Pharmacy.BuildingBlocks.Tests;
 
 public class CsvTests
 {

@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Text;
 
-namespace Pharmacy.Modules.Inventory.Domain;
+namespace Pharmacy.BuildingBlocks.Domain;
 
 /// <summary>CSV files as Excel writes and reads them (RFC 4180).</summary>
 public static class Csv
 {
     /// <summary>
-    /// One line. A text that a spreadsheet would run as a formula gets an apostrophe in front (SPEC-04 §17); numbers and dates
+    /// One line. A text that a spreadsheet would run as a formula gets an apostrophe in front (SPEC-04 §17, SPEC-09 FR-09-041); numbers and dates
     /// are written in the invariant culture.
     /// </summary>
     public static string Line(params IReadOnlyList<object?> fields)
