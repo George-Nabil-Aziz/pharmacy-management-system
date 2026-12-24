@@ -14,6 +14,8 @@ public enum ErrorKind
     Locked,
     TooManyRequests,
     Unavailable,
+    PayloadTooLarge,
+    UnsupportedMediaType,
 }
 
 /// <summary>A domain/application error with a stable machine-readable <see cref="Code"/> (MODULE.ERROR_NAME).</summary>

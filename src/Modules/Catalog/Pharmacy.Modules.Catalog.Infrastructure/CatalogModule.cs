@@ -20,6 +20,7 @@ public static class CatalogModule
         .AddSingleton<BarcodeService>()
         .AddSingleton<PriceService>()
         .AddSingleton<MedicineSearch>()
+        .AddSingleton<IMedicineSearch>(services => services.GetRequiredService<MedicineSearch>())
         .AddSingleton<MedicineList>()
         .AddSingleton<MedicineLifecycleService>()
         .AddSingleton<ICatalogQueries, CatalogQueries>()
