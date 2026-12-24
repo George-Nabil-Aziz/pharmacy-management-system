@@ -1,10 +1,12 @@
 # US-06-01: POS Medicine Search
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -64,12 +66,12 @@ Search is the entry point of every non-scanned sale; NFR-G-01 latency and accura
 ### US-06-01-AC6: Permission denied
 - **Given** a user without `sales.pos.sell`
 - **When** the user calls the search endpoint
-- **Then** the response is 403 `COMMON.FORBIDDEN`
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-06-01-AC7: Cross-branch and cross-organization isolation
 - **Given** a user assigned only to branch A of organization X
 - **When** the user searches with branch B's id, and separately searches a term matching only a medicine of organization Y
-- **Then** the branch B call returns 403 `COMMON.FORBIDDEN` (CS-07) and the organization Y medicine is never returned (CS-08)
+- **Then** the branch B call returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07) and the organization Y medicine is never returned (CS-08) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-001 query length 2–100 after trim; `limit` 1–20 (default 20).
@@ -81,9 +83,9 @@ Search is the entry point of every non-scanned sale; NFR-G-01 latency and accura
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Query shorter than 2 characters | 400 `COMMON.VALIDATION_FAILED` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
-| Unassigned branch | 403 `COMMON.FORBIDDEN` |
-| Branch of another organization | 404 `COMMON.NOT_FOUND` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
+| Unassigned branch | 403 `IDENTITY.BRANCH_ACCESS_DENIED` |
+| Branch of another organization | 404 `ORG.BRANCH_NOT_FOUND` |
 
 ## Edge Cases
 - Medicine with stock only in expired/quarantined batches shows "Out of stock" (sellable = 0).

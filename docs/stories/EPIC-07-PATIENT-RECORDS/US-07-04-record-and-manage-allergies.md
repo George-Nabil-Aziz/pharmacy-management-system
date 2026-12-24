@@ -1,10 +1,12 @@
 # US-07-04: Record and Manage Patient Allergies
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4, AC9; test scenarios TS-07-031: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -74,7 +76,7 @@ Structured allergy data is the input to POS/dispensing decision support; correct
 ### US-07-04-AC8: Permission denied for demographics-only user
 - **Given** a cashier with `patients.profiles.read` but not `patients.medical.read`
 - **When** they GET `/allergies`
-- **Then** the response is 403 `COMMON.FORBIDDEN`, no allergy data is returned, and no access-log row is written
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`, no allergy data is returned, and no access-log row is written (amended 2026-12-24: common error codes)
 
 ### US-07-04-AC9: Cross-organization (CS-08)
 - **Given** P belongs to organization A

@@ -61,6 +61,8 @@ Key business drivers:
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -483,7 +485,7 @@ All paths prefixed `/api/v1`. Branch-scoped resources use `/branches/{branchId}`
 
 ## 11. Authorization Requirements
 
-1. Every endpoint validates organization from token, `branchId` ∈ user's assigned branches (or organization-wide scope), and the listed permission (BR-G-17, §5.3). Cross-branch → 403 `COMMON.FORBIDDEN` (CS-07); resource of another organization → 404 `COMMON.NOT_FOUND` (CS-08).
+1. Every endpoint validates organization from token, `branchId` ∈ user's assigned branches (or organization-wide scope), and the listed permission (BR-G-17, §5.3). Cross-branch → 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07); resource of another organization → 404 `COMMON.NOT_FOUND` (CS-08).
 2. A `saleId`, `returnId`, or `sessionId` in a route must belong to the route's `branchId`; mismatch → 404.
 3. A cash session can be used for sales/refunds/close only by its owner; others → 403 `SALES.CASH_SESSION_NOT_OWNED`. Force-close and X-reports require `sales.cash-sessions.manage`.
 4. The expected cash of an open session is never returned to its owner before close (blind count); only `sales.cash-sessions.manage` holders see X-reports.
@@ -498,7 +500,7 @@ All paths prefixed `/api/v1`. Branch-scoped resources use `/branches/{branchId}`
 |---|---|---|
 | `COMMON.VALIDATION_FAILED` | 400 | Field validation errors (`errors` map) |
 | `COMMON.IDEMPOTENCY_KEY_REQUIRED` | 400 | Missing/invalid `Idempotency-Key` |
-| `COMMON.FORBIDDEN` | 403 | Permission or branch assignment missing |
+| `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` | 403 | Permission or branch assignment missing |
 | `COMMON.NOT_FOUND` | 404 | Resource absent or in another organization |
 | `COMMON.IDEMPOTENCY_KEY_REUSED` | 422 | Same key, different request body |
 | `COMMON.LOCK_TIMEOUT` | 503 | Lock wait > 3 s; `Retry-After: 1`; nothing persisted; safe to retry with same key (SPEC-04) |

@@ -1,10 +1,12 @@
 # US-07-09: Record Restricted Pharmacist Notes
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC6; test scenarios TS-07-068: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -58,7 +60,7 @@ Preserves professional context (for example, "prefers sugar-free syrups") while 
 ### US-07-09-AC5: Restricted read, logged
 - **Given** a cashier without `patients.medical.read`
 - **When** they GET `/notes`
-- **Then** the response is 403 `COMMON.FORBIDDEN`; a pharmacist's successful GET writes one access-log row with category "Notes"
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`; a pharmacist's successful GET writes one access-log row with category "Notes" (amended 2026-12-24: common error codes)
 
 ### US-07-09-AC6: Cross-organization (CS-08)
 - **Given** P belongs to organization A
@@ -77,7 +79,7 @@ VR-07-017, VR-07-020, VR-07-023.
 | Text empty or > 2,000 characters | 400 `PATIENTS.INVALID_NOTE` |
 | No consent | 422 `PATIENTS.CONSENT_REQUIRED` |
 | Edit/delete attempt | 405 |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `PATIENTS.NOT_FOUND` |
 
 ## Edge Cases

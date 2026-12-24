@@ -1,10 +1,12 @@
 # US-10-02: Sensitive-Operation Catalog Registry and Conformance
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-01 Multiple organizations / platform administration** — affects acceptance criteria AC6; test scenarios TS-10-012: only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -69,7 +71,7 @@ Turns the sensitive-operation catalog (SPEC-10 §8.3) into an enforced contract 
 ### US-10-02-AC7: Permission denied
 - **Given** a Cashier without `audit.logs.read`
 - **When** they call `GET /api/v1/audit/event-types`
-- **Then** the API returns 403 `COMMON.FORBIDDEN`
+- **Then** the API returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - Event code format `MODULE.EVENT_NAME` (uppercase, underscores); module prefix must match a registered module.
@@ -84,7 +86,7 @@ Turns the sensitive-operation catalog (SPEC-10 §8.3) into an enforced contract 
 |---|---|
 | Unknown event code written | 500 `AUDIT.UNKNOWN_EVENT_CODE`, rollback |
 | Medical read cannot be audited | 503 `AUDIT.ACCESS_LOG_UNAVAILABLE` |
-| Caller lacks `audit.logs.read` | 403 `COMMON.FORBIDDEN` |
+| Caller lacks `audit.logs.read` | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - A list endpoint returning medical data for many patients writes one entry per patient returned.

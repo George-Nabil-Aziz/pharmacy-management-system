@@ -1,10 +1,12 @@
 # US-06-11: Force-Close Another User's Cash Session
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5; test scenarios TS-06-064: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -58,13 +60,13 @@ Prevents sessions staying open indefinitely (which hides variances and blocks re
 ### US-06-11-AC5: Permission and isolation
 - **Given** a cashier with only `sales.cash-sessions.open-close`, and a manager not assigned to S's branch
 - **When** each calls force-close on S
-- **Then** both receive 403 `COMMON.FORBIDDEN` (CS-07); a session of another organization returns 404 `COMMON.NOT_FOUND` (CS-08)
+- **Then** both receive 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07); a session of another organization returns 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - Reason 10–250 characters; counted cash per VR-06-024; variance note per VR-06-025; VR-06-021.
 
 ## Authorization Rules
-- `sales.cash-sessions.manage` + branch assignment. Force-closing one's own session is not allowed through this endpoint (use normal close) → 422 `COMMON.VALIDATION_FAILED`.
+- `sales.cash-sessions.manage` + branch assignment. Force-closing one's own session is not allowed through this endpoint (use normal close) → 400 `COMMON.VALIDATION_FAILED`.
 
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
@@ -72,7 +74,7 @@ Prevents sessions staying open indefinitely (which hides variances and blocks re
 | Already closed | 409 `SALES.CASH_SESSION_NOT_OPEN` |
 | Reason too short | 400 `COMMON.VALIDATION_FAILED` |
 | Variance above tolerance without note | 422 `SALES.VARIANCE_REASON_REQUIRED` |
-| No permission / other branch | 403 `COMMON.FORBIDDEN` |
+| No permission / other branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Other organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

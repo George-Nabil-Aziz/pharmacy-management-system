@@ -361,7 +361,7 @@
 1. they POST `/api/v1/patients`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-01-AC9 — Cross-organization access hidden (CS-08)**
 
@@ -596,7 +596,7 @@
 1. they call the search endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-02-AC9 — Organization isolation (CS-08)**
 
@@ -818,7 +818,7 @@
 1. they POST a consent event
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-03-AC7 — Cross-organization (CS-08)**
 
@@ -1059,7 +1059,7 @@
 1. they GET `/allergies`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`, no allergy data is returned, and no access-log row is written
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`, no allergy data is returned, and no access-log row is written (amended 2026-12-24: common error codes)
 
 **US-07-04-AC9 — Cross-organization (CS-08)**
 
@@ -1265,7 +1265,7 @@
 1. they GET `/access-logs`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-05-AC8 — Cross-organization (CS-08)**
 
@@ -1441,7 +1441,7 @@
 1. they attempt quick-create
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` and the cashier can still complete the sale without a patient
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` and the cashier can still complete the sale without a patient (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1758,7 +1758,7 @@
 1. they POST an allergy check on `/api/v1/branches/{B}/...`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` and no access-log row is written
+1. the response is 403 `IDENTITY.BRANCH_ACCESS_DENIED` and no access-log row is written (amended 2026-12-24: common error codes)
 
 **US-07-07-AC11 — Cross-organization (CS-08)**
 
@@ -1797,7 +1797,7 @@
 1. the sale is completed with an acknowledgement
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` and nothing is persisted
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` and nothing is persisted (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1993,7 +1993,7 @@
 
 *Expected results*
 1. the pharmacist receives the list and one access-log row with category "Conditions" is written
-2. the cashier receives 403 `COMMON.FORBIDDEN`
+2. the cashier receives 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-08-AC7 — Cross-organization (CS-08)**
 
@@ -2145,8 +2145,8 @@
 1. they GET `/notes`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. a pharmacist's successful GET writes one access-log row with category "Notes"
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`
+2. a pharmacist's successful GET writes one access-log row with category "Notes" (amended 2026-12-24: common error codes)
 
 **US-07-09-AC6 — Cross-organization (CS-08)**
 
@@ -2297,8 +2297,8 @@
 1. they GET `/medication-history`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. and a user lacking `sales.sales.read` gets 403 on `/purchase-history`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`
+2. and a user lacking `sales.sales.read` gets 403 on `/purchase-history` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2384,7 +2384,7 @@
 1. they request the list
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` and no access-log row is written
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` and no access-log row is written (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2581,7 +2581,7 @@
 1. they request the timeline
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-12-AC6 — Cross-organization (CS-08)**
 
@@ -2649,7 +2649,7 @@
 1. they PUT the settings
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` and settings are unchanged
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` and settings are unchanged (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2927,7 +2927,7 @@
 1. they GET the candidate list
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-14-AC6 — Organization isolation (CS-08)**
 
@@ -3135,7 +3135,7 @@
 1. they request a merge
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-15-AC7 — Cross-organization (CS-08)**
 
@@ -3319,7 +3319,7 @@
 1. they request an export
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-16-AC7 — Cross-organization (CS-08)**
 
@@ -3526,7 +3526,7 @@
 1. they request anonymization
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-17-AC8 — Cross-organization (CS-08)**
 

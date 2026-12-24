@@ -1,10 +1,12 @@
 # US-06-10: Close Cash Session with Blind Count and Z-Report
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -68,7 +70,7 @@ Blind counting is a standard cash-control practice; the Z-report is the daily re
 ### US-06-10-AC7: Permission and ownership
 - **Given** user D (with `sales.cash-sessions.open-close`) who does not own S, and a user without the permission
 - **When** they call close on S
-- **Then** D receives 403 `SALES.CASH_SESSION_NOT_OWNED`; the other receives 403 `COMMON.FORBIDDEN`; another organization's session id returns 404
+- **Then** D receives 403 `SALES.CASH_SESSION_NOT_OWNED`; the other receives 403 `IDENTITY.PERMISSION_DENIED`; another organization's session id returns 404 (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-024, VR-06-025, VR-06-021.

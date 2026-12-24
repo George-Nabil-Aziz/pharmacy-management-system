@@ -1,10 +1,12 @@
 # US-10-05: Audit Log Export
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-06 MinIO / S3 object storage** — affects acceptance criteria AC1: files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -58,7 +60,7 @@ Supports external audits and investigations without granting auditors system acc
 ### US-10-05-AC5: Permission denied and requester isolation
 - **Given** a Branch Manager without `audit.logs.export`, and a second Owner in the same organization
 - **When** the Manager posts an export, and the second Owner requests the first Owner's export id
-- **Then** the Manager receives 403 `COMMON.FORBIDDEN` and the second Owner receives 404 `COMMON.NOT_FOUND`
+- **Then** the Manager receives 403 `IDENTITY.PERMISSION_DENIED` and the second Owner receives 404 `COMMON.NOT_FOUND` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-10-005 (≤ 1,000,000 rows), VR-10-006 (`csv`/`jsonl`), and all search filter rules from US-10-04.
@@ -71,7 +73,7 @@ Supports external audits and investigations without granting auditors system acc
 |---|---|
 | Too many rows | 422 `AUDIT.EXPORT_TOO_LARGE` |
 | Invalid format | 400 `COMMON.VALIDATION_FAILED` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other user's export | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

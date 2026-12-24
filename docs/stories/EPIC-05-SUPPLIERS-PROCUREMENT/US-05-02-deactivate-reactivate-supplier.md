@@ -1,10 +1,12 @@
 # US-05-02: Deactivate and reactivate a supplier
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -60,7 +62,7 @@ Prevents purchasing from discontinued or blacklisted distributors while preservi
 ### US-05-02-AC5: Invalid transition, missing reason, and permission denied
 - **Given** an Active supplier
 - **When** a user calls `/reactivate`, or calls `/deactivate` with reason "old", or an Inventory Staff user without `procurement.suppliers.manage` calls `/deactivate`
-- **Then** the responses are, respectively, 409 `PROCUREMENT.SUPPLIER_STATUS_UNCHANGED`, 400 `COMMON.VALIDATION_FAILED` with field error `PROCUREMENT.REASON_REQUIRED`, and 403 `COMMON.FORBIDDEN`, and the supplier's status is unchanged in all three cases
+- **Then** the responses are, respectively, 409 `PROCUREMENT.SUPPLIER_STATUS_UNCHANGED`, 400 `COMMON.VALIDATION_FAILED` with field error `PROCUREMENT.REASON_REQUIRED`, and 403 `IDENTITY.PERMISSION_DENIED`, and the supplier's status is unchanged in all three cases (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 VR-05-008 (reason 10–500 chars).
@@ -74,7 +76,7 @@ VR-05-008 (reason 10–500 chars).
 | Deactivate an already Inactive supplier / reactivate an Active one | 409 `PROCUREMENT.SUPPLIER_STATUS_UNCHANGED` |
 | Reason missing or < 10 chars | 400 `COMMON.VALIDATION_FAILED` / `PROCUREMENT.REASON_REQUIRED` |
 | Supplier used on new receipt/PO/invoice while Inactive | 422 `PROCUREMENT.SUPPLIER_INACTIVE` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Supplier of another organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

@@ -1,10 +1,12 @@
 # US-07-15: Merge Duplicate Patients
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-07-102: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -63,7 +65,7 @@ A single record ensures allergy checks see every recorded allergy.
 ### US-07-15-AC6: Permission denied
 - **Given** a pharmacist without `patients.profiles.merge`
 - **When** they request a merge
-- **Then** the response is 403 `COMMON.FORBIDDEN`
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-07-15-AC7: Cross-organization (CS-08)
 - **Given** S belongs to organization B
@@ -83,7 +85,7 @@ VR-07-024; `Idempotency-Key` required; `reason` 5–500 characters.
 | Source/target `Merged` or `Anonymized` | 409 `PATIENTS.MERGE_NOT_ALLOWED` |
 | Two `Active` allergies to the same ingredient after merge | Allowed; the source allergy is set `Inactive` with reason "Duplicate after merge" |
 | Missing `Idempotency-Key` | 400 `COMMON.VALIDATION_FAILED` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `PATIENTS.NOT_FOUND` |
 
 ## Edge Cases

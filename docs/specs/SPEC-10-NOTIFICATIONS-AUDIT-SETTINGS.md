@@ -52,6 +52,8 @@ Egyptian community pharmacies and pharmacy chains operate with mixed-skill staff
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -436,7 +438,7 @@ UTF-8 JSON, keys sorted lexicographically, no insignificant whitespace, timestam
 | VR-10-001 | Audit search `from`/`to` | Both required; `from` ≤ `to`; range ≤ 366 days | `AUDIT.INVALID_DATE_RANGE` |
 | VR-10-002 | Audit search `limit` | 1–200 | `COMMON.VALIDATION_FAILED` |
 | VR-10-003 | Audit search `eventCodes` | Each code exists in the registry | `AUDIT.UNKNOWN_EVENT_CODE` |
-| VR-10-004 | Audit search `branchId` | Branch in caller's scope | `COMMON.FORBIDDEN` (403) |
+| VR-10-004 | Audit search `branchId` | Branch in caller's scope | `IDENTITY.PERMISSION_DENIED` (403) |
 | VR-10-005 | Audit export | Estimated row count ≤ 1,000,000 | `AUDIT.EXPORT_TOO_LARGE` |
 | VR-10-006 | Audit export `format` | `csv` or `jsonl` | `COMMON.VALIDATION_FAILED` |
 | VR-10-007 | Chain verification request | No verification `Running` for the organization | `AUDIT.VERIFICATION_ALREADY_RUNNING` (409) |
@@ -455,7 +457,7 @@ UTF-8 JSON, keys sorted lexicographically, no insignificant whitespace, timestam
 | VR-10-020 | Branch override | Key scope is `Branch` or `OrgWithBranchOverride` | `SETTINGS.NOT_OVERRIDABLE` |
 | VR-10-021 | Organization override of `Branch`-only key / `Platform` key via API | Not allowed | `SETTINGS.READ_ONLY` |
 | VR-10-022 | `Currency` change | No posted financial document exists | `SETTINGS.CURRENCY_LOCKED` (409) |
-| VR-10-023 | Settings update | `If-Match` present and current | `COMMON.PRECONDITION_REQUIRED` (428) / `COMMON.PRECONDITION_FAILED` (412) |
+| VR-10-023 | Settings update | `If-Match` present and current | `COMMON.PRECONDITION_REQUIRED` (428) / `COMMON.CONCURRENCY_CONFLICT` (412) |
 | VR-10-024 | User preference `language` | `ar`, `en`, or null | `SETTINGS.UNSUPPORTED_LANGUAGE` |
 | VR-10-025 | User preference `theme` | `Light`, `Dark`, `System` | `SETTINGS.INVALID_THEME` |
 | VR-10-026 | Restore drill record | `performedAt` ≤ now; `measuredRtoMinutes` ≥ 0; `result` in `Passed`/`Failed` | `COMMON.VALIDATION_FAILED` |
@@ -551,8 +553,8 @@ SignalR server → client messages: `notificationCreated` (§8.2 payload), `unre
 | Unsupported language / invalid theme | 422 | `SETTINGS.UNSUPPORTED_LANGUAGE` / `SETTINGS.INVALID_THEME` |
 | Data export already running | 409 | `SETTINGS.EXPORT_ALREADY_RUNNING` |
 | Missing `If-Match` | 428 | `COMMON.PRECONDITION_REQUIRED` |
-| Stale `If-Match` | 412 | `COMMON.PRECONDITION_FAILED` |
-| Missing permission / branch not assigned | 403 | `COMMON.FORBIDDEN` |
+| Stale `If-Match` | 412 | `COMMON.CONCURRENCY_CONFLICT` |
+| Missing permission / branch not assigned | 403 | `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Resource in another organization | 404 | `COMMON.NOT_FOUND` |
 
 Background failures (notification creation, email send, sealing, verification, exports) never surface to the end user as HTTP errors; they are recorded in `BackgroundJobRun`, retried per job policy, and alerted per FR-10-053.

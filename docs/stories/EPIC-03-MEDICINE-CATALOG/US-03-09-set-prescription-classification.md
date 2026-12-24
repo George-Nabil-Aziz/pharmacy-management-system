@@ -1,5 +1,4 @@
 # US-03-09: Set and change prescription classification
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -7,6 +6,9 @@
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-03-061: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-13 Transactional outbox / asynchronous integration events** — affects acceptance criteria AC2; test scenarios TS-03-059: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -56,7 +58,7 @@ Explicit classification supports downstream policy decisions without implying re
 ### US-03-09-AC4: Deny unauthorized and foreign-resource classification
 - **Given** a caller without classify permission or a medicine from another Organization
 - **When** they request a classification change
-- **Then** the first request returns 403 `COMMON.FORBIDDEN`, the foreign medicine returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no change is made.
+- **Then** the first request returns 403 `IDENTITY.PERMISSION_DENIED`, the foreign medicine returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no change is made. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - `PrescriptionClass` is `OTC`, `PrescriptionOnly`, or `Controlled` (VR-03-007).
@@ -72,7 +74,7 @@ Explicit classification supports downstream policy decisions without implying re
 | Invalid classification enum | 400 `COMMON.VALIDATION_FAILED` |
 | Create non-default class without permission | 403 `CATALOG.CLASSIFY_PERMISSION_REQUIRED` |
 | Change via general update endpoint | 422 `CATALOG.USE_CLASSIFICATION_ENDPOINT` |
-| Missing classification permission | 403 `COMMON.FORBIDDEN` |
+| Missing classification permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other-Organization medicine | 404 `CATALOG.MEDICINE_NOT_FOUND` |
 | Missing or stale ETag | 428 `COMMON.PRECONDITION_REQUIRED` / 412 `COMMON.CONCURRENCY_CONFLICT` |
 

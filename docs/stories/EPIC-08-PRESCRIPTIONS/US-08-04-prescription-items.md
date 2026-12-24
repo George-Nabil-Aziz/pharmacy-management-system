@@ -58,7 +58,7 @@ Item-level quantities are the basis of partial dispensing (BR-G-15) and remainin
 ### US-08-04-AC7: Permission denied and immutability
 - **Given** a user without `prescriptions.prescriptions.create`, and separately a `PartiallyDispensed` prescription
 - **When** the first user adds an item, and an authorized user edits an item of the partially dispensed prescription
-- **Then** the responses are 403 `COMMON.FORBIDDEN` and 409 `PRESCRIPTIONS.IMMUTABLE_AFTER_DISPENSING`.
+- **Then** the responses are 403 `IDENTITY.PERMISSION_DENIED` and 409 `PRESCRIPTIONS.IMMUTABLE_AFTER_DISPENSING`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-08-012 to VR-08-018.
@@ -75,7 +75,7 @@ Item-level quantities are the basis of partial dispensing (BR-G-15) and remainin
 | Invalid route value | 422 `PRESCRIPTIONS.ROUTE_INVALID` |
 | 31st item | 422 `PRESCRIPTIONS.ITEM_LIMIT_REACHED` |
 | Edit after dispensing | 409 `PRESCRIPTIONS.IMMUTABLE_AFTER_DISPENSING` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - `prescribedUnit = BaseUnit` for a medicine with `AllowSplitPack = false` is accepted; pack rounding is handled at dispensing (US-08-12).

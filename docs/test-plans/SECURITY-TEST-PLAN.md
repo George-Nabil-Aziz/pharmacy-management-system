@@ -75,7 +75,7 @@ The **authorization matrix** is generated from the endpoint table: Method, Path,
 | Principal | Expected |
 |---|---|
 | Anonymous | 401 (except public auth endpoints) |
-| Same org, missing permission | 403 `COMMON.FORBIDDEN` |
+| Same org, missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Same org, permission, **not assigned** to target branch | 403 (CS-07) |
 | Same org, permission, assigned branch | 2xx |
 | Other organization (any permission) | 404 (CS-08) |

@@ -1,11 +1,13 @@
 # US-10-08: Notification Store, Default Routing, and Notification Center API
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-01 Multiple organizations / platform administration** — affects acceptance criteria AC1; test scenarios TS-10-044: only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-10-050: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -75,7 +77,7 @@ Core of BRQ-11: a reliable, permission-aware notification store that every alert
 ### US-10-08-AC8: Permission denied
 - **Given** a user whose custom role lacks `notifications.read`
 - **When** they call `GET /api/v1/notifications`
-- **Then** the API returns 403 `COMMON.FORBIDDEN`
+- **Then** the API returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-10-08-AC9: 90-day retention purge
 - **Given** notifications created 91 days ago and 89 days ago
@@ -94,7 +96,7 @@ Core of BRQ-11: a reliable, permission-aware notification store that every alert
 | Not own / other org notification | 404 `NOTIFICATIONS.NOT_FOUND` |
 | Dismissed → Read | 409 `NOTIFICATIONS.INVALID_STATUS_TRANSITION` |
 | `limit` = 500 | 400 `COMMON.VALIDATION_FAILED` |
-| No `notifications.read` | 403 `COMMON.FORBIDDEN` |
+| No `notifications.read` | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Zero eligible recipients → notification persisted, metric `notifications_without_recipients` incremented.

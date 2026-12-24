@@ -57,6 +57,8 @@ No official national drug database is integrated. Any external catalog source (f
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -165,7 +167,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | FR-03-042 | The system shall update `LastPurchaseCost` (per base unit, `numeric(19,4)`) and `LastPurchaseCostAt` on consuming a `GoodsReceiptPosted` event from SPEC-05, only when the receipt's posting time is later than the stored `LastPurchaseCostAt`, processing each event id at most once. | P1 | BRQ-03, BRQ-10 | US-03-19 |
 | FR-03-043 | The system shall publish through the transactional outbox the integration events `MedicineCreated`, `MedicineUpdated`, `MedicineStatusChanged`, `MedicinePriceChanged`, and `MedicineClassificationChanged`, each committed in the same transaction as the change. | P1 | BRQ-03 | US-03-19 |
 | FR-03-044 | The system shall write an audit log entry, in the same transaction, for: medicine create, `PackSize` change, deactivate/reactivate/delete, barcode add/remove/primary change, price change (organization and branch, including override removal), classification change, tax category create/rate change/deactivate/set-default, and import commit (one entry per job with outcome totals) (BR-G-16). | P0 | BRQ-12 | US-03-03, US-03-06, US-03-07, US-03-08, US-03-09, US-03-10, US-03-15 |
-| FR-03-045 | The system shall enforce organization isolation on every catalog endpoint and facade call: a medicine, reference-data item, import job, or price of another organization shall return 404 with the same body as a non-existent resource (CS-08), and a branch-scoped call for a branch outside the user's assignments shall return 403 `COMMON.FORBIDDEN` (CS-07). | P0 | BRQ-01, BRQ-02 | US-03-01, US-03-02, US-03-03, US-03-04, US-03-05, US-03-06, US-03-07, US-03-08, US-03-09, US-03-10, US-03-11, US-03-12, US-03-13, US-03-14, US-03-15, US-03-16, US-03-17, US-03-18, US-03-19 |
+| FR-03-045 | The system shall enforce organization isolation on every catalog endpoint and facade call: a medicine, reference-data item, import job, or price of another organization shall return 404 with the same body as a non-existent resource (CS-08), and a branch-scoped call for a branch outside the user's assignments shall return 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07). | P0 | BRQ-01, BRQ-02 | US-03-01, US-03-02, US-03-03, US-03-04, US-03-05, US-03-06, US-03-07, US-03-08, US-03-09, US-03-10, US-03-11, US-03-12, US-03-13, US-03-14, US-03-15, US-03-16, US-03-17, US-03-18, US-03-19 |
 
 ## 7. Business Rules
 
@@ -411,7 +413,7 @@ Catalog-specific idempotency: import commit is added to the `Idempotency-Key` re
 
 1. Every endpoint requires an authenticated user (NFR-G-07) and the permission listed in §10.
 2. All queries are filtered by the token's `OrganizationId` (EF Core global filter + RLS, ADR-002). Any id belonging to another organization yields 404 with the same body as a non-existent id (CS-08), including ids supplied inside request bodies (category, manufacturer, alternative target), which yield `CATALOG.REFERENCE_DATA_NOT_FOUND` / `CATALOG.MEDICINE_NOT_FOUND`.
-3. Branch-scoped endpoints validate `branchId` against the user's assignments or organization-wide scope → 403 `COMMON.FORBIDDEN` otherwise (CS-07). `branchId` query parameters on organization-level endpoints (search, alternatives) follow the same rule.
+3. Branch-scoped endpoints validate `branchId` against the user's assignments or organization-wide scope → 403 `IDENTITY.BRANCH_ACCESS_DENIED` otherwise (CS-07). `branchId` query parameters on organization-level endpoints (search, alternatives) follow the same rule.
 4. Changing the organization default price requires `catalog.prices.update` **and** organization-wide scope (Owner by default); branch-scoped users with `catalog.prices.update` may only manage overrides for assigned branches.
 5. Price history and detail responses include branch overrides only for branches the user can access.
 6. `LastPurchaseCost` is returned only to holders of `catalog.costs.read` (BR-03-021).
@@ -427,7 +429,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, localized `messa
 | 400 | `COMMON.VALIDATION_FAILED` | One or more field rules in §9 failed |
 | 400 | `COMMON.IDEMPOTENCY_KEY_REQUIRED` | Import commit without `Idempotency-Key` |
 | 400 | `CATALOG.IMPORT_FILE_INVALID` | Unreadable file, wrong type/encoding, missing required or unknown columns |
-| 403 | `COMMON.FORBIDDEN` | Missing permission or branch outside assignments |
+| 403 | `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` | Missing permission or branch outside assignments |
 | 403 | `CATALOG.CLASSIFY_PERMISSION_REQUIRED` | Non-`PrescriptionOnly` class at create without `catalog.medicines.classify` |
 | 404 | `CATALOG.MEDICINE_NOT_FOUND` | Unknown or other-organization medicine |
 | 404 | `CATALOG.BARCODE_NOT_FOUND` | Barcode lookup without match |

@@ -1,10 +1,12 @@
 # US-02-06: Create and Update Branches
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC8; test scenarios TS-02-036: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -39,7 +41,7 @@ Branch code drives document numbers (BR-G-24); time zone drives business date fo
 ### US-02-06-AC1: Create branch
 - **Given** an Owner with `org.branches.create`
 - **When** they `POST /api/v1/branches` with code `ALX02`, names, governorate `Alexandria`, city, address line, phone `+2034440000`, and no time zone
-- **Then** the response is 201 with status `Active`, `timeZone = "Africa/Cairo"`, a BranchSettings row with §8.4 defaults exists, and audit entry `org.branch.created` is written.
+- **Then** the response is 201 with status `Active`, `timeZone = "Africa/Cairo"`, the branch has the §8.4 default settings (no row is written until a value is set), and audit entry `ORG.BRANCH_CREATED` is written. (amended 2026-12-24)
 
 ### US-02-06-AC2: Duplicate code rejected
 - **Given** branch `CAI01` exists in the organization
@@ -59,17 +61,17 @@ Branch code drives document numbers (BR-G-24); time zone drives business date fo
 ### US-02-06-AC5: Invalid fields rejected
 - **Given** a create request with code `1AB`, phone `12345`, and time zone `Mars/Base`
 - **When** it is submitted
-- **Then** the response is 422 `COMMON.VALIDATION_FAILED` with `ORG.BRANCH_CODE_INVALID`, `ORG.PHONE_INVALID`, and `ORG.TIME_ZONE_INVALID`.
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `ORG.BRANCH_CODE_INVALID`, `ORG.PHONE_INVALID`, and `ORG.TIME_ZONE_INVALID`. (amended 2026-12-24: common error codes)
 
 ### US-02-06-AC6: Permission denied
 - **Given** a Branch Manager (no `org.branches.create`)
 - **When** they `POST /api/v1/branches`
-- **Then** the response is 403 `COMMON.FORBIDDEN`.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ### US-02-06-AC7: List returns only branches in scope
-- **Given** a Cashier assigned only to `CAI01` in an organization with branches `CAI01`, `ALX02`
+- **Given** a Manager assigned only to `CAI01` in an organization with branches `CAI01`, `ALX02` (amended 2026-12-24: a Cashier has no `org.branches.read` and gets the own branches from `/auth/me`)
 - **When** they call `GET /api/v1/branches`
-- **Then** only `CAI01` is returned, and `GET /api/v1/branches/{ALX02 id}` returns 403 `COMMON.FORBIDDEN`.
+- **Then** only `CAI01` is returned, and `GET /api/v1/branches/{ALX02 id}` returns 403 `IDENTITY.BRANCH_ACCESS_DENIED`. (amended 2026-12-24: common error codes)
 
 ### US-02-06-AC8: Cross-organization branch update
 - **Given** an Org A Owner
@@ -89,13 +91,13 @@ Branch code drives document numbers (BR-G-24); time zone drives business date fo
 | Duplicate code | 409 `ORG.BRANCH_CODE_DUPLICATE` |
 | Code change after numbering | 409 `ORG.BRANCH_CODE_IMMUTABLE` |
 | Time zone change with open cash session | 409 `ORG.TIME_ZONE_CHANGE_BLOCKED` |
-| Field validation | 422 `COMMON.VALIDATION_FAILED` |
-| Stale ETag | 412 `COMMON.PRECONDITION_FAILED` |
-| No permission / out of scope | 403 `COMMON.FORBIDDEN` |
-| Other organization's branch | 404 `COMMON.NOT_FOUND` |
+| Field validation | 400 `COMMON.VALIDATION_FAILED` |
+| Stale ETag | 412 `COMMON.CONCURRENCY_CONFLICT` |
+| No permission / out of scope | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
+| Other organization's branch | 404 `ORG.BRANCH_NOT_FOUND` |
 
 ## Edge Cases
-- Accepted time zone change applies from the next business date; the current business date of the branch is unchanged until local midnight in the old time zone.
+- An accepted time zone change applies at once, because it is refused while a cash session is open (amended 2026-12-24).
 - License expiry date in the past is accepted (stored unverified, REG-08).
 
 ## Testing Notes

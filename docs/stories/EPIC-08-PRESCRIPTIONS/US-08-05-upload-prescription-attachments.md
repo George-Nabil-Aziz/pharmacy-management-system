@@ -1,10 +1,12 @@
 # US-08-05: Upload Prescription Attachments with Malware Scanning
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -69,7 +71,7 @@ The image is the primary evidence for verification and for controlled-medicine d
 ### US-08-05-AC7: Permission denied and closed statuses
 - **Given** a user without `prescriptions.prescriptions.create`, and a `Cancelled` prescription
 - **When** the user uploads, and an authorized user uploads to the cancelled prescription
-- **Then** the responses are 403 `COMMON.FORBIDDEN` and 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION`.
+- **Then** the responses are 403 `IDENTITY.PERMISSION_DENIED` and 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-08-019, VR-08-020, VR-08-021.
@@ -86,7 +88,7 @@ The image is the primary evidence for verification and for controlled-medicine d
 | Count limit | 422 `PRESCRIPTIONS.ATTACHMENT_LIMIT_REACHED` |
 | Unlink after verification | 409 `PRESCRIPTIONS.ATTACHMENT_LOCKED` |
 | Storage unavailable | 503 `PRESCRIPTIONS.PROVIDER_UNAVAILABLE`, no `FileObject` row |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization's prescription | 404 `PRESCRIPTIONS.NOT_FOUND` |
 
 ## Edge Cases

@@ -1,10 +1,12 @@
 # US-06-28: Loyalty Points Accrual (P3, subject to OD-06-08)
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -53,7 +55,7 @@ Decision support for a future retention feature; the story fixes the minimum led
 ### US-06-28-AC4: Configuration permission
 - **Given** a manager without `sales.loyalty.manage`
 - **When** the manager changes `LoyaltyEarnRate`
-- **Then** the response is 403 `COMMON.FORBIDDEN`
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - Earn rate 0.01–1,000.00 EGP per point; points are integers.
@@ -64,7 +66,7 @@ Decision support for a future retention feature; the story fixes the minimum led
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Configuration without permission | 403 `COMMON.FORBIDDEN` |
+| Configuration without permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Invalid earn rate | 400 `COMMON.VALIDATION_FAILED` |
 | Patient of other organization | 404 `COMMON.NOT_FOUND` |
 

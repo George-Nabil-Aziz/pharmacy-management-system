@@ -49,7 +49,7 @@ Validity, attachment rules, and optional features (substitution, refills, OCR, i
 ### US-08-01-AC5: Permission denied
 - **Given** a Pharmacist without `settings.organization.manage`
 - **When** the Pharmacist calls `PUT /api/v1/settings/prescriptions`
-- **Then** the response is 403 `COMMON.FORBIDDEN` and no audit entry for a change is written.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` and no audit entry for a change is written. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-08-001, VR-08-002, VR-08-003, VR-08-004, VR-08-012 (`If-Match`).
@@ -62,8 +62,8 @@ Validity, attachment rules, and optional features (substitution, refills, OCR, i
 |---|---|
 | Value out of range | 422 `PRESCRIPTIONS.SETTING_OUT_OF_RANGE` |
 | Enable OCR/interactions without provider | 422 `PRESCRIPTIONS.PROVIDER_NOT_CONFIGURED` |
-| Stale `If-Match` | 412 `PRESCRIPTIONS.VERSION_MISMATCH` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Stale `If-Match` | 412 `COMMON.CONCURRENCY_CONFLICT` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Reducing `PrescriptionAttachmentMaxCount` below the count on an existing prescription does not remove attachments; it blocks further uploads to that prescription.

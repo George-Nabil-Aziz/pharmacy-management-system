@@ -1,10 +1,12 @@
 # US-06-21: Create a Sales Return with Refund
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-06-128: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -68,7 +70,7 @@ Delivers CS-05; precise proportional refunds and over-return protection prevent 
 ### US-06-21-AC7: Permission, cross-branch, cross-organization
 - **Given** a user without `sales.returns.create`, a user assigned only to branch B returning sale X of branch A, and a sale id of another organization
 - **When** each submits a return
-- **Then** 403 `COMMON.FORBIDDEN`, 403 `COMMON.FORBIDDEN` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08)
+- **Then** 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-030 to VR-06-035, VR-06-021.
@@ -84,7 +86,7 @@ Delivers CS-05; precise proportional refunds and over-return protection prevent 
 | Sale voided / fully returned | 409 `SALES.SALE_NOT_RETURNABLE` |
 | No open session | 409 `SALES.CASH_SESSION_NOT_OPEN` |
 | Reason too short | 400 `COMMON.VALIDATION_FAILED` |
-| No permission / other branch | 403 `COMMON.FORBIDDEN` |
+| No permission / other branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 
 ## Edge Cases
 - Return line quantity is chosen per allocation; the UI default assigns quantity to the latest-expiry allocation first.

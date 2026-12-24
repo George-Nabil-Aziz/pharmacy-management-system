@@ -1,10 +1,12 @@
 # US-08-02: Manage Prescribers
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC6: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -53,7 +55,7 @@ Reusing prescriber records avoids re-typing, enables contacting the clinic about
 ### US-08-02-AC4: Update and deactivate require manage permission
 - **Given** a Cashier with `prescriptions.prescriptions.create` but without `prescriptions.prescribers.manage`
 - **When** the Cashier calls `PATCH /api/v1/prescribers/{id}` or `POST /api/v1/prescribers/{id}/deactivate`
-- **Then** the response is 403 `COMMON.FORBIDDEN`.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ### US-08-02-AC5: Deactivated prescriber cannot be used on new prescriptions
 - **Given** a deactivated prescriber referenced by existing prescriptions
@@ -77,9 +79,9 @@ Reusing prescriber records avoids re-typing, enables contacting the clinic about
 |---|---|
 | Blank name | 422 `PRESCRIPTIONS.PRESCRIBER_NAME_REQUIRED` |
 | Field too long | 422 `PRESCRIPTIONS.FIELD_TOO_LONG` |
-| Update without manage permission | 403 `COMMON.FORBIDDEN` |
+| Update without manage permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization's prescriber | 404 `PRESCRIPTIONS.NOT_FOUND` |
-| Stale `If-Match` on update | 412 `PRESCRIPTIONS.VERSION_MISMATCH` |
+| Stale `If-Match` on update | 412 `COMMON.CONCURRENCY_CONFLICT` |
 
 ## Edge Cases
 - Prescribers are never hard-deleted (BR-G-33).

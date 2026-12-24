@@ -1,10 +1,12 @@
 # US-06-26: Prescription-Linked Sale with Rx-Only and Controlled Enforcement
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-06-160: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -69,7 +71,7 @@ Delivers CS-13 and prescription-to-sale traceability (BRQ-09); each dispensing e
 ### US-06-26-AC7: Dispense permission and isolation
 - **Given** cashier C without `prescriptions.dispense` completing a prescription-linked line of a non-controlled medicine, a prescription of another organization, and a user unassigned to the branch
 - **When** they submit / load
-- **Then** C receives 403 `COMMON.FORBIDDEN`; the foreign prescription 404 `COMMON.NOT_FOUND` (CS-08); the unassigned user 403 `COMMON.FORBIDDEN` (CS-07)
+- **Then** C receives 403 `IDENTITY.PERMISSION_DENIED`; the foreign prescription 404 `COMMON.NOT_FOUND` (CS-08); the unassigned user 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-039 to VR-06-042.
@@ -84,7 +86,7 @@ Delivers CS-13 and prescription-to-sale traceability (BRQ-09); each dispensing e
 | Prescription not verified / expired / cancelled / other patient | 422 `SALES.PRESCRIPTION_NOT_DISPENSABLE` |
 | Quantity above remaining | 422 `SALES.PRESCRIPTION_QUANTITY_EXCEEDED` |
 | Controlled without permission or prescription | 403 `SALES.CONTROLLED_DISPENSE_FORBIDDEN` |
-| No `prescriptions.dispense` | 403 `COMMON.FORBIDDEN` |
+| No `prescriptions.dispense` | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Alternative medicine permitted by SPEC-08 substitution (US-08-16) satisfies the item.

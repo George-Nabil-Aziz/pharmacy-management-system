@@ -1,10 +1,12 @@
 # US-05-03: Manage supplier contacts
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5; test scenarios TS-05-015: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -60,7 +62,7 @@ Egyptian distributors assign field sales representatives per area; keeping their
 ### US-05-03-AC5: Permission denied and isolation
 - **Given** a Pharmacist with only `procurement.suppliers.read`, and a contact belonging to a supplier of another organization
 - **When** the Pharmacist POSTs a contact, and any user GETs or PUTs the other organization's contact id
-- **Then** the Pharmacist receives 403 `COMMON.FORBIDDEN` and the other-organization requests return 404 `COMMON.NOT_FOUND`
+- **Then** the Pharmacist receives 403 `IDENTITY.PERMISSION_DENIED` and the other-organization requests return 404 `COMMON.NOT_FOUND` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 VR-05-005, VR-05-006, VR-05-007; contact name 2–100 chars; job title ≤ 100 chars; notes ≤ 500 chars.
@@ -76,7 +78,7 @@ VR-05-005, VR-05-006, VR-05-007; contact name 2–100 chars; job title ≤ 100 c
 | Invalid mobile / email | 400 `COMMON.VALIDATION_FAILED` (`PROCUREMENT.PHONE_INVALID` / `PROCUREMENT.EMAIL_INVALID`) |
 | Stale If-Match | 412 `COMMON.CONCURRENCY_CONFLICT` |
 | Contact id of another supplier or organization | 404 `COMMON.NOT_FOUND` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Phone numbers are stored normalized to `+20` E.164 form; "01012345678" and "+201012345678" are equal.

@@ -1,10 +1,12 @@
 # US-06-02: Barcode Scanning and Unknown Barcode Handling
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -59,12 +61,12 @@ Scanning is the fastest and least error-prone way to identify the exact medicine
 ### US-06-02-AC5: Permission and isolation
 - **Given** a user without `sales.pos.sell`, and separately a barcode registered only in another organization
 - **When** the barcode endpoint is called
-- **Then** the first returns 403 `COMMON.FORBIDDEN`; the second returns 404 `SALES.BARCODE_NOT_FOUND` without revealing the other organization (CS-08)
+- **Then** the first returns 403 `IDENTITY.PERMISSION_DENIED`; the second returns 404 `SALES.BARCODE_NOT_FOUND` without revealing the other organization (CS-08) (amended 2026-12-24: common error codes)
 
 ### US-06-02-AC6: Cross-branch denied
 - **Given** a user assigned only to branch A
 - **When** the user calls `GET /branches/{branchB}/pos/medicines/by-barcode/{code}`
-- **Then** the response is 403 `COMMON.FORBIDDEN` (CS-07)
+- **Then** the response is 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-002 barcode 6–64 printable ASCII characters; GS1 group separators (FNC1/GS) accepted and parsed.
@@ -78,7 +80,7 @@ Scanning is the fastest and least error-prone way to identify the exact medicine
 | Unknown barcode | 404 `SALES.BARCODE_NOT_FOUND` |
 | Barcode of 3 characters | 400 `COMMON.VALIDATION_FAILED` |
 | Medicine for barcode inactive | 422 `SALES.MEDICINE_NOT_SELLABLE` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Barcode matching a medicine with 0 sellable stock → line not added; "Out of stock" message.

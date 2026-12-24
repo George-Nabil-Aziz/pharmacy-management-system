@@ -1,10 +1,12 @@
 # US-02-08: Gapless Document Numbering Sequences
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -65,7 +67,7 @@ Implements BR-G-24 once for all posting workflows (sales invoice, sales return, 
 ### US-02-08-AC6: Permission denied
 - **Given** a Cashier
 - **When** they call the sequence view
-- **Then** the response is 403 `COMMON.FORBIDDEN`.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ### US-02-08-AC7: Sequences are per branch
 - **Given** branches `CAI01` and `ALX02`
@@ -82,9 +84,9 @@ Implements BR-G-24 once for all posting workflows (sales invoice, sales return, 
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Cashier views sequences | 403 `COMMON.FORBIDDEN` |
+| Cashier views sequences | 403 `IDENTITY.PERMISSION_DENIED` |
 | Write attempt on sequence route | 405 (method not allowed) |
-| Branch of another organization | 404 `COMMON.NOT_FOUND` |
+| Branch of another organization | 404 `ORG.BRANCH_NOT_FOUND` |
 | Posting for `Inactive` branch | 409 `ORG.BRANCH_INACTIVE` (no number allocated) |
 
 ## Edge Cases

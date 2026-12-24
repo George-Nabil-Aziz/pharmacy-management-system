@@ -1,10 +1,12 @@
 # US-10-06: API Action Log
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5; test scenarios TS-10-038: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -58,7 +60,7 @@ Gives activity-level accountability (BRQ-01) and helps diagnose disputed actions
 ### US-10-06-AC5: Range limit, permission and cross-organization (negative)
 - **Given** an Owner, a Cashier, and an Owner of another organization
 - **When** the Owner queries 45 days, the Cashier queries 7 days, and the other organization's Owner filters by a user id of this organization
-- **Then** the Owner receives 400 `AUDIT.INVALID_DATE_RANGE`, the Cashier 403 `COMMON.FORBIDDEN`, and the other Owner receives an empty result
+- **Then** the Owner receives 400 `AUDIT.INVALID_DATE_RANGE`, the Cashier 403 `IDENTITY.PERMISSION_DENIED`, and the other Owner receives an empty result (amended 2026-12-24: common error codes)
 
 ### US-10-06-AC6: 180-day retention
 - **Given** monthly partitions where the newest row of one partition is older than 180 days
@@ -75,8 +77,8 @@ Gives activity-level accountability (BRQ-01) and helps diagnose disputed actions
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Range > 31 days | 400 `AUDIT.INVALID_DATE_RANGE` |
-| No permission | 403 `COMMON.FORBIDDEN` |
-| Unassigned branch filter | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
+| Unassigned branch filter | 403 `IDENTITY.BRANCH_ACCESS_DENIED` |
 
 ## Edge Cases
 - Process crash loses at most 5 s of buffered entries (accepted; not an audit record).

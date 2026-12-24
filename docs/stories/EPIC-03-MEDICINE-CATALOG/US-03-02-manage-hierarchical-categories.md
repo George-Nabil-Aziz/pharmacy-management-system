@@ -1,10 +1,12 @@
 # US-03-02: Manage hierarchical medicine categories
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-03-014: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -68,7 +70,7 @@ A bounded hierarchy (e.g., "Pain relief > Analgesics > Paracetamol combinations"
 ### US-03-02-AC7: Permission denied and cross-organization
 - **Given** a Cashier without `catalog.reference-data.manage`, and a category K of another organization
 - **When** the Cashier creates a category, and an authorized user of this organization GETs `/api/v1/catalog/categories/{K}`
-- **Then** the first returns 403 `COMMON.FORBIDDEN` and the second returns 404 `CATALOG.REFERENCE_DATA_NOT_FOUND`.
+- **Then** the first returns 403 `IDENTITY.PERMISSION_DENIED` and the second returns 404 `CATALOG.REFERENCE_DATA_NOT_FOUND`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 VR-03-019.

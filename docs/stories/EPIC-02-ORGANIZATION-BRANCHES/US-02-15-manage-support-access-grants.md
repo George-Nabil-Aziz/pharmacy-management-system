@@ -1,11 +1,13 @@
 # US-02-15: Owner Manages Support Access Grants
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-01 Multiple organizations / platform administration** — affects acceptance criteria AC2: only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 > **Status: Deferred (single-pharmacy scope, 2026-11-11)** — Support access grants are needed only with more than one organization. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-01. The story content below is unchanged and will be implemented when the item is added back.
@@ -47,7 +49,7 @@ Enables vendor support while keeping the Owner in control and every access accou
 ### US-02-15-AC2: Duration and grantee validation
 - **Given** an Owner
 - **When** they submit `durationHours = 0` or `73`, or an email that is not an active platform administrator
-- **Then** the response is 422 `COMMON.VALIDATION_FAILED` with `ORG.SUPPORT_GRANT_DURATION_INVALID` or `ORG.SUPPORT_GRANT_GRANTEE_INVALID` (same code for unknown and non-admin emails).
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `ORG.SUPPORT_GRANT_DURATION_INVALID` or `ORG.SUPPORT_GRANT_GRANTEE_INVALID` (same code for unknown and non-admin emails). (amended 2026-12-24: common error codes)
 
 ### US-02-15-AC3: One active grant per administrator
 - **Given** an `Active` grant for `support1@vendor.example`
@@ -67,7 +69,7 @@ Enables vendor support while keeping the Owner in control and every access accou
 ### US-02-15-AC6: Permission denied
 - **Given** a Branch Manager (no `org.support-grants.manage`)
 - **When** they list, create, or revoke grants
-- **Then** each returns 403 `COMMON.FORBIDDEN`.
+- **Then** each returns 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-02-020, VR-02-021, VR-02-022.
@@ -82,7 +84,7 @@ Enables vendor support while keeping the Owner in control and every access accou
 | Unknown / non-admin grantee | 422 `ORG.SUPPORT_GRANT_GRANTEE_INVALID` |
 | Duplicate active grant | 409 `ORG.SUPPORT_GRANT_ALREADY_ACTIVE` |
 | Revoke non-active grant | 409 `ORG.INVALID_STATUS_TRANSITION` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Grant id of another organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

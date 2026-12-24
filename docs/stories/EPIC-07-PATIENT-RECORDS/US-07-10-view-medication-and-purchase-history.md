@@ -1,10 +1,12 @@
 # US-07-10: View Medication and Purchase History
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC6; test scenarios TS-07-074: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -58,7 +60,7 @@ Read-only, derived history avoids duplicate data entry and keeps sales documents
 ### US-07-10-AC5: Permission denied
 - **Given** a user with `patients.profiles.read` but not `patients.medical.read`
 - **When** they GET `/medication-history`
-- **Then** the response is 403 `COMMON.FORBIDDEN`; and a user lacking `sales.sales.read` gets 403 on `/purchase-history`
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`; and a user lacking `sales.sales.read` gets 403 on `/purchase-history` (amended 2026-12-24: common error codes)
 
 ### US-07-10-AC6: Cross-organization (CS-08)
 - **Given** P belongs to organization A
@@ -77,7 +79,7 @@ Date range filter `from`/`to` ≤ 5 years; pagination `pageSize` ≤ 100.
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Range > 5 years | 400 `COMMON.VALIDATION_FAILED` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Access-log failure | 503 `PATIENTS.ACCESS_LOG_UNAVAILABLE` |
 | Other organization | 404 `PATIENTS.NOT_FOUND` |
 

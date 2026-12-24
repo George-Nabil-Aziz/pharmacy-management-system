@@ -1,10 +1,12 @@
 # US-07-03: Record Patient Consent for Medical Data and Notifications
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-07-023: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -64,7 +66,7 @@ Provides a purpose-based, append-only consent history pending legal confirmation
 ### US-07-03-AC6: Permission denied
 - **Given** a user with `patients.profiles.read` only
 - **When** they POST a consent event
-- **Then** the response is 403 `COMMON.FORBIDDEN`
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-07-03-AC7: Cross-organization (CS-08)
 - **Given** P belongs to organization A
@@ -83,7 +85,7 @@ VR-07-017, VR-07-018; `note` ≤ 500 characters.
 | Unknown purpose or method | 400 `COMMON.VALIDATION_FAILED` |
 | Same status as effective | 409 `PATIENTS.CONSENT_STATE_UNCHANGED` |
 | Patient `Anonymized` | 422 `PATIENTS.PATIENT_ANONYMIZED` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `PATIENTS.NOT_FOUND` |
 
 ## Edge Cases

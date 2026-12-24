@@ -1,10 +1,12 @@
 # US-07-02: Search Patients by Phone, Name, and Code
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC9; test scenarios TS-07-016: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -73,7 +75,7 @@ Fast, privacy-preserving lookup reduces duplicate profiles and keeps medical dat
 ### US-07-02-AC8: Permission denied
 - **Given** an `ACCOUNTANT` user without `patients.profiles.read`
 - **When** they call the search endpoint
-- **Then** the response is 403 `COMMON.FORBIDDEN`
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-07-02-AC9: Organization isolation (CS-08)
 - **Given** organization B has a patient with phone "+201012345678"
@@ -92,7 +94,7 @@ VR-07-009; pagination `pageSize` ≤ 100 (default 25).
 | No search parameter | 400 `PATIENTS.SEARCH_TERM_TOO_SHORT` |
 | `pageSize` = 500 | 400 `COMMON.VALIDATION_FAILED` |
 | Rate limit exceeded | 429 `COMMON.RATE_LIMITED` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Query mixing Latin and Arabic tokens: each token matched independently.

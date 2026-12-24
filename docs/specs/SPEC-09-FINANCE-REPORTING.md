@@ -68,6 +68,8 @@ Section 6.3 provides a worked numeric example in which the four figures differ f
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -455,7 +457,7 @@ All money values are strings with 2 decimals. All list reports support `page`, `
 
 ## 11. Authorization Requirements
 
-1. Every endpoint enforces Conventions §5.3: permission AND branch access AND organization from token. Cross-organization ids (branch, session, expense, export, category) → **404** with no data; same-organization branch not assigned → **403** `COMMON.FORBIDDEN` (CS-07, CS-08).
+1. Every endpoint enforces Conventions §5.3: permission AND branch access AND organization from token. Cross-organization ids (branch, session, expense, export, category) → **404** with no data; same-organization branch not assigned → **403** `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07, CS-08).
 2. Organization-level endpoints and any request spanning more than one branch require `reports.organization.read`; the branch set is restricted per BR-09-014.
 3. Cash session reports: a user with only `sales.cash-sessions.open-close` may read only sessions where `CashSession.CashierId` = caller; other sessions → 403.
 4. Export requests are authorized twice: at request time (export + report permissions and branch access) and at job execution time (the requester's current permissions); if revoked in between, the export fails with `REPORTS.EXPORT_PERMISSION_REVOKED`.
@@ -473,7 +475,7 @@ Responses use RFC 9457 Problem Details with `code`, `traceId`, `errors`.
 | 422 | `REPORTS.RANGE_REQUIRES_EXPORT`, `REPORTS.DATE_RANGE_TOO_LARGE`, `REPORTS.PDF_ROW_LIMIT_EXCEEDED`, `REPORTS.EXPORT_ROW_LIMIT_EXCEEDED` | Valid parameters exceed interactive or export limits; for sync CSV over 5,000 rows the response is 422 `REPORTS.RANGE_REQUIRES_EXPORT` |
 | 422 | `FINANCE.EXPENSE_*`, `FINANCE.ATTACHMENT_*`, `FINANCE.CASH_SESSION_NOT_OPEN`, `FINANCE.INSUFFICIENT_DRAWER_CASH` | Expense validation / state violations |
 | 422 | `COMMON.IDEMPOTENCY_KEY_REUSED` | Same key, different request |
-| 403 | `COMMON.FORBIDDEN` | Missing permission or branch not accessible |
+| 403 | `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` | Missing permission or branch not accessible |
 | 404 | `REPORTS.CASH_SESSION_NOT_FOUND`, `REPORTS.EXPORT_NOT_FOUND`, `FINANCE.EXPENSE_NOT_FOUND`, `FINANCE.EXPENSE_CATEGORY_NOT_FOUND`, `COMMON.NOT_FOUND` | Missing or other-organization resource |
 | 409 | `REPORTS.EXPORT_NOT_READY` | Download before `Completed` |
 | 409 | `REPORTS.PROJECTION_REBUILD_IN_PROGRESS` | Second rebuild for same branch |

@@ -1,10 +1,12 @@
 # US-03-03: Manage tax categories
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-03-020: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -63,7 +65,7 @@ POS tax calculation (SPEC-06) depends on a per-medicine tax rate. Keeping rates 
 ### US-03-03-AC6: Permission denied
 - **Given** a Branch Manager without `settings.organization.manage`
 - **When** they PUT `/api/v1/catalog/tax-categories/{STD14}`
-- **Then** the response is 403 `COMMON.FORBIDDEN` and the rate is unchanged; GET `/api/v1/catalog/tax-categories` by the same user returns 200.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` and the rate is unchanged; GET `/api/v1/catalog/tax-categories` by the same user returns 200. (amended 2026-12-24: common error codes)
 
 ### US-03-03-AC7: Cross-organization
 - **Given** tax category T of another organization
@@ -84,7 +86,7 @@ Read: `catalog.medicines.read`. Create/update/deactivate and setting `DefaultTax
 | Rate > 100 or > 2 decimals | 400 `COMMON.VALIDATION_FAILED` (`COMMON.OUT_OF_RANGE`) |
 | Deactivate default | 409 `CATALOG.TAX_CATEGORY_IS_DEFAULT` |
 | Stale `If-Match` | 412 `COMMON.CONCURRENCY_CONFLICT` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `CATALOG.REFERENCE_DATA_NOT_FOUND` |
 
 ## Edge Cases

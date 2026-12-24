@@ -1,10 +1,12 @@
 # US-06-20: Void a Sale
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-06-120: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -63,12 +65,12 @@ Fixes same-day mistakes without leaving goods in `PendingInspection` (as returns
 ### US-06-20-AC6: Missing reason and permission
 - **Given** a cashier without `sales.sales.void`, and a manager sending a 5-character reason
 - **When** each requests void
-- **Then** the cashier receives 403 `COMMON.FORBIDDEN`; the manager 400 `COMMON.VALIDATION_FAILED`
+- **Then** the cashier receives 403 `IDENTITY.PERMISSION_DENIED`; the manager 400 `COMMON.VALIDATION_FAILED` (amended 2026-12-24: common error codes)
 
 ### US-06-20-AC7: Cross-branch and cross-organization
 - **Given** a manager assigned only to branch B, and a sale id from another organization
 - **When** they void X in branch A / the foreign sale
-- **Then** 403 `COMMON.FORBIDDEN` (CS-07) and 404 `COMMON.NOT_FOUND` (CS-08)
+- **Then** 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07) and 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-029, VR-06-021.
@@ -81,7 +83,7 @@ Fixes same-day mistakes without leaving goods in `PendingInspection` (as returns
 |---|---|
 | Conditions not met | 409 `SALES.SALE_NOT_VOIDABLE` |
 | Reason too short | 400 `COMMON.VALIDATION_FAILED` |
-| No permission / other branch | 403 `COMMON.FORBIDDEN` |
+| No permission / other branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Other organization | 404 `COMMON.NOT_FOUND` |
 | Lock timeout | 503 `COMMON.LOCK_TIMEOUT` |
 

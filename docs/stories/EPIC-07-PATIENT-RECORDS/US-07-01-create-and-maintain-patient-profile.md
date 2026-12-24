@@ -1,10 +1,12 @@
 # US-07-01: Create and Maintain Patient Profile
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC9; test scenarios TS-07-008: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -74,7 +76,7 @@ Gives every later patient feature (allergies, sale linking, history) a single or
 ### US-07-01-AC8: Permission denied
 - **Given** an `INVENTORY` user without `patients.profiles.manage`
 - **When** they POST `/api/v1/patients`
-- **Then** the response is 403 `COMMON.FORBIDDEN`
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-07-01-AC9: Cross-organization access hidden (CS-08)
 - **Given** patient P belongs to organization A
@@ -98,7 +100,7 @@ VR-07-001, VR-07-002, VR-07-003, VR-07-004, VR-07-005, VR-07-006, VR-07-007, VR-
 | Missing `If-Match` on update | 428 `COMMON.PRECONDITION_REQUIRED` |
 | Stale ETag | 412 `COMMON.CONCURRENCY_CONFLICT` |
 | Update of `Merged`/`Anonymized` patient | 422 `PATIENTS.PATIENT_MERGED` / `PATIENTS.PATIENT_ANONYMIZED` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization's patient | 404 `PATIENTS.NOT_FOUND` |
 
 ## Edge Cases

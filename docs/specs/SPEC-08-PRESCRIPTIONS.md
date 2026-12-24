@@ -61,6 +61,8 @@ In scope:
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -264,7 +266,7 @@ Sale line contract extension (owned by SPEC-06, consumed here):
 | VR-08-009 | Prescription.PrescriptionDate | ≤ branch business date | `PRESCRIPTIONS.DATE_IN_FUTURE` |
 | VR-08-010 | Prescription.PrescriptionDate | `PrescriptionDate + ValidityDays ≥ business date` | `PRESCRIPTIONS.ALREADY_EXPIRED` |
 | VR-08-011 | Prescription.Notes | ≤ 1,000 chars | `PRESCRIPTIONS.FIELD_TOO_LONG` |
-| VR-08-012 | Update request | `If-Match` equals current ETag | `PRESCRIPTIONS.VERSION_MISMATCH` (412) |
+| VR-08-012 | Update request | `If-Match` equals current ETag | `COMMON.CONCURRENCY_CONFLICT` (412) |
 | VR-08-013 | Item | Exactly one of MedicineId / FreeTextMedicineName | `PRESCRIPTIONS.ITEM_MEDICINE_XOR_TEXT` |
 | VR-08-014 | Item.MedicineId | Exists in org catalog and `Active` | `PRESCRIPTIONS.MEDICINE_INVALID` |
 | VR-08-015 | Item.FreeTextMedicineName | 2–200 chars after trim | `PRESCRIPTIONS.FIELD_TOO_LONG` |
@@ -372,7 +374,7 @@ No values in this example are clinical data; the provider is the sole source of 
 
 ## 11. Authorization Requirements
 
-1. Every endpoint enforces permission, branch assignment, and organization on the backend (BR-G-17). Cross-organization identifiers return 404 `PRESCRIPTIONS.NOT_FOUND`; a branch outside the caller's assignment returns 403 `COMMON.FORBIDDEN` (CS-07, CS-08).
+1. Every endpoint enforces permission, branch assignment, and organization on the backend (BR-G-17). Cross-organization identifiers return 404 `PRESCRIPTIONS.NOT_FOUND`; a branch outside the caller's assignment returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07, CS-08).
 2. A prescription id whose `BranchId` differs from the route `branchId` returns 404 `PRESCRIPTIONS.NOT_FOUND`.
 3. Sale completion with prescription-linked lines requires `sales.pos.sell` and `prescriptions.dispense`; with controlled lines additionally `prescriptions.controlled.dispense` (403 `PRESCRIPTIONS.CONTROLLED_DISPENSE_FORBIDDEN`, whole sale rejected).
 4. The pharmacist recorded on `DispensingRecord` is the authenticated user who completes the sale; no "on behalf of" field exists in v1.
@@ -384,7 +386,7 @@ No values in this example are clinical data; the provider is the sole source of 
 | HTTP | Code | When |
 |---|---|---|
 | 400 | (framework) | Malformed JSON / multipart |
-| 403 | `COMMON.FORBIDDEN` | Missing permission or branch not assigned |
+| 403 | `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` | Missing permission or branch not assigned |
 | 403 | `PRESCRIPTIONS.CONTROLLED_DISPENSE_FORBIDDEN` | Controlled line without `prescriptions.controlled.dispense` |
 | 404 | `PRESCRIPTIONS.NOT_FOUND` | Prescription/item/attachment/extraction not found in org+branch |
 | 409 | `PRESCRIPTIONS.INVALID_STATUS_TRANSITION` | Action not allowed in current status |
@@ -392,7 +394,7 @@ No values in this example are clinical data; the provider is the sole source of 
 | 409 | `PRESCRIPTIONS.ATTACHMENT_NOT_AVAILABLE` | URL requested while scan `Pending`/`Infected`/`ScanFailed` |
 | 409 | `PRESCRIPTIONS.ATTACHMENT_LOCKED` | Unlink after verification |
 | 409 | `PRESCRIPTIONS.OCR_FIELD_ALREADY_DECIDED` | Second decision on same OCR field |
-| 412 | `PRESCRIPTIONS.VERSION_MISMATCH` | `If-Match` mismatch |
+| 412 | `COMMON.CONCURRENCY_CONFLICT` | `If-Match` mismatch |
 | 413 | `PRESCRIPTIONS.ATTACHMENT_TOO_LARGE` | Size limit |
 | 415 | `PRESCRIPTIONS.ATTACHMENT_TYPE_NOT_ALLOWED` | Type not allowed |
 | 422 | Codes in §9 | Business validation |

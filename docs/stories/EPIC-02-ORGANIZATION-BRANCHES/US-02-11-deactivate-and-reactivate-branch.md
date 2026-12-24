@@ -1,11 +1,13 @@
 # US-02-11: Deactivate and Reactivate a Branch
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-17 Single branch (decided 2026-11-11)** — the pharmacy has ONE branch: stock transfers between branches, multi-branch stock visibility and rebalancing, branch deactivation, transfer policy and organization-level (cross-branch) reporting are deferred. `branch_id` stays on every branch-scoped table and branch authorization stays in the code (one branch), so several branches can be added back later.
 <!-- scope-note:end -->
+
+
+
 
 
 > **Status: Deferred (single-branch decision, 2026-11-11)** — the pharmacy has one branch. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-17. The story content below is unchanged and will be implemented if branches are added back.
@@ -72,7 +74,7 @@ Prevents orphaned stock, open cash sessions, and in-transit transfers when a bra
 ### US-02-11-AC7: Permission denied
 - **Given** a Branch Manager (no `org.branches.deactivate`)
 - **When** they call the check, deactivate, or reactivate endpoint
-- **Then** each returns 403 `COMMON.FORBIDDEN`.
+- **Then** each returns 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-02-022 (reason 10–500 characters), VR-02-025.
@@ -86,9 +88,9 @@ Prevents orphaned stock, open cash sessions, and in-transit transfers when a bra
 | Any precondition failing | 409 `ORG.BRANCH_DEACTIVATION_BLOCKED` (+ precondition codes) |
 | Posting on inactive branch | 409 `ORG.BRANCH_INACTIVE` |
 | Wrong status transition | 409 `ORG.INVALID_STATUS_TRANSITION` |
-| Missing / short reason | 422 `COMMON.VALIDATION_FAILED` / `ORG.REASON_REQUIRED` |
-| No permission | 403 `COMMON.FORBIDDEN` |
-| Branch of another organization | 404 `COMMON.NOT_FOUND` |
+| Missing / short reason | 400 `COMMON.VALIDATION_FAILED` / `ORG.REASON_REQUIRED` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
+| Branch of another organization | 404 `ORG.BRANCH_NOT_FOUND` |
 
 ## Edge Cases
 - Preconditions are re-evaluated inside the deactivation transaction while holding a lock on the branch row; a transfer received between check and deactivate causes 409.

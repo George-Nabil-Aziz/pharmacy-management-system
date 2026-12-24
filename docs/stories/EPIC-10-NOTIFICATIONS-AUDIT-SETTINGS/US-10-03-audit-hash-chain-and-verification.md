@@ -1,5 +1,4 @@
 # US-10-03: Per-Organization Audit Hash Chain and Verification
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -7,6 +6,9 @@
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC8: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-11 Audit hash chain and verification** — affects acceptance criteria AC1, AC2, AC3, AC6; test scenarios TS-10-014, TS-10-015, TS-10-016, TS-10-019: the first release keeps an append-only audit log without the hash chain, sealer and verification endpoint (D-11).
 <!-- scope-note:end -->
+
+
+
 
 
 > **Status: Deferred (single-pharmacy scope, 2026-11-11)** — The first release keeps a plain append-only audit log without the hash chain. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-11. The story content below is unchanged and will be implemented when the item is added back.
@@ -78,7 +80,7 @@ Delivers the tamper-evidence part of BRQ-12; gives owners and auditors objective
 ### US-10-03-AC8: Permission denied and cross-organization isolation
 - **Given** a Branch Manager without `audit.chain.verify`, and an Owner of organization A
 - **When** the Manager posts a verification, and the Owner of A requests organization B's verification id
-- **Then** the Manager receives 403 `COMMON.FORBIDDEN` and the Owner of A receives 404 `COMMON.NOT_FOUND`
+- **Then** the Manager receives 403 `IDENTITY.PERMISSION_DENIED` and the Owner of A receives 404 `COMMON.NOT_FOUND` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-10-007: only one `Running` verification per organization.
@@ -92,7 +94,7 @@ Delivers the tamper-evidence part of BRQ-12; gives owners and auditors objective
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Verification already running | 409 `AUDIT.VERIFICATION_ALREADY_RUNNING` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Verification id of another organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

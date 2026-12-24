@@ -1,10 +1,12 @@
 # US-09-04: Sales Analysis by Cashier, Medicine, Category, Payment Method, and Hour
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-09-030: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -64,7 +66,7 @@ Supports staffing, purchasing, and cashier performance decisions with figures th
 ### US-09-04-AC6: Permission denied and cross-branch
 - **Given** user `PH1` (`PHARMACIST`) without `reports.sales.read`, and `M1` assigned only to `CAI01`
 - **When** `PH1` requests the analysis for `CAI01` and `M1` requests it for `ALX01`
-- **Then** both return 403 `COMMON.FORBIDDEN`
+- **Then** both return 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-09-04-AC7: Cross-organization
 - **Given** branch `B9` belongs to another organization
@@ -82,7 +84,7 @@ Supports staffing, purchasing, and cashier performance decisions with figures th
 |---|---|
 | Unsupported `groupBy` | 400 `REPORTS.INVALID_GROUP_BY` |
 | Sort by unknown column | 400 `REPORTS.INVALID_PAGINATION` |
-| No permission / unassigned branch | 403 `COMMON.FORBIDDEN` |
+| No permission / unassigned branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Other organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

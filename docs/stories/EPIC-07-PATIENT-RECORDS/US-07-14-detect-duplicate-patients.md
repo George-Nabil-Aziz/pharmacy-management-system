@@ -1,10 +1,12 @@
 # US-07-14: Detect Duplicate Patients
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC6; test scenarios TS-07-095: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -58,7 +60,7 @@ Split records hide allergies from the allergy check; detection reduces that risk
 ### US-07-14-AC5: Permission denied
 - **Given** a pharmacist without `patients.profiles.merge`
 - **When** they GET the candidate list
-- **Then** the response is 403 `COMMON.FORBIDDEN`
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-07-14-AC6: Organization isolation (CS-08)
 - **Given** organization B has a patient with the same phone
@@ -75,7 +77,7 @@ Split records hide allergies from the allergy check; detection reduces that risk
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Candidates found | 409 `PATIENTS.POSSIBLE_DUPLICATE` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Patients with `YearOnly` and `Exact` birth dates compare by year.

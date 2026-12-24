@@ -1,10 +1,12 @@
 # US-06-24: Return Disposition Inspection (Restock or Discard)
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC6; test scenarios TS-06-148: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -58,12 +60,12 @@ Implements the default REG-11 behaviour: no automatic restocking of returned med
 ### US-06-24-AC5: Direct restock at return time
 - **Given** `AllowDirectRestockOnReturn` = true and a pharmacist holding `sales.returns.inspect`
 - **When** the pharmacist creates a return with line disposition `Restocked`
-- **Then** the `SalesReturn` movement is posted in the return transaction; with the setting false the request returns 400 `COMMON.VALIDATION_FAILED` and a cashier without `sales.returns.inspect` gets 403 `COMMON.FORBIDDEN`
+- **Then** the `SalesReturn` movement is posted in the return transaction; with the setting false the request returns 400 `COMMON.VALIDATION_FAILED` and a cashier without `sales.returns.inspect` gets 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-06-24-AC6: Permission and isolation
 - **Given** a cashier without `sales.returns.inspect`, a pharmacist not assigned to branch A, and a return line of another organization
 - **When** they call the queue or set a disposition
-- **Then** 403 `COMMON.FORBIDDEN`, 403 `COMMON.FORBIDDEN` (CS-07), 404 `COMMON.NOT_FOUND` (CS-08)
+- **Then** 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-037, VR-06-038, VR-06-021.
@@ -76,7 +78,7 @@ Implements the default REG-11 behaviour: no automatic restocking of returned med
 |---|---|
 | Batch not eligible for restock | 422 `SALES.RESTOCK_NOT_ALLOWED` |
 | Disposition already set | 409 `SALES.DISPOSITION_ALREADY_SET` |
-| No permission / other branch | 403 `COMMON.FORBIDDEN` |
+| No permission / other branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Other organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

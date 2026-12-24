@@ -279,7 +279,7 @@
 1. they POST `/api/v1/catalog/manufacturers`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` and no row is created.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` and no row is created. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -515,7 +515,7 @@
 1. the Cashier creates a category, and an authorized user of this organization GETs `/api/v1/catalog/categories/{K}`
 
 *Expected results*
-1. the first returns 403 `COMMON.FORBIDDEN` and the second returns 404 `CATALOG.REFERENCE_DATA_NOT_FOUND`.
+1. the first returns 403 `IDENTITY.PERMISSION_DENIED` and the second returns 404 `CATALOG.REFERENCE_DATA_NOT_FOUND`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -683,8 +683,8 @@
 1. they PUT `/api/v1/catalog/tax-categories/{STD14}`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` and the rate is unchanged
-2. GET `/api/v1/catalog/tax-categories` by the same user returns 200.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` and the rate is unchanged
+2. GET `/api/v1/catalog/tax-categories` by the same user returns 200. (amended 2026-12-24: common error codes)
 
 **US-03-03-AC7 — Cross-organization**
 
@@ -954,7 +954,7 @@
 1. they POST `/api/v1/catalog/medicines` or PUT `/api/v1/catalog/medicines/{id}`
 
 *Expected results*
-1. each returns 403 `COMMON.FORBIDDEN`.
+1. each returns 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1206,7 +1206,7 @@
 1. they PUT `/api/v1/catalog/medicines/{X}/ingredients`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1484,7 +1484,7 @@
 1. they POST a barcode to X
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`.
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1602,7 +1602,7 @@
 1. either attempts to change the organization default
 
 *Expected results*
-1. each request returns 403 `COMMON.FORBIDDEN` and no price is changed.
+1. each request returns 403 `IDENTITY.PERMISSION_DENIED` and no price is changed. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1721,7 +1721,7 @@
 1. they change Branch B's price, or attempt any override while the setting is OFF
 
 *Expected results*
-1. the first request returns 403 `COMMON.FORBIDDEN` (CS-07), the second returns 409 `CATALOG.BRANCH_PRICE_OVERRIDE_DISABLED`, and no price changes.
+1. the first request returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), the second returns 409 `CATALOG.BRANCH_PRICE_OVERRIDE_DISABLED`, and no price changes. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1870,7 +1870,7 @@
 1. they request a classification change
 
 *Expected results*
-1. the first request returns 403 `COMMON.FORBIDDEN`, the foreign medicine returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no change is made.
+1. the first request returns 403 `IDENTITY.PERMISSION_DENIED`, the foreign medicine returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no change is made. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1989,7 +1989,7 @@
 1. they attempt a lifecycle operation
 
 *Expected results*
-1. the first request returns 403 `COMMON.FORBIDDEN`, the second returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no data changes.
+1. the first request returns 403 `IDENTITY.PERMISSION_DENIED`, the second returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no data changes. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2107,7 +2107,7 @@
 1. they issue search requests
 
 *Expected results*
-1. missing permission and Branch B return 403 `COMMON.FORBIDDEN` (CS-07), the foreign Branch returns 404, and no foreign data is exposed.
+1. missing permission and Branch B return 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), the foreign Branch returns 404, and no foreign data is exposed. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2224,7 +2224,7 @@
 1. they list or view catalog data
 
 *Expected results*
-1. missing permission returns 403 `COMMON.FORBIDDEN` and the foreign medicine returns 404 `CATALOG.MEDICINE_NOT_FOUND`.
+1. missing permission returns 403 `IDENTITY.PERMISSION_DENIED` and the foreign medicine returns 404 `CATALOG.MEDICINE_NOT_FOUND`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2341,7 +2341,7 @@
 1. they attempt to link the target
 
 *Expected results*
-1. missing permission returns 403 `COMMON.FORBIDDEN`, the foreign target returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no foreign data is disclosed.
+1. missing permission returns 403 `IDENTITY.PERMISSION_DENIED`, the foreign target returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no foreign data is disclosed. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2461,7 +2461,7 @@
 1. they request a template, submit a dry run, or query the job/report
 
 *Expected results*
-1. missing permission returns 403 `COMMON.FORBIDDEN` and the foreign job returns 404 `CATALOG.IMPORT_JOB_NOT_FOUND`.
+1. missing permission returns 403 `IDENTITY.PERMISSION_DENIED` and the foreign job returns 404 `CATALOG.IMPORT_JOB_NOT_FOUND`. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2699,7 +2699,7 @@
 1. they request an export or retrieve its job/link
 
 *Expected results*
-1. missing permission returns 403 `COMMON.FORBIDDEN` and the foreign job returns 404 with no download link.
+1. missing permission returns 403 `IDENTITY.PERMISSION_DENIED` and the foreign job returns 404 with no download link. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2820,7 +2820,7 @@
 1. they request generation
 
 *Expected results*
-1. missing permission returns 403 `COMMON.FORBIDDEN`, foreign medicine returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no code is allocated.
+1. missing permission returns 403 `IDENTITY.PERMISSION_DENIED`, foreign medicine returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no code is allocated. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2907,8 +2907,8 @@
 1. labels are requested
 
 *Expected results*
-1. Branch access returns 403 `COMMON.FORBIDDEN`
-2. inactive items or limits return their specified 422 errors and no PDF is issued.
+1. Branch access returns 403 `IDENTITY.PERMISSION_DENIED`
+2. inactive items or limits return their specified 422 errors and no PDF is issued. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -3057,7 +3057,7 @@
 1. they request facade data
 
 *Expected results*
-1. cost fields are omitted, an unassigned Branch returns 403 `COMMON.FORBIDDEN` (CS-07), and foreign Organization resources return 404 with no data leakage.
+1. cost fields are omitted, an unassigned Branch returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), and foreign Organization resources return 404 with no data leakage. (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 

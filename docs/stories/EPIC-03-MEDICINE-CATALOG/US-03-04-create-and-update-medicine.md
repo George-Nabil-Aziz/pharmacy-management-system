@@ -1,10 +1,12 @@
 # US-03-04: Create and update a medicine
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC10; test scenarios TS-03-030: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -79,7 +81,7 @@ The medicine record is the anchor for every batch, sale, purchase, and prescript
 ### US-03-04-AC9: Permission denied
 - **Given** a Cashier with only `catalog.medicines.read`
 - **When** they POST `/api/v1/catalog/medicines` or PUT `/api/v1/catalog/medicines/{id}`
-- **Then** each returns 403 `COMMON.FORBIDDEN`.
+- **Then** each returns 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ### US-03-04-AC10: Cross-organization
 - **Given** medicine Y belongs to another organization
@@ -104,7 +106,7 @@ Create: `catalog.medicines.create` (+ `catalog.medicines.classify` for `OTC`/`Co
 | Class ≠ PrescriptionOnly without classify | 403 `CATALOG.CLASSIFY_PERMISSION_REQUIRED` |
 | Class changed via PUT | 422 `CATALOG.USE_CLASSIFICATION_ENDPOINT` |
 | Stale / missing `If-Match` | 412 `COMMON.CONCURRENCY_CONFLICT` / 428 `COMMON.PRECONDITION_REQUIRED` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `CATALOG.MEDICINE_NOT_FOUND` |
 
 ## Edge Cases

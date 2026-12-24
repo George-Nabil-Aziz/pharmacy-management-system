@@ -1,10 +1,12 @@
 # US-07-08: Manage Chronic Conditions
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-07-063: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -63,7 +65,7 @@ Supports repeat chronic-medication customers. The system records what the pharma
 ### US-07-08-AC6: Read logged; permission denied
 - **Given** a pharmacist with `patients.medical.read` and a cashier without it
 - **When** each GETs `/conditions`
-- **Then** the pharmacist receives the list and one access-log row with category "Conditions" is written; the cashier receives 403 `COMMON.FORBIDDEN`
+- **Then** the pharmacist receives the list and one access-log row with category "Conditions" is written; the cashier receives 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-07-08-AC7: Cross-organization (CS-08)
 - **Given** P belongs to organization A
@@ -83,7 +85,7 @@ VR-07-015, VR-07-017, VR-07-019, VR-07-023.
 | Status change without reason | 400 `PATIENTS.REASON_REQUIRED` |
 | No consent | 422 `PATIENTS.CONSENT_REQUIRED` |
 | Stale ETag | 412 `COMMON.CONCURRENCY_CONFLICT` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `PATIENTS.NOT_FOUND` |
 
 ## Edge Cases

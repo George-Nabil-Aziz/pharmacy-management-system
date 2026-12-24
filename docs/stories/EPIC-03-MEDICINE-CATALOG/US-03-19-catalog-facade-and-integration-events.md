@@ -1,5 +1,4 @@
 # US-03-19: Catalog facade, effective sale info, and integration events
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -7,6 +6,9 @@
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-03-101: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-13 Transactional outbox / asynchronous integration events** — affects acceptance criteria AC3; test scenarios TS-03-100: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -56,7 +58,7 @@ The facade preserves module boundaries and ensures price, classification, tax, p
 ### US-03-19-AC4: Enforce branch, cost, and Organization boundaries
 - **Given** a caller without cost permission, an unassigned Branch, or a medicine/Branch from another Organization
 - **When** they request facade data
-- **Then** cost fields are omitted, an unassigned Branch returns 403 `COMMON.FORBIDDEN` (CS-07), and foreign Organization resources return 404 with no data leakage.
+- **Then** cost fields are omitted, an unassigned Branch returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), and foreign Organization resources return 404 with no data leakage. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - Medicine id and barcode resolution must be within the token Organization.
@@ -69,7 +71,7 @@ The facade preserves module boundaries and ensures price, classification, tax, p
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Missing catalog read permission or unassigned Branch | 403 `COMMON.FORBIDDEN` |
+| Missing catalog read permission or unassigned Branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Medicine id not found | 404 `CATALOG.MEDICINE_NOT_FOUND` |
 | Barcode not found | 404 `CATALOG.BARCODE_NOT_FOUND` |
 | Other-Organization resource | 404 matching the corresponding non-existent-resource code |

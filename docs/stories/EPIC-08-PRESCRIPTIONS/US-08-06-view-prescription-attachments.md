@@ -1,5 +1,4 @@
 # US-08-06: View Prescription Attachments via Pre-signed URL
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -7,6 +6,9 @@
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5; test scenarios TS-08-033: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-06 MinIO / S3 object storage** — affects test scenarios TS-08-030: files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -55,7 +57,7 @@ Enables verification against the original while keeping patient health data priv
 ### US-08-06-AC4: Permission and branch denied
 - **Given** a Cashier without `prescriptions.prescriptions.read`, and a Pharmacist assigned only to branch A
 - **When** the Cashier requests a URL in branch A, and the Pharmacist requests a URL for an attachment in branch B
-- **Then** both responses are 403 `COMMON.FORBIDDEN` (CS-07) and no access log is written.
+- **Then** both responses are 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07) and no access log is written. (amended 2026-12-24: common error codes)
 
 ### US-08-06-AC5: Cross-organization
 - **Given** an attachment id of another organization
@@ -73,7 +75,7 @@ Enables verification against the original while keeping patient health data priv
 |---|---|
 | Scan not Clean | 409 `PRESCRIPTIONS.ATTACHMENT_NOT_AVAILABLE` |
 | Removed attachment (`isRemoved = true`) | 404 `PRESCRIPTIONS.NOT_FOUND` for users without `audit.logs.read` |
-| No permission / unassigned branch | 403 `COMMON.FORBIDDEN` |
+| No permission / unassigned branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Other organization | 404 `PRESCRIPTIONS.NOT_FOUND` |
 
 ## Edge Cases

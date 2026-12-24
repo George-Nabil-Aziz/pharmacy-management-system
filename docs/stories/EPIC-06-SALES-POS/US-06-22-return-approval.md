@@ -1,10 +1,12 @@
 # US-06-22: Return Approval Above Threshold or Outside Window
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-06-136: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -68,7 +70,7 @@ Segregation of duties on refunds limits fraud and errors on high-value or unusua
 ### US-06-22-AC7: Permission and isolation
 - **Given** a cashier without `sales.returns.approve`, a manager not assigned to the branch, and a return id of another organization
 - **When** they approve
-- **Then** 403 `COMMON.FORBIDDEN`, 403 `COMMON.FORBIDDEN` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08)
+- **Then** 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-032, VR-06-036, VR-06-034, VR-06-035.
@@ -83,7 +85,7 @@ Segregation of duties on refunds limits fraud and errors on high-value or unusua
 | Self-approval | 403 `SALES.SELF_APPROVAL_NOT_ALLOWED` |
 | Approver without open session for cash refund | 409 `SALES.CASH_SESSION_NOT_OPEN` |
 | Rejection reason < 10 chars | 400 `COMMON.VALIDATION_FAILED` |
-| No permission / other branch | 403 `COMMON.FORBIDDEN` |
+| No permission / other branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 
 ## Edge Cases
 - Approve and reject submitted concurrently → return row lock; second gets `SALES.RETURN_NOT_PENDING`.

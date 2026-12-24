@@ -55,6 +55,8 @@ Egyptian community pharmacies buy mostly from pharmaceutical distributors (whole
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -421,7 +423,7 @@ A request that fails validation or a business rule does not store an idempotency
 ## 11. Authorization Requirements
 
 - Every endpoint enforces conventions §5.3: permission AND branch assignment (or organization-wide scope) AND organization from token, evaluated on the backend (BR-G-17).
-- Branch-scoped resources accessed with a `branchId` the user is not assigned to return 403 `COMMON.FORBIDDEN` (CS-07); resources of another organization return 404 `COMMON.NOT_FOUND` (CS-08), including supplier ids, PO ids, and receipt ids passed in request bodies.
+- Branch-scoped resources accessed with a `branchId` the user is not assigned to return 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07); resources of another organization return 404 `COMMON.NOT_FOUND` (CS-08), including supplier ids, PO ids, and receipt ids passed in request bodies.
 - A document id that exists in the organization but belongs to a different branch than the route `branchId` returns 404.
 - Org-level supplier endpoints require only the permission; supplier ledger and aging results are filtered to the user's assigned branches unless the user has organization-wide scope.
 - Segregation of duties: PO approver ≠ PO creator and ≠ submitter (FR-05-028).
@@ -430,10 +432,10 @@ A request that fails validation or a business rule does not store an idempotency
 ## 12. Error Handling
 
 - Responses use RFC 9457 Problem Details with `code`, `traceId`, `errors`; messages localized per `Accept-Language` (ar/en).
-- Status mapping: 400 field validation (`COMMON.VALIDATION_FAILED`), 403 permission or branch denied (`COMMON.FORBIDDEN`, `PROCUREMENT.SHELF_LIFE_OVERRIDE_NOT_PERMITTED`, `PROCUREMENT.VARIANCE_APPROVAL_NOT_PERMITTED`), 404 not found / other organization, 409 state conflicts (`PROCUREMENT.RECEIPT_NOT_DRAFT`, `PROCUREMENT.PURCHASE_ORDER_INVALID_TRANSITION`, duplicates), 412 stale `If-Match`, 422 business rules, 500 unexpected (no partial state; BR-G-19).
+- Status mapping: 400 field validation (`COMMON.VALIDATION_FAILED`), 403 permission or branch denied (`IDENTITY.PERMISSION_DENIED`, `PROCUREMENT.SHELF_LIFE_OVERRIDE_NOT_PERMITTED`, `PROCUREMENT.VARIANCE_APPROVAL_NOT_PERMITTED`), 404 not found / other organization, 409 state conflicts (`PROCUREMENT.RECEIPT_NOT_DRAFT`, `PROCUREMENT.PURCHASE_ORDER_INVALID_TRANSITION`, duplicates), 412 stale `If-Match`, 422 business rules, 500 unexpected (no partial state; BR-G-19).
 - Multi-line validation errors identify the line by index and id, e.g. `errors["lines[3].expiryDate"] = [{ "code": "PROCUREMENT.BATCH_EXPIRED", ... }]`.
 - Error codes introduced by this spec: `PROCUREMENT.SUPPLIER_NAME_REQUIRED`, `SUPPLIER_CODE_DUPLICATE`, `SUPPLIER_TAX_NUMBER_INVALID`, `SUPPLIER_TAX_NUMBER_DUPLICATE`, `SUPPLIER_TERMS_INVALID`, `SUPPLIER_INACTIVE`, `SUPPLIER_STATUS_UNCHANGED`, `PHONE_INVALID`, `EMAIL_INVALID`, `CONTACT_LIMIT_EXCEEDED`, `REASON_REQUIRED`, `RECEIPT_DATE_INVALID`, `MEDICINE_INACTIVE`, `BATCH_NUMBER_INVALID`, `BATCH_EXPIRED`, `SHELF_LIFE_BELOW_MINIMUM`, `SHELF_LIFE_OVERRIDE_NOT_PERMITTED`, `MANUFACTURE_DATE_INVALID`, `INVALID_QUANTITY`, `INVALID_UNIT_COST`, `INVALID_DISCOUNT`, `RECEIPT_NO_LINES`, `LINE_LIMIT_EXCEEDED`, `BATCH_EXPIRY_CONFLICT`, `BATCH_EXPIRY_MISMATCH_CONFIRMATION_REQUIRED`, `BATCH_QUARANTINED`, `PURCHASE_ORDER_REQUIRED`, `RECEIPT_NOT_DRAFT`, `RECEIPT_NOT_POSTED`, `RECEIPT_QUANTITY_CONSUMED`, `RECEIPT_INVOICED`, `PURCHASE_ORDER_NOT_RECEIVABLE`, `PURCHASE_ORDER_MISMATCH`, `PURCHASE_ORDER_LINE_MISMATCH`, `OVER_RECEIPT_TOLERANCE_EXCEEDED`, `PURCHASE_ORDER_NO_LINES`, `PURCHASE_ORDER_DUPLICATE_MEDICINE`, `EXPECTED_DATE_INVALID`, `PURCHASE_ORDER_INVALID_TRANSITION`, `SELF_APPROVAL_NOT_ALLOWED`, `CREDIT_LIMIT_EXCEEDED`, `CREDIT_LIMIT_ACKNOWLEDGEMENT_REQUIRED`, `PURCHASE_ORDER_HAS_RECEIPTS`, `SUPPLIER_INVOICE_NUMBER_DUPLICATE`, `INVOICE_DATE_INVALID`, `INVOICE_RECEIPT_MISMATCH`, `INVOICE_QUANTITY_EXCEEDS_RECEIVED`, `INVOICE_NOT_DRAFT`, `INVOICE_VARIANCE_APPROVAL_REQUIRED`, `VARIANCE_APPROVAL_NOT_PERMITTED`, `INVOICE_HAS_ALLOCATIONS`, `RETURN_NO_LINES`, `RETURN_BATCH_SUPPLIER_MISMATCH`, `RETURN_NOT_DRAFT`, `PAYMENT_AMOUNT_INVALID`, `PAYMENT_DATE_INVALID`, `PAYMENT_METHOD_DETAILS_REQUIRED`, `ALLOCATION_INVOICE_INVALID`, `ALLOCATION_EXCEEDS_OUTSTANDING`, `ALLOCATION_EXCEEDS_PAYMENT`, `PAYMENT_ALREADY_REVERSED`, `OPENING_BALANCE_INVALID`, `OPENING_BALANCE_EXISTS` (all prefixed `PROCUREMENT.`).
-- Common codes used (assumed defined platform-wide by SPEC-10/architecture): `COMMON.VALIDATION_FAILED`, `COMMON.FORBIDDEN`, `COMMON.NOT_FOUND`, `COMMON.CONCURRENCY_CONFLICT`, `COMMON.IDEMPOTENCY_KEY_REQUIRED`, `COMMON.IDEMPOTENCY_KEY_REUSED`. Inventory code used: `INVENTORY.INSUFFICIENT_STOCK`.
+- Common codes used (assumed defined platform-wide by SPEC-10/architecture): `COMMON.VALIDATION_FAILED`, `IDENTITY.PERMISSION_DENIED`, `COMMON.NOT_FOUND`, `COMMON.CONCURRENCY_CONFLICT`, `COMMON.IDEMPOTENCY_KEY_REQUIRED`, `COMMON.IDEMPOTENCY_KEY_REUSED`. Inventory code used: `INVENTORY.INSUFFICIENT_STOCK`.
 
 ## 13. Edge Cases
 

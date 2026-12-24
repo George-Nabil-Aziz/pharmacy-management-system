@@ -1,10 +1,12 @@
 # US-10-07: Suspicious Activity Reports
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5; test scenarios TS-10-043: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -59,7 +61,7 @@ Reduces cash and stock leakage by surfacing high-risk behavior per cashier and b
 ### US-10-07-AC5: Report access control
 - **Given** a Branch Manager without `audit.reports.read`, and an Owner of another organization
 - **When** they call `GET /api/v1/audit/reports/suspicious-activity?date=2026-11-08`
-- **Then** the Manager receives 403 `COMMON.FORBIDDEN` and the other organization's Owner receives no findings of this organization
+- **Then** the Manager receives 403 `IDENTITY.PERMISSION_DENIED` and the other organization's Owner receives no findings of this organization (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - `date` required (ISO date); range queries ≤ 31 days → otherwise `AUDIT.INVALID_DATE_RANGE`.
@@ -71,7 +73,7 @@ Reduces cash and stock leakage by surfacing high-risk behavior per cashier and b
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Range > 31 days | 400 `AUDIT.INVALID_DATE_RANGE` |
 
 ## Edge Cases

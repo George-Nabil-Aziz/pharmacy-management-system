@@ -54,7 +54,7 @@ Implements BR-G-32 segregation: exceptions need a second, authenticated person a
 ### US-06-07-AC7: Requester permission and branch
 - **Given** a requester without `sales.pos.sell`, or a requester calling for an unassigned branch
 - **When** the override endpoint is called
-- **Then** the response is 403 `COMMON.FORBIDDEN` (CS-07)
+- **Then** the response is 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-013, VR-06-014; requested percent 0.01–100.00.

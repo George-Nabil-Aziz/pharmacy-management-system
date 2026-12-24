@@ -74,6 +74,8 @@ Patients are **organization-level** records: one patient profile is visible acro
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -346,7 +348,7 @@ Example — sale completion fragment carried to SPEC-06 (acknowledgements):
 ## 11. Authorization Requirements
 
 1. Every endpoint enforces permission + organization (from token) on the backend (BR-G-17). A patient id from another organization returns **404 `PATIENTS.NOT_FOUND`** with no data (CS-08).
-2. Missing permission within the organization returns **403 `COMMON.FORBIDDEN`**; responses never partially include medical data for a user lacking `patients.medical.read` except the minimized allergy match (FR-07-026).
+2. Missing permission within the organization returns **403 `IDENTITY.PERMISSION_DENIED`**; responses never partially include medical data for a user lacking `patients.medical.read` except the minimized allergy match (FR-07-026).
 3. Branch-scoped allergy-check: `branchId` must be in the user's assigned branches or the user must have organization-wide scope; otherwise **403** (CS-07).
 4. Org-level endpoints that record branch context (`X-Branch-Id`) reject a branch not assigned to the user with 403.
 5. Purchase history is limited to the user's assigned branches; medication history and other medical data are org-wide for holders of `patients.medical.read` (OD-07-04). Opening a linked sale still enforces SPEC-06 branch authorization.
@@ -360,7 +362,7 @@ Responses use RFC 9457 Problem Details with `code`, `traceId`, `errors`. Message
 | Error code | HTTP | Meaning |
 |---|---|---|
 | `PATIENTS.NOT_FOUND` | 404 | Patient (or sub-record) not found in caller's organization |
-| `COMMON.FORBIDDEN` | 403 | Missing permission or branch not assigned |
+| `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` | 403 | Missing permission or branch not assigned |
 | `PATIENTS.INVALID_NAME`, `PATIENTS.INVALID_PHONE`, `PATIENTS.INVALID_EMAIL`, `PATIENTS.INVALID_ADDRESS`, `PATIENTS.INVALID_BIRTH_DATE`, `PATIENTS.INVALID_GENDER`, `PATIENTS.INVALID_NATIONAL_ID` | 400 | Field validation |
 | `PATIENTS.NATIONAL_ID_DISABLED` | 400 | National ID supplied while collection is OFF |
 | `PATIENTS.SEARCH_TERM_TOO_SHORT` | 400 | Search input below minimums |

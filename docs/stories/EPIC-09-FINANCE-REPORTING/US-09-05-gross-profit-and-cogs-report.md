@@ -1,10 +1,12 @@
 # US-09-05: Gross Profit and COGS Report
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-09-038: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -64,12 +66,12 @@ Distinguishes profit from revenue using the exact batch costs captured at sale t
 ### US-09-05-AC6: Permission denied
 - **Given** `M2` holds `reports.sales.read` but not `reports.finance.read`
 - **When** `M2` requests the profit report
-- **Then** the API returns 403 `COMMON.FORBIDDEN`
+- **Then** the API returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-09-05-AC7: Cross-branch and cross-organization
 - **Given** `OWN1`'s organization does not own branch `B9`, and manager `M1` is assigned only to `CAI01` with `reports.finance.read`
 - **When** `OWN1` requests the profit report for `B9` and `M1` requests it for `ALX01`
-- **Then** the API returns 404 `COMMON.NOT_FOUND` and 403 `COMMON.FORBIDDEN` respectively
+- **Then** the API returns 404 `COMMON.NOT_FOUND` and 403 `IDENTITY.BRANCH_ACCESS_DENIED` respectively (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-09-006 (`groupBy` ∈ `day`, `medicine`, `category`), plus US-09-01 rules.
@@ -81,7 +83,7 @@ Distinguishes profit from revenue using the exact batch costs captured at sale t
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | `groupBy=cashier` | 400 `REPORTS.INVALID_GROUP_BY` |
-| No `reports.finance.read` | 403 `COMMON.FORBIDDEN` |
+| No `reports.finance.read` | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `COMMON.NOT_FOUND` |
 | Period > 366 days | 422 `REPORTS.RANGE_REQUIRES_EXPORT` |
 

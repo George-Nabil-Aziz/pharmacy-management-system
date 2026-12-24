@@ -1,10 +1,12 @@
 # US-06-30: Electronic Invoice / Receipt Data Readiness (P3, pending REG-07)
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-06-178: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -53,7 +55,7 @@ Avoids a costly data backfill if e-invoice/e-receipt submission becomes required
 ### US-06-30-AC4: Read access
 - **Given** a user without `sales.sales.read`, and a user of another organization
 - **When** they request a snapshot
-- **Then** 403 `COMMON.FORBIDDEN` and 404 `COMMON.NOT_FOUND` (CS-08)
+- **Then** 403 `IDENTITY.PERMISSION_DENIED` and 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - Snapshot schema versioned (`schemaVersion` 1).
@@ -64,7 +66,7 @@ Avoids a costly data backfill if e-invoice/e-receipt submission becomes required
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

@@ -1,10 +1,12 @@
 # US-06-09: Cash In and Cash Out Movements
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5; test scenarios TS-06-051: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -58,7 +60,7 @@ Unrecorded drawer movements are the most common source of cash variance; recordi
 ### US-06-09-AC5: Permission and isolation
 - **Given** a cashier without `finance.cash.manage`, and a manager not assigned to S's branch
 - **When** they post a movement to S
-- **Then** both receive 403 `COMMON.FORBIDDEN`; a session id of another organization returns 404 `COMMON.NOT_FOUND`
+- **Then** both receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`; a session id of another organization returns 404 `COMMON.NOT_FOUND` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-026, VR-06-027, VR-06-021.
@@ -72,7 +74,7 @@ Unrecorded drawer movements are the most common source of cash variance; recordi
 | Note shorter than 5 characters | 400 `COMMON.VALIDATION_FAILED` |
 | Cash out > expected | 422 `SALES.CASH_OUT_EXCEEDS_AVAILABLE` |
 | Session closed | 409 `SALES.CASH_SESSION_NOT_OPEN` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Concurrent cash out and cash refund on the same session serialize on the session row lock (`FOR UPDATE`); the second re-checks available cash.

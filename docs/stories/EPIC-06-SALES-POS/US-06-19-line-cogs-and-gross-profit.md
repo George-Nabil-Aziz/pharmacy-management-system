@@ -1,10 +1,12 @@
 # US-06-19: Line COGS and Gross Profit
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -53,7 +55,7 @@ Batch-level COGS distinguishes revenue from profit (BRQ-10) and feeds SPEC-09 re
 ### US-06-19-AC4: Permission denied
 - **Given** a cashier without `sales.sales.read-cost`
 - **When** the cashier requests `GET /sales/{id}` and `GET /sales/{id}?include=costs`
-- **Then** the first returns the detail with cost fields omitted; the second returns 403 `COMMON.FORBIDDEN`
+- **Then** the first returns the detail with cost fields omitted; the second returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - Allocation `CostAmount = round(qty × UnitCost, 2)`.
@@ -64,7 +66,7 @@ Batch-level COGS distinguishes revenue from profit (BRQ-10) and feeds SPEC-09 re
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| No cost permission | 403 `COMMON.FORBIDDEN` (or fields omitted on detail) |
+| No cost permission | 403 `IDENTITY.PERMISSION_DENIED` (or fields omitted on detail) |
 | Other organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

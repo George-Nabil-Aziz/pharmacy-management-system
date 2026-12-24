@@ -1,10 +1,12 @@
 # US-07-13: Configure Patient Privacy Settings and Optional National ID
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-07-090: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -43,7 +45,7 @@ Keeps privacy-sensitive behaviour configurable with safe defaults: consent requi
 ### US-07-13-AC2: Permission denied
 - **Given** a pharmacist without `settings.organization.manage`
 - **When** they PUT the settings
-- **Then** the response is 403 `COMMON.FORBIDDEN` and settings are unchanged
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` and settings are unchanged (amended 2026-12-24: common error codes)
 
 ### US-07-13-AC3: National ID accepted and masked when ON
 - **Given** `CollectNationalId` is ON
@@ -82,7 +84,7 @@ VR-07-007, VR-07-008; `AllergyAlertMode` ∈ {`Warn`, `Block`}; booleans for the
 | Unknown alert mode | 400 `COMMON.VALIDATION_FAILED` |
 | Invalid national ID | 400 `PATIENTS.INVALID_NATIONAL_ID` |
 | Reveal while OFF | 400 `PATIENTS.NATIONAL_ID_DISABLED` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `PATIENTS.NOT_FOUND` |
 
 ## Edge Cases

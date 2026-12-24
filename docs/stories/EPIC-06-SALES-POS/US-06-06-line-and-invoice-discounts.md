@@ -48,7 +48,7 @@ Controlled discounting protects margin while letting staff close sales; determin
 ### US-06-06-AC6: Permission denied
 - **Given** a user with `sales.pos.sell` but without `sales.discounts.apply`
 - **When** the user completes a sale containing any discount > 0
-- **Then** the response is 403 `COMMON.FORBIDDEN` and the POS hides discount controls for that user
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` and the POS hides discount controls for that user (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-009, VR-06-010, VR-06-011, VR-06-012.
@@ -62,7 +62,7 @@ Controlled discounting protects margin while letting staff close sales; determin
 | Discount percent 100.01 | 400 `COMMON.VALIDATION_FAILED` |
 | Amount discount > line gross | 400 `COMMON.VALIDATION_FAILED` |
 | Over limit without override | 422 `SALES.DISCOUNT_LIMIT_EXCEEDED` |
-| No `sales.discounts.apply` | 403 `COMMON.FORBIDDEN` |
+| No `sales.discounts.apply` | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Line and invoice discounts combined: both the line % and the effective sale % are checked.

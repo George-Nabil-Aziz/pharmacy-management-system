@@ -1,11 +1,13 @@
 # US-03-14: Import medicines: template and dry-run validation
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-03-081: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -55,7 +57,7 @@ Previewing a bounded import prevents accidental bulk changes and provides action
 ### US-03-14-AC4: Reject unauthorized or foreign-Organization jobs
 - **Given** a caller without import permission or a job id owned by another Organization
 - **When** they request a template, submit a dry run, or query the job/report
-- **Then** missing permission returns 403 `COMMON.FORBIDDEN` and the foreign job returns 404 `CATALOG.IMPORT_JOB_NOT_FOUND`.
+- **Then** missing permission returns 403 `IDENTITY.PERMISSION_DENIED` and the foreign job returns 404 `CATALOG.IMPORT_JOB_NOT_FOUND`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - File is `.csv` UTF-8 or `.xlsx`, at most 10 MB and 20,000 data rows; headers are required and unknown columns rejected (VR-03-026).
@@ -73,7 +75,7 @@ Previewing a bounded import prevents accidental bulk changes and provides action
 | More than 20,000 rows | 422 `CATALOG.IMPORT_TOO_MANY_ROWS` |
 | Duplicate or ambiguous row match | 400 `COMMON.VALIDATION_FAILED` |
 | Restricted import column | 400 `COMMON.VALIDATION_FAILED` with `CATALOG.IMPORT_COLUMN_NOT_PERMITTED` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Foreign Organization job | 404 `CATALOG.IMPORT_JOB_NOT_FOUND` |
 
 ## Edge Cases

@@ -1,10 +1,12 @@
 # US-07-06: Link a Patient to a Sale at the POS
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC6; test scenarios TS-07-045: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -58,7 +60,7 @@ Linking sales to patients feeds medication history and enables allergy checks wi
 ### US-07-06-AC5: Quick-create permission denied
 - **Given** a cashier whose role lacks `patients.profiles.manage`
 - **When** they attempt quick-create
-- **Then** the response is 403 `COMMON.FORBIDDEN` and the cashier can still complete the sale without a patient
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` and the cashier can still complete the sale without a patient (amended 2026-12-24: common error codes)
 
 ### US-07-06-AC6: Foreign patient id at sale (CS-08)
 - **Given** patient P belongs to organization A

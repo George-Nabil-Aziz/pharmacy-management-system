@@ -1,11 +1,13 @@
 # US-02-13: Organization-Level Reporting Scope
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-02-071: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-17 Single branch (decided 2026-11-11)** — the pharmacy has ONE branch: stock transfers between branches, multi-branch stock visibility and rebalancing, branch deactivation, transfer policy and organization-level (cross-branch) reporting are deferred. `branch_id` stays on every branch-scoped table and branch authorization stays in the code (one branch), so several branches can be added back later.
 <!-- scope-note:end -->
+
+
+
 
 
 > **Status: Deferred (single-branch decision, 2026-11-11)** — the pharmacy has one branch. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-17. The story content below is unchanged and will be implemented if branches are added back.
@@ -47,7 +49,7 @@ Implements the Master SDD multi-branch rule "organization-level reporting must r
 ### US-02-13-AC2: Organization-level report denied
 - **Given** Manager M2 (two branches but not `AllBranches` and no `reports.organization.read`)
 - **When** M2 requests an organization-level report
-- **Then** the response is 403 `COMMON.FORBIDDEN`.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ### US-02-13-AC3: Branch reports limited to scope
 - **Given** Manager M2
@@ -57,12 +59,12 @@ Implements the Master SDD multi-branch rule "organization-level reporting must r
 ### US-02-13-AC4: Branch filter outside scope
 - **Given** Manager M1
 - **When** M1 requests a sales report with `branchId = ALX02`
-- **Then** the response is 403 `COMMON.FORBIDDEN`; with a branch id of another organization the response is 404 `COMMON.NOT_FOUND`.
+- **Then** the response is 403 `IDENTITY.BRANCH_ACCESS_DENIED`; with a branch id of another organization the response is 404 `ORG.BRANCH_NOT_FOUND`. (amended 2026-12-24: common error codes)
 
 ### US-02-13-AC5: Permission without scope is insufficient
 - **Given** a user holding `reports.organization.read` but with `AssignedBranches` scope
 - **When** they request an organization-level report
-- **Then** the response is 403 `COMMON.FORBIDDEN`.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - Branch filter values must be UUIDs of branches in the caller's organization.
@@ -73,8 +75,8 @@ Implements the Master SDD multi-branch rule "organization-level reporting must r
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Organization report without both conditions | 403 `COMMON.FORBIDDEN` |
-| Branch filter outside scope | 403 `COMMON.FORBIDDEN` |
+| Organization report without both conditions | 403 `IDENTITY.PERMISSION_DENIED` |
+| Branch filter outside scope | 403 `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Branch filter of another organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

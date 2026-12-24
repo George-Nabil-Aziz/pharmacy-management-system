@@ -161,7 +161,7 @@ Every open decision has a default that the documentation and stories already fol
 | OD-02-05 | [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | Default `TransferApproverScope`. | `Source`. |
 | OD-02-06 | [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | Default `AdjustmentApprovalThresholdAmount` value. | 1,000.00 EGP. |
 | OD-02-07 | [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | Tax registration number format validation (length 9 digits assumed). | Digits only, 9 digits; to be confirmed with REG-07 review. |
-| OD-02-08 | [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | Enable RLS in MVP rather than in the security-hardening phase. | **Resolved 2026-11-10:** RLS is enabled from Phase 0 and is part of the MVP (ADR-002 amended). |
+| OD-02-08 | [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | Enable RLS in MVP rather than in the security-hardening phase. | **Resolved 2026-11-10** (RLS in the MVP), **superseded 2026-11-11:** RLS is deferred until a second organization is added (OD-02-12, D-02). |
 | OD-02-09 | [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | Allow users to view sellable quantities in branches outside their scope (e.g., "available at other branches" at POS). | Not allowed. |
 | OD-02-10 | [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | Calendar year vs fiscal year for document numbering. | Calendar year of branch business date. |
 | OD-02-11 | [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | Default `PricesIncludeTax`. | true; pending REG-06. Scope resolved 2026-11-10: organization-level (SPEC-06), not per branch. |

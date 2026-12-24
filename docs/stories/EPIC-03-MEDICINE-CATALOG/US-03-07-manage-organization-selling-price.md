@@ -1,5 +1,4 @@
 # US-03-07: Manage organization selling price with history
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -7,6 +6,9 @@
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-03-053: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-13 Transactional outbox / asynchronous integration events** — affects acceptance criteria AC1; test scenarios TS-03-050: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
+
 
 
 
@@ -51,7 +53,7 @@ One organization default gives every branch a predictable fallback while preserv
 ### US-03-07-AC3: Deny missing scope and permission
 - **Given** a caller with `catalog.prices.update` but no organization-wide scope, or a caller lacking that permission
 - **When** either attempts to change the organization default
-- **Then** each request returns 403 `COMMON.FORBIDDEN` and no price is changed.
+- **Then** each request returns 403 `IDENTITY.PERMISSION_DENIED` and no price is changed. (amended 2026-12-24: common error codes)
 
 ### US-03-07-AC4: Conceal a medicine from another Organization
 - **Given** a medicine owned by another Organization
@@ -71,7 +73,7 @@ One organization default gives every branch a predictable fallback while preserv
 |---|---|
 | Invalid price or reason | 400 `COMMON.VALIDATION_FAILED` |
 | Large price change without confirmation | 422 `CATALOG.PRICE_CHANGE_CONFIRMATION_REQUIRED` |
-| Missing price permission or organization-wide scope | 403 `COMMON.FORBIDDEN` |
+| Missing price permission or organization-wide scope | 403 `IDENTITY.PERMISSION_DENIED` |
 | Stale or missing ETag | 412 `COMMON.CONCURRENCY_CONFLICT` / 428 `COMMON.PRECONDITION_REQUIRED` |
 | Other-Organization medicine | 404 `CATALOG.MEDICINE_NOT_FOUND` |
 
