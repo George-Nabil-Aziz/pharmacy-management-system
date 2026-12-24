@@ -11,7 +11,7 @@ namespace Pharmacy.Modules.Sales.Infrastructure.Selling;
 /// <param name="To">Last business date; today when only <paramref name="From"/> is given.</param>
 /// <param name="Sort"><c>completedAt</c>, <c>totalAmount</c> or <c>invoiceNumber</c>, with <c>-</c> for descending. Newest first when it is missing.</param>
 public sealed record SaleFilter(
-    string? InvoiceNumber, DateOnly? From, DateOnly? To, Guid? CashierUserId, Guid? MedicineId, string? PaymentMethod, string? Status, decimal? MinTotal, decimal? MaxTotal, string? Sort);
+    string? InvoiceNumber, DateOnly? From, DateOnly? To, Guid? CashierUserId, Guid? MedicineId, string? PaymentMethod, string? Status, decimal? MinTotal, decimal? MaxTotal, string? Sort, Guid? PatientId);
 
 public sealed record SaleSummary(
     Guid Id, string InvoiceNumber, string Status, DateOnly BusinessDate, DateTimeOffset CompletedAt, Guid CashierUserId, string CashierName, decimal TotalAmount, IReadOnlyList<string> PaymentMethods);
@@ -56,11 +56,12 @@ public sealed class SaleQueries(Db db, TimeProvider clock)
               AND (@min::numeric IS NULL OR s.total_amount >= @min) AND (@max::numeric IS NULL OR s.total_amount <= @max)
               AND (@method::text IS NULL OR EXISTS (SELECT 1 FROM sales.payments p WHERE p.sale_id = s.id AND p.method = @method))
               AND (@medicine::uuid IS NULL OR EXISTS (SELECT 1 FROM sales.sale_lines l WHERE l.sale_id = s.id AND l.medicine_id = @medicine))
+              AND (@patient::uuid IS NULL OR s.patient_id = @patient)
             """;
         (string, object?)[] parameters =
         [
             ("o", actor.OrganizationId), ("b", branchId), ("number", Text.Clean(filter.InvoiceNumber)), ("from", filter.From), ("to", filter.To), ("cashier", filter.CashierUserId), ("status", filter.Status),
-            ("min", filter.MinTotal), ("max", filter.MaxTotal), ("method", filter.PaymentMethod), ("medicine", filter.MedicineId),
+            ("min", filter.MinTotal), ("max", filter.MaxTotal), ("method", filter.PaymentMethod), ("medicine", filter.MedicineId), ("patient", filter.PatientId),
         ];
         await using var s = await db.OpenAsync(ct);
         var total = await s.ScalarAsync<long>("SELECT count(*) FROM sales.sales s " + where, parameters);

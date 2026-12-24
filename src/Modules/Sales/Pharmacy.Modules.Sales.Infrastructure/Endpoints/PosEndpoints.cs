@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
+using Pharmacy.Modules.Patients.Contracts;
 using Pharmacy.Modules.Sales.Infrastructure.Pricing;
+using Pharmacy.Modules.Sales.Infrastructure.Selling;
 
 namespace Pharmacy.Modules.Sales.Infrastructure.Endpoints;
 
@@ -27,6 +29,15 @@ public static class PosEndpoints
 
         pos.MapPost("quote", async (Guid branchId, QuoteInput body, HttpContext http, QuoteService quotes, CancellationToken ct)
             => http.Reply(await quotes.QuoteAsync(http.Actor(), branchId, body, ct))).RequirePermission(Sell);
+
+        // The URL of SPEC-07. It is mapped here because only this module knows which approval a sale needs.
+        app.MapPost("/api/v1/branches/{branchId}/patients/{patientId:guid}/allergy-checks", async (Guid branchId, Guid patientId, AllergyCheckInput body, HttpContext http, LinkedPatients patients, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            var actor = http.Actor();
+            var access = new SaleAccess(actor.OrganizationId, branchId, actor.UserId, actor.FullName, $"{http.Request.Method} {(http.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText}", actor.CorrelationId);
+            return http.Reply(await patients.CheckAsync(access, actor, patientId, body, ct));
+        }).RequirePermission(Sell);
 
         return app;
     }

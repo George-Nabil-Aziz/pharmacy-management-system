@@ -8,8 +8,8 @@ namespace Pharmacy.Modules.Identity.Domain;
 /// </param>
 public sealed record PermissionDefinition(string Code, string Module, string NameEn, string NameAr, bool IsPlatformOnly = false)
 {
-    /// <summary>True when a manager can approve the operation at the POS with their own credentials (US-01-17).</summary>
-    public bool IsOverrideEligible => Code is "sales.discounts.override" or "sales.sales.void" or "sales.returns.approve";
+    /// <summary>True when a holder can approve the operation of somebody else at the POS with their own credentials (US-01-17, BR-07-011).</summary>
+    public bool IsOverrideEligible => Code is "sales.discounts.override" or "sales.sales.void" or "sales.returns.approve" or "patients.allergy-alerts.acknowledge";
 }
 
 /// <summary>

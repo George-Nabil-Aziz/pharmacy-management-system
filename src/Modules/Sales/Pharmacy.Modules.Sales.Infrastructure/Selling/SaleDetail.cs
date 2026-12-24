@@ -4,6 +4,7 @@ using Pharmacy.BuildingBlocks.Infrastructure.Database;
 namespace Pharmacy.Modules.Sales.Infrastructure.Selling;
 
 /// <summary>A sale as it was completed: names, prices, tax rates and costs are the copies made at that moment. Cost fields are left out without <c>sales.sales.read-cost</c>.</summary>
+/// <param name="Patient">The linked patient with the name of that day; null for a sale without one. Allergies are never part of a sale.</param>
 /// <param name="Void">Null when the sale is not voided.</param>
 /// <param name="Cogs">Cost of the goods sold.</param>
 /// <param name="GrossProfit">Net amount minus <paramref name="Cogs"/>; can be negative.</param>
@@ -11,11 +12,13 @@ namespace Pharmacy.Modules.Sales.Infrastructure.Selling;
 /// <param name="ReturnLoss">Cost of returned goods that were discarded. Items that wait for their inspection are in neither.</param>
 /// <param name="Returns">Also the ones that wait for an approval or were rejected.</param>
 public sealed record SaleDetail(
-    Guid Id, string InvoiceNumber, string Status, DateOnly BusinessDate, DateTimeOffset CompletedAt, Guid CashierUserId, string CashierName, Guid CashSessionId, bool PricesIncludeTax,
+    Guid Id, string InvoiceNumber, string Status, DateOnly BusinessDate, DateTimeOffset CompletedAt, Guid CashierUserId, string CashierName, Guid CashSessionId, LinkedPatientName? Patient, bool PricesIncludeTax,
     decimal GrossAmount, decimal LineDiscountTotal, decimal InvoiceDiscountAmount, decimal NetAmount, decimal TaxAmount, decimal TotalAmount, decimal ChangeAmount,
     decimal DiscountPercent, Guid? DiscountOverrideId, string? DiscountReason, SaleVoid? Void, IReadOnlyList<SaleDetailLine> Lines, IReadOnlyList<SalePayment> Payments, IReadOnlyList<SalePrint> Prints, IReadOnlyList<SaleReturn> Returns,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Cogs, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? GrossProfit,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? NetCogs, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? ReturnLoss);
+
+public sealed record LinkedPatientName(Guid Id, string FullName);
 
 /// <param name="ReturnNumber">Null until the return is completed.</param>
 public sealed record SaleReturn(Guid Id, string? ReturnNumber, string Status, DateOnly BusinessDate, decimal RefundTotal, IReadOnlyList<SaleRefund> Refunds);
@@ -91,7 +94,8 @@ internal static class SaleReader
             decimal? cogs = withCosts ? lines.Sum(l => l.Cogs!.Value) : null;
             return new SaleDetail(
                 r.Get<Guid>("id"), r.Get<string>("invoice_number")!, r.Get<string>("status")!, r.Get<DateOnly>("business_date"), r.Get<DateTimeOffset>("completed_at"), r.Get<Guid>("cashier_user_id"),
-                r.Get<string>("cashier_name")!, r.Get<Guid>("cash_session_id"), r.Get<bool>("prices_include_tax"), r.Get<decimal>("gross_amount"), r.Get<decimal>("line_discount_total"),
+                r.Get<string>("cashier_name")!, r.Get<Guid>("cash_session_id"),
+                r.Get<Guid?>("patient_id") is { } patient ? new LinkedPatientName(patient, r.Get<string>("patient_name")!) : null, r.Get<bool>("prices_include_tax"), r.Get<decimal>("gross_amount"), r.Get<decimal>("line_discount_total"),
                 r.Get<decimal>("invoice_discount_amount"), net, r.Get<decimal>("tax_amount"), r.Get<decimal>("total_amount"), payments.Sum(p => p.ChangeAmount ?? 0),
                 r.Get<decimal>("discount_percent"), r.Get<Guid?>("discount_override_id"), r.Get<string>("discount_reason"),
                 r.Get<DateTimeOffset?>("voided_at") is { } at ? new SaleVoid(at, r.Get<Guid>("voided_by_user_id"), r.Get<string>("void_reason")!) : null, lines, payments, prints, returns,

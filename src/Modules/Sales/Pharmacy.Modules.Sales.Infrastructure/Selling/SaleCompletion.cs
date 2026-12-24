@@ -6,6 +6,7 @@ using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Identity.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
+using Pharmacy.Modules.Patients.Contracts;
 using Pharmacy.Modules.Sales.Domain;
 using Pharmacy.Modules.Sales.Infrastructure.CashSessions;
 using Pharmacy.Modules.Sales.Infrastructure.Pricing;
@@ -15,13 +16,15 @@ namespace Pharmacy.Modules.Sales.Infrastructure.Selling;
 /// <summary>The cart as it was quoted, with the payments.</summary>
 /// <param name="DiscountReason">Needed for a discount above the user's limit, unless the manager gave a reason with the approval (FR-06-015).</param>
 /// <param name="Payments">Empty when the total is 0.</param>
+/// <param name="AllergyAcknowledgements">One for each medicine and allergy that <c>allergy-checks</c> answered with (US-07-07).</param>
+/// <param name="AllergyOverrideId">The approval of somebody who may acknowledge, for a user who may not.</param>
 /// <param name="ExpectedTotal">The total the customer was told. The sale is refused when the server calculates another one.</param>
 public sealed record CompleteSaleInput(
     Guid? CashSessionId, IReadOnlyList<CartLineInput?>? Lines, DiscountInput? InvoiceDiscount, Guid? CartId, Guid? OverrideId, decimal? ApprovedDiscountPercent, string? DiscountReason,
-    IReadOnlyList<Payment?>? Payments, decimal? ExpectedTotal);
+    IReadOnlyList<Payment?>? Payments, decimal? ExpectedTotal, Guid? PatientId, IReadOnlyList<AllergyAcknowledgement?>? AllergyAcknowledgements, Guid? AllergyOverrideId);
 
 /// <summary>What a sale needs and reads on other connections, so before its transaction.</summary>
-internal sealed record SaleSettings(bool PricesIncludeTax, bool EnforcePrescription, IReadOnlyDictionary<string, decimal> DiscountLimits, SellerProfile Seller);
+internal sealed record SaleSettings(bool PricesIncludeTax, bool EnforcePrescription, IReadOnlyDictionary<string, decimal> DiscountLimits, SellerProfile Seller, string AllergyAlertMode, SaleAccess Access);
 
 /// <param name="Reason">Why the discount was given.</param>
 internal sealed record DiscountApproval(Guid OverrideId, decimal ApprovedPercent, Guid ApprovedBy, string Reason);
@@ -29,19 +32,20 @@ internal sealed record DiscountApproval(Guid OverrideId, decimal ApprovedPercent
 /// <summary>
 /// Completes a sale: stock, money, documents and audit in one transaction, once per <c>Idempotency-Key</c> (SPEC-06 §7.3).
 /// <para>
-/// Lock order: idempotency record, cash session, [prescription items, T-6.7], batch balances, manager override, invoice number.
-/// The override comes after the balances because the discount is known only with the prices of the batches; it can be used
-/// only by the owner of the locked cash session, so nobody else waits for it.
+/// Lock order: idempotency record, cash session, [prescription items, T-6.7], patient (shared), batch balances, invoice number.
+/// The overrides are locked where they are needed, the one for a discount after the balances because it depends on the prices
+/// of the batches. They can be used only by the owner of the locked cash session, so nobody else waits for them.
 /// </para>
 /// </summary>
 public sealed class SaleCompletion(
-    Db db, CartReader carts, DiscountApprovals approvals, CashLedger cash, ISettingsReader settings, IOrganizationDirectory organizations,
+    Db db, CartReader carts, DiscountApprovals approvals, LinkedPatients patients, CashLedger cash, ISettingsReader settings, IOrganizationDirectory organizations,
     IInventoryLedger inventory, IInventoryAllocation allocation, IDocumentNumbers numbers)
 {
     public async Task<Result<SaleDetail>> CompleteAsync(Actor actor, Guid branchId, CompleteSaleInput input, IdempotentRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(request);
         var reason = Text.Clean(input.DiscountReason);
         var errors = new List<(string, string)>();
         if (input.CashSessionId is null) errors.Add(("cashSessionId", "COMMON.REQUIRED"));
@@ -57,8 +61,11 @@ public sealed class SaleCompletion(
             await settings.GetAsync(PharmacySettings.PricesIncludeTax, actor.OrganizationId, branchId, ct),
             await settings.GetAsync(PharmacySettings.EnforcePrescriptionForRxOnly, actor.OrganizationId, branchId, ct),
             await approvals.LimitsAsync(actor, ct),
-            await organizations.GetSellerAsync(actor.OrganizationId, branchId, ct));
-        return await db.TransactOnceAsync(request, s => CompleteAsync(s, actor, context, sale, input with { DiscountReason = reason }), ct);
+            await organizations.GetSellerAsync(actor.OrganizationId, branchId, ct),
+            await settings.GetAsync(PharmacySettings.AllergyAlertMode, actor.OrganizationId, null, ct),
+            new SaleAccess(actor.OrganizationId, branchId, actor.UserId, actor.FullName, request.Endpoint, actor.CorrelationId));
+        var completed = await db.TransactOnceAsync(request, s => CompleteAsync(s, actor, context, sale, input with { DiscountReason = reason }), ct);
+        return completed.IsSuccess ? completed : Refuse(await patients.AnswerAsync(sale.Access, completed.Error!, ct));
     }
 
     /// <summary>Runs again after a deadlock, so everything it does must be in the session.</summary>
@@ -81,6 +88,18 @@ public sealed class SaleCompletion(
         if (PrescriptionRules.Refusal(cart.Value!, sale.EnforcePrescription) is { } prescriptionNeeded)
         {
             return Refuse(prescriptionNeeded);
+        }
+
+        LinkedPatient? linked = null;
+        if (input.PatientId is { } patientId)
+        {
+            var link = await patients.LinkAsync(s, actor, sale.Access, patientId, [.. cart.Value!.Items.Select(i => i.Medicine.Id).Distinct()], input.AllergyAcknowledgements ?? [], input.AllergyOverrideId, sale.AllergyAlertMode, saleId);
+            if (!link.IsSuccess)
+            {
+                return Refuse(link.Error!);
+            }
+
+            linked = link.Value;
         }
 
         var allocated = await allocation.AllocateAsync(s.Transaction!, context, PricedSale.ToAllocate(cart.Value!), mayOverrideFefo: false, s.Ct);
@@ -114,7 +133,7 @@ public sealed class SaleCompletion(
             return Refuse(payments.Error!);
         }
 
-        var rows = SaleRows.Create(saleId, actor, context, input.CashSessionId.Value, sale.Seller, priced.Value, payments.Value!, approval.Value, input.DiscountReason);
+        var rows = SaleRows.Create(saleId, actor, context, input.CashSessionId.Value, sale.Seller, priced.Value, payments.Value!, approval.Value, input.DiscountReason, linked?.Patient);
         if (await inventory.IssueAsync(s.Transaction!, context, StockIssue.Sale, saleId, [.. rows.Allocations.Select(a => new BatchQuantity(a.BatchId, a.QuantityBaseUnits, a.SaleLineId))], s.Ct) is { } refused)
         {
             return Refuse(refused.ToError());
@@ -129,6 +148,11 @@ public sealed class SaleCompletion(
         // The last lock, and nothing can be refused after it: numbers have no gaps, and other sales wait only for these inserts.
         var number = await numbers.NextAsync(s.Transaction!, context.OrganizationId, branchId, context.BranchCode, "INV", context.BusinessDate.Year, s.Ct);
         await rows.InsertAsync(s, number);
+        if (linked is not null)
+        {
+            await patients.StoreAsync(s, sale.Access, rows, linked);
+        }
+
         await AuditAsync(s, actor, branchId, input.CashSessionId.Value, number, rows, approval.Value);
         return Result<SaleDetail>.Success((await SaleReader.FindAsync(s, actor.OrganizationId, branchId, saleId, withCosts: false))!);
     }

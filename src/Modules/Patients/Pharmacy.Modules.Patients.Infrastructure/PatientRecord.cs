@@ -4,7 +4,7 @@ using Pharmacy.BuildingBlocks.Infrastructure.Database;
 namespace Pharmacy.Modules.Patients.Infrastructure;
 
 /// <summary>The state of a patient that decides whether the record may be changed.</summary>
-internal sealed record PatientRecord(string Status, string AllergyStatus)
+internal sealed record PatientRecord(string Status, string AllergyStatus, string FullName)
 {
     public static readonly Error NotFound = new("PATIENTS.NOT_FOUND", "The patient was not found.", ErrorKind.NotFound);
     public static readonly Error StatusUnchanged = new("PATIENTS.STATUS_UNCHANGED", "The record already has this status.", ErrorKind.Conflict);
@@ -16,10 +16,20 @@ internal sealed record PatientRecord(string Status, string AllergyStatus)
     /// Locks the patient row until the end of the transaction, so that changes of one patient run one after the other,
     /// and checks that the patient may be changed (VR-07-023).
     /// </summary>
-    public static async Task<Result<PatientRecord>> LockForChangeAsync(DbSession s, Guid organizationId, Guid patientId, bool allowInactive = false)
+    public static Task<Result<PatientRecord>> LockForChangeAsync(DbSession s, Guid organizationId, Guid patientId, bool allowInactive = false)
+        => LockAsync(s, organizationId, patientId, "FOR NO KEY UPDATE", allowInactive);
+
+    /// <summary>
+    /// Locks an active patient against changes, medical ones included, until the end of the transaction. Several sales can use
+    /// the same patient at the same time.
+    /// </summary>
+    public static Task<Result<PatientRecord>> LockForUseAsync(DbSession s, Guid organizationId, Guid patientId) => LockAsync(s, organizationId, patientId, "FOR SHARE", allowInactive: false);
+
+    /// <param name="mode">A constant.</param>
+    private static async Task<Result<PatientRecord>> LockAsync(DbSession s, Guid organizationId, Guid patientId, string mode, bool allowInactive)
     {
-        var patient = await s.FirstAsync("SELECT status, allergy_status FROM patients.patients WHERE organization_id = @o AND id = @id FOR NO KEY UPDATE",
-            r => new PatientRecord(r.GetString(0), r.GetString(1)), ("o", organizationId), ("id", patientId));
+        var patient = await s.FirstAsync("SELECT status, allergy_status, full_name FROM patients.patients WHERE organization_id = @o AND id = @id " + mode,
+            r => new PatientRecord(r.GetString(0), r.GetString(1), r.GetString(2)), ("o", organizationId), ("id", patientId));
         var error = patient?.Status switch
         {
             null => NotFound,

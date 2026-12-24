@@ -24,6 +24,7 @@ public static class SalesModule
             .AddSingleton<CartReader>()
             .AddSingleton<DiscountApprovals>()
             .AddSingleton<QuoteService>()
+            .AddSingleton<LinkedPatients>()
             .AddSingleton<SaleCompletion>()
             .AddSingleton<SaleVoiding>()
             .AddSingleton<SaleQueries>()
