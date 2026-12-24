@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 /**
  * A modal window, open for as long as it is rendered. The native element keeps the focus inside, closes on Esc and gives
- * the focus back to the button that opened it.
+ * the focus back to the button that opened it. The focus starts on the first control, or on the one with `data-autofocus`.
  */
 export function Dialog({ title, onClose, wide = false, children }: { title: string; onClose: () => void; wide?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -10,6 +10,7 @@ export function Dialog({ title, onClose, wide = false, children }: { title: stri
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
+    dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     return () => dialog.close();
   }, []);
   return (

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDelayed } from '../lib/useDelayed';
 import { control, FieldFrame } from './Field';
 
 export interface Choice {
@@ -134,14 +135,4 @@ export function Combobox({ label, error, hint, value, onChange, queryKey, search
       </div>
     </FieldFrame>
   );
-}
-
-/** The text once typing paused. */
-function useDelayed(text: string): string {
-  const [delayed, setDelayed] = useState(text);
-  useEffect(() => {
-    const timer = setTimeout(() => setDelayed(text), 250);
-    return () => clearTimeout(timer);
-  }, [text]);
-  return delayed;
 }

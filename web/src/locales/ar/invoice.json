@@ -1,0 +1,31 @@
+{
+  "title": "فاتورة بيع",
+  "phone": "هاتف:",
+  "taxNumber": "رقم التسجيل الضريبي:",
+  "commercialNumber": "السجل التجاري:",
+  "copy": "نسخة",
+  "copyNumber": "نسخة {{number}}",
+  "voided": "ملغاة",
+  "number": "فاتورة",
+  "date": "التاريخ",
+  "cashier": "الكاشير",
+  "item": "الصنف",
+  "quantity": "الكمية",
+  "unitPrice": "السعر",
+  "discount": "الخصم",
+  "taxRate": "الضريبة",
+  "lineTotal": "المبلغ",
+  "pack": "عبوة",
+  "gross": "قبل الخصم",
+  "discounts": "الخصومات",
+  "net": "الصافي دون ضريبة",
+  "taxAt": "ضريبة {{rate}}%",
+  "total": "الإجمالي",
+  "methods": {
+    "Cash": "نقدًا",
+    "Card": "بطاقة"
+  },
+  "tendered": "النقدية المستلمة",
+  "change": "الباقي",
+  "taxIncluded": "الأسعار شاملة الضريبة."
+}

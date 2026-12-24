@@ -71,3 +71,5 @@ Split-pack selling is common in Egyptian pharmacies; a client-only cart keeps th
 | TS-06-015 | Unit | Sellable cap warning per line | US-06-03-AC3 |
 | TS-06-016 | E2E | Cart persistence on refresh; cleared on logout; per user+branch keys | US-06-03-AC4 |
 | TS-06-017 | Unit | Recalculation vs golden vectors after edits | US-06-03-AC5 |
+
+**Screen as built (2026-12-24).** The limit of a line also counts the other lines of the same medicine. Units that do not fill whole packs become 1 pack when the unit is changed to packs. A cart whose sale has an unknown result is kept at sign-out (US-06-14-AC7); every other cart is emptied. The totals (AC5) are those of the server quote.

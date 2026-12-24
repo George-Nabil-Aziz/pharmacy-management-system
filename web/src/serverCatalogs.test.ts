@@ -7,6 +7,7 @@ import { CLASSES, STORAGE, STRENGTH_UNITS } from './pages/catalog/catalog';
 import { SEVERITIES, SOURCES } from './pages/patients/allergy';
 import { ROUTES, SCAN_STATUSES, STATUSES, UNITS } from './pages/prescriptions/prescriptions';
 import { STATUSES as RECEIPT_STATUSES } from './pages/receipts/receipts';
+import { FORMATS, METHODS, STATUSES as SALE_STATUSES } from './pages/sales/sales';
 import { AREAS } from './pages/settings/settings';
 
 // Lists the server owns and this application translates, read from its source so that neither side can forget the other.
@@ -87,6 +88,14 @@ describe('server lists have names here', () => {
   it('statuses of a goods receipt', () => {
     expect(all(source('ReceiptQueries.cs').match(/Status is not \(null or (.*?)\)/)![1], /"(\w+)"/g)).toEqual([...RECEIPT_STATUSES]);
     expect(RECEIPT_STATUSES.filter((s) => !i18n.exists(`receipts:statuses.${s}`))).toEqual([]);
+  });
+
+  it('statuses, payment methods and paper of a sale', () => {
+    expect(all(source('SaleQueries.cs').match(/Status is not \(null or (.*?)\)/)![1], /"(\w+)"/g)).toEqual([...SALE_STATUSES]);
+    expect(all(source('PaymentRules.cs'), /const string \w+ = "(\w+)"/g)).toEqual([...METHODS]);
+    expect(all(source('ReceiptPrinting.cs').match(/format is not \((.*?)\)/)![1], /"(\w+)"/g)).toEqual([...FORMATS]);
+    const keys = [...SALE_STATUSES.map((s) => `sales:statuses.${s}`), ...METHODS.flatMap((m) => [`sales:methods.${m}`, `invoice:methods.${m}`]), ...FORMATS.map((f) => `sales:papers.${f}`)];
+    expect(keys.filter((key) => !i18n.exists(key))).toEqual([]);
   });
 
   it('governorates and permission areas', () => {

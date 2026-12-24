@@ -52,7 +52,8 @@
     "CashMovement": "حركة نقدية",
     "Prescription": "روشتة",
     "Prescriber": "طبيب",
-    "GoodsReceipt": "إذن استلام"
+    "GoodsReceipt": "إذن استلام",
+    "Sale": "بيع"
   },
   "fields": {
     "fullName": "الاسم الكامل",

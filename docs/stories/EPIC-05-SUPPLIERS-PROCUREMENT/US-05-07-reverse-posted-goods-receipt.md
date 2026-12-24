@@ -77,3 +77,5 @@ VR-05-008 (reason), VR-05-032 (Idempotency-Key).
 | TS-05-033 | Integration (CS-11) | Same-key retry replays response; second reversal 409 | US-05-07-AC5 |
 | TS-05-034 | Integration | Invoiced receipt blocked; succeeds after invoice cancellation | US-05-07-AC3 |
 | TS-05-035 | Integration / Security | PO Received → PartiallyReceived → Approved on successive reversals; missing permission 403; unassigned branch 403 (CS-07) | US-05-07-AC4, US-05-07-AC5 |
+
+**Screen as built (2026-12-24).** The posted receipt has a "Reverse" action that asks for a reason; it is shown only with `procurement.receipts.reverse`.

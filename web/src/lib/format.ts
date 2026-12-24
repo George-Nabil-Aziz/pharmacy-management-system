@@ -31,6 +31,11 @@ export function formatMoney(value: number, s: FormatSettings, decimals: 2 | 4 = 
   return new Intl.NumberFormat(locale(s), { style: 'currency', currency: s.currency, minimumFractionDigits: 2, maximumFractionDigits: decimals }).format(value);
 }
 
+/** An amount without the currency, for narrow columns such as those of a receipt. */
+export function formatAmount(value: number, s: FormatSettings, decimals: 2 | 4 = 2): string {
+  return new Intl.NumberFormat(locale(s), { minimumFractionDigits: 2, maximumFractionDigits: decimals }).format(value);
+}
+
 /** A moment, shown in the branch time zone. */
 export function formatDateTime(value: string, s: FormatSettings): string {
   const date = new Date(value);

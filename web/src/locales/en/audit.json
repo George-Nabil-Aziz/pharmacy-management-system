@@ -52,7 +52,8 @@
     "CashMovement": "Cash movement",
     "Prescription": "Prescription",
     "Prescriber": "Prescriber",
-    "GoodsReceipt": "Goods receipt"
+    "GoodsReceipt": "Goods receipt",
+    "Sale": "Sale"
   },
   "fields": {
     "fullName": "Full name",

@@ -93,6 +93,13 @@
     break-inside: avoid;
   }
 }
+/* Seen only on paper. It is laid out as soon as the paper is chosen, so that its height can be measured. */
+.print-only {
+  display: none;
+}
+[data-paper] .print-only {
+  display: block;
+}
 [data-paper='Thermal80mm'] .print-area {
   width: 72mm;
   font-size: 12px;

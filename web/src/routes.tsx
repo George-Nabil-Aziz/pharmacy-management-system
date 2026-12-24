@@ -43,6 +43,9 @@ const NewPrescriptionPage = lazyPage(() => import('./pages/prescriptions/NewPres
 const PrescriptionPage = lazyPage(() => import('./pages/prescriptions/PrescriptionPage'), 'PrescriptionPage');
 const VerifyPrescriptionPage = lazyPage(() => import('./pages/prescriptions/VerifyPrescriptionPage'), 'VerifyPrescriptionPage');
 const PrescribersPage = lazyPage(() => import('./pages/prescriptions/PrescribersPage'), 'PrescribersPage');
+const PosPage = lazyPage(() => import('./pages/pos/PosPage'), 'PosPage');
+const SalesPage = lazyPage(() => import('./pages/sales/SalesPage'), 'SalesPage');
+const SalePage = lazyPage(() => import('./pages/sales/SalePage'), 'SalePage');
 const CashSessionsPage = lazyPage(() => import('./pages/cash/CashSessionsPage'), 'CashSessionsPage');
 const CashSessionPage = lazyPage(() => import('./pages/cash/CashSessionPage'), 'CashSessionPage');
 const CloseSessionPage = lazyPage(() => import('./pages/cash/CloseSessionPage'), 'CloseSessionPage');
@@ -93,6 +96,9 @@ export const routes: RouteObject[] = [
               only('prescriptions.prescriptions.read', '/b/:branchId/prescriptions/:prescriptionId', <PrescriptionPage />),
               only('prescriptions.prescriptions.verify', '/b/:branchId/prescriptions/:prescriptionId/verify', <VerifyPrescriptionPage />),
               only('prescriptions.prescriptions.read', '/prescribers', <PrescribersPage />),
+              only('sales.pos.sell', '/b/:branchId/pos', <PosPage />),
+              only('sales.sales.read', '/b/:branchId/sales', <SalesPage />),
+              only('sales.sales.read', '/b/:branchId/sales/:saleId', <SalePage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions', <CashSessionsPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId', <CashSessionPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId/close', <CloseSessionPage />),

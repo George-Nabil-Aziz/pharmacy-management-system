@@ -11,6 +11,7 @@ const PAGES: Record<string, { permission: string; path: (id: string, branchId: s
   Patient: { permission: 'patients.profiles.read', path: (id) => `/patients/${id}` },
   Prescription: { permission: 'prescriptions.prescriptions.read', path: (id, branchId) => `/b/${branchId}/prescriptions/${id}` },
   Prescriber: { permission: 'prescriptions.prescriptions.read', path: () => '/prescribers' },
+  Sale: { permission: 'sales.sales.read', path: (id, branchId) => `/b/${branchId}/sales/${id}` },
   CashSession: { permission: 'sales.cash-sessions.open-close', path: (id, branchId) => `/b/${branchId}/cash-sessions/${id}` },
   TaxCategory: { permission: 'catalog.medicines.read', path: () => '/catalog/reference-data/tax-categories' },
 };

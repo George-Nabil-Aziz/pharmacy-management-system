@@ -78,3 +78,5 @@ Controlled discounting protects margin while letting staff close sales; determin
 | TS-06-031 | Integration | Over-limit rejected, nothing persisted | US-06-06-AC4 |
 | TS-06-032 | Unit | Effective limit = max over roles; custom role default 0 | US-06-06-AC5 |
 | TS-06-033 | Security | Discount without `sales.discounts.apply` → 403 | US-06-06-AC6 |
+
+**Screen as built (2026-12-24).** A discount is entered per line or for the sale, as percentage or amount, with an optional reason for the whole sale. Users without `sales.discounts.apply` do not see it.
