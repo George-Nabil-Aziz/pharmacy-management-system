@@ -99,6 +99,12 @@ export async function apiFetchWithEtag<T = unknown>(path: string, init: ApiReque
   return { data: json as T, etag };
 }
 
+/** Adds the parameters that have a value to a path. */
+export function withQuery(path: string, params: Record<string, string | number | undefined>): string {
+  const query = new URLSearchParams(Object.entries(params).flatMap(([k, v]) => (v === undefined || v === '' ? [] : [[k, String(v)]])));
+  return query.size > 0 ? `${path}?${query}` : path;
+}
+
 /** First error code per field, ready for React Hook Form `setError`. */
 export function toFieldErrors(error: ApiError): Record<string, string> {
   return Object.fromEntries(

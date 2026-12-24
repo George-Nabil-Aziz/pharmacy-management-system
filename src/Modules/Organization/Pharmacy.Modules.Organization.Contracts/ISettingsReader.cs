@@ -59,7 +59,6 @@ public static class PharmacySettings
     public static readonly Setting<int> NearExpiryThresholdDays = new("NearExpiryThresholdDays");
     public static readonly Setting<int> DoNotSellWindowDays = new("DoNotSellWindowDays");
     public static readonly Setting<decimal> AdjustmentApprovalThresholdAmount = new("AdjustmentApprovalThresholdAmount");
-    public static readonly Setting<Guid?> DefaultTaxCategoryId = new("DefaultTaxCategoryId");
     public static readonly Setting<bool> TransfersOutEnabled = new("TransfersOutEnabled");
     public static readonly Setting<bool> TransfersInEnabled = new("TransfersInEnabled");
     public static readonly Setting<bool> LowStockNotificationsEnabled = new("LowStockNotificationsEnabled");

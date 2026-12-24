@@ -332,6 +332,9 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 50 | `PATIENTS.CONSENT_CHANGED` | SPEC-07 | Consent given/withdrawn | patient id, consent type, channel, new state | PHI |
 | 51 | `PATIENTS.DATA_EXPORTED` / `PATIENTS.ANONYMIZED` | SPEC-07 | Subject export / anonymization | patient id, file id? | PHI |
 | 52 | `PRESCRIPTIONS.VERIFIED` / `PRESCRIPTIONS.CANCELLED` | SPEC-08 | Prescription verification/cancellation | prescription id, pharmacist id, items count | PHI |
+| 52a | `PRESCRIPTIONS.CREATED` / `_UPDATED` / `_SUBMITTED` | SPEC-08 | Prescription registered; header or items edited, item resolved; submitted (FR-08-024) | prescription id, item id?, changed field names | PHI |
+| 52b | `PRESCRIPTIONS.PRESCRIBER_CREATED` / `_UPDATED` / `_DEACTIVATED` | SPEC-08 | Prescriber master data | prescriber id, diff | CFG |
+| 52c | `PRESCRIPTIONS.ATTACHMENT_ADDED` / `_REMOVED` / `_VIEWED` | SPEC-08 | Attachment uploaded, removed or opened (FR-08-013, FR-08-024) | prescription id, attachment id | PHI |
 | 53 | `PRESCRIPTIONS.DISPENSED` | SPEC-08 | Dispensing event | prescription item id, sale line id, batch id, quantity, pharmacist id | PHI |
 | 54 | `PRESCRIPTIONS.CONTROLLED_DISPENSED` | SPEC-08 | Controlled-medicine dispensing (REG-02) | as #53 + register entry id | PHI |
 | 55 | `PRESCRIPTIONS.OCR_SUGGESTION_ACCEPTED` | SPEC-08 | Pharmacist accepts/edits OCR suggestions | extraction id, fields accepted/modified/rejected counts | PHI |
@@ -348,6 +351,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 66 | `IDENTITY.INVITATION_RESENT` | SPEC-01 | Invitation link sent again (revoking an invitation is `IDENTITY.USER_DEACTIVATED`) | user id | SEC |
 | 67 | `IDENTITY.OVERRIDE_GRANTED` / `IDENTITY.OVERRIDE_DENIED` | SPEC-01 | Manager override requested at the POS | override id, approver id, permission, context type, refusal reason | SEC |
 | 68 | `IDENTITY.OVERRIDE_CONSUMED` | SPEC-01 | Manager override used by a document | override id, approver id, permission, document type and id | SEC |
+| 69 | `SALES.CASH_SESSION_OPENED` | SPEC-06 | Cash session opened | session id, opening float | FIN |
 
 Owner specs may add events; any addition must be registered here (via change to this spec) before it can be written (FR-10-006).
 

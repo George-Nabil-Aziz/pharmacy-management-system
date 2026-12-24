@@ -1,0 +1,122 @@
+{
+  "organizationTitle": "Organization settings",
+  "organizationHelp": "They apply to every branch, except where a branch has its own value.",
+  "branchTitle": "Branch settings",
+  "branchHelp": "Whatever is not set here follows the organization.",
+  "sources": {
+    "Default": "Default value",
+    "Organization": "Set for the organization",
+    "Branch": "Set for this branch"
+  },
+  "default": "Default value:",
+  "inherited": "Value without the branch's own:",
+  "useInherited": "Remove the branch's own value",
+  "notSet": "Not set",
+  "discard": "Discard changes",
+  "unsaved_zero": "No changes",
+  "unsaved_one": "1 unsaved change",
+  "unsaved_two": "{{count}} unsaved changes",
+  "unsaved_few": "{{count}} unsaved changes",
+  "unsaved_many": "{{count}} unsaved changes",
+  "unsaved_other": "{{count}} unsaved changes",
+  "range": "From {{min}} to {{max}}.",
+  "atLeast": "{{min}} or more.",
+  "areas": {
+    "formats": "Language and formats",
+    "sales": "Sales and returns",
+    "receipts": "Receipts",
+    "stock": "Stock",
+    "prescriptions": "Prescriptions",
+    "patients": "Patients",
+    "notifications": "Notifications",
+    "other": "Other settings"
+  },
+  "roles": {
+    "OWNER": "Owner",
+    "MANAGER": "Manager",
+    "PHARMACIST": "Pharmacist",
+    "CASHIER": "Cashier",
+    "ACCOUNTANT": "Accountant",
+    "INVENTORY": "Inventory keeper"
+  },
+  "names": {
+    "Currency": "Currency",
+    "DefaultLanguage": "Default language",
+    "DigitStyle": "Digits in the Arabic interface",
+    "DateFormat": "Date format",
+    "TimeFormat": "Time format",
+    "MedicineNameDisplay": "Medicine name shown first",
+    "PricesIncludeTax": "Prices include tax",
+    "RoleDiscountLimits": "Highest discount for each role (%)",
+    "ManagerOverrideTtlSeconds": "How long a manager's approval lasts (seconds)",
+    "ReturnWindowDays": "Returns accepted for (days)",
+    "AllowDirectRestockOnReturn": "Put returned items straight back on the shelf",
+    "ReturnApprovalThresholdAmount": "Return amount that needs approval",
+    "CashVarianceTolerance": "Accepted cash difference",
+    "AutoPrintReceipt": "Print the receipt automatically",
+    "DefaultReceiptFormat": "Receipt size",
+    "ReceiptLanguage": "Receipt language",
+    "ReceiptFooterAr": "Text below the receipt, in Arabic",
+    "ReceiptFooterEn": "Text below the receipt, in English",
+    "EnforcePrescriptionForRxOnly": "Never sell prescription medicines without a prescription",
+    "PrescriptionValidityDays": "Prescriptions are valid for (days)",
+    "PrescriptionAttachmentMaxSizeMb": "Largest prescription picture (MB)",
+    "PrescriptionAttachmentMaxCount": "Most pictures for one prescription",
+    "RequireAttachmentForVerification": "A picture is needed to verify a prescription",
+    "RequireConsentForMedicalData": "Patient consent is needed to record medical data",
+    "AllergyAlertMode": "When a recorded allergy matches",
+    "CollectNationalId": "Record the national ID of patients",
+    "CashVarianceNotificationThreshold": "Notify about cash differences above",
+    "LowStockNotificationsEnabled": "Low stock notifications",
+    "ExpiryNotificationsEnabled": "Expiry notifications",
+    "NearExpiryThresholdDays": "A medicine is near its expiry from (days before)",
+    "DoNotSellWindowDays": "Stop selling before the expiry (days before)",
+    "AdjustmentApprovalThresholdAmount": "Stock adjustment value that needs approval",
+    "TransfersOutEnabled": "Allow transfers to other branches",
+    "TransfersInEnabled": "Allow receiving from other branches",
+    "AllowBranchPriceOverride": "Allow a separate price for the branch",
+    "PriceChangeConfirmThresholdPercent": "Ask for confirmation when a price changes by more than (%)"
+  },
+  "help": {
+    "DefaultLanguage": "Shown to users who have not chosen a language.",
+    "AllowDirectRestockOnReturn": "With \"No\", every returned item is inspected before it is sold again.",
+    "DoNotSellWindowDays": "It cannot be longer than the near-expiry period."
+  },
+  "options": {
+    "Currency": {
+      "EGP": "Egyptian pound"
+    },
+    "DefaultLanguage": {
+      "ar": "Arabic",
+      "en": "English"
+    },
+    "DigitStyle": {
+      "Latn": "123",
+      "Arab": "١٢٣"
+    },
+    "DateFormat": {
+      "dd/MM/yyyy": "31/12/2026",
+      "yyyy-MM-dd": "2026-12-31"
+    },
+    "TimeFormat": {
+      "H12": "12 hours",
+      "H24": "24 hours"
+    },
+    "MedicineNameDisplay": {
+      "EnglishPrimary": "The English name",
+      "UiLanguagePrimary": "The name in the interface language"
+    },
+    "DefaultReceiptFormat": {
+      "Thermal80mm": "Thermal receipt, 80 mm",
+      "A4": "A4"
+    },
+    "ReceiptLanguage": {
+      "ar": "Arabic",
+      "en": "English"
+    },
+    "AllergyAlertMode": {
+      "Warn": "Warn",
+      "Block": "Block the sale"
+    }
+  }
+}

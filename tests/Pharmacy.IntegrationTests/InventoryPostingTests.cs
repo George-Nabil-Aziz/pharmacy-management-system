@@ -45,7 +45,7 @@ public sealed class InventoryPostingTests(TestPharmacy pharmacy) : InventoryTest
             }
 
             await s.AuditAsync(actor, "PROCUREMENT.RECEIPT_POSTED", "GoodsReceipt", document);
-            var number = await Service<IDocumentNumbers>().NextAsync(s.Transaction!, context.OrganizationId, context.BranchId, context.BranchCode, "GRN", context.BusinessDate, s.Ct);
+            var number = await Service<IDocumentNumbers>().NextAsync(s.Transaction!, context.OrganizationId, context.BranchId, context.BranchCode, "GRN", context.BusinessDate.Year, s.Ct);
             return Result<Posted>.Success(new Posted(number, received.BatchIds));
         });
     }

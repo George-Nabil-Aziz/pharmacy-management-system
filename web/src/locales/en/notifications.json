@@ -1,0 +1,48 @@
+{
+  "title": "Notifications",
+  "bell_zero": "Notifications",
+  "bell_one": "Notifications, 1 unread",
+  "bell_two": "Notifications, {{number}} unread",
+  "bell_few": "Notifications, {{number}} unread",
+  "bell_many": "Notifications, {{number}} unread",
+  "bell_other": "Notifications, {{number}} unread",
+  "showAll": "Show all notifications",
+  "empty": "No notifications.",
+  "markAllRead": "Mark all as read",
+  "markRead": "Mark as read",
+  "markReadOf": "Mark as read: {{title}}",
+  "dismiss": "Dismiss",
+  "dismissOf": "Dismiss: {{title}}",
+  "status": "Status",
+  "type": "Kind",
+  "notDismissed": "Everything not dismissed",
+  "statuses": {
+    "Unread": "Unread",
+    "Read": "Read",
+    "Dismissed": "Dismissed"
+  },
+  "severities": {
+    "Warning": "Warning",
+    "Critical": "Urgent"
+  },
+  "lowStock": {
+    "title": "Low stock",
+    "body": "{{medicineName}}: {{sellableQty}} left to sell; the reorder level is {{reorderMin}}."
+  },
+  "nearExpiry": {
+    "title": "Medicines near their expiry",
+    "body": "Batches near their expiry on {{businessDate}}: {{batchCount}}, worth {{valuation}}."
+  },
+  "expiredDetected": {
+    "title": "Expired medicines",
+    "body": "Batches expired on {{businessDate}}: {{batchCount}}, worth {{valuation}}. Take them off the shelf."
+  },
+  "cashVarianceAboveThreshold": {
+    "title": "Large cash difference",
+    "body": "Session of {{cashierName}} on {{businessDate}}: the difference is {{variance}}."
+  },
+  "reconciliationDriftDetected": {
+    "title": "Stock balances do not match",
+    "body": "Batches whose balance does not match their movements on {{businessDate}}: {{batchCount}}. Check them with the system administrator."
+  }
+}

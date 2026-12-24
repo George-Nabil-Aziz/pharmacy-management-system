@@ -4,7 +4,6 @@ using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Catalog.Infrastructure.Endpoints;
 using Pharmacy.Modules.Catalog.Infrastructure.Medicines;
 using Pharmacy.Modules.Catalog.Infrastructure.ReferenceData;
-using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Catalog.Infrastructure;
 
@@ -16,12 +15,12 @@ public static class CatalogModule
         .AddSingleton<CategoryService>()
         .AddSingleton<TaxCategoryService>()
         .AddSingleton<IActiveIngredientQueries, ReferenceQueries>()
-        .AddSingleton<ITaxCategoryCheck, ReferenceQueries>()
         .AddSingleton<IMedicineStockProbe, NoStockProbe>()
         .AddSingleton<MedicineService>()
         .AddSingleton<BarcodeService>()
         .AddSingleton<PriceService>()
         .AddSingleton<MedicineSearch>()
+        .AddSingleton<IMedicineSearch>(services => services.GetRequiredService<MedicineSearch>())
         .AddSingleton<MedicineList>()
         .AddSingleton<MedicineLifecycleService>()
         .AddSingleton<ICatalogQueries, CatalogQueries>()

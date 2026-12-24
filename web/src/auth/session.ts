@@ -15,6 +15,8 @@ export interface Me {
   email: string;
   roles: string[];
   permissions: string[];
+  /** May work in every branch, also in ones added later. */
+  allBranches: boolean;
   branches: Branch[];
   mustChangePassword: boolean;
 }
@@ -65,6 +67,11 @@ async function requestRefresh(): Promise<string | null> {
   const { accessToken } = (await response.json()) as { accessToken: string };
   useSession.setState({ accessToken });
   return accessToken;
+}
+
+/** The branch the user works in; undefined when they are not assigned to an active one. */
+export function useActiveBranch(): Branch | undefined {
+  return useSession((s) => s.me?.branches.find((b) => b.isDefault) ?? s.me?.branches[0]);
 }
 
 /** UI gating only; the server checks every request. */

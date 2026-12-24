@@ -1,4 +1,21 @@
 {
   "appTitle": "Pharmacy Management System",
-  "loading": "Loading…"
+  "loading": "Loading…",
+  "retry": "Try again",
+  "reload": "Reload",
+  "loadMore": "Show more",
+  "previous": "Previous",
+  "next": "Next",
+  "pages": "Pages",
+  "pageOf": "Page {{page}} of {{pages}} ({{total}} in total)",
+  "save": "Save",
+  "saved": "Saved.",
+  "cancel": "Cancel",
+  "close": "Close",
+  "edit": "Edit",
+  "all": "All",
+  "yes": "Yes",
+  "no": "No",
+  "none": "None",
+  "pageFailed": "This page could not be opened. Reload it; if that does not help, tell the system administrator."
 }

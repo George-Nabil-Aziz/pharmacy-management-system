@@ -2,6 +2,7 @@ using System.Net;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Infrastructure.Email;
+using Pharmacy.BuildingBlocks.Infrastructure.Files;
 using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Host;
 using Pharmacy.BuildingBlocks.Web;
@@ -23,6 +24,10 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DatabaseExceptionHandler>();
 builder.Services.AddHealthChecks();
 builder.Services.AddModules(builder.Configuration, builder.Environment);
+
+// Uploaded files live in a private folder and are only served through authorized endpoints (D-06).
+builder.Services.AddSingleton<IFileStorage>(_ => new LocalFileStorage(Path.Combine(builder.Environment.ContentRootPath,
+    builder.Configuration["Files:RootPath"] ?? throw new InvalidOperationException("Files:RootPath is not configured."))));
 
 // Background jobs (ADR-007 amended). Not in the integration tests: they run a job themselves when they need it.
 if (!builder.Environment.IsEnvironment("Testing"))
@@ -77,6 +82,11 @@ if (args.Length >= 2 && string.Equals(args[0], "provision", StringComparison.Ord
 
     Console.WriteLine($"Provisioned organization {result.Value!.OrganizationId}, branch {result.Value.BranchId}, owner {result.Value.OwnerUserId}. The owner must change the temporary password at first sign-in.");
     return;
+}
+
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.Services.GetRequiredService<IFileStorage>(); // a missing folder setting stops the start, not the first upload
 }
 
 app.UseMiddleware<CorrelationIdMiddleware>();

@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ApiError } from '../api/client';
+import { Button } from './Button';
 import { useErrorText } from './useErrorText';
 
 export function Alert({ tone = 'info', children }: { tone?: 'info' | 'warning' | 'danger'; children: ReactNode }) {
@@ -10,8 +13,22 @@ export function Alert({ tone = 'info', children }: { tone?: 'info' | 'warning' |
   );
 }
 
-/** Shows a failed request; renders nothing when there is no error. */
-export function ErrorAlert({ error }: { error: unknown }) {
+/**
+ * Shows a failed request; renders nothing when there is no error. When somebody else changed the record in the meantime
+ * (412) it offers to reload it.
+ */
+export function ErrorAlert({ error, onReload }: { error: unknown; onReload?: () => unknown }) {
   const errorText = useErrorText();
-  return error ? <Alert tone="danger">{errorText(error)}</Alert> : null;
+  const { t } = useTranslation();
+  if (!error) return null;
+  return (
+    <Alert tone="danger">
+      <p>{errorText(error)}</p>
+      {onReload && error instanceof ApiError && error.status === 412 && (
+        <Button variant="secondary" className="mt-3 text-ink" onClick={() => void onReload()}>
+          {t('reload')}
+        </Button>
+      )}
+    </Alert>
+  );
 }

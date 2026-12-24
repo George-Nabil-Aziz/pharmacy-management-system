@@ -5,6 +5,18 @@ export interface NavigationItem {
   /** Key in the navigation file. */
   label: string;
   permission?: string;
+  /** Entries of a group are shown together under its title (a key in the navigation file). */
+  group?: 'administration';
 }
 
-export const NAVIGATION: NavigationItem[] = [{ path: '/', label: 'home' }];
+export const NAVIGATION: NavigationItem[] = [
+  { path: '/', label: 'home' },
+  { path: '/notifications', label: 'notifications', permission: 'notifications.read' },
+  { path: '/settings/users', label: 'users', permission: 'identity.users.read', group: 'administration' },
+  { path: '/settings/roles', label: 'roles', permission: 'identity.roles.read', group: 'administration' },
+  { path: '/settings/organization', label: 'organization', permission: 'org.organization.read', group: 'administration' },
+  { path: '/settings/organization/settings', label: 'organizationSettings', permission: 'settings.organization.manage', group: 'administration' },
+  { path: '/settings/branches/:branchId', label: 'branch', permission: 'org.branches.read', group: 'administration' },
+  { path: '/settings/branches/:branchId/settings', label: 'branchSettings', permission: 'settings.branch.manage', group: 'administration' },
+  { path: '/audit', label: 'audit', permission: 'audit.logs.read', group: 'administration' },
+];

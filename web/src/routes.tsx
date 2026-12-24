@@ -1,28 +1,68 @@
+import type { ReactNode } from 'react';
 import { Navigate, type RouteObject } from 'react-router';
-import { SignedIn, SignedOut } from './auth/guards';
+import { Allowed, SignedIn, SignedOut } from './auth/guards';
 import { AppLayout } from './layout/AppLayout';
-import { ChangePasswordPage } from './pages/auth/ChangePasswordPage';
-import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
-import { LoginPage } from './pages/auth/LoginPage';
-import { SetPasswordPage } from './pages/auth/SetPasswordPage';
+import { RouteError } from './layout/RouteError';
+import { lazyPage } from './lib/lazyPage';
 import { HomePage } from './pages/home/HomePage';
+
+// Every page is its own file in the build, loaded when it is first opened.
+const LoginPage = lazyPage(() => import('./pages/auth/LoginPage'), 'LoginPage');
+const ForgotPasswordPage = lazyPage(() => import('./pages/auth/ForgotPasswordPage'), 'ForgotPasswordPage');
+const SetPasswordPage = lazyPage(() => import('./pages/auth/SetPasswordPage'), 'SetPasswordPage');
+const ChangePasswordPage = lazyPage(() => import('./pages/auth/ChangePasswordPage'), 'ChangePasswordPage');
+const UsersPage = lazyPage(() => import('./pages/users/UsersPage'), 'UsersPage');
+const NewUserPage = lazyPage(() => import('./pages/users/NewUserPage'), 'NewUserPage');
+const UserPage = lazyPage(() => import('./pages/users/UserPage'), 'UserPage');
+const RolesPage = lazyPage(() => import('./pages/users/RolesPage'), 'RolesPage');
+const AccountPage = lazyPage(() => import('./pages/account/AccountPage'), 'AccountPage');
+const OrganizationPage = lazyPage(() => import('./pages/organization/OrganizationPage'), 'OrganizationPage');
+const BranchPage = lazyPage(() => import('./pages/organization/BranchPage'), 'BranchPage');
+const OrganizationSettingsPage = lazyPage(() => import('./pages/settings/SettingsPages'), 'OrganizationSettingsPage');
+const BranchSettingsPage = lazyPage(() => import('./pages/settings/SettingsPages'), 'BranchSettingsPage');
+const AuditPage = lazyPage(() => import('./pages/audit/AuditPage'), 'AuditPage');
+const NotificationsPage = lazyPage(() => import('./pages/notifications/NotificationsPage'), 'NotificationsPage');
+
+/** A page for users with one permission. */
+const only = (permission: string, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
 
 export const routes: RouteObject[] = [
   {
-    element: <SignedOut />,
+    errorElement: <RouteError />,
     children: [
-      { path: '/login', element: <LoginPage /> },
-      { path: '/forgot-password', element: <ForgotPasswordPage /> },
-      { path: '/reset-password', element: <SetPasswordPage kind="reset" /> },
-      { path: '/accept-invitation', element: <SetPasswordPage kind="invitation" /> },
+      {
+        element: <SignedOut />,
+        children: [
+          { path: '/login', element: <LoginPage /> },
+          { path: '/forgot-password', element: <ForgotPasswordPage /> },
+          { path: '/reset-password', element: <SetPasswordPage kind="reset" /> },
+          { path: '/accept-invitation', element: <SetPasswordPage kind="invitation" /> },
+        ],
+      },
+      {
+        element: <SignedIn />,
+        children: [
+          { path: '/change-password', element: <ChangePasswordPage /> },
+          {
+            element: <AppLayout />,
+            children: [
+              { path: '/', element: <HomePage /> },
+              { path: '/settings/account', element: <AccountPage /> },
+              only('identity.users.read', '/settings/users', <UsersPage />),
+              only('identity.users.create', '/settings/users/new', <NewUserPage />),
+              only('identity.users.read', '/settings/users/:userId', <UserPage />),
+              only('identity.roles.read', '/settings/roles', <RolesPage />),
+              only('org.organization.read', '/settings/organization', <OrganizationPage />),
+              only('settings.organization.manage', '/settings/organization/settings', <OrganizationSettingsPage />),
+              only('org.branches.read', '/settings/branches/:branchId', <BranchPage />),
+              only('settings.branch.manage', '/settings/branches/:branchId/settings', <BranchSettingsPage />),
+              only('notifications.read', '/notifications', <NotificationsPage />),
+              only('audit.logs.read', '/audit', <AuditPage />),
+            ],
+          },
+        ],
+      },
+      { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
-  {
-    element: <SignedIn />,
-    children: [
-      { path: '/change-password', element: <ChangePasswordPage /> },
-      { element: <AppLayout />, children: [{ path: '/', element: <HomePage /> }] },
-    ],
-  },
-  { path: '*', element: <Navigate to="/" replace /> },
 ];

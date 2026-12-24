@@ -7,19 +7,15 @@ export type Theme = 'light' | 'dark' | 'system';
 interface Preferences {
   language: Language;
   theme: Theme;
-  setLanguage: (language: Language) => void;
-  setTheme: (theme: Theme) => void;
 }
 
-/** Kept in the browser so the right language and theme show before sign-in (index.html reads the same key). */
+/**
+ * Kept in the browser so the right language and theme show before sign-in (index.html reads the same key). Change them
+ * with chooseLanguage and chooseTheme (auth/preferences), which also save them on the server.
+ */
 export const usePreferences = create<Preferences>()(
   persist(
-    (set) => ({
-      language: 'ar',
-      theme: 'system',
-      setLanguage: (language) => set({ language }),
-      setTheme: (theme) => set({ theme }),
-    }),
+    (): Preferences => ({ language: 'ar', theme: 'system' }),
     { name: 'pms-preferences' },
   ),
 );

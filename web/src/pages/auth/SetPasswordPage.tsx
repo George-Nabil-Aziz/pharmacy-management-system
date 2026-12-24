@@ -22,7 +22,7 @@ export function SetPasswordPage({ kind }: { kind: 'reset' | 'invitation' }) {
     if (kind === 'reset') await apiFetch('/auth/password/reset', { method: 'POST', body: { token, newPassword } });
     else await apiFetch('/auth/invitations/accept', { method: 'POST', body: { token, password: newPassword } });
     setDone(true);
-  });
+  }, { password: 'newPassword' });
 
   return (
     <AuthCard title={t(`${kind}.title`)}>

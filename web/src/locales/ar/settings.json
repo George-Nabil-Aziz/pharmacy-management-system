@@ -1,0 +1,122 @@
+{
+  "organizationTitle": "إعدادات المنشأة",
+  "organizationHelp": "تسري على كل الفروع، إلا ما ضُبط على مستوى الفرع.",
+  "branchTitle": "إعدادات الفرع",
+  "branchHelp": "ما لم يُضبط هنا يأخذ قيمة المنشأة.",
+  "sources": {
+    "Default": "القيمة الافتراضية",
+    "Organization": "مضبوطة للمنشأة",
+    "Branch": "مضبوطة لهذا الفرع"
+  },
+  "default": "القيمة الافتراضية:",
+  "inherited": "القيمة عند إزالة ضبط الفرع:",
+  "useInherited": "إزالة ضبط الفرع",
+  "notSet": "غير محدد",
+  "discard": "تجاهل التغييرات",
+  "unsaved_zero": "لا توجد تغييرات",
+  "unsaved_one": "تغيير واحد لم يُحفظ",
+  "unsaved_two": "تغييران لم يُحفظا",
+  "unsaved_few": "{{count}} تغييرات لم تُحفظ",
+  "unsaved_many": "{{count}} تغييرًا لم يُحفظ",
+  "unsaved_other": "{{count}} تغيير لم يُحفظ",
+  "range": "من {{min}} إلى {{max}}.",
+  "atLeast": "{{min}} أو أكثر.",
+  "areas": {
+    "formats": "اللغة والتنسيقات",
+    "sales": "المبيعات والمرتجعات",
+    "receipts": "الإيصالات",
+    "stock": "المخزون",
+    "prescriptions": "الروشتات",
+    "patients": "المرضى",
+    "notifications": "الإشعارات",
+    "other": "إعدادات أخرى"
+  },
+  "roles": {
+    "OWNER": "المالك",
+    "MANAGER": "المدير",
+    "PHARMACIST": "الصيدلي",
+    "CASHIER": "الكاشير",
+    "ACCOUNTANT": "المحاسب",
+    "INVENTORY": "أمين المخزن"
+  },
+  "names": {
+    "Currency": "العملة",
+    "DefaultLanguage": "اللغة الافتراضية",
+    "DigitStyle": "شكل الأرقام في الواجهة العربية",
+    "DateFormat": "صيغة التاريخ",
+    "TimeFormat": "صيغة الوقت",
+    "MedicineNameDisplay": "اسم الدواء الذي يظهر أولًا",
+    "PricesIncludeTax": "الأسعار شاملة الضريبة",
+    "RoleDiscountLimits": "أقصى خصم لكل دور (%)",
+    "ManagerOverrideTtlSeconds": "مدة صلاحية موافقة المدير (بالثواني)",
+    "ReturnWindowDays": "مدة قبول المرتجع (بالأيام)",
+    "AllowDirectRestockOnReturn": "إعادة المرتجع إلى الرف مباشرة",
+    "ReturnApprovalThresholdAmount": "مبلغ المرتجع الذي يحتاج موافقة",
+    "CashVarianceTolerance": "فرق الخزينة المسموح به",
+    "AutoPrintReceipt": "طباعة الإيصال تلقائيًا",
+    "DefaultReceiptFormat": "مقاس الإيصال",
+    "ReceiptLanguage": "لغة الإيصال",
+    "ReceiptFooterAr": "نص أسفل الإيصال بالعربية",
+    "ReceiptFooterEn": "نص أسفل الإيصال بالإنجليزية",
+    "EnforcePrescriptionForRxOnly": "منع بيع أدوية الروشتة دون روشتة",
+    "PrescriptionValidityDays": "مدة صلاحية الروشتة (بالأيام)",
+    "PrescriptionAttachmentMaxSizeMb": "أقصى حجم لصورة الروشتة (ميجابايت)",
+    "PrescriptionAttachmentMaxCount": "أقصى عدد صور لكل روشتة",
+    "RequireAttachmentForVerification": "صورة الروشتة شرط للتحقق منها",
+    "RequireConsentForMedicalData": "موافقة المريض شرط لتسجيل بياناته الطبية",
+    "AllergyAlertMode": "عند وجود حساسية مسجلة",
+    "CollectNationalId": "تسجيل الرقم القومي للمرضى",
+    "CashVarianceNotificationThreshold": "إشعار عند فرق خزينة يتجاوز",
+    "LowStockNotificationsEnabled": "إشعارات نقص المخزون",
+    "ExpiryNotificationsEnabled": "إشعارات قرب انتهاء الصلاحية",
+    "NearExpiryThresholdDays": "يُعد الدواء قريب الانتهاء قبل (بالأيام)",
+    "DoNotSellWindowDays": "إيقاف البيع قبل انتهاء الصلاحية (بالأيام)",
+    "AdjustmentApprovalThresholdAmount": "قيمة التسوية المخزنية التي تحتاج موافقة",
+    "TransfersOutEnabled": "السماح بالتحويل إلى فروع أخرى",
+    "TransfersInEnabled": "السماح بالاستلام من فروع أخرى",
+    "AllowBranchPriceOverride": "السماح بسعر خاص للفرع",
+    "PriceChangeConfirmThresholdPercent": "تأكيد تغيير السعر إذا زاد على (%)"
+  },
+  "help": {
+    "DefaultLanguage": "تظهر لمن لم يختر لغة بنفسه.",
+    "AllowDirectRestockOnReturn": "عند اختيار «لا» يُفحص كل مرتجع قبل إعادته للبيع.",
+    "DoNotSellWindowDays": "لا يمكن أن تزيد على مدة «قريب الانتهاء»."
+  },
+  "options": {
+    "Currency": {
+      "EGP": "الجنيه المصري"
+    },
+    "DefaultLanguage": {
+      "ar": "العربية",
+      "en": "الإنجليزية"
+    },
+    "DigitStyle": {
+      "Latn": "123",
+      "Arab": "١٢٣"
+    },
+    "DateFormat": {
+      "dd/MM/yyyy": "31/12/2026",
+      "yyyy-MM-dd": "2026-12-31"
+    },
+    "TimeFormat": {
+      "H12": "12 ساعة",
+      "H24": "24 ساعة"
+    },
+    "MedicineNameDisplay": {
+      "EnglishPrimary": "الاسم الإنجليزي",
+      "UiLanguagePrimary": "الاسم بلغة الواجهة"
+    },
+    "DefaultReceiptFormat": {
+      "Thermal80mm": "إيصال حراري 80 مم",
+      "A4": "A4"
+    },
+    "ReceiptLanguage": {
+      "ar": "العربية",
+      "en": "الإنجليزية"
+    },
+    "AllergyAlertMode": {
+      "Warn": "تحذير",
+      "Block": "منع البيع"
+    }
+  }
+}

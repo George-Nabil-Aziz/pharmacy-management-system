@@ -50,7 +50,6 @@ public sealed class SettingsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         Item(view, "AdjustmentApprovalThresholdAmount").GetProperty("value").GetString().Should().Be("1000.00");
         Item(view, "ReceiptFooterAr").GetProperty("value").GetString().Should().BeEmpty();
         Item(view, "ReceiptFooterEn").GetProperty("value").GetString().Should().BeEmpty();
-        Item(view, "DefaultTaxCategoryId").GetProperty("value").ValueKind.Should().Be(JsonValueKind.Null);
         Item(view, "PricesIncludeTax").GetProperty("value").GetBoolean().Should().BeTrue();
         Item(view, "PricesIncludeTax").GetProperty("overridable").GetBoolean().Should().BeFalse();
         Item(view, "TransfersOutEnabled").GetProperty("value").GetBoolean().Should().BeTrue();
@@ -111,7 +110,6 @@ public sealed class SettingsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
     [InlineData(true, "AdjustmentApprovalThresholdAmount", "\"-1\"", "SETTINGS.INVALID_VALUE")]
     [InlineData(true, "AdjustmentApprovalThresholdAmount", "1000.00", "SETTINGS.INVALID_VALUE")] // money is a string
     [InlineData(true, "AdjustmentApprovalThresholdAmount", "\"1.005\"", "SETTINGS.INVALID_VALUE")]
-    [InlineData(true, "DefaultTaxCategoryId", "\"0193a0aa-1111-7000-8000-000000000001\"", "COMMON.REFERENCE_NOT_FOUND")]
     public async Task An_invalid_value_is_refused_and_nothing_is_stored(bool branch, string key, string json, string code)
     {
         var url = branch ? Branch : Organization;
@@ -164,17 +162,6 @@ public sealed class SettingsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         (await manager.PatchAsync($"/api/v1/branches/{pharmacy.OtherBranchId}/settings", Values(("AutoPrintReceipt", false)), "\"x\"")).Code.Should().Be("IDENTITY.BRANCH_ACCESS_DENIED");
     }
 
-    [Fact] // US-02-07-AC4
-    public async Task The_default_tax_category_must_be_an_active_category()
-    {
-        var category = await pharmacy.ScalarAsync<Guid>("SELECT id FROM catalog.tax_categories WHERE is_active LIMIT 1");
-
-        (await PatchAsync(pharmacy.Owner, Branch, ("DefaultTaxCategoryId", category))).Status.Should().Be(200);
-        var unknown = await PatchAsync(pharmacy.Owner, Branch, ("DefaultTaxCategoryId", Guid.CreateVersion7()));
-
-        unknown["errors"].GetProperty("DefaultTaxCategoryId")[0].GetString().Should().Be("COMMON.REFERENCE_NOT_FOUND");
-        (await ReadAsync(PharmacySettings.DefaultTaxCategoryId, pharmacy.BranchId)).Should().Be(category);
-    }
 
     [Fact] // FR-10-037: each typed key exists, and its default is valid and has the declared type
     public async Task Every_typed_setting_can_be_read()

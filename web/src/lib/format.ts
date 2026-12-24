@@ -67,3 +67,11 @@ export function medicineNames(
   const [first, second] = arabicFirst ? [medicine.nameAr, medicine.nameEn] : [medicine.nameEn, medicine.nameAr];
   return first ? { primary: first, secondary: second || null } : { primary: second ?? '', secondary: null };
 }
+
+/** The calendar day it is now in a time zone, as `2026-12-24`, moved by a number of days. */
+export function dayIn(timeZone: string, offset = 0): string {
+  const today = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date());
+  const date = new Date(`${today}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
