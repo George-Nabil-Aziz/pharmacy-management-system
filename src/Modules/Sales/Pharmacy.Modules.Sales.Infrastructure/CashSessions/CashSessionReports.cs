@@ -6,12 +6,12 @@ using Pharmacy.Modules.Sales.Domain;
 namespace Pharmacy.Modules.Sales.Infrastructure.CashSessions;
 
 /// <summary>
-/// The cash part of the X- and Z-report, all from the ledger. Every amount is positive. The counted cash and the variance
-/// are in <see cref="Session"/>. Sale completion adds the sales figures (US-06-10-AC5) together with its tables.
+/// The X- and Z-report: cash from the ledger, sales from their documents. Every amount is positive. The counted cash and the
+/// variance are in <see cref="Session"/>.
 /// </summary>
 /// <param name="Type"><c>Z</c> for a closed session, <c>X</c> (not final) for an open one.</param>
 public sealed record CashSessionReport(
-    string Type, bool Final, CashSessionView Session, decimal OpeningFloat, decimal CashSales, decimal CashVoids, decimal CashRefunds, decimal CashIn, decimal CashOut, decimal ExpectedCash);
+    string Type, bool Final, CashSessionView Session, decimal OpeningFloat, decimal CashSales, decimal CashVoids, decimal CashRefunds, decimal CashIn, decimal CashOut, decimal ExpectedCash, SalesFigures Sales);
 
 public sealed class CashSessionReports(Db db)
 {
@@ -38,7 +38,8 @@ public sealed class CashSessionReports(Db db)
         var totals = (await s.QueryAsync("SELECT type, sum(amount) FROM sales.cash_movements WHERE organization_id = @o AND cash_session_id = @id GROUP BY type",
             r => (Type: r.GetString(0), Sum: r.GetDecimal(1)), ("o", actor.OrganizationId), ("id", sessionId))).ToDictionary(t => t.Type, t => t.Sum);
         return Result<CashSessionReport>.Success(new CashSessionReport(closed ? "Z" : "X", closed, session, Total(CashMovementType.OpeningFloat), Total(CashMovementType.SaleCash),
-            Total(CashMovementType.SaleVoid), Total(CashMovementType.RefundCash), Total(CashMovementType.CashIn), Total(CashMovementType.CashOut), totals.Values.Sum()));
+            Total(CashMovementType.SaleVoid), Total(CashMovementType.RefundCash), Total(CashMovementType.CashIn), Total(CashMovementType.CashOut), totals.Values.Sum(),
+            await SalesFigures.OfAsync(s, actor.OrganizationId, sessionId)));
 
         decimal Total(CashMovementType type) => Math.Abs(totals.GetValueOrDefault(type.ToString()));
     }

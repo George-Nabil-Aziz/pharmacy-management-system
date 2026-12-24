@@ -69,6 +69,10 @@ Refund-method discipline prevents converting card payments into cash (a common f
 - Refund allocation Σ must equal the return refund total exactly (else 400 `COMMON.VALIDATION_FAILED`).
 - Card refunds do not affect expected cash.
 
+## As Built (2026-12-24)
+- The refusal `SALES.REFUND_METHOD_NOT_ALLOWED` carries `requiredOverride`; the approval covers the sale and the amount per method.
+- A return that needs both approvals at the POS needs two overrides.
+
 ## Testing Notes
 | Test ID | Type | Scenario | Covers |
 |---|---|---|---|

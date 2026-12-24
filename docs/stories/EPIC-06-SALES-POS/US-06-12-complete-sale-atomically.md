@@ -124,3 +124,5 @@ This is the core money-and-stock transaction of the product (SPEC-06 §7.3). Ato
 | TS-06-071 | Integration | Invoice numbers consecutive around a failed sale | US-06-12-AC7 |
 | TS-06-072 | Security | 403 permission, CS-07 cross-branch 403, CS-08 other-org medicine not revealed (RLS on) | US-06-12-AC8 |
 | TS-06-073 | Performance | p95 ≤ 800 ms / p99 ≤ 1.5 s at 20 cashiers × 50 branches | US-06-12-AC1 |
+
+**Screen as built (2026-12-24).** After `SALES.PRICE_MISMATCH` the payment dialog stays open with the new total and the cashier confirms again. Other refusals close it and are explained at the cart, which stays as it was.

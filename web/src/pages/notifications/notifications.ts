@@ -28,6 +28,9 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   CASH_VARIANCE_ABOVE_THRESHOLD: 'cashVarianceAboveThreshold',
   CASH_SESSION_FORCE_CLOSED: 'cashSessionForceClosed',
   CASH_SESSION_STILL_OPEN: 'cashSessionStillOpen',
+  ATTACHMENT_INFECTED: 'attachmentInfected',
+  RETURN_PENDING_APPROVAL: 'returnPendingApproval',
+  RETURN_REJECTED: 'returnRejected',
   RECONCILIATION_DRIFT_DETECTED: 'reconciliationDriftDetected',
 };
 
@@ -50,7 +53,7 @@ export function useNotificationActions() {
   });
 }
 
-const MONEY = ['valuation', 'variance'];
+const MONEY = ['valuation', 'variance', 'amount'];
 const DATES = ['businessDate'];
 
 /** The title and the text of a notification in the user's language and formats. */

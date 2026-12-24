@@ -52,5 +52,17 @@
   "cashSessionStillOpen": {
     "title": "Cash session still open",
     "body": "The session of {{cashierName}} has been open since {{businessDate}}. Ask them to close it, or count the cash and close it."
+  },
+  "attachmentInfected": {
+    "title": "Harmful file deleted",
+    "body": "A file you added to prescription {{prescriptionNumber}} contained malware and was deleted. Take a new picture and add it."
+  },
+  "returnPendingApproval": {
+    "title": "Return waiting for approval",
+    "body": "{{userName}} asks to return items of invoice {{invoiceNumber}} for {{amount}}."
+  },
+  "returnRejected": {
+    "title": "Return rejected",
+    "body": "The return of invoice {{invoiceNumber}} for {{amount}} was rejected: {{reason}}"
   }
 }

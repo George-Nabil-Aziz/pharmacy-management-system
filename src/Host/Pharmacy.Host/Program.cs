@@ -41,6 +41,12 @@ builder.Services.AddModules(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<IFileStorage>(_ => new LocalFileStorage(Path.Combine(builder.Environment.ContentRootPath,
     builder.Configuration["Files:RootPath"] ?? throw new InvalidOperationException("Files:RootPath is not configured."))));
 
+// Uploaded files are scanned for malware when the address of a ClamAV daemon is configured (OD-G-01).
+var scanner = builder.Configuration.GetSection("MalwareScanner").Get<ClamAvOptions>() ?? new ClamAvOptions();
+scanner.Validate();
+builder.Services.AddSingleton(scanner);
+builder.Services.AddSingleton<IMalwareScanner, ClamAvScanner>();
+
 // Background jobs (ADR-007 amended). Not in the integration tests: they run a job themselves when they need it.
 if (!builder.Environment.IsEnvironment("Testing"))
 {
@@ -99,6 +105,7 @@ if (args.Length >= 2 && string.Equals(args[0], "provision", StringComparison.Ord
 if (!app.Environment.IsEnvironment("Testing"))
 {
     app.Services.GetRequiredService<IFileStorage>(); // a missing folder setting stops the start, not the first upload
+    new ClamAvScanner(scanner).LogState(app.Logger, app.Environment.IsProduction());
 }
 
 app.UseMiddleware<CorrelationIdMiddleware>();

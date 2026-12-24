@@ -91,3 +91,5 @@ Prevents duplicate originals being used for fraudulent returns or claims, and lo
 | TS-06-101 | Integration | Reprint audit entry | US-06-17-AC2 |
 | TS-06-102 | Concurrency | Idempotent retry and concurrent reprints keep unique copy numbers | US-06-17-AC3 |
 | TS-06-103 | Security | 403 without permission; CS-08 other org 404 | US-06-17-AC4 |
+
+**Screen as built (2026-12-24).** "Print a copy" uses the settings of the branch, "Choose paper and language" any other combination. A print that failed is repeated with the same key, so it does not use up a copy number.

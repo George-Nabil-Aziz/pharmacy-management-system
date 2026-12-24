@@ -101,6 +101,13 @@ Segregation of duties on refunds limits fraud and errors on high-value or unusua
 - Pending return older than 7 days remains pending (no auto-expiry in v1) and is listed for managers.
 - Approval with a card refund requires the terminal reference at approval time.
 
+## As Built (2026-12-24)
+- An out-of-window return with an override reason but without an override is saved as `PendingApproval`; without a reason it is always refused.
+- The approval at the POS covers exactly the sale, the quantities and the refund total that the manager saw.
+- A pending return needs no cash session and ignores `refunds` and dispositions: the approver decides the refund, and the items are inspected afterwards.
+- The approver may refund by another method without a second approval, because `sales.returns.approve` includes it (SPEC-06 §5.2); the audit entry says so.
+- The creator can neither approve nor reject the return. Notifications: `RETURN_PENDING_APPROVAL` to managers and owners, `RETURN_REJECTED` to the creator.
+
 ## Testing Notes
 | Test ID | Type | Scenario | Covers |
 |---|---|---|---|

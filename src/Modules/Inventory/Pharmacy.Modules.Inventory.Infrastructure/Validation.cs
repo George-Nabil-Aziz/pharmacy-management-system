@@ -29,10 +29,15 @@ internal sealed class FieldErrors
         AddIf(unitCost is null || unitCost < 0 || !IsAmount(unitCost.Value), prefix + "unitCost", "INVENTORY.UNIT_COST_INVALID");
     }
 
+    /// <summary>VR-04-013: 10 to 500 characters.</summary>
+    public void Reason(string field, string? value) => AddIf(value.Clean() is not { Length: >= 10 and <= 500 }, field, "INVENTORY.REASON_REQUIRED");
+
     /// <summary>VR-04-005.</summary>
     public void SellingPrice(string field, decimal? value) => AddIf(value is not null && (value <= 0 || !IsAmount(value.Value)), field, "INVENTORY.SELLING_PRICE_INVALID");
 
     private static bool IsAmount(decimal value) => value <= 9_999_999.9999m && decimal.Round(value, 4) == value;
+
+    public IReadOnlyList<(string Field, string Code)> All => _errors;
 
     public Error? ToError() => _errors.Count == 0 ? null : Errors.Validation([.. _errors]);
 }

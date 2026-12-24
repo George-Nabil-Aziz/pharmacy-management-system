@@ -16,7 +16,9 @@ public sealed class PricingCalculatorTests
 
     private sealed record OverrideVector(Guid CartId, decimal ApprovedPercent, string Text, string Hash);
 
-    private sealed record VectorFile(IReadOnlyList<PricingVector> Pricing, IReadOnlyList<OverrideVector> DiscountOverride);
+    private sealed record VoidVector(Guid SaleId, string Text, string Hash);
+
+    private sealed record VectorFile(IReadOnlyList<PricingVector> Pricing, IReadOnlyList<OverrideVector> DiscountOverride, IReadOnlyList<VoidVector> SaleVoidOverride);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -124,6 +126,17 @@ public sealed class PricingCalculatorTests
         {
             DiscountOverrideContext.Text(vector.CartId, vector.ApprovedPercent).Should().Be(vector.Text);
             DiscountOverrideContext.Hash(vector.CartId, vector.ApprovedPercent).Should().Be(vector.Hash);
+        }
+    }
+
+    [Fact] // US-06-20: the same for a void
+    public void The_void_hash_matches_the_test_vectors()
+    {
+        Vectors.SaleVoidOverride.Should().NotBeEmpty();
+        foreach (var vector in Vectors.SaleVoidOverride)
+        {
+            SaleOverrideContext.VoidText(vector.SaleId).Should().Be(vector.Text);
+            SaleOverrideContext.Hash(vector.Text).Should().Be(vector.Hash);
         }
     }
 

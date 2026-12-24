@@ -17,5 +17,7 @@ public static class DiscountOverrideContext
 
     /// <summary>SHA-256 of the UTF-8 text as 64 lower-case hexadecimal characters.</summary>
     public static string Hash(Guid cartId, decimal approvedPercent)
-        => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Text(cartId, approvedPercent))));
+        => HashOf(Text(cartId, approvedPercent));
+
+    internal static string HashOf(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 }

@@ -113,7 +113,7 @@ public static class PricingCalculator
     /// largest line, the first of equal ones; when it must be taken away, equal lines give from the last (US-06-06-AC2).
     /// What that line cannot take without a negative share or net goes to the next largest one.
     /// </summary>
-    private static decimal[] Distribute(decimal amount, decimal[] weights)
+    internal static decimal[] Distribute(decimal amount, decimal[] weights)
     {
         var total = weights.Sum();
         if (total == 0)

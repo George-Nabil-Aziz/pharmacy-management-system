@@ -250,12 +250,8 @@ public sealed class SaleCompletionTests(TestPharmacy pharmacy) : InventoryTest(p
             (await FluentActions.Awaiting(() => Pharmacy.ExecuteAsync(sql, ("id", sold.Id))).Should().ThrowAsync<PostgresException>(sql)).Which.SqlState.Should().Be("23001", sql);
         }
 
-        // What returns and voids will change (T-5.8, T-5.9).
-        await Pharmacy.ExecuteAsync("""
-            UPDATE sales.sale_line_allocations SET returned_quantity_base_units = 10, restocked_quantity_base_units = 4 WHERE sale_line_id IN (SELECT id FROM sales.sale_lines WHERE sale_id = @id);
-            UPDATE sales.sale_lines SET returned_quantity_base_units = 10 WHERE sale_id = @id;
-            UPDATE sales.sales SET status = 'Returned' WHERE id = @id
-            """, ("id", sold.Id));
+        // A return may change its quantities and its status.
+        Completed(await drawer.ReturnAsync(sold.Id, [sold.Back(10)]));
         await FluentActions.Awaiting(() => Pharmacy.ExecuteAsync("UPDATE sales.sales SET status = 'Completed' WHERE id = @id", ("id", sold.Id))).Should().ThrowAsync<PostgresException>("a returned sale is final");
     }
 

@@ -21,16 +21,10 @@ internal static class InboundBatches
         DbSession s, StockContext context, IReadOnlyCollection<BatchKey> keys, IReadOnlyDictionary<BatchKey, decimal>? prices = null, bool allowOtherExpiry = false)
     {
         var wanted = keys.Distinct().ToList();
-        var batches = (await s.QueryAsync("""
-            SELECT id, medicine_id, batch_number, expiry_date, unit_cost, supplier_id FROM inventory.batches
-            WHERE organization_id = @o AND branch_id = @b AND medicine_id = ANY(@medicines) AND batch_number = ANY(@numbers)
-            """, r => (Id: r.GetGuid(0), Key: new BatchKey(r.GetGuid(1), r.GetString(2), r.GetFieldValue<DateOnly>(3), r.GetDecimal(4), r.Get<Guid?>("supplier_id"))),
-            ("o", context.OrganizationId), ("b", context.BranchId), ("medicines", wanted.Select(k => k.MedicineId).Distinct().ToArray()), ("numbers", wanted.Select(k => k.BatchNumber).Distinct().ToArray())))
-            .ToDictionary(b => b.Key, b => b.Id);
-
-        if (!allowOtherExpiry && ExpiryMismatch(batches.Keys, wanted) is { } mismatch)
+        var batches = await FindAsync(s, context, wanted);
+        if (!allowOtherExpiry && ExpiryMismatches(batches.Keys, wanted).FirstOrDefault() is { Key: { } wrong } mismatch)
         {
-            return Result<IReadOnlyDictionary<BatchKey, Guid>>.Failure(mismatch);
+            return Result<IReadOnlyDictionary<BatchKey, Guid>>.Failure(InventoryErrors.ExpiryMismatch(wrong.MedicineId, wrong.BatchNumber, mismatch.Existing));
         }
 
         var created = wanted.Where(k => !batches.ContainsKey(k)).ToList();
@@ -55,11 +49,27 @@ internal static class InboundBatches
         return Result<IReadOnlyDictionary<BatchKey, Guid>>.Success(batches);
     }
 
+    /// <summary>The keys whose batch number is known with another expiry date.</summary>
+    public static async Task<IReadOnlyList<BatchKey>> FindExpiryMismatchesAsync(DbSession s, StockContext context, IReadOnlyCollection<BatchKey> keys)
+    {
+        var wanted = keys.Distinct().ToList();
+        return [.. ExpiryMismatches((await FindAsync(s, context, wanted)).Keys, wanted).Select(m => m.Key)];
+    }
+
+    /// <summary>The batches of the branch with these medicines and numbers, and possibly other expiry dates.</summary>
+    private static async Task<Dictionary<BatchKey, Guid>> FindAsync(DbSession s, StockContext context, List<BatchKey> wanted)
+        => (await s.QueryAsync("""
+            SELECT id, medicine_id, batch_number, expiry_date, unit_cost, supplier_id FROM inventory.batches
+            WHERE organization_id = @o AND branch_id = @b AND medicine_id = ANY(@medicines) AND batch_number = ANY(@numbers)
+            """, r => (Id: r.GetGuid(0), Key: new BatchKey(r.GetGuid(1), r.GetString(2), r.GetFieldValue<DateOnly>(3), r.GetDecimal(4), r.Get<Guid?>("supplier_id"))),
+            ("o", context.OrganizationId), ("b", context.BranchId), ("medicines", wanted.Select(k => k.MedicineId).Distinct().ToArray()), ("numbers", wanted.Select(k => k.BatchNumber).Distinct().ToArray())))
+            .ToDictionary(b => b.Key, b => b.Id);
+
     /// <summary>
     /// One printed number has one expiry date (VR-04-006), so a second date is a typing mistake. A number that already has the
     /// wanted date is fine: the other batch is then the corrected mistake.
     /// </summary>
-    private static Error? ExpiryMismatch(IEnumerable<BatchKey> existing, IReadOnlyList<BatchKey> wanted)
+    private static IEnumerable<(BatchKey Key, DateOnly Existing)> ExpiryMismatches(IEnumerable<BatchKey> existing, List<BatchKey> wanted)
     {
         var known = existing.ToLookup(k => (k.MedicineId, k.BatchNumber), k => k.ExpiryDate);
         var requested = wanted.ToLookup(k => (k.MedicineId, k.BatchNumber), k => k.ExpiryDate);
@@ -68,10 +78,8 @@ internal static class InboundBatches
             var dates = known[(key.MedicineId, key.BatchNumber)].ToList();
             if (!dates.Contains(key.ExpiryDate) && dates.Concat(requested[(key.MedicineId, key.BatchNumber)]).FirstOrDefault(d => d != key.ExpiryDate) is var other && other != default)
             {
-                return InventoryErrors.ExpiryMismatch(key.MedicineId, key.BatchNumber, other);
+                yield return (key, other);
             }
         }
-
-        return null;
     }
 }

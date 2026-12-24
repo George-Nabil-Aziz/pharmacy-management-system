@@ -529,6 +529,13 @@ A request that fails validation or a business rule does not store an idempotency
 | NFR-05-008 | Receiving screen supports barcode scan-to-add-line with lookup p95 ≤ 300 ms (NFR-G-01), full keyboard operation, and WCAG 2.2 AA (NFR-G-08). |
 | NFR-05-009 | All procurement screens render in Arabic (RTL) and English (LTR) with EGP amounts formatted per locale (2 decimals) and dates per locale (BRQ-13). |
 
+**Goods receipt screens as built (2026-12-24, US-05-04 to US-05-08).**
+
+- **List** (`/b/{branchId}/procurement/receipts`): drafts first; filters by number, status, supplier, medicine and posting dates. **Purchase history** is its own page, reached from the list.
+- **Draft editor:** a scan or a search adds a line; Enter goes from batch to expiry, packs, bonus and cost, and back to the scanner. The expiry date is typed as on the pack (`11/2028`, `1128`) or as a whole date. Ctrl+S saves. Amounts come from the server when the draft is saved; until then a line says so. When somebody else changed the draft, the user chooses between overwriting and reloading.
+- **Posting** saves, validates and then asks for confirmation, with a reason for every line below the minimum shelf life. It sends `If-Match` and an `Idempotency-Key`.
+- **Posted receipt:** read-only, with A4 print (all columns fit the page) and, with the permission, reversal with a reason.
+
 ## 17. Security and Privacy Considerations
 
 - Supplier data contains business contact data only; no patient data is processed in this module.

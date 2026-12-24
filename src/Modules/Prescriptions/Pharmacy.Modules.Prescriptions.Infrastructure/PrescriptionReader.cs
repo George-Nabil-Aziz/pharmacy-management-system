@@ -1,6 +1,7 @@
 using Npgsql;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.BuildingBlocks.Infrastructure.Files;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Patients.Contracts;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Attachments;
@@ -8,7 +9,7 @@ using Pharmacy.Modules.Prescriptions.Infrastructure.Attachments;
 namespace Pharmacy.Modules.Prescriptions.Infrastructure;
 
 /// <summary>Reads a complete prescription and logs that it was shown. Every answer with a prescription, also to a change, comes from here.</summary>
-public sealed class PrescriptionReader(Db db, IMedicalAccessLog accessLog, IPatientDirectory patients, ICatalogQueries catalog)
+public sealed class PrescriptionReader(Db db, IMedicalAccessLog accessLog, IPatientDirectory patients, ICatalogQueries catalog, IMalwareScanner scanner)
 {
     public Task<Result<PrescriptionView>> GetAsync(BranchAccess access, Guid id, CancellationToken ct)
         => db.TransactAsync(s => ReadAsync(s, access, id), ct);
@@ -43,7 +44,7 @@ public sealed class PrescriptionReader(Db db, IMedicalAccessLog accessLog, IPati
             PatientName = patient?.FullName,
             Items = [.. items.Where(i => !i.IsRemoved)],
             RemovedItems = [.. items.Where(i => i.IsRemoved)],
-            Attachments = await AttachmentService.ListAsync(s, access, id),
+            Attachments = await AttachmentService.ListAsync(s, access, id, scanner),
             History = await HistoryAsync(s, access, id),
         });
     }

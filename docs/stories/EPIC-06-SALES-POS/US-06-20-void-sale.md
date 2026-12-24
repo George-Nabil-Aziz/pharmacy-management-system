@@ -102,6 +102,12 @@ Fixes same-day mistakes without leaving goods in `PendingInspection` (as returns
 - Controlled-medicine sale void → register reversal entry via SPEC-08 (US-08-14).
 - Override consumed by the sale stays consumed.
 
+## As Built (2026-12-24)
+- A user without `sales.sales.void` who may sell gets 403 `IDENTITY.PERMISSION_DENIED` with `requiredOverride`; with the approval of a manager (`overrideId`) the void goes through (US-01-17).
+- The 409 has a `reason`: `NotCompleted`, `OtherBusinessDate`, `CashSessionClosed` or `HasReturns`.
+- When the cash of the sale is no longer in the drawer, the void is refused with 422 `SALES.REFUND_EXCEEDS_CASH_AVAILABLE`.
+- The reversal of dispensing records and of the controlled register comes with prescription dispensing (T-6.7); until then no sale has any.
+
 ## Testing Notes
 | Test ID | Type | Scenario | Covers |
 |---|---|---|---|

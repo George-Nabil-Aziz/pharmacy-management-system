@@ -29,5 +29,11 @@
   "delete": "Delete",
   "typeToSearch": "Type to search",
   "noMatches": "Nothing found.",
-  "listFailed": "The list could not be loaded."
+  "listFailed": "The list could not be loaded.",
+  "unsaved": {
+    "title": "You have unsaved work",
+    "text": "If you leave this page, what you typed since the last save is lost.",
+    "stay": "Stay on this page",
+    "leave": "Leave without saving"
+  }
 }

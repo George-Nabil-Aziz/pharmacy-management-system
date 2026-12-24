@@ -19,6 +19,9 @@ public static class NotificationRoutes
         new("CASH_VARIANCE_ABOVE_THRESHOLD", "cashVarianceAboveThreshold", "Warning", "sales.cash-sessions.manage", ["MANAGER", "ACCOUNTANT", "OWNER"], ["cashierName", "variance", "businessDate"]),
         new("CASH_SESSION_FORCE_CLOSED", "cashSessionForceClosed", "Warning", "sales.cash-sessions.open-close", ["CASHIER", "PHARMACIST", "MANAGER", "OWNER"], ["managerName", "businessDate"]),
         new("CASH_SESSION_STILL_OPEN", "cashSessionStillOpen", "Warning", "sales.cash-sessions.manage", ["MANAGER", "OWNER"], ["cashierName", "businessDate"]),
+        new("ATTACHMENT_INFECTED", "attachmentInfected", "Critical", "prescriptions.prescriptions.read", ["CASHIER", "PHARMACIST", "MANAGER", "OWNER"], ["prescriptionNumber"]),
+        new("RETURN_PENDING_APPROVAL", "returnPendingApproval", "Warning", "sales.returns.approve", ["MANAGER", "OWNER"], ["userName", "invoiceNumber", "amount"]),
+        new("RETURN_REJECTED", "returnRejected", "Warning", "sales.returns.create", ["CASHIER", "PHARMACIST", "MANAGER", "OWNER"], ["invoiceNumber", "amount", "reason"]),
         new("RECONCILIATION_DRIFT_DETECTED", "reconciliationDriftDetected", "Critical", "inventory.stock.read", ["OWNER", "MANAGER"], ["batchCount", "businessDate"]),
     }.ToDictionary(r => r.Type, StringComparer.Ordinal);
 }

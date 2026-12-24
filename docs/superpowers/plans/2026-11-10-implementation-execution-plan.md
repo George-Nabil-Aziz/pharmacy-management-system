@@ -40,9 +40,9 @@ Updated 2026-12-24. Which acceptance criteria have a test is measured by `node s
 | 0 | T-0.1 to T-0.15 | — |
 | 1 | T-1.1 to T-1.5, T-1.7 to T-1.13 | end-to-end tests E2E-01, E2E-02 |
 | 2 | T-2.1 to T-2.7 | — |
-| 3 | T-3.1 to T-3.4 (ledger, batches, FEFO, failure guarantees) | T-3.5 to T-3.10 (in progress) |
-| 4 | T-4.1 to T-4.3, server part of T-4.4 | T-4.4 screens (in progress) |
-| 5 | T-5.1, T-5.3 to T-5.6, server part of T-5.2 and T-5.7 | T-5.2 and T-5.7 screens, T-5.8 and T-5.9 (in progress), T-5.10 |
+| 3 | T-3.1 to T-3.10 | — |
+| 4 | T-4.1 to T-4.4 | — |
+| 5 | T-5.1 to T-5.9 | T-5.10 (screens for void, returns, patient and prescription in progress) |
 | 6 | T-6.1, T-6.2, T-6.4 to T-6.6 | T-6.3, T-6.7 |
 | 7 | — | all |
 | 8 | T-8.1, T-8.3 | T-8.2 (with T-3.9) |

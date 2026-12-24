@@ -23,6 +23,15 @@ public static class NotificationType
     /// <summary>Parameters: cashierName, businessDate (when it was opened).</summary>
     public const string CashSessionStillOpen = "CASH_SESSION_STILL_OPEN";
 
+    /// <summary>To the uploader only. Parameters: prescriptionNumber.</summary>
+    public const string AttachmentInfected = "ATTACHMENT_INFECTED";
+
+    /// <summary>Parameters: userName, invoiceNumber, amount.</summary>
+    public const string ReturnPendingApproval = "RETURN_PENDING_APPROVAL";
+
+    /// <summary>Parameters: invoiceNumber, amount, reason. Only for the creator of the return.</summary>
+    public const string ReturnRejected = "RETURN_REJECTED";
+
     /// <summary>Parameters: batchCount, businessDate.</summary>
     public const string ReconciliationDriftDetected = "RECONCILIATION_DRIFT_DETECTED";
 }
@@ -38,7 +47,7 @@ public static class NotificationType
 /// A second request with the same key within 24 hours is ignored, also when both arrive at once. Examples:
 /// <c>LOW_STOCK:{branch}:{medicine}</c>, <c>NEAR_EXPIRY:{branch}:{businessDate}</c>. Null: never ignored.
 /// </param>
-/// <param name="RecipientUserId">Only this user gets it, when their role may receive the type.</param>
+/// <param name="RecipientUserId">Of the users who may receive this type, only this one, for example the creator of a document.</param>
 public sealed record NotificationRequested(
     DbTransaction Transaction,
     Guid OrganizationId,

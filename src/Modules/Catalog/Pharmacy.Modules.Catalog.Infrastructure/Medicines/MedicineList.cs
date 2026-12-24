@@ -23,15 +23,19 @@ public sealed class MedicineList(Db db)
         ["updatedAt"] = "COALESCE(m.updated_at, m.created_at)",
     };
 
-    // A category filter includes every descendant category.
-    private const string Where = """
-         WHERE m.organization_id = @o
-           AND (@status::text IS NULL OR m.status = @status)
-           AND (@category::uuid IS NULL OR m.category_id IN (
+    /// <summary>A category filter includes every descendant category.</summary>
+    internal const string InCategory = """
+        (@category::uuid IS NULL OR m.category_id IN (
                WITH RECURSIVE tree AS (
                    SELECT id FROM catalog.medicine_categories WHERE organization_id = @o AND id = @category
                    UNION SELECT c.id FROM catalog.medicine_categories c JOIN tree ON c.parent_id = tree.id WHERE c.organization_id = @o)
                SELECT id FROM tree))
+        """;
+
+    private const string Where = $"""
+         WHERE m.organization_id = @o
+           AND (@status::text IS NULL OR m.status = @status)
+           AND {InCategory}
            AND (@manufacturer::uuid IS NULL OR m.manufacturer_id = @manufacturer)
            AND (@form::uuid IS NULL OR m.dosage_form_id = @form)
            AND (@class::text IS NULL OR m.prescription_class = @class)

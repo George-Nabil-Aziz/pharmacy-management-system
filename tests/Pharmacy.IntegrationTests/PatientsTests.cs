@@ -145,7 +145,9 @@ public sealed class PatientsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         (await (await pharmacy.UserAsync(SystemRoles.Accountant)).GetAsync($"{Url}?q=protected")).Status.Should().Be(403);
         var cashier = await pharmacy.UserAsync(SystemRoles.Cashier);
         (await cashier.GetAsync($"{Url}/{patient.Id}")).Status.Should().Be(200);
-        (await cashier.PostAsync($"{Url}/{patient.Id}/consents", new { purpose = "Notifications", status = "Granted", method = "Verbal" })).Status.Should().Be(403);
+        var consent = new { purpose = "Notifications", status = "Granted", method = "Verbal" };
+        (await inventory.PostAsync($"{Url}/{patient.Id}/consents", consent)).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+        (await cashier.PostAsync($"{Url}/{patient.Id}/consents", consent)).Status.Should().Be(201, "cashiers register patients (owner decision of 2026-12-24)");
         (await cashier.GetAsync($"{Url}/{Guid.NewGuid()}")).Code.Should().Be("PATIENTS.NOT_FOUND");
     }
 

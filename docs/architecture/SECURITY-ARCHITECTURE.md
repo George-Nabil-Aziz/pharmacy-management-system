@@ -339,7 +339,7 @@ Implements ADR-006.
 | Allow-list | Prescription images and supplier documents: JPEG, PNG, PDF; imports: CSV (UTF-8), XLSX. Type decided by magic-byte sniffing, never by extension or client `Content-Type` |
 | Size limits | 10 MB images/PDF, 5 MB inventory/catalog import files (SPEC-04 FR-04-034), 20 MB other imports |
 | Content hardening | Images re-encoded server-side (strips EXIF, including GPS metadata, and polyglot payloads) before `Active`; PDFs with JavaScript or embedded files rejected; XLSX parsed without formula evaluation and without external entity resolution |
-| Malware scanning | ClamAV sidecar (OD-G-01 default candidate); files remain `Scanning` and undownloadable until clean; infected → `Quarantined`, alert, audit |
+| Malware scanning | As built (2026-12-24, OD-G-01): ClamAV daemon over TCP when `MalwareScanner:Host` is set; files are `Pending` and cannot be opened until `Clean`; `Infected` → file deleted, uploader notified, `PRESCRIPTIONS.ATTACHMENT_INFECTED` audited; no answer for 10 minutes → `ScanFailed`. An outage never opens a file. Without a scanner files are `NotScanned` and can be opened: a risk the owner accepts for the first release, with a warning at the start. Prescription attachments are the only uploads that are stored today |
 | Keys and names | Object key `{organizationId}/{purpose}/{yyyy}/{mm}/{fileObjectId}`; original file name stored sanitized for display only |
 | Download | Authorization per owning entity (patient-related files additionally access-logged, BR-G-29) → pre-signed GET ≤ 5 min (exports: 15 min, SPEC-07), `Content-Disposition: attachment` for non-images, `X-Content-Type-Options: nosniff` |
 | Buckets | Private, no public ACL or policy, server-side encryption, versioning on, separate credentials per environment with prefix-scoped permissions |
@@ -489,7 +489,7 @@ ADR-008 (amended 2026-11-10), DATABASE-DESIGN §3.10 and §10 and SYSTEM-ARCHITE
 | Audit chain verification failed or unsealed > 15 min | Any | Critical alert, Owner notification |
 | Reconciliation drift | Any new finding | Critical alert (INVENTORY-ARCHITECTURE §9) |
 | Support session started | Any | Owner notification and audit |
-| Malware detected in upload | Any | Alert, file quarantined |
+| Malware detected in upload | Any | Uploader notified, audit entry, file deleted (§7) |
 | `pms_platform` role use outside platform endpoints/jobs | Any | Critical alert |
 
 ---

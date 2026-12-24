@@ -245,6 +245,40 @@ Environment variables use .NET double-underscore nesting (for example `Connectio
 | Migrations | Optional local auto-migrate | CI/deploy migration job preferred | Mandatory pre-deploy bundle job | Mandatory approved pre-deploy bundle job; no app-start migration |
 | Diagnostics | Local authenticated tools | Restricted team access | Restricted release/operator access | Private network/operator access only; never expose Hangfire dashboard publicly |
 
+### 4.2 Malware scanner of the first release (ClamAV)
+
+Optional (OD-G-01, 2026-12-24): use it when the server can carry it. The start-up log says "Malware scanning of uploads is ON" or "OFF"; in Production "OFF" is a warning.
+
+| Key | Required | Meaning |
+|---|---|---|
+| `MalwareScanner:Host` | no | Address of the ClamAV daemon (clamd), for example `127.0.0.1`. Empty: no scanning, files are `NotScanned` |
+| `MalwareScanner:Port` | no, default 3310 | TCP port of clamd |
+| `MalwareScanner:TimeoutSeconds` | no, default 60 (1–600) | Longest time for one file |
+
+**Memory:** the ClamAV documentation recommends 3 GiB of RAM or more, one CPU of 2 GHz and 5 GiB of disk space for ClamAV alone ([docs.clamav.net](https://docs.clamav.net/)). Add this to what PostgreSQL and the application need: as our own estimate, 8 GB in total is enough and 4 GB is not (step 7 of the check below). clamd loads new signatures beside the old ones (`ConcurrentDatabaseReload`, default yes), which needs more memory for a moment; `no` avoids that, and scans wait during the reload.
+
+**Installation:**
+
+1. Windows: run the installer of [clamav.net/downloads](https://www.clamav.net/downloads). In its folder copy `conf_examples\freshclam.conf.sample` to `freshclam.conf` and `conf_examples\clamd.conf.sample` to `clamd.conf`, and delete the line `Example` in both ([configuration](https://docs.clamav.net/manual/Usage/Configuration.html)). Debian or Ubuntu: `apt install clamav-daemon clamav-freshclam`.
+2. In `clamd.conf` set `TCPSocket 3310`, `TCPAddr 127.0.0.1` and `AlertExceedsMax yes`. Leave `StreamMaxLength` at its default of 100M; it must not be below the largest attachment (20 MB). Without `AlertExceedsMax` clamd answers "OK" for a file that it did not check completely.
+3. Load the signatures with `freshclam`, then run it at least once a day: on Windows as a scheduled task, on Debian by its service.
+4. Start clamd. Windows: `clamd --install-service`, then `net start clamd` ([services](https://docs.clamav.net/manual/Usage/Services.html)); set the service to start automatically. Debian: `systemctl enable --now clamav-daemon`; if its systemd socket unit is active, the TCP address belongs there.
+5. Set `MalwareScanner:Host`, restart the application, and do the manual check below.
+
+The protocol of clamd has no password and no encryption. Keep it on the same computer and never open its port in the firewall. While clamd is down, new pictures cannot be opened and fail after 10 minutes, and controlled medicines cannot be verified. The log then says "The malware scanner does not answer".
+
+**Manual check MC-07: a real ClamAV.** Automated tests use a server that speaks the same protocol; nobody has tested with a real ClamAV yet. Covers US-08-05-AC2, US-08-05-AC3. It needs no malware: a harmless picture gets a signature of its own.
+
+| Step | Expected |
+|---|---|
+| 1. Start the application with `MalwareScanner:Host` set | The log says that scanning is ON |
+| 2. Add an ordinary photo to a prescription | "Being checked", then "Clean" within one minute without a reload; it can be opened |
+| 3. Choose another harmless picture. Run `sigtool --md5 picture.jpg > test.hdb`, put `test.hdb` into the signature folder of ClamAV, and restart clamd | clamd starts |
+| 4. Add this picture as a cashier | "Harmful file" within one minute. Only this cashier gets the notification. The audit log has "Malware found in a prescription attachment" with the name of the signature. The file is gone from `Files:RootPath` |
+| 5. Delete `test.hdb`, stop clamd and add a photo | It stays "Being checked", cannot be opened, and is "Check failed" after 10 minutes |
+| 6. Start clamd and add the photo again | "Clean" |
+| 7. Watch the memory of clamd and of the server for a day, also after an update of the signatures | The server does not swap |
+
 ## 5. Container and platform security
 
 - Run as a non-root UID, use read-only root filesystems where supported, drop unnecessary Linux capabilities, pin image digests for release, and scan base images/dependencies.

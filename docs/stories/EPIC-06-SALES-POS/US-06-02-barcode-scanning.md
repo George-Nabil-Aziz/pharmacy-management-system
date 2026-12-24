@@ -105,3 +105,5 @@ Scanning is the fastest and least error-prone way to identify the exact medicine
 | TS-06-010 | E2E | Unknown barcode: 404, cart unchanged, alert, link action by permission | US-06-02-AC3 |
 | TS-06-011 | Unit | GS1 AI 01/10/17 parsing and FEFO mismatch warning | US-06-02-AC4 |
 | TS-06-012 | Security | 403 without permission; other-org barcode 404; other branch 403 | US-06-02-AC5, US-06-02-AC6 |
+
+**Screen as built (2026-12-24).** Scans are recognised anywhere on the page. "Link the barcode to a medicine" opens a dialog and then adds the medicine to the cart. If less than a pack is left of a medicine that may be split, a scan adds one unit. AC4 (GS1, P2) is not built.

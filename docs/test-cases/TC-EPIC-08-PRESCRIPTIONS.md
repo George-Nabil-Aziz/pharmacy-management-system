@@ -786,7 +786,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC1 — Upload accepted and queued for scan**
 
@@ -797,9 +797,9 @@
 1. a user with `prescriptions.prescriptions.create` uploads a 3 MiB JPEG as `multipart/form-data` to `.../prescriptions/{id}/attachments`
 
 *Expected results*
-1. the response is 201 with `attachmentId`, `contentType = "image/jpeg"`, `sizeBytes`, `sha256`, `scanStatus`
+1. the response is 201 with `attachmentId`, `contentType = "image/jpeg"`, `sizeBytes`, `sha256`, `scanStatus = "Pending"` (`"NotScanned"` when no scanner is configured, amended 2026-12-24)
 2. the file is in the private file storage under a random id
-3. the attachment row with its details and an `AuditLog` entry exist. (amended 2026-12-24: `scanStatus = "NotScanned"` while there is no scanner)
+3. the attachment row with its details and an `AuditLog` entry exist.
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -816,7 +816,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC2 — Scan verdict Clean**
 
@@ -844,7 +844,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC3 — Infected file quarantined**
 
@@ -872,7 +872,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC4 — Type detected by signature**
 
@@ -900,7 +900,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC5 — Size and count limits**
 
@@ -929,7 +929,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC6 — Unlink before verification only**
 
@@ -958,7 +958,7 @@
 
 **Story preconditions**
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 **US-08-05-AC7 — Permission denied and closed statuses**
 

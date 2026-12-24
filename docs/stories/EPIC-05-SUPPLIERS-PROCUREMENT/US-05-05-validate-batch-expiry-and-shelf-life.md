@@ -78,3 +78,5 @@ VR-05-012, VR-05-013, VR-05-017, VR-05-018; override reason VR-05-008.
 | TS-05-023 | Integration | Manager override stored on line and audited in posting transaction | US-05-05-AC3 |
 | TS-05-024 | Security | Override reason supplied by user without permission → 403 | US-05-05-AC4 |
 | TS-05-025 | Integration | Revalidation after business-date rollover; in-receipt expiry conflict; existing-batch mismatch with/without confirmation | US-05-05-AC5 |
+
+**Screen as built (2026-12-24).** The posting dialog lists the lines below the minimum shelf life and asks for a reason for each; a posted receipt and its print show the reason.

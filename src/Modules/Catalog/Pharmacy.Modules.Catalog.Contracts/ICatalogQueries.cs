@@ -67,6 +67,18 @@ public interface ICatalogQueries
     Task<IReadOnlyDictionary<Guid, CatalogMedicine>> GetMedicinesAsync(
         Guid organizationId, Guid? branchId, IReadOnlyCollection<Guid> medicineIds, DbTransaction? transaction, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Ids of the medicines, active or not, in the order of their English names. <paramref name="search"/> matches the start of
+    /// any word of the names, or a whole code or barcode. A category includes its subcategories.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> FindIdsAsync(Guid organizationId, string? search, Guid? categoryId, CancellationToken cancellationToken);
+
+    /// <summary>The medicines with these codes or barcodes, active or not. Unknown texts are missing from the result.</summary>
+    Task<IReadOnlyDictionary<string, Guid>> FindByCodesAsync(Guid organizationId, IReadOnlyCollection<string> codes, CancellationToken cancellationToken);
+
+    /// <summary>The default low-stock threshold of every active medicine that has one, in base units (FR-03-011).</summary>
+    Task<IReadOnlyDictionary<Guid, int>> GetDefaultMinStocksAsync(Guid organizationId, CancellationToken cancellationToken);
+
     /// <summary>The medicine with a scanned or typed barcode, active or not; null when no medicine has it.</summary>
     Task<Guid?> FindByBarcodeAsync(Guid organizationId, string barcode, CancellationToken cancellationToken);
 }

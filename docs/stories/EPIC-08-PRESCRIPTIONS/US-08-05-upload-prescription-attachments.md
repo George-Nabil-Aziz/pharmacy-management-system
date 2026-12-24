@@ -45,13 +45,13 @@ The image is the primary evidence for verification and for controlled-medicine d
 
 ## Preconditions
 - Prescription exists and is not `Cancelled` or `Expired`.
-- Object storage and the malware scanning abstraction are configured (a no-op scanner is allowed only outside Production).
+- Object storage and the malware scanning abstraction are configured (without a scanner uploads are `NotScanned`; amended 2026-12-24, OD-G-01).
 
 ## Acceptance Criteria
 ### US-08-05-AC1: Upload accepted and queued for scan
 - **Given** a Draft prescription with 0 attachments and `PrescriptionAttachmentMaxSizeMb = 10`
 - **When** a user with `prescriptions.prescriptions.create` uploads a 3 MiB JPEG as `multipart/form-data` to `.../prescriptions/{id}/attachments`
-- **Then** the response is 201 with `attachmentId`, `contentType = "image/jpeg"`, `sizeBytes`, `sha256`, `scanStatus`; the file is in the private file storage under a random id; the attachment row with its details and an `AuditLog` entry exist. (amended 2026-12-24: `scanStatus = "NotScanned"` while there is no scanner)
+- **Then** the response is 201 with `attachmentId`, `contentType = "image/jpeg"`, `sizeBytes`, `sha256`, `scanStatus = "Pending"` (`"NotScanned"` when no scanner is configured, amended 2026-12-24); the file is in the private file storage under a random id; the attachment row with its details and an `AuditLog` entry exist.
 
 ### US-08-05-AC2: Scan verdict Clean
 - **Given** an attachment with `scanStatus = Pending`
@@ -102,8 +102,9 @@ The image is the primary evidence for verification and for controlled-medicine d
 | Other organization's prescription | 404 `PRESCRIPTIONS.NOT_FOUND` |
 
 ## Edge Cases
-- Scanner gives no verdict within 10 minutes → `ScanFailed` via timeout job; user may re-upload.
-- **Open before go-live (2026-12-24):** the first release has no scanner, so AC2 and AC3 cannot be met. Files stay `NotScanned` and can be opened, also in production (A-29, OD-G-01). Once a scanner exists, a production deployment without one configured must fail at startup rather than store `NotScanned` files.
+- Scanner gives no verdict within 10 minutes → `ScanFailed` via timeout job; user may re-upload. An unreachable scanner never makes a file `Clean`.
+- Production deployment without a scanner configured starts, writes a warning to its log and stores `NotScanned` files (amended 2026-12-24, owner decision OD-G-01).
+- Scanner configured later: existing `NotScanned` files are shown as `Pending`, cannot be opened, and are scanned after the new files.
 - Identical file uploaded twice (same SHA-256) is accepted as a separate attachment and shows a duplicate hint.
 - Upload to a Verified prescription is allowed (adds evidence) and does not revert verification.
 

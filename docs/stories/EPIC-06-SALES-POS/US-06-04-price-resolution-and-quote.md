@@ -102,3 +102,5 @@ Correct price resolution protects margins and customer trust; the quote endpoint
 | TS-06-021 | Integration | Missing price rejected | US-06-04-AC4 |
 | TS-06-022 | Security | 403 permission / other branch; other-org medicine not revealed | US-06-04-AC5 |
 | TS-06-023 | Performance | Quote p95 ≤ 300 ms for 50 lines | US-06-04-AC3 |
+
+**Screen as built (2026-12-24).** The quote is requested again after every change. A line that cannot be sold shows its reason, and payment stays closed.

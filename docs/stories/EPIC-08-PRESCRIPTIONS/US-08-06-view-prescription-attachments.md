@@ -89,7 +89,7 @@ Enables verification against the original while keeping patient health data priv
 | Other organization | 404 `PRESCRIPTIONS.NOT_FOUND` |
 
 ## Edge Cases
-- `NotScanned` attachments are viewable, also in production, until a malware scanner exists (open before go-live, amended 2026-12-24).
+- `NotScanned` attachments are viewable only while no malware scanner is configured (amended 2026-12-24, OD-G-01).
 - Prescription without patient: only `AuditLog` is written.
 - PDF attachments open in the browser's PDF viewer; HEIC preview depends on browser support (OD-08-04).
 

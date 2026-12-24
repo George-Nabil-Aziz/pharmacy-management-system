@@ -52,5 +52,17 @@
   "cashSessionStillOpen": {
     "title": "جلسة خزينة لم تُغلق",
     "body": "جلسة {{cashierName}} مفتوحة منذ {{businessDate}}. اطلب إغلاقها أو أغلقها بعد عدّ النقدية."
+  },
+  "attachmentInfected": {
+    "title": "حُذف ملف ضار",
+    "body": "احتوى ملف أضفته إلى الروشتة {{prescriptionNumber}} على فيروس فحُذف. التقط صورة جديدة وأضفها."
+  },
+  "returnPendingApproval": {
+    "title": "مرتجع ينتظر الموافقة",
+    "body": "{{userName}} يطلب إرجاع أصناف من الفاتورة {{invoiceNumber}} بمبلغ {{amount}}."
+  },
+  "returnRejected": {
+    "title": "رُفض المرتجع",
+    "body": "رُفض مرتجع الفاتورة {{invoiceNumber}} بمبلغ {{amount}}: {{reason}}"
   }
 }

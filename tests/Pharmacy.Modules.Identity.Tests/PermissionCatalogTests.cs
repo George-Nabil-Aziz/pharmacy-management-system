@@ -79,9 +79,23 @@ public class PermissionCatalogTests
         => SystemRoles.PermissionsOf("CASHIER").Should().BeEquivalentTo(
         [
             "catalog.medicines.read", "inventory.stock.read", "sales.pos.sell", "sales.sales.read", "sales.discounts.apply",
-            "sales.returns.create", "sales.cash-sessions.open-close", "patients.profiles.read", "prescriptions.prescriptions.read", "prescriptions.prescriptions.create",
-            "notifications.read",
+            "sales.returns.create", "sales.cash-sessions.open-close", "patients.profiles.read", "patients.profiles.manage",
+            "prescriptions.prescriptions.read", "prescriptions.prescriptions.create", "notifications.read",
         ]);
+
+    [Theory] // SPEC-01 §5.3 (owner decisions of 2026-12-24)
+    [InlineData("patients.allergy-alerts.acknowledge", "OWNER", "PHARMACIST")]
+    [InlineData("sales.returns.inspect", "OWNER", "MANAGER", "PHARMACIST")]
+    [InlineData("prescriptions.prescribers.manage", "OWNER", "PHARMACIST")]
+    [InlineData("prescriptions.controlled-register.read", "OWNER", "PHARMACIST")]
+    [InlineData("inventory.batches.override-fefo", "OWNER", "MANAGER", "PHARMACIST")]
+    [InlineData("inventory.reorder-settings.manage", "OWNER", "MANAGER", "INVENTORY")]
+    [InlineData("patients.profiles.manage", "OWNER", "MANAGER", "PHARMACIST", "CASHIER")]
+    [InlineData("catalog.costs.read", "OWNER", "ACCOUNTANT")]
+    [InlineData("sales.sales.read-cost", "OWNER", "MANAGER", "ACCOUNTANT")]
+    [InlineData("procurement.receipts.read", "OWNER", "MANAGER", "INVENTORY", "ACCOUNTANT")]
+    public void Permissions_decided_by_the_owner_belong_to_exactly_these_roles(string permission, params string[] roles)
+        => SystemRoles.All.Select(r => r.Code).Where(r => SystemRoles.PermissionsOf(r).Contains(permission)).Should().BeEquivalentTo(roles);
 
     [Fact]
     public void Manager_holds_all_inventory_procurement_and_sales_permissions_but_not_organization_settings()

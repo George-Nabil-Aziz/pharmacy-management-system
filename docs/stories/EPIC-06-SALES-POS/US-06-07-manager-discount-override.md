@@ -86,3 +86,5 @@ Implements BR-G-32 segregation: exceptions need a second, authenticated person a
 | TS-06-038 | Security | Failed approver auth counts toward lockout; rate limit 429 | US-06-07-AC5 |
 | TS-06-039 | Integration | Rollback leaves override unconsumed | US-06-07-AC6 |
 | TS-06-040 | Security | Requester without permission / other branch → 403 | US-06-07-AC7 |
+
+**Screen as built (2026-12-24).** The manager signs in inside a dialog of the POS and must give a reason. The password is sent once and not stored. When the approval expires, the POS asks for a new one.

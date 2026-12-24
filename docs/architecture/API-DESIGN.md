@@ -346,7 +346,7 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 | GET, PATCH, PUT, POST | `/api/v1/branches/{branchId}/inventory/{stock,batches,movements,medicines/{medicineId}/stock-card,fefo-preview,low-stock,near-expiry}` | `inventory.stock.read`, `inventory.batches.*`, `inventory.movements.read` | No; `If-Match` for mutable batch metadata |
 | POST | `/api/v1/inventory/recalls` | `inventory.batches.quarantine` + org-wide scope | **Yes** |
 | GET, POST, PUT | `/api/v1/branches/{branchId}/inventory/{opening-balances,adjustments,write-offs,transfers,stocktakes}` and their action routes | Corresponding `inventory.*` permissions | **Yes for posting/submit/approve/dispatch/receive actions explicitly marked required in SPEC-04**; draft writes otherwise not required |
-| GET, POST, PUT | `/api/v1/branches/{branchId}/inventory/{reorder-settings,valuation}`; `/api/v1/inventory/{valuation-snapshots,reconciliation-runs,medicines/{medicineId}/branch-availability,rebalancing-suggestions}` | `inventory.stock.read`, `reports.inventory.read`, or named `inventory.*` permission | No; reconciliation run has no key specified |
+| GET, POST, PUT | `/api/v1/branches/{branchId}/inventory/{reorder-settings,valuation}`; `/api/v1/inventory/{valuation-snapshots,reconciliation-runs,medicines/{medicineId}/branch-availability,rebalancing-suggestions}` | `inventory.stock.read`, `reports.inventory.read`, or named `inventory.*` permission | No; a second reconciliation run at the same time gets 409. `PUT reorder-settings/{medicineId}` needs `If-Match` when the setting exists. `valuation-snapshots`, `branch-availability` and `rebalancing-suggestions` are not built (amended 2026-12-24) |
 | POST | `/api/v1/branches/{branchId}/inventory/medicines/{medicineId}/stock-card/export` | `inventory.movements.read` + `reports.export` | No |
 
 ### SPEC-05 — Suppliers & Procurement
@@ -365,7 +365,8 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 |---|---|---|---|
 | GET, POST | `/api/v1/branches/{branchId}/pos/{medicines/*,quote,overrides,allergy-check,prescriptions/*}` | `sales.pos.sell` plus relevant patient/prescription permission | No |
 | GET, POST | `/api/v1/branches/{branchId}/cash-sessions[/{sessionId}[/{movements,close,force-close,report}]]` | `sales.cash-sessions.*`, `finance.cash.manage` | Required for open, movement, close, force-close |
-| POST | `/api/v1/branches/{branchId}/sales`, `/sales/{saleId}/{void,prints}` | `sales.pos.sell`, `sales.sales.void/read` | **Yes** |
+| POST | `/api/v1/branches/{branchId}/sales`, `/sales/{saleId}/{void,prints}` | `sales.pos.sell`, `sales.sales.void/read`; a void also with a manager override | **Yes** |
+| GET, POST | `/api/v1/branches/{branchId}/sales/{saleId}/{returnable,return-quote}` | `sales.returns.create` | No (read-only) |
 | GET, POST | `/api/v1/branches/{branchId}/sales-returns[/{returnId}/...]` | `sales.returns.*`, `sales.sales.read` | **Yes for create, approve/reject, disposition, and print** |
 
 ### SPEC-07 — Patient Records
@@ -485,7 +486,7 @@ Field codes of SPEC-03: `CATALOG.CODE_INVALID`, `CATALOG.PRICE_INVALID`, `CATALO
 | `COMMON.VALIDATION_FAILED`, `COMMON.IDEMPOTENCY_KEY_REQUIRED` | 400 | Invalid request or missing required key. |
 | `IDENTITY.PERMISSION_DENIED`, `SALES.CASH_SESSION_NOT_OWNED`, `SALES.SELF_APPROVAL_NOT_ALLOWED`, `SALES.CONTROLLED_DISPENSE_FORBIDDEN` | 403 | Permission, session ownership, SoD, or controlled-medicine authorization failure. |
 | `COMMON.NOT_FOUND`, `SALES.BARCODE_NOT_FOUND` | 404 | Resource or barcode absent/inaccessible. |
-| `INVENTORY.INSUFFICIENT_STOCK`, `SALES.PRICE_MISMATCH`, `SALES.CASH_SESSION_NOT_OPEN`, `SALES.CASH_SESSION_ALREADY_OPEN`, `SALES.SALE_NOT_VOIDABLE`, `SALES.SALE_NOT_RETURNABLE`, `SALES.RETURN_NOT_PENDING`, `SALES.DISPOSITION_ALREADY_SET` | 409 | Stock, quote, cash-session, or workflow conflict. |
+| `INVENTORY.INSUFFICIENT_STOCK`, `SALES.PRICE_MISMATCH`, `SALES.CASH_SESSION_NOT_OPEN`, `SALES.CASH_SESSION_ALREADY_OPEN`, `SALES.SALE_NOT_VOIDABLE`, `SALES.SALE_NOT_RETURNABLE`, `SALES.RETURN_NOT_PENDING`, `SALES.RETURN_NOT_COMPLETED`, `SALES.DISPOSITION_ALREADY_SET` | 409 | Stock, quote, cash-session, or workflow conflict. |
 | `SALES.MEDICINE_NOT_SELLABLE`, `SALES.PRICE_NOT_CONFIGURED`, `SALES.TAX_CATEGORY_MISSING`, `SALES.SPLIT_PACK_NOT_ALLOWED`, `SALES.INVALID_QUANTITY`, `SALES.EMPTY_SALE`, `SALES.DISCOUNT_LIMIT_EXCEEDED`, `SALES.OVERRIDE_INVALID`, `SALES.OVERRIDE_AUTH_FAILED`, `SALES.OVERRIDE_SELF_NOT_ALLOWED`, `SALES.PAYMENT_INSUFFICIENT`, `SALES.PAYMENT_EXCEEDS_TOTAL`, `SALES.CARD_REFERENCE_REQUIRED`, `SALES.CASH_COUNT_INVALID`, `SALES.VARIANCE_REASON_REQUIRED`, `SALES.CASH_OUT_EXCEEDS_AVAILABLE`, `SALES.BATCH_NOT_ELIGIBLE`, `SALES.RETURN_QUANTITY_EXCEEDED`, `SALES.RETURN_WINDOW_EXPIRED`, `SALES.REFUND_EXCEEDS_CASH_AVAILABLE`, `SALES.REFUND_METHOD_NOT_ALLOWED`, `SALES.RESTOCK_NOT_ALLOWED`, `SALES.PRESCRIPTION_REQUIRED`, `SALES.PRESCRIPTION_NOT_DISPENSABLE`, `SALES.PRESCRIPTION_QUANTITY_EXCEEDED`, `SALES.LOYALTY_INSUFFICIENT_POINTS` | 422 | Field or sales business-rule validation. |
 | `COMMON.IDEMPOTENCY_KEY_REUSED` | 422 | Same key with a different request. |
 | `COMMON.LOCK_TIMEOUT`, `COMMON.TRANSIENT_CONFLICT` | 503 | Lock timeout, or a deadlock or serialization failure after two retries; no business effect persisted. |

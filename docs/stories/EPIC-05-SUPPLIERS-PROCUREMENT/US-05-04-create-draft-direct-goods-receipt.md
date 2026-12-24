@@ -111,3 +111,5 @@ VR-05-008 – VR-05-011, VR-05-014 – VR-05-017. Edits/deletes only in Draft (`
 | TS-05-018 | Integration | Draft save/edit/delete leaves balances, movements, PO, ledger unchanged; deletion audited | US-05-04-AC3 |
 | TS-05-019 | Integration | Invalid quantities, zero cost with paid packs, discount > 100, 501 lines; setting disables direct receipt | US-05-04-AC4, US-05-04-AC5 |
 | TS-05-020 | Security | Missing permission and unassigned branch → 403 (CS-07); other-org supplier id → 404 (CS-08) | US-05-04-AC6 |
+
+**Screen as built (2026-12-24).** The draft editor is made for scanner and keyboard: scan, then Enter from field to field. Amounts appear when the draft is saved. Saving over a change of somebody else asks whether to overwrite or reload.

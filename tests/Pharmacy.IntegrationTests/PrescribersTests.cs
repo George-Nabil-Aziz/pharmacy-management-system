@@ -121,4 +121,19 @@ public sealed class PrescribersTests(TestPharmacy pharmacy) : IClassFixture<Test
         shown["prescriberLicenseSnapshot"].GetString().Should().Be("L1");
         (await pharmacy.Owner.PatchAsync($"{pharmacy.Prescriptions()}/{old.Id}", new { notes = "Call the clinic" }, shown.ETag)).Status.Should().Be(200, "the prescriber did not change");
     }
+
+    [Fact] // US-08-02-AC4, TS-08-008
+    public async Task A_cashier_adds_prescribers_but_cannot_change_them()
+    {
+        var cashier = await pharmacy.UserAsync(SystemRoles.Cashier);
+        var created = await cashier.PostAsync(Url, new { fullName = "Dr. Kept As Is" });
+        created.Status.Should().Be(201, created.Text);
+
+        var update = await cashier.PatchAsync($"{Url}/{created.Id}", new { fullName = "Dr. Changed" }, created.ETag);
+        var deactivate = await cashier.PostAsync($"{Url}/{created.Id}/deactivate", null, created.ETag);
+
+        (update.Status, update.Code).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
+        (deactivate.Status, deactivate.Code).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
+        (await pharmacy.ScalarAsync<bool>("SELECT is_active AND full_name = 'Dr. Kept As Is' FROM prescriptions.prescribers WHERE id = @id", ("id", created.Id))).Should().BeTrue();
+    }
 }

@@ -48,7 +48,7 @@ Full traceability for investigations, disputes, and audits (BRQ-04, BRQ-12).
 ### US-04-08-AC1: Ordered stock card with running balance
 - **Given** batch B of medicine M has movements OpeningBalance +100, Sale −3, SalesReturn +1, AdjustmentDecrease −2
 - **When** a user with `inventory.movements.read` calls `GET /api/v1/branches/A/inventory/medicines/M/stock-card?batchId=B`
-- **Then** rows are returned in BatchSequence order with balanceAfter 100, 97, 98, 96, each with type, quantityDelta, source document type, document number, link, user display name, occurredAt (branch local time), and businessDate
+- **Then** rows are returned in BatchSequence order with balanceAfter 100, 97, 98, 96, each with type, quantityDelta, source document type, document number, link, user display name, occurredAt (branch local time), and businessDate (amended 2026-12-24: the user is given by id and occurredAt in UTC, the client shows the name and local time)
 
 ### US-04-08-AC2: Cursor pagination and filters
 - **Given** medicine M has 1,500 movements across 4 batches
@@ -58,7 +58,7 @@ Full traceability for investigations, disputes, and audits (BRQ-04, BRQ-12).
 ### US-04-08-AC3: Export
 - **Given** a user with `inventory.movements.read` and `reports.export`
 - **When** the stock card export is requested for ≤ 100,000 rows as XLSX
-- **Then** a file is produced with the same columns and Arabic/English headers per user language; for > 100,000 rows a background export is created (202 with export id) and completion is notified
+- **Then** a file is produced with the same columns and Arabic/English headers per user language; for > 100,000 rows a background export is created (202 with export id) and completion is notified (amended 2026-12-24: first release CSV only, above 100,000 rows 422 `INVENTORY.EXPORT_TOO_LARGE`)
 
 ### US-04-08-AC4: Cost columns gated
 - **Given** a user without `reports.inventory.read`

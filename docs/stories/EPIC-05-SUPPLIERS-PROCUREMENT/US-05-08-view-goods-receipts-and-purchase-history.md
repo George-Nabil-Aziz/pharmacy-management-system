@@ -99,3 +99,5 @@ Purchase history drives negotiation with distributors (cost and bonus terms) and
 | TS-05-038 | Integration | History excludes Draft and Reversed receipts | US-05-08-AC3 |
 | TS-05-039 | Security | Org-wide history 403 without scope; Owner sees all branches | US-05-08-AC4 |
 | TS-05-040 | Security | Unassigned branch 403 (CS-07); no-permission 403; other-org receipt id 404 (CS-08) | US-05-08-AC5 |
+
+**Screen as built (2026-12-24).** Receipts and purchase history are two pages. The A4 print has every column of the receipt, including discount, net amount and unit cost.
