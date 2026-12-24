@@ -17,8 +17,8 @@ public sealed record CartItem(CatalogMedicine Medicine, string Unit, int Quantit
 
     public int QuantityBaseUnits => Unit == Pack ? Quantity * Medicine.PackSize : Quantity;
 
-    /// <summary>The line at the catalog price of the branch.</summary>
-    public CartLine AtCatalogPrice() => new([new PricePart(Unit == Pack ? Medicine.PackPrice : Medicine.BaseUnitPrice!.Value, Quantity)], Medicine.TaxRatePercent, Discount);
+    /// <summary>Price of the branch for one pack or base unit, as the line is sold. A batch can have its own price.</summary>
+    public decimal CatalogPrice => Unit == Pack ? Medicine.PackPrice : Medicine.BaseUnitPrice!.Value;
 }
 
 public sealed record Cart(IReadOnlyList<CartItem> Items, Discount? InvoiceDiscount);

@@ -13,4 +13,11 @@ internal static class SalesErrors
     public static readonly Error SplitPackNotAllowed = new("SALES.SPLIT_PACK_NOT_ALLOWED", "This medicine is sold in whole packs only.", ErrorKind.Unprocessable);
     public static readonly Error DiscountLimitExceeded = new("SALES.DISCOUNT_LIMIT_EXCEEDED", "The discount is above your limit. A manager must approve it.", ErrorKind.Unprocessable);
     public static readonly Error OverrideInvalid = new("SALES.OVERRIDE_INVALID", "The manager approval does not cover this discount or is no longer valid.", ErrorKind.Unprocessable);
+    public static readonly Error PrescriptionRequired = new("SALES.PRESCRIPTION_REQUIRED", "This medicine is sold only with a prescription.", ErrorKind.Unprocessable);
+    public static readonly Error ControlledDispenseForbidden = new("SALES.CONTROLLED_DISPENSE_FORBIDDEN", "A controlled medicine needs a verified prescription and a pharmacist.", ErrorKind.Forbidden);
+    public static readonly Error SaleNotFound = new("COMMON.NOT_FOUND", "The sale was not found.", ErrorKind.NotFound);
+
+    /// <summary>409 with the current quote, so that the POS can show the new prices.</summary>
+    public static Error PriceMismatch(Pricing.Quote quote)
+        => new("SALES.PRICE_MISMATCH", "The total has changed.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["quote"] = quote });
 }

@@ -16,6 +16,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { ReasonDialog } from '../../ui/ReasonDialog';
 import { Facts, Section } from '../../ui/Section';
+import { PatientPrescriptions } from '../prescriptions/PatientPrescriptions';
 import { AccessLog } from './AccessLog';
 import { Allergies } from './Allergies';
 import { Consents } from './Consents';
@@ -34,6 +35,7 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
   const { t } = useTranslation('patients');
   const format = useFormatSettings();
   const [canManage, canReadMedical, canReadLog] = [useCan('patients.profiles.manage'), useCan('patients.medical.read'), useCan('patients.access-logs.read')];
+  const canReadPrescriptions = useCan('prescriptions.prescriptions.read');
   const [open, setOpen] = useState<'deactivate' | 'reactivate' | null>(null);
   const [message, setMessage] = useState(useHistoryMessage());
   const active = p.status === 'Active';
@@ -82,6 +84,7 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
         />
       </Section>
       <Consents patientId={p.id} canRecord={canManage && active} />
+      {canReadPrescriptions && <PatientPrescriptions patientId={p.id} />}
       {canReadMedical && (
         <OnDemand title={t('allergies.title')} help={t('allergies.logged')} openLabel={t('allergies.open')}>
           <Allergies patientId={p.id} active={active} />

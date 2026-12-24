@@ -1,7 +1,10 @@
 import { z } from 'zod';
+import { apiFetch, withQuery } from '../../api/client';
 import { useActiveBranch } from '../../auth/session';
 import { asText, orNull, requiredText, wholeOrNull, wholeText } from '../../lib/fields';
 import { toWesternDigits } from '../../lib/format';
+import type { Choice } from '../../ui/Combobox';
+import type { Page } from '../../ui/DataTable';
 
 export const PATIENTS = ['org', 'patients'];
 
@@ -43,6 +46,18 @@ export function searchParams(text: string): { q: string } | { phone: string } | 
   if (/^\+?[\d\s()-]+$/.test(typed)) return typed.replace(/\D/g, '').length >= 6 ? { phone: typed } : null;
   return typed.length >= 2 ? { q: typed } : null;
 }
+
+/** Search of the active patients for a Combobox. The marks around the phone number keep its order in an Arabic line. */
+export const patientChoices = {
+  queryKey: [...PATIENTS, 'choices'],
+  minLength: 2,
+  search: async (text: string): Promise<Choice[]> => {
+    const params = searchParams(text);
+    if (!params) return [];
+    const { items } = await apiFetch<Page<PatientListItem>>(withQuery('/patients', { ...params, pageSize: 20 }));
+    return items.map((p) => ({ id: p.id, label: `${p.fullName} · \u2066${p.maskedPhone}\u2069` }));
+  },
+};
 
 const INVALID_BIRTH = 'PATIENTS.INVALID_BIRTH_DATE';
 export const BIRTH_KINDS = ['none', 'date', 'year', 'age'] as const;

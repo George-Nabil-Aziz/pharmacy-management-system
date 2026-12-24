@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.Modules.Procurement.Infrastructure.Endpoints;
+using Pharmacy.Modules.Procurement.Infrastructure.Receipts;
 using Pharmacy.Modules.Procurement.Infrastructure.Suppliers;
 
 namespace Pharmacy.Modules.Procurement.Infrastructure;
@@ -11,8 +12,13 @@ public static class ProcurementModule
     public static IServiceCollection AddProcurementModule(this IServiceCollection services)
         => services
             .AddSingleton<SupplierService>()
-            .AddSingleton<SupplierContactService>();
+            .AddSingleton<SupplierContactService>()
+            .AddSingleton<ReceiptReader>()
+            .AddSingleton<ReceiptDraftService>()
+            .AddSingleton<ReceiptPostingService>()
+            .AddSingleton<ReceiptQueries>()
+            .AddSingleton<PurchaseHistory>();
 
     public static IEndpointRouteBuilder MapProcurementEndpoints(this IEndpointRouteBuilder app)
-        => app.MapSupplierEndpoints();
+        => app.MapSupplierEndpoints().MapReceiptEndpoints();
 }

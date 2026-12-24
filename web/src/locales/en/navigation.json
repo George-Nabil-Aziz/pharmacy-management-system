@@ -25,5 +25,6 @@
   "referenceData": "Medicine lists",
   "suppliers": "Suppliers",
   "patients": "Patients",
-  "cashSessions": "Cash sessions"
+  "cashSessions": "Cash sessions",
+  "prescriptions": "Prescriptions"
 }

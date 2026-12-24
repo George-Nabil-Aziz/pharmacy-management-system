@@ -20,7 +20,11 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
     .Enrich.With<RedactingEnricher>()
     .WriteTo.Console(new CompactJsonFormatter()));
 
-builder.Services.AddProblemDetails();
+// Only unhandled exceptions have no code of their own (API-DESIGN §5).
+builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
+{
+    if (c.ProblemDetails.Status == StatusCodes.Status500InternalServerError) c.ProblemDetails.Extensions.TryAdd("code", "COMMON.INTERNAL_ERROR");
+});
 builder.Services.AddExceptionHandler<DatabaseExceptionHandler>();
 builder.Services.AddHealthChecks();
 builder.Services.AddModules(builder.Configuration, builder.Environment);

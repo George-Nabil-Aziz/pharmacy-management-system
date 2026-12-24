@@ -71,6 +71,8 @@
     "ExpiryNotificationsEnabled": "Expiry notifications",
     "NearExpiryThresholdDays": "A medicine is near its expiry from (days before)",
     "DoNotSellWindowDays": "Stop selling before the expiry (days before)",
+    "MinRemainingShelfLifeDaysOnReceipt": "Shortest shelf life accepted from suppliers (days)",
+    "AllowReceiptWithoutPurchaseOrder": "Receive goods without a purchase order",
     "AdjustmentApprovalThresholdAmount": "Stock adjustment value that needs approval",
     "TransfersOutEnabled": "Allow transfers to other branches",
     "TransfersInEnabled": "Allow receiving from other branches",
