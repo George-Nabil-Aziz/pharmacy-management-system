@@ -6,6 +6,7 @@ using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Inventory.Domain;
 using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
+using Pharmacy.Modules.Inventory.Infrastructure.Stock;
 using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Inventory.Infrastructure.Batches;
@@ -14,7 +15,7 @@ namespace Pharmacy.Modules.Inventory.Infrastructure.Batches;
 public sealed record BatchFilter(Guid? MedicineId, string? Status, DateOnly? ExpiryFrom, DateOnly? ExpiryTo, string? BatchNumber, Guid? SupplierId, bool? OnlyWithStock, int? Page, int? PageSize);
 
 /// <summary>Batch list and detail of a branch (US-04-01).</summary>
-public sealed class BatchQueries(Db db, StockContexts contexts, ISettingsReader settings, ICatalogQueries catalog)
+public sealed class BatchQueries(Db db, StockContexts contexts, ISettingsReader settings, ICatalogQueries catalog, DocumentNumbers numbers)
 {
     internal const string CostPermission = "reports.inventory.read";
 
@@ -83,7 +84,7 @@ public sealed class BatchQueries(Db db, StockContexts contexts, ISettingsReader 
 
         return medicineId is null
             ? Result<BatchView>.Failure(InventoryErrors.NotFound)
-            : Result<BatchView>.Success((await ReadAsync(actor, context, [id], [medicineId.Value], ct)).Single() with { Movements = movements });
+            : Result<BatchView>.Success((await ReadAsync(actor, context, [id], [medicineId.Value], ct)).Single() with { Movements = await numbers.AddAsync(actor.OrganizationId, movements, ct) });
     }
 
     private async Task<List<BatchView>> ReadAsync(Actor actor, StockContext context, Guid[] ids, Guid[] medicineIds, CancellationToken ct)

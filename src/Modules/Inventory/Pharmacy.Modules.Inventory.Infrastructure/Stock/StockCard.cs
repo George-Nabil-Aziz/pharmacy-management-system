@@ -16,7 +16,7 @@ namespace Pharmacy.Modules.Inventory.Infrastructure.Stock;
 public sealed record MovementFilter(Guid? BatchId, string? Type, DateOnly? From, DateOnly? To, bool? NewestFirst, string? Cursor, int? Limit);
 
 /// <summary>Movements of a medicine or of the whole branch, with the running balance of each batch (US-04-08).</summary>
-public sealed class StockCard(Db db, ICatalogQueries catalog)
+public sealed class StockCard(Db db, ICatalogQueries catalog, DocumentNumbers numbers)
 {
     private const int MaxLimit = 200;
     private const int MaxExportRows = 100_000;
@@ -71,13 +71,13 @@ public sealed class StockCard(Db db, ICatalogQueries catalog)
 
         var withCosts = actor.Can(BatchQueries.CostPermission);
         string[] header = arabic
-            ? ["رقم التشغيلة", "التسلسل", "تاريخ العمل", "الوقت (UTC)", "النوع", "الكمية", "الرصيد بعد الحركة", "نوع المستند", "معرف المستند", "تكلفة الوحدة"]
-            : ["Batch", "Sequence", "Business date", "Time (UTC)", "Type", "Quantity", "Balance after", "Document type", "Document id", "Unit cost"];
+            ? ["رقم التشغيلة", "التسلسل", "تاريخ العمل", "الوقت (UTC)", "النوع", "الكمية", "الرصيد بعد الحركة", "نوع المستند", "رقم المستند", "معرف المستند", "تكلفة الوحدة"]
+            : ["Batch", "Sequence", "Business date", "Time (UTC)", "Type", "Quantity", "Balance after", "Document type", "Document number", "Document id", "Unit cost"];
         var csv = new StringBuilder(Csv.Line([.. withCosts ? header : header[..^1]]));
         foreach (var m in rows)
         {
             object?[] fields = [m.BatchNumber, m.BatchSequence, m.BusinessDate, m.OccurredAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), m.Type, m.QuantityDelta, m.BalanceAfter,
-                m.SourceDocumentType, m.SourceDocumentId, m.UnitCost];
+                m.SourceDocumentType, m.SourceDocumentNumber, m.SourceDocumentId, m.UnitCost];
             csv.Append(Csv.Line(withCosts ? fields : fields[..^1]));
         }
 
@@ -97,8 +97,13 @@ public sealed class StockCard(Db db, ICatalogQueries catalog)
 
     private async Task<List<MovementView>> ReadAsync(Actor actor, Guid branchId, Guid? medicineId, MovementFilter filter, string order, long cursor, int limit, CancellationToken ct)
     {
-        await using var s = await db.OpenAsync(ct);
-        return await s.QueryAsync(MovementView.Select + Where + order + " LIMIT @limit", r => MovementView.Map(r, actor.Can(BatchQueries.CostPermission)),
-            ("o", actor.OrganizationId), ("b", branchId), ("medicine", medicineId), ("batch", filter.BatchId), ("type", filter.Type), ("from", filter.From), ("to", filter.To), ("cursor", cursor), ("limit", limit));
+        List<MovementView> movements;
+        await using (var s = await db.OpenAsync(ct))
+        {
+            movements = await s.QueryAsync(MovementView.Select + Where + order + " LIMIT @limit", r => MovementView.Map(r, actor.Can(BatchQueries.CostPermission)),
+                ("o", actor.OrganizationId), ("b", branchId), ("medicine", medicineId), ("batch", filter.BatchId), ("type", filter.Type), ("from", filter.From), ("to", filter.To), ("cursor", cursor), ("limit", limit));
+        }
+
+        return await numbers.AddAsync(actor.OrganizationId, movements, ct);
     }
 }

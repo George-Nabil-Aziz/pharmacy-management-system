@@ -105,6 +105,38 @@ public sealed class InventoryStockTests(TestPharmacy pharmacy) : InventoryTest(p
         Items(await Pharmacy.Owner.GetAsync($"{Url}/movements?newestFirst=true&limit=1"))[0].GetProperty("type").GetString().Should().Be("AdjustmentDecrease");
     }
 
+    [Fact] // US-04-08-AC1, AC3, TS-04-054: a document gets its number after its stock is posted
+    public async Task The_card_shows_the_numbers_of_sales_and_receipts()
+    {
+        var medicine = (await Pharmacy.MedicineAsync(new { packSize = 10, price = new { packPrice = 10 }, prescriptionClass = "OTC" })).Id;
+        var supplier = (await Pharmacy.Owner.PostAsync("/api/v1/suppliers", new { nameEn = Unique("Supplier") })).Id;
+        var expiry = $"{(await Pharmacy.StockContextAsync()).BusinessDate.AddYears(2):yyyy-MM-dd}";
+        var receipts = $"/api/v1/branches/{Pharmacy.BranchId}/goods-receipts";
+        async Task<ApiResponse> Receive(string batch)
+        {
+            var draft = await Pharmacy.Owner.PostAsync(receipts, new { supplierId = supplier, supplierDeliveryDate = $"{DateTime.UtcNow.AddDays(-1):yyyy-MM-dd}", lines = new[] { new { medicineId = medicine, batchNumber = batch, expiryDate = expiry, paidPacks = 5, bonusPacks = 0, unitCostPerPack = 6m, discountPercent = 0m } } });
+            draft.Status.Should().Be(201, draft.Text);
+            var posted = await Pharmacy.Owner.PostAsync($"{receipts}/{draft.Id}/post", key: Guid.NewGuid().ToString());
+            posted.Status.Should().Be(200, posted.Text);
+            return posted;
+        }
+
+        var kept = await Receive("B1");
+        var sale = await (await Pharmacy.DrawerAsync()).SoldAsync(10, SaleData.Line(medicine));
+        var reversed = await Receive("B2");
+        (await Pharmacy.Owner.PostAsync($"{receipts}/{reversed.Id}/reverse", new { reason = "Delivered to the wrong branch" }, key: Guid.NewGuid().ToString())).Status.Should().Be(200);
+        string?[] expected = [kept["number"].GetString(), sale["invoiceNumber"].GetString(), reversed["number"].GetString(), reversed["number"].GetString()];
+
+        var rows = Items(await Pharmacy.Owner.GetAsync($"{Url}/medicines/{medicine}/stock-card"));
+        rows.Select(r => r.GetProperty("type").GetString()).Should().Equal("Receipt", "Sale", "Receipt", "ReceiptReversal");
+        rows.Select(r => r.GetProperty("sourceDocumentNumber").GetString()).Should().Equal(expected);
+        rows[1].GetProperty("sourceDocumentId").GetGuid().Should().Be(sale.Id);
+        var batch = await Pharmacy.Owner.GetAsync($"{Url}/batches/{rows[0].GetProperty("batchId").GetGuid()}");
+        batch["movements"].EnumerateArray().Select(m => m.GetProperty("sourceDocumentNumber").GetString()).Should().Equal(expected[1], expected[0]);
+        var file = (await Pharmacy.Owner.PostAsync($"{Url}/medicines/{medicine}/stock-card/export")).Text;
+        expected.Should().OnlyContain(number => file.Contains($",{number},", StringComparison.Ordinal));
+    }
+
     [Theory] // US-04-08-AC2, TS-04-055
     [InlineData(false)]
     [InlineData(true)]
@@ -157,7 +189,7 @@ public sealed class InventoryStockTests(TestPharmacy pharmacy) : InventoryTest(p
         var file = await Pharmacy.Owner.PostAsync($"{url}?type=Sale");
         file.Status.Should().Be(200, file.Text);
         var lines = file.Text.TrimStart('\uFEFF').Split("\r\n");
-        lines[0].Should().Be("Batch,Sequence,Business date,Time (UTC),Type,Quantity,Balance after,Document type,Document id,Unit cost");
+        lines[0].Should().Be("Batch,Sequence,Business date,Time (UTC),Type,Quantity,Balance after,Document type,Document number,Document id,Unit cost");
         lines[1].Should().StartWith("'-1A,2,").And.Contain(",Sale,-3,97,Sale,").And.EndWith(",12.5000");
         lines.Should().HaveCount(3);
         (await Pharmacy.Owner.PostAsync($"{url}?lang=ar")).Text.Should().Contain("رقم التشغيلة");

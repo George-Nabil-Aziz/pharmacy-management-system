@@ -84,7 +84,7 @@ public sealed record MovementView(
     Guid Id, Guid BatchId, string BatchNumber, long BatchSequence, string Type, int QuantityDelta, int BalanceAfter, string SourceDocumentType, Guid SourceDocumentId, Guid? SourceLineId,
     DateTimeOffset OccurredAt, DateOnly BusinessDate, Guid UserId, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? UnitCost, [property: JsonIgnore] long Position)
 {
-    /// <summary>Only for adjustments, write-offs and opening balances; other documents belong to other modules.</summary>
+    /// <summary>The printed number. <c>DocumentNumbers</c> adds it for documents of other modules.</summary>
     public string? SourceDocumentNumber { get; init; }
 
     internal const string Select = """

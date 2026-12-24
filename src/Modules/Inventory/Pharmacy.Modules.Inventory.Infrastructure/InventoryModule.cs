@@ -22,6 +22,7 @@ public static class InventoryModule
         .AddSingleton<StockBranches>()
         .AddSingleton<IInventoryLedger, InventoryLedger>()
         .AddSingleton<IInventoryAllocation, InventoryAllocation>()
+        .AddSingleton<DocumentNumbers>()
         .AddSingleton<BatchQueries>()
         .AddSingleton<BatchCorrection>()
         .AddSingleton<IBackgroundJob, ExpiryJob>()
