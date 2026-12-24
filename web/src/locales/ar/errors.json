@@ -3,6 +3,7 @@
   "COMMON.REQUIRED": "هذا الحقل مطلوب.",
   "COMMON.VALIDATION_FAILED": "بعض الحقول غير صحيحة. راجعها وحاول مرة أخرى.",
   "COMMON.NOT_FOUND": "السجل غير موجود.",
+  "COMMON.DUPLICATE": "هذه القيمة مكررة.",
   "COMMON.NETWORK_ERROR": "تعذّر الوصول إلى الخادم. تأكد من الاتصال وحاول مرة أخرى.",
   "COMMON.CONCURRENCY_CONFLICT": "عدّل شخص آخر هذا السجل. أعد تحميله وحاول مرة أخرى.",
   "COMMON.LOCK_TIMEOUT": "البيانات مشغولة. حاول بعد لحظات.",
