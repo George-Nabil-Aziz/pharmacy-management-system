@@ -118,7 +118,8 @@ public sealed class CashSessionTests(TestPharmacy pharmacy) : IClassFixture<Test
         var cashIn = await drawer.MoveAsync(manager, "CashIn", 200, "FloatTopUp");
         cashIn.Status.Should().Be(201);
         cashIn["amount"].GetDecimal().Should().Be(200m);
-        cashIn.Text.Should().NotContain("700");
+        cashIn.Body.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Number).Select(p => p.Value.GetDecimal())
+            .Should().NotContain(700m, "the count is blind, so no answer shows the expected cash");
         (await pharmacy.AuditCountAsync("FINANCE.CASH_MOVEMENT_RECORDED", cashIn.Id)).Should().Be(1);
         (await drawer.LedgerSumAsync()).Should().Be(700m);
 

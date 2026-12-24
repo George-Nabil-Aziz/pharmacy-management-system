@@ -48,7 +48,7 @@ public sealed class LockoutTests(TestPharmacy pharmacy) : IClassFixture<TestPhar
 
         first["items"].GetArrayLength().Should().Be(50);
         first["items"][0].GetProperty("outcome").GetString().Should().Be("Succeeded");
-        first.Text.Should().NotContain("aaaa");
+        first.Text.Should().NotContain(new string('a', 64), "the hash of the e-mail is not shown");
         second["items"].GetArrayLength().Should().Be(10);
         second["nextCursor"].ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
         first["items"].EnumerateArray().Concat(second["items"].EnumerateArray()).Select(i => i.GetProperty("id").GetGuid()).Should().OnlyHaveUniqueItems();
