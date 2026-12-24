@@ -223,6 +223,7 @@ public sealed class InventoryCorrectionTests(TestPharmacy pharmacy) : InventoryT
         (await Pharmacy.BalanceAsync(batch)).Should().Be((25, 0, 2L, "Active"));
         (await Pharmacy.BalanceAsync(quarantined)).Should().Be((0, 0, 2L, "Quarantined"));
         (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM inventory.stock_movements WHERE source_document_id = @d AND type = 'WriteOffDamaged' AND source_document_type = 'WriteOff'", ("d", posted.Id))).Should().Be(2);
+        (await Pharmacy.AuditCountAsync("INVENTORY.WRITE_OFF_POSTED", posted.Id)).Should().Be(1);
     }
 
     [Fact] // US-04-13-AC2, AC3, AC4, TS-04-090 … TS-04-092
