@@ -35,6 +35,11 @@ const PatientsPage = lazyPage(() => import('./pages/patients/PatientsPage'), 'Pa
 const NewPatientPage = lazyPage(() => import('./pages/patients/PatientForm'), 'NewPatientPage');
 const EditPatientPage = lazyPage(() => import('./pages/patients/PatientForm'), 'EditPatientPage');
 const PatientPage = lazyPage(() => import('./pages/patients/PatientPage'), 'PatientPage');
+const PrescriptionsPage = lazyPage(() => import('./pages/prescriptions/PrescriptionsPage'), 'PrescriptionsPage');
+const NewPrescriptionPage = lazyPage(() => import('./pages/prescriptions/NewPrescriptionPage'), 'NewPrescriptionPage');
+const PrescriptionPage = lazyPage(() => import('./pages/prescriptions/PrescriptionPage'), 'PrescriptionPage');
+const VerifyPrescriptionPage = lazyPage(() => import('./pages/prescriptions/VerifyPrescriptionPage'), 'VerifyPrescriptionPage');
+const PrescribersPage = lazyPage(() => import('./pages/prescriptions/PrescribersPage'), 'PrescribersPage');
 const CashSessionsPage = lazyPage(() => import('./pages/cash/CashSessionsPage'), 'CashSessionsPage');
 const CashSessionPage = lazyPage(() => import('./pages/cash/CashSessionPage'), 'CashSessionPage');
 const CloseSessionPage = lazyPage(() => import('./pages/cash/CloseSessionPage'), 'CloseSessionPage');
@@ -77,6 +82,11 @@ export const routes: RouteObject[] = [
               only('patients.profiles.manage', '/patients/new', <NewPatientPage />),
               only('patients.profiles.read', '/patients/:patientId', <PatientPage />),
               only('patients.profiles.manage', '/patients/:patientId/edit', <EditPatientPage />),
+              only('prescriptions.prescriptions.read', '/b/:branchId/prescriptions', <PrescriptionsPage />),
+              only('prescriptions.prescriptions.create', '/b/:branchId/prescriptions/new', <NewPrescriptionPage />),
+              only('prescriptions.prescriptions.read', '/b/:branchId/prescriptions/:prescriptionId', <PrescriptionPage />),
+              only('prescriptions.prescriptions.verify', '/b/:branchId/prescriptions/:prescriptionId/verify', <VerifyPrescriptionPage />),
+              only('prescriptions.prescriptions.read', '/prescribers', <PrescribersPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions', <CashSessionsPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId', <CashSessionPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId/close', <CloseSessionPage />),

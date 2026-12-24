@@ -49,7 +49,9 @@
     "Medicine": "Medicine",
     "TaxCategory": "Tax category",
     "CashSession": "Cash session",
-    "CashMovement": "Cash movement"
+    "CashMovement": "Cash movement",
+    "Prescription": "Prescription",
+    "Prescriber": "Prescriber"
   },
   "fields": {
     "fullName": "Full name",
@@ -125,6 +127,13 @@
     "type": "Type",
     "amount": "Amount",
     "reasonCategory": "Purpose",
-    "note": "Note"
+    "note": "Note",
+    "prescriberId": "Prescriber ID",
+    "specialty": "Specialty",
+    "clinicName": "Clinic or hospital",
+    "itemCount": "Items",
+    "itemId": "Item ID",
+    "attachmentId": "Attachment ID",
+    "checklistVersion": "Checklist version"
   }
 }

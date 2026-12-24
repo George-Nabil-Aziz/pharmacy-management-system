@@ -17,11 +17,13 @@ interface Props {
   /** Where the found choices are kept; the typed text is added to it. */
   queryKey: QueryKey;
   search: (text: string) => Promise<Choice[]>;
+  /** Letters to type before the search starts, where the server needs some. */
+  minLength?: number;
   ref?: Ref<HTMLInputElement>;
 }
 
 /** Choice from a list too long for a select: type a part of the name, then pick with the arrows and Enter or the mouse. */
-export function Combobox({ label, error, hint, value, onChange, queryKey, search, ref }: Props) {
+export function Combobox({ label, error, hint, value, onChange, queryKey, search, minLength = 0, ref }: Props) {
   const { t } = useTranslation();
   const id = useId();
   /** What is being typed; null while the chosen value is shown. */
@@ -29,8 +31,9 @@ export function Combobox({ label, error, hint, value, onChange, queryKey, search
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const text = useDelayed((typed ?? '').trim());
-  const found = useQuery({ queryKey: [...queryKey, text], queryFn: () => search(text), enabled: open });
-  const choices = found.data ?? [];
+  const tooShort = text.length < minLength;
+  const found = useQuery({ queryKey: [...queryKey, text], queryFn: () => search(text), enabled: open && !tooShort });
+  const choices = (!tooShort && found.data) || [];
 
   const finish = () => {
     setOpen(false);
@@ -105,7 +108,7 @@ export function Combobox({ label, error, hint, value, onChange, queryKey, search
             </ul>
             {choices.length === 0 && (
               <p role="status" className="px-3 py-2 text-muted">
-                {t(found.isPending ? 'loading' : found.isError ? 'listFailed' : 'noMatches')}
+                {t(tooShort ? 'typeToSearch' : found.isPending ? 'loading' : found.isError ? 'listFailed' : 'noMatches')}
               </p>
             )}
           </div>

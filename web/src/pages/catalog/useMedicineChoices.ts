@@ -1,0 +1,21 @@
+import { apiFetch, withQuery } from '../../api/client';
+import { localized } from '../../lib/localName';
+import { useMedicineNames } from '../../lib/useMedicineNames';
+import { usePreferences } from '../../stores/preferences';
+import type { Choice } from '../../ui/Combobox';
+import { MEDICINES, type MedicineListItem } from './catalog';
+
+/** Search of the active medicines by name, ingredient, code or barcode for a Combobox: `<Combobox {...useMedicineChoices()} … />`. */
+export function useMedicineChoices() {
+  const names = useMedicineNames();
+  const language = usePreferences((s) => s.language);
+  return {
+    queryKey: [...MEDICINES, 'choices', language],
+    minLength: 2,
+    search: async (q: string): Promise<Choice[]> =>
+      (await apiFetch<{ items: MedicineListItem[] }>(withQuery('/catalog/medicines/search', { q }))).items.map((m) => ({
+        id: m.id,
+        label: [names(m).primary, m.strengthText, localized(m.dosageForm, language)].filter(Boolean).join(' · '),
+      })),
+  };
+}
