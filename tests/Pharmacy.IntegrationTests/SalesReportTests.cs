@@ -15,14 +15,10 @@ namespace Pharmacy.IntegrationTests;
 
 /// <summary>
 /// The report framework, daily sales and gross profit (US-09-01, US-09-03, US-09-05, US-09-18). Sales are made through the API on
-/// a day chosen with the clock; every test has its own days. The golden totals are those of SPEC-09 §6.3, calculated by hand, without its return, void
-/// and expense: criteria that need them are not named here and stay open until returns and voids are merged.
+/// a day chosen with the clock; every test has its own days. The worked example of the specification: ReferenceDayTests.
 /// </summary>
 public sealed class SalesReportTests(TestPharmacy pharmacy) : IClassFixture<TestPharmacy>, IAsyncLifetime
 {
-    private static readonly string[] Amounts = ["saleCount", "grossSales", "discounts", "salesReturns", "netSales", "netTaxCollected", "voidCount", "voidedAmount", "averageBasket"];
-    private static readonly string[] Profit = ["netSales", "cogsSold", "cogsRestocked", "cogs", "grossProfit", "grossMarginPct"];
-
     public Task InitializeAsync() => pharmacy.PricesIncludeTaxAsync(false);
 
     public async Task DisposeAsync()
@@ -30,8 +26,6 @@ public sealed class SalesReportTests(TestPharmacy pharmacy) : IClassFixture<Test
         pharmacy.Factory.Clock.Now = null;
         await pharmacy.AssertSalesAsync();
     }
-
-    private static object Amount(decimal value) => new { type = "Amount", value };
 
     /// <summary>A medicine sold by the piece, with one batch.</summary>
     private async Task<Guid> MedicineAsync(decimal price, decimal cost, decimal taxRate = 0, string? name = null, Guid? category = null)
@@ -42,65 +36,6 @@ public sealed class SalesReportTests(TestPharmacy pharmacy) : IClassFixture<Test
         })).Id;
         await pharmacy.BatchAsync(medicine, 1000, Date("2029-01-01"), cost);
         return medicine;
-    }
-
-    private static decimal[] Method(JsonElement row, string method)
-    {
-        var payment = row.GetProperty("payments").EnumerateArray().Single(p => p.GetProperty("method").GetString() == method);
-        return [payment.GetProperty("received").GetDecimal(), payment.GetProperty("refunded").GetDecimal()];
-    }
-
-    /// <summary>The sales of SPEC-09 §6.3: S1 and S2 on 2026-11-09 and the sale of the day before.</summary>
-    private async Task<(Guid A, Guid B)> ReferenceSalesAsync()
-    {
-        pharmacy.Factory.Clock.Now = null;
-        var drawer = await pharmacy.DrawerAsync();
-        var (a, b) = (await MedicineAsync(50, 35, name: CatalogData.Unique("A")), await MedicineAsync(25, 15, taxRate: 14, name: CatalogData.Unique("B")));
-        pharmacy.SetClock("2026-11-08T10:00:00");
-        await drawer.SoldAsync(100, Line(a, 2));
-        pharmacy.SetClock("2026-11-09T10:00:00");
-        await drawer.SoldAsync(480, Line(a, 10, discount: Amount(20)));
-        Completed(await drawer.SellAsync(114, [Line(b, 4)], [Card(114)]));
-        pharmacy.SetClock("2026-11-10T10:00:00");
-        return (a, b);
-    }
-
-    [Fact] // FR-09-006, FR-09-011, FR-09-012, FR-09-015, FR-09-016, FR-09-040, FR-09-041: SPEC-09 §6.3 without E3, E4 and E5
-    public async Task Golden_totals_of_the_worked_example()
-    {
-        var (a, b) = await ReferenceSalesAsync();
-        const string period = "?from=2026-11-08&to=2026-11-10";
-
-        var daily = await pharmacy.Owner.ReportAsync("sales/daily" + period);
-        var rows = daily.Items();
-        rows.Select(r => r.GetProperty("businessDate").GetString()).Should().Equal("2026-11-08", "2026-11-09", "2026-11-10");
-        rows[0].Numbers(Amounts).Should().Equal(1, 100, 0, 0, 100, 0, 0, 0, 100);
-        rows[1].Numbers(Amounts).Should().Equal(2, 600, 20, 0, 580, 14, 0, 0, 290);
-        rows[2].Numbers(Amounts).Should().Equal(0, 0, 0, 0, 0, 0, 0, 0, null);
-        daily["totals"].Numbers(Amounts).Should().Equal(3, 700, 20, 0, 680, 14, 0, 0, 226.67m);
-        Method(rows[1], "Cash").Concat(Method(rows[1], "Card")).Should().Equal(480, 0, 114, 0);
-        Method(daily["totals"], "Cash").Concat(Method(daily["totals"], "Card")).Should().Equal(580, 0, 114, 0);
-        (daily["totals"].TryGetProperty("businessDate", out _), daily["totalCount"].GetInt32()).Should().Be((false, 3));
-
-        var byDay = await pharmacy.Owner.ReportAsync("profit" + period);
-        byDay.Items()[1].Numbers(Profit).Should().Equal(580, 410, 0, 410, 170, 29.31m);
-        byDay.Items()[2].Numbers(Profit).Should().Equal(0, 0, 0, 0, 0, null);
-        byDay["totals"].Numbers(Profit).Should().Equal(680, 480, 0, 480, 200, 29.41m);
-
-        var byMedicine = await pharmacy.Owner.ReportAsync("profit?groupBy=medicine&from=2026-11-09&to=2026-11-09");
-        byMedicine.Items().Select(r => r.GetProperty("medicine").GetProperty("id").GetGuid()).Should().Equal(a, b);
-        byMedicine.Items()[0].Numbers(Profit).Should().Equal(480, 350, 0, 350, 130, 27.08m);
-        byMedicine.Items()[1].Numbers(Profit).Should().Equal(100, 60, 0, 60, 40, 40);
-        byMedicine["totals"].Numbers(Profit).Should().Equal(580, 410, 0, 410, 170, 29.31m);
-
-        var csv = await pharmacy.Owner.CsvAsync("sales/daily" + period + "&format=csv&page=2&pageSize=1");
-        csv.Select(l => string.Join(',', l)).Should().Equal(
-            "Business date,Sales,Gross sales,Discounts,Returns,Net sales,Net tax collected,Cash received,Cash refunded,Card received,Card refunded,Average basket,Voided sales,Voided amount",
-            "2026-11-08,1,100.00,0.00,0.00,100.00,0.00,100.00,0.00,0.00,0.00,100.00,0,0.00",
-            "2026-11-09,2,600.00,20.00,0.00,580.00,14.00,480.00,0.00,114.00,0.00,290.00,0,0.00",
-            "2026-11-10,0,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,,0,0.00",
-            "Total,3,700.00,20.00,0.00,680.00,14.00,580.00,0.00,114.00,0.00,226.67,0,0.00");
-        (await pharmacy.Owner.CsvAsync("sales/daily" + period + "&format=csv&lang=ar"))[0][5].Should().Be("صافي المبيعات");
     }
 
     [Fact] // US-09-01-AC1, TS-09-001
@@ -197,24 +132,71 @@ public sealed class SalesReportTests(TestPharmacy pharmacy) : IClassFixture<Test
         await drawer.SoldAsync(102.6m, Line(medicine, 2, discount: Percent(10)));
 
         var row = (await pharmacy.Owner.ReportAsync("sales/daily?preset=Today"))["totals"];
-        row.Numbers(Amounts).Should().Equal(1, 100, 10, 0, 90, 12.6m, 0, 0, 90);
-        Method(row, "Cash").Should().Equal(102.6m, 0);
+        row.Numbers(Daily).Should().Equal(1, 100, 10, 0, 90, 12.6m, 0, 0, 90);
+        row.Method("Cash").Should().Equal(102.6m, 0);
     }
 
-    [Fact] // The row is written directly: this shows how the report reads a voided sale, not that voiding works (T-5.8)
-    public async Task A_sale_marked_as_voided_is_only_in_the_void_figures()
+    [Fact] // US-09-03-AC4, TS-09-020, and the tax of a return (SPEC-09 §6.2)
+    public async Task A_return_counts_on_its_own_date()
     {
         var drawer = await pharmacy.DrawerAsync();
-        var medicine = await MedicineAsync(50, 35);
-        pharmacy.SetClock("2026-05-10T10:00:00");
-        await drawer.SoldAsync(100, Line(medicine, 2));
-        var voided = await drawer.SoldAsync(50, Line(medicine));
-        await pharmacy.ExecuteAsync("UPDATE sales.sales SET status = 'Voided', voided_at = now(), voided_by_user_id = @u, void_reason = 'Wrong customer' WHERE id = @id", ("id", voided.Id), ("u", pharmacy.OwnerId));
+        var medicine = await MedicineAsync(100, 35, taxRate: 14);
+        pharmacy.SetClock("2026-10-30T10:00:00");
+        var sale = await drawer.SoldAsync(228, Line(medicine, 2));
+        pharmacy.SetClock("2026-11-02T10:00:00");
+        const string october = "sales/daily?from=2026-10-01&to=2026-10-31";
+        var before = await pharmacy.Owner.ReportAsync(october);
 
-        var row = (await pharmacy.Owner.ReportAsync("sales/daily?preset=Today"))["totals"];
-        row.Numbers(Amounts).Should().Equal(1, 100, 0, 0, 100, 0, 1, 50, 100);
-        Method(row, "Cash").Should().Equal(100, 0);
-        (await pharmacy.Owner.ReportAsync("profit?preset=Today"))["totals"].Numbers(Profit).Should().Equal(100, 70, 0, 70, 30, 30);
+        Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(2)]));
+
+        var after = await pharmacy.Owner.ReportAsync(october);
+        after["totals"].GetRawText().Should().Be(before["totals"].GetRawText());
+        after["totals"].Numbers(Daily).Should().Equal(1, 200, 0, 0, 200, 28, 0, 0, 200);
+        var row = (await pharmacy.Owner.ReportAsync("sales/daily?preset=Today")).Items().Should().ContainSingle().Subject;
+        row.Numbers(Daily).Should().Equal(0, 0, 0, 200, -200, -28, 0, 0, null);
+        row.Method("Cash").Concat(row.Method("Card")).Should().Equal(0, 228, 0, 0);
+    }
+
+    [Fact] // US-09-05-AC5, TS-09-035, BR-09-005; a return that waits for its approval is in no figure
+    public async Task Costs_come_back_on_the_day_of_the_restock()
+    {
+        var (cashier, manager) = (await pharmacy.DrawerAsync(), await CashDrawer.OpenAsync(await pharmacy.UserAsync(SystemRoles.Manager), 2000));
+        var medicine = await MedicineAsync(50, 35);
+        pharmacy.SetClock("2026-05-20T10:00:00");
+        var sale = await cashier.SoldAsync(2000, Line(medicine, 40));
+        var pending = Completed(await cashier.ReturnAsync(sale.Id, [sale.Back(2)]));
+        var discarded = Completed(await cashier.ReturnAsync(sale.Id, [sale.Back(1)]));
+        var waiting = Completed(await cashier.ReturnAsync(sale.Id, [sale.Back(30)]));
+        waiting["status"].GetString().Should().Be("PendingApproval");
+        (await manager.User.InspectAsync(discarded, "Discarded")).Status.Should().Be(200);
+        const string profit = "profit?from=2026-05-20&to=2026-05-21";
+
+        (await pharmacy.Owner.ReportAsync("profit?preset=Today"))["totals"].Numbers(Profit).Should().Equal(1850, 1400, 0, 1400, 450, 24.32m);
+        pharmacy.SetClock("2026-05-21T10:00:00");
+        (await manager.User.InspectAsync(pending, "Restocked")).Status.Should().Be(200);
+
+        var rows = (await pharmacy.Owner.ReportAsync(profit)).Items();
+        rows[0].Numbers(Profit).Should().Equal(1850, 1400, 0, 1400, 450, 24.32m);
+        rows[1].Numbers(Profit).Should().Equal(0, 0, 70, -70, 70, null);
+
+        (await manager.ApproveAsync(waiting.Id)).Status.Should().Be(200);
+        rows = (await pharmacy.Owner.ReportAsync(profit)).Items();
+        rows[0].Numbers(Profit).Should().Equal([1850, 1400, 0, 1400, 450, 24.32m], "the return belongs to the day of its approval");
+        rows[1].Numbers(Profit).Should().Equal(-1500, 0, 70, -70, -1430, 95.33m);
+    }
+
+    [Fact] // US-09-05-AC4: net sales of zero after a return that was thrown away
+    public async Task A_discarded_return_leaves_its_cost_without_a_margin()
+    {
+        var drawer = await pharmacy.DrawerAsync();
+        var medicine = await MedicineAsync(50, 35, name: CatalogData.Unique("E"));
+        pharmacy.SetClock("2026-05-10T10:00:00");
+        var sale = await drawer.SoldAsync(50, Line(medicine));
+        (await pharmacy.Owner.InspectAsync(Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(1)])), "Discarded")).Status.Should().Be(200);
+
+        var row = (await pharmacy.Owner.ReportAsync("profit?groupBy=medicine&preset=Today")).Items().Should().ContainSingle().Subject;
+        row.Numbers(Profit).Should().Equal(0, 35, 0, 35, -35, null);
+        row.GetProperty("negativeMargin").GetBoolean().Should().BeTrue();
     }
 
     [Fact] // US-09-05-AC3, TS-09-033, and the margin without net sales (BR-09-007)
@@ -256,8 +238,8 @@ public sealed class SalesReportTests(TestPharmacy pharmacy) : IClassFixture<Test
         row.Numbers(Profit).Should().Equal(30, 5, 0, 5, 25, 83.33m); // 1.00 (0.9999 rounded) + 4.00 + 0.00
     }
 
-    [Fact] // FR-09-012, RC-01, RC-03, RC-05, RC-09 for sales; returns and voids join when they are merged
-    public async Task Every_view_of_random_sales_adds_up_to_the_same_figures()
+    [Fact] // US-09-03-AC3, TS-09-019, TS-09-036, FR-09-012, SAC-09-02: RC-01, RC-02, RC-03, RC-05, RC-09
+    public async Task Every_view_of_random_sales_voids_and_returns_adds_up_to_the_same_figures()
     {
         var random = new Random(9017);
         await pharmacy.PricesIncludeTaxAsync(true);
@@ -271,29 +253,60 @@ public sealed class SalesReportTests(TestPharmacy pharmacy) : IClassFixture<Test
             var total = (await drawer.SellAsync(0, lines, []))["quote"].GetProperty("totalAmount").GetDecimal();
             var card = random.Next(3) switch { 0 => 0, 1 => total, _ => decimal.Round(total / 3, 2) };
             object[] payments = card == 0 ? [Cash(total)] : card == total ? [Card(total)] : [Card(card), Cash(total)];
-            Completed(await drawer.SellAsync(total, lines, payments));
+            var sale = Completed(await drawer.SellAsync(total, lines, payments));
+            switch (random.Next(5))
+            {
+                case 0:
+                    (await pharmacy.Owner.VoidAsync(sale.Id)).Status.Should().Be(200);
+                    break;
+                case 1 or 2:
+                    await ReturnAsync(sale, random.Next(lines.Length));
+                    break;
+            }
         }
 
-        const string period = "from=2026-03-01&to=2026-03-05";
+        // Part of a line, on the day of the sale or later, inspected on a later day or not at all.
+        async Task ReturnAsync(ApiResponse sale, int line)
+        {
+            var back = sale.Back(random.Next(1, sale["lines"][line].GetProperty("quantityBaseUnits").GetInt32() + 1), line);
+            pharmacy.SetClock($"2026-03-0{random.Next(5, 7)}T11:00:00");
+            var quote = await drawer.User.PostAsync(pharmacy.Url($"/{sale.Id}/return-quote"), new { lines = new[] { back } });
+            object[] refunds = [.. quote["refunds"].EnumerateArray().Select(r => (Method: r.GetProperty("method").GetString(), Amount: r.GetProperty("amount").GetDecimal())).Select(r => r.Method == "Card" ? CardRefund(r.Amount) : CashRefund(r.Amount))];
+            var done = Completed(await drawer.ReturnAsync(sale.Id, [back], refunds));
+            pharmacy.SetClock($"2026-03-0{random.Next(6, 8)}T12:00:00");
+            var disposition = random.Next(3) switch { 0 => "Discarded", 1 => null, _ => "Restocked" };
+            if (disposition is not null) (await pharmacy.Owner.InspectAsync(done, disposition)).Status.Should().Be(200);
+        }
+
+        pharmacy.SetClock("2026-03-08T10:00:00");
+        const string period = "from=2026-03-01&to=2026-03-07";
+        const string dates = "BETWEEN '2026-03-01' AND '2026-03-07'";
         var daily = await pharmacy.Owner.ReportAsync("sales/daily?" + period);
         foreach (var row in daily.Items().Append(daily["totals"]))
         {
             var n = row.Numbers("grossSales", "discounts", "salesReturns", "netSales", "netTaxCollected");
             n[3].Should().Be(n[0] - n[1] - n[2]);
-            (n[3] + n[4]).Should().Be(Method(row, "Cash")[0] + Method(row, "Card")[0], "what was sold is what was paid (RC-03)");
+            var (cash, card) = (row.Method("Cash"), row.Method("Card"));
+            (n[3] + n[4]).Should().Be(cash[0] - cash[1] + card[0] - card[1], "what was sold is what was paid (RC-03)");
         }
 
-        foreach (var field in new[] { "saleCount", "grossSales", "discounts", "netSales", "netTaxCollected" })
+        foreach (var field in new[] { "saleCount", "grossSales", "discounts", "salesReturns", "netSales", "netTaxCollected", "voidCount", "voidedAmount" })
         {
             daily["totals"].GetProperty(field).GetDecimal().Should().Be(daily.Items().Sum(r => r.GetProperty(field).GetDecimal()), field);
         }
 
-        (await pharmacy.ScalarAsync<decimal>("SELECT sum(net_amount) FROM sales.sales WHERE business_date BETWEEN '2026-03-01' AND '2026-03-05'")).Should().Be(daily["totals"].GetProperty("netSales").GetDecimal());
-        var cost = await pharmacy.ScalarAsync<decimal>("SELECT -sum(round(quantity_delta * unit_cost, 2)) FROM inventory.stock_movements WHERE type = 'Sale' AND business_date BETWEEN '2026-03-01' AND '2026-03-05'");
+        var totals = daily["totals"].Numbers("salesReturns", "voidCount");
+        totals.Should().OnlyContain(n => n > 0, "the data has returns and voids");
+        var net = await pharmacy.ScalarAsync<decimal>($"""
+            SELECT (SELECT sum(net_amount) FROM sales.sales WHERE status <> 'Voided' AND business_date {dates}) - (SELECT sum(refund_total - tax_refund_total) FROM sales.sales_returns WHERE status = 'Completed' AND business_date {dates})
+            """);
+        daily["totals"].GetProperty("netSales").GetDecimal().Should().Be(net);
+        var cost = await pharmacy.ScalarAsync<decimal>($"SELECT -sum(round(quantity_delta * unit_cost, 2)) FROM inventory.stock_movements WHERE type IN ('Sale', 'SaleVoid', 'SalesReturn') AND business_date {dates}");
         foreach (var group in new[] { "day", "medicine", "category" })
         {
             var profit = await pharmacy.Owner.ReportAsync($"profit?groupBy={group}&{period}");
-            profit["totals"].Numbers("netSales", "cogs").Should().Equal(daily["totals"].GetProperty("netSales").GetDecimal(), cost);
+            profit["totals"].Numbers("netSales", "cogs").Should().Equal([net, cost], "the cost is what the stock ledger says (RC-05)");
+            profit["totals"].GetProperty("cogsRestocked").GetDecimal().Should().BePositive("the data has restocked returns");
             profit.Items().Sum(r => r.GetProperty("grossProfit").GetDecimal()).Should().Be(profit["totals"].GetProperty("grossProfit").GetDecimal(), group);
         }
     }

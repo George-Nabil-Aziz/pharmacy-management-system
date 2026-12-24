@@ -8,6 +8,12 @@ namespace Pharmacy.IntegrationTests;
 /// <summary>Calls of the reports and reading of their answers.</summary>
 internal static class ReportData
 {
+    /// <summary>Fields of a row of the daily sales report.</summary>
+    public static readonly string[] Daily = ["saleCount", "grossSales", "discounts", "salesReturns", "netSales", "netTaxCollected", "voidCount", "voidedAmount", "averageBasket"];
+
+    /// <summary>Fields of a row of the gross profit report.</summary>
+    public static readonly string[] Profit = ["netSales", "cogsSold", "cogsRestocked", "cogs", "grossProfit", "grossMarginPct"];
+
     public static DateOnly Date(string date) => DateOnly.Parse(date, CultureInfo.InvariantCulture);
 
     /// <summary>Moves the clock of the API, given in UTC. Create users before: their token must be valid now.</summary>
@@ -28,6 +34,13 @@ internal static class ReportData
     /// <summary>The numbers in these fields; null where the field is null.</summary>
     public static decimal?[] Numbers(this JsonElement element, params string[] fields)
         => [.. fields.Select(f => element.GetProperty(f)).Select(v => v.ValueKind == JsonValueKind.Null ? (decimal?)null : v.GetDecimal())];
+
+    /// <summary>Received and refunded with this payment method in a row of the daily sales report.</summary>
+    public static decimal[] Method(this JsonElement row, string method)
+    {
+        var payment = row.GetProperty("payments").EnumerateArray().Single(p => p.GetProperty("method").GetString() == method);
+        return [payment.GetProperty("received").GetDecimal(), payment.GetProperty("refunded").GetDecimal()];
+    }
 
     /// <summary>The lines of a CSV report, after checking its type and byte order mark.</summary>
     public static async Task<IReadOnlyList<IReadOnlyList<string>>> CsvAsync(this TestUser user, string report, Guid? branch = null)

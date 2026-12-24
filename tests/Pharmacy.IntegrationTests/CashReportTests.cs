@@ -7,7 +7,7 @@ using static Pharmacy.IntegrationTests.SaleData;
 
 namespace Pharmacy.IntegrationTests;
 
-/// <summary>X- and Z-report among the reports, and the reconciliation of cash sessions (US-09-07). The figures of US-09-07 for refunds, voids and expenses need T-5.8, T-5.9 and US-09-15.</summary>
+/// <summary>X- and Z-report among the reports, and the reconciliation of cash sessions (US-09-07). US-09-07-AC1 with the worked example: ReferenceDayTests.</summary>
 public sealed class CashReportTests(TestPharmacy pharmacy) : IClassFixture<TestPharmacy>, IAsyncLifetime
 {
     public Task InitializeAsync() => pharmacy.PricesIncludeTaxAsync(false);
