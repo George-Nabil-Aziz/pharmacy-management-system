@@ -2,13 +2,15 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted — amended 2026-12-24 |
 | Date | 2026-11-09 |
 | Deciders | Solution architect, frontend lead, UX lead |
 | Related BRQs | BRQ-13 |
 | Related NFR | NFR-G-08, NFR-G-09 |
 | Related ADRs | ADR-010 |
 | Supersedes | — |
+
+> **Amended 2026-12-24 (as built):** items 1–6 hold; the texts are loaded per file when a component first names them, and the checks are unit tests (key parity, no literal text in components, logical spacing, a text for every server code and list value). Item 7: the server sends the stable `code`, field codes and a `title` in the language of `Accept-Language` (default `ar`). It has no `.resx` files: the JSON files `errors` and `auditEvents` of the web application are embedded in it, so each code has one text. E-mails use the language stored on the user.
 
 ## 1. Context
 

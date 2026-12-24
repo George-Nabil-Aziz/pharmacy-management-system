@@ -189,6 +189,47 @@ The local PostgreSQL bootstrap creates separate migration-owner and application 
 
 ## 4. Configuration and secret handling
 
+**Settings of the first release (as built, 2026-12-24):**
+
+| Key | Required | Meaning |
+|---|---|---|
+| `ConnectionStrings:Default` | yes | PostgreSQL 17 or later |
+| `Auth:SigningKeyPem` | yes, outside development | ES256 private key for access tokens |
+| `Files:RootPath` | yes | Private folder for uploaded files, absolute or relative to the application folder. Not inside a folder the web server publishes |
+| `App:PublicUrl` | when e-mail is set up | Address of the web application, start of the links in e-mails |
+| `Email:SmtpHost`, `Email:SmtpPort`, `Email:UseTls`, `Email:SmtpUser`, `Email:SmtpPassword`, `Email:From` | no | Mail server (SPEC-10 §8.8). Without `Email:SmtpHost` e-mails stay queued |
+| `RateLimits:RequestsPerUserPerMinute` | no, default 300 | General limit of a signed-in user (API-DESIGN §10) |
+| `Identity:LoginAttemptRetentionDays` | no, default 180 | After this time login attempts are deleted (NFR-01-013) |
+| `Database:MigrateOnStartup` | no, default false | Development only |
+
+A missing required key stops the start with a clear message. As environment variables the keys use two underscores, for example `Auth__SigningKeyPem`.
+
+**Commands:** `Pharmacy.Host migrate` applies the database migrations and exits; run it before each new version starts. `Pharmacy.Host provision <file.json>` creates the pharmacy, its branch and the Owner (US-02-04; sample in `tools/provision.sample.json`).
+
+### 4.1 Web server of the first release
+
+One web server on the pharmacy computer serves the files of `web/dist` over HTTPS and passes `/api` on to the API, so both have the same origin. It must:
+
+1. send `index.html` for every path that is neither a file nor under `/api`;
+2. keep the `Host` header when it passes a request on, or `App:PublicUrl` must be the address that users open. Otherwise refresh and logout answer 403 `IDENTITY.ORIGIN_NOT_ALLOWED`;
+3. add `X-Forwarded-For` and `X-Forwarded-Proto`. The API trusts them only from the same computer. Without them every user has the address of the web server: the limits per address then apply to all users together, and the audit log shows the wrong address;
+4. set these headers for the files. The API sets its own, and the page carries the rest of the content security policy (SECURITY-ARCHITECTURE §10.1).
+
+| Header | Value |
+|---|---|
+| `Content-Security-Policy` | `frame-ancestors 'none'` |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` |
+| `X-Content-Type-Options` | `nosniff` |
+| `X-Frame-Options` | `DENY` |
+| `Referrer-Policy` | `no-referrer` |
+| `Permissions-Policy` | `camera=(self), microphone=(), geolocation=(), payment=(), usb=()` |
+| `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy` | `same-origin` |
+| `Cache-Control` | `no-cache` for `index.html` and `preferences.js`; `public, max-age=31536000, immutable` for `/assets/*` |
+
+The manual check MC-05 ([MANUAL-CHECKS.md](../test-plans/MANUAL-CHECKS.md)) proves the result on the real server.
+
+The rest of this section is the target for hosted environments.
+
 Configuration precedence is checked-in non-secret `appsettings.json` → environment-specific `appsettings.{Environment}.json` → environment variables / mounted secret files. Validate all required options at host startup and fail readiness/startup explicitly when invalid; do not silently fall back to an insecure default.
 
 Environment variables use .NET double-underscore nesting (for example `ConnectionStrings__Application`). Secrets are injected through a managed secret store, Docker/Kubernetes secrets, or protected CI environment variables. Never commit secrets, signing keys, real connection strings, production exports, or `.env.local` to the repository or image.
@@ -203,6 +244,40 @@ Environment variables use .NET double-underscore nesting (for example `Connectio
 | Background processing | API in-process by default; optional worker profile | Separate worker may be enabled for test coverage | Worker deployment enabled and queue isolation tested | In-process for small single-instance deployment or separately scaled worker host |
 | Migrations | Optional local auto-migrate | CI/deploy migration job preferred | Mandatory pre-deploy bundle job | Mandatory approved pre-deploy bundle job; no app-start migration |
 | Diagnostics | Local authenticated tools | Restricted team access | Restricted release/operator access | Private network/operator access only; never expose Hangfire dashboard publicly |
+
+### 4.2 Malware scanner of the first release (ClamAV)
+
+Optional (OD-G-01, 2026-12-24): use it when the server can carry it. The start-up log says "Malware scanning of uploads is ON" or "OFF"; in Production "OFF" is a warning.
+
+| Key | Required | Meaning |
+|---|---|---|
+| `MalwareScanner:Host` | no | Address of the ClamAV daemon (clamd), for example `127.0.0.1`. Empty: no scanning, files are `NotScanned` |
+| `MalwareScanner:Port` | no, default 3310 | TCP port of clamd |
+| `MalwareScanner:TimeoutSeconds` | no, default 60 (1–600) | Longest time for one file |
+
+**Memory:** the ClamAV documentation recommends 3 GiB of RAM or more, one CPU of 2 GHz and 5 GiB of disk space for ClamAV alone ([docs.clamav.net](https://docs.clamav.net/)). Add this to what PostgreSQL and the application need: as our own estimate, 8 GB in total is enough and 4 GB is not (step 7 of the check below). clamd loads new signatures beside the old ones (`ConcurrentDatabaseReload`, default yes), which needs more memory for a moment; `no` avoids that, and scans wait during the reload.
+
+**Installation:**
+
+1. Windows: run the installer of [clamav.net/downloads](https://www.clamav.net/downloads). In its folder copy `conf_examples\freshclam.conf.sample` to `freshclam.conf` and `conf_examples\clamd.conf.sample` to `clamd.conf`, and delete the line `Example` in both ([configuration](https://docs.clamav.net/manual/Usage/Configuration.html)). Debian or Ubuntu: `apt install clamav-daemon clamav-freshclam`.
+2. In `clamd.conf` set `TCPSocket 3310`, `TCPAddr 127.0.0.1` and `AlertExceedsMax yes`. Leave `StreamMaxLength` at its default of 100M; it must not be below the largest attachment (20 MB). Without `AlertExceedsMax` clamd answers "OK" for a file that it did not check completely.
+3. Load the signatures with `freshclam`, then run it at least once a day: on Windows as a scheduled task, on Debian by its service.
+4. Start clamd. Windows: `clamd --install-service`, then `net start clamd` ([services](https://docs.clamav.net/manual/Usage/Services.html)); set the service to start automatically. Debian: `systemctl enable --now clamav-daemon`; if its systemd socket unit is active, the TCP address belongs there.
+5. Set `MalwareScanner:Host`, restart the application, and do the manual check below.
+
+The protocol of clamd has no password and no encryption. Keep it on the same computer and never open its port in the firewall. While clamd is down, new pictures cannot be opened and fail after 10 minutes, and controlled medicines cannot be verified. The log then says "The malware scanner does not answer".
+
+**Manual check MC-07: a real ClamAV.** Automated tests use a server that speaks the same protocol; nobody has tested with a real ClamAV yet. Covers US-08-05-AC2, US-08-05-AC3. It needs no malware: a harmless picture gets a signature of its own.
+
+| Step | Expected |
+|---|---|
+| 1. Start the application with `MalwareScanner:Host` set | The log says that scanning is ON |
+| 2. Add an ordinary photo to a prescription | "Being checked", then "Clean" within one minute without a reload; it can be opened |
+| 3. Choose another harmless picture. Run `sigtool --md5 picture.jpg > test.hdb`, put `test.hdb` into the signature folder of ClamAV, and restart clamd | clamd starts |
+| 4. Add this picture as a cashier | "Harmful file" within one minute. Only this cashier gets the notification. The audit log has "Malware found in a prescription attachment" with the name of the signature. The file is gone from `Files:RootPath` |
+| 5. Delete `test.hdb`, stop clamd and add a photo | It stays "Being checked", cannot be opened, and is "Check failed" after 10 minutes |
+| 6. Start clamd and add the photo again | "Clean" |
+| 7. Watch the memory of clamd and of the server for a day, also after an update of the signatures | The server does not swap |
 
 ## 5. Container and platform security
 
@@ -246,7 +321,7 @@ Assume GitHub Actions with protected branches/environments, least-privilege work
 
 **Telemetry:** OpenTelemetry traces and metrics for ASP.NET Core, HttpClient, Npgsql, EF Core, Hangfire, and outbox dispatch; export OTLP. Capture 100% of errors and POS completion traces; other request sampling follows the system baseline (10% parent-based). Use low-cardinality metric labels; do not label metrics with organization IDs.
 
-**Health endpoints:**
+**Health endpoints** (as built 2026-12-24: only `/health/live`; `/health/ready` comes with US-10-24)**:**
 
 - `GET /health/live`: process liveness only; no deep dependency probes.
 - `GET /health/ready`: readiness for API traffic, including essential database connectivity and critical startup/configuration state.
@@ -276,6 +351,7 @@ Production data protection target (NFR-G-05):
 
 - Take a PostgreSQL base backup at least daily and archive WAL continuously to support point-in-time recovery. Alert if WAL archive freshness reaches 10 minutes; the recovery point objective is **RPO ≤15 minutes**.
 - Retain encrypted base backups and WAL for at least 35 days. Keep an encrypted, access-controlled off-site copy in an approved location, separate from the primary failure domain.
+- The folder `Files:RootPath` holds the prescription pictures. Back it up together with the database: first the database, then the folder, so that every file the database knows is in the backup (2026-12-24).
 - Back up object storage consistently with database metadata (versioning or equivalent protection). Restore object storage to a point at least as recent as the selected database PITR point, then run file-object reconciliation.
 - Test a full restore monthly and record restore point, measured RPO, measured RTO, data-integrity results, and approver. **RTO ≤4 hours** is the target; alert/escalate any failed or over-target drill.
 - Protect backup credentials separately from application credentials. The backup role is replication/backup-only and cannot bypass application tenant policy to serve API requests.

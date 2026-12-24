@@ -65,6 +65,21 @@ Section 6.3 provides a worked numeric example in which the four figures differ f
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -79,6 +94,8 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 
 ## 5. Actors and Permissions
 
+> **Role grants (2026-12-24):** the grants in force are those of SPEC-01 §5.3, defined in code. Where a table below names a role that SPEC-01 §5.3 does not, the grant is not active until the owner decides (OD-01-10; list in [SDD-GAPS.md](../roadmap/SDD-GAPS.md)).
+
 ### 5.1 Actors
 
 | Actor | Uses this module to |
@@ -87,7 +104,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | Branch Manager (`MANAGER`) | View branch reports, record/reverse expenses, approve expenses (P2), view cash reconciliation |
 | Accountant (`ACCOUNTANT`) | View finance reports, supplier aging, tax summary, record expenses, export |
 | Pharmacist (`PHARMACIST`) | View near-expiry and inventory reports |
-| Cashier (`CASHIER`) | View X/Z report of own cash session; pay a drawer expense when granted |
+| Cashier (`CASHIER`) | View the Z-report of the own closed cash session (amended 2026-12-24: never the X-report of the own open session, SPEC-06 §11); pay a drawer expense when granted |
 | Inventory Staff (`INVENTORY`) | View near-expiry and inventory quantity reports |
 | System (background jobs) | Maintain `DailyBranchSummary`, nightly reconciliation, background exports, export file purge |
 
@@ -108,7 +125,7 @@ Canonical permissions (Conventions §5.2): `reports.sales.read`, `reports.invent
 |---|---|
 | Daily sales, sales analysis, returns & refunds | `reports.sales.read` |
 | Gross profit / COGS, operating summary, tax summary, purchase report, supplier aging, expenses report, write-off & loss values, cash reconciliation report | `reports.finance.read` |
-| Cash session X/Z report | own session: `sales.cash-sessions.open-close`; any session in branch: `sales.cash-sessions.manage` or `reports.finance.read` |
+| Cash session X/Z report | own session, after it is closed: `sales.cash-sessions.open-close`; other sessions in the branch: `sales.cash-sessions.manage` or `reports.finance.read` |
 | Inventory valuation (current, historical, roll-forward), near-expiry, in-transit | `reports.inventory.read` |
 | Any report across more than one branch, branch comparison, organization dashboard | `reports.organization.read` + the report's own permission |
 | Export (any format) | `reports.export` + the report's own permission(s) |
@@ -458,7 +475,7 @@ All money values are exact JSON numbers (amended 2026-12-24: before, strings; AP
 
 ## 11. Authorization Requirements
 
-1. Every endpoint enforces Conventions §5.3: permission AND branch access AND organization from token. Cross-organization ids (branch, session, expense, export, category) → **404** with no data; same-organization branch not assigned → **403** `COMMON.FORBIDDEN` (CS-07, CS-08).
+1. Every endpoint enforces Conventions §5.3: permission AND branch access AND organization from token. Cross-organization ids (branch, session, expense, export, category) → **404** with no data; same-organization branch not assigned → **403** `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07, CS-08).
 2. Organization-level endpoints and any request spanning more than one branch require `reports.organization.read`; the branch set is restricted per BR-09-014.
 3. Cash session reports: a user with only `sales.cash-sessions.open-close` may read only sessions where `CashSession.CashierId` = caller; other sessions → 403.
 4. Export requests are authorized twice: at request time (export + report permissions and branch access) and at job execution time (the requester's current permissions); if revoked in between, the export fails with `REPORTS.EXPORT_PERMISSION_REVOKED`.
@@ -478,7 +495,7 @@ Amended 2026-12-24: wrong parameters (the 400 row) answer `COMMON.VALIDATION_FAI
 | 422 | `REPORTS.RANGE_REQUIRES_EXPORT`, `REPORTS.DATE_RANGE_TOO_LARGE`, `REPORTS.PDF_ROW_LIMIT_EXCEEDED`, `REPORTS.EXPORT_ROW_LIMIT_EXCEEDED` | Valid parameters exceed interactive or export limits; for sync CSV over 5,000 rows the response is 422 `REPORTS.RANGE_REQUIRES_EXPORT` |
 | 422 | `FINANCE.EXPENSE_*`, `FINANCE.ATTACHMENT_*`, `FINANCE.CASH_SESSION_NOT_OPEN`, `FINANCE.INSUFFICIENT_DRAWER_CASH` | Expense validation / state violations |
 | 422 | `COMMON.IDEMPOTENCY_KEY_REUSED` | Same key, different request |
-| 403 | `COMMON.FORBIDDEN` | Missing permission or branch not accessible |
+| 403 | `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` | Missing permission or branch not accessible |
 | 404 | `REPORTS.CASH_SESSION_NOT_FOUND`, `REPORTS.EXPORT_NOT_FOUND`, `FINANCE.EXPENSE_NOT_FOUND`, `FINANCE.EXPENSE_CATEGORY_NOT_FOUND`, `COMMON.NOT_FOUND` | Missing or other-organization resource |
 | 409 | `REPORTS.EXPORT_NOT_READY` | Download before `Completed` |
 | 409 | `REPORTS.PROJECTION_REBUILD_IN_PROGRESS` | Second rebuild for same branch |

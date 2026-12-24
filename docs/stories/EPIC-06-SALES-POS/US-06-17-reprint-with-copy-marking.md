@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-06-103: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -50,7 +64,7 @@ Prevents duplicate originals being used for fraudulent returns or claims, and lo
 ### US-06-17-AC4: Permission denied and isolation
 - **Given** a user without `sales.sales.read`, and a user of another organization
 - **When** they request a reprint
-- **Then** the first receives 403 `COMMON.FORBIDDEN`; the second 404 `COMMON.NOT_FOUND` (CS-08)
+- **Then** the first receives 403 `IDENTITY.PERMISSION_DENIED`; the second 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - As US-06-16.
@@ -61,8 +75,8 @@ Prevents duplicate originals being used for fraudulent returns or claims, and lo
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| No permission | 403 `COMMON.FORBIDDEN` |
-| Other branch | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
+| Other branch | 403 `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Other organization | 404 `COMMON.NOT_FOUND` |
 | Missing Idempotency-Key | 400 `COMMON.IDEMPOTENCY_KEY_REQUIRED` |
 

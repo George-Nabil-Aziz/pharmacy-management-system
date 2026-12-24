@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
 using Pharmacy.Modules.Sales.Contracts;
@@ -37,6 +38,7 @@ public static class SalesModule
             .AddSingleton<ReceiptPrinting>()
             .AddSingleton<IStockDocumentNumbers, SaleNumbers>()
             .AddSingleton<IStockDocumentNumbers, ReturnNumbers>()
+            .AddSingleton<IBackgroundJob, OpenSessionNoticeJob>()
             .AddSingleton<IOpenCashSessionCheck, OpenCashSessionCheck>();
 
     public static IEndpointRouteBuilder MapSalesEndpoints(this IEndpointRouteBuilder app)

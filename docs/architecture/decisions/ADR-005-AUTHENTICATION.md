@@ -90,6 +90,11 @@ Adopt **Option A**:
 | 2026-11-10 | ES256 signing, 90-day key rotation with ≥ 24 h pre-publication and ≥ 30 min overlap | SECURITY-ARCHITECTURE §3.3, NFR-01-007 |
 | 2026-11-10 | CSRF controls for refresh/logout (SameSite=Strict, path, POST, `X-Requested-With`, Origin allow-list) | SECURITY-ARCHITECTURE §3.4 |
 | 2026-11-10 | Revocation enforced ≤ 60 s via `sid`/`stamp`; `ManagerOverride` naming; separate platform principals; MFA scheduling | SPEC-01, SPEC-06 |
+| 2026-12-24 | **First release as built.** The user, the session, the roles and the branches are read from the database on every request (one server, two indexed queries), so a revocation or a changed right applies to the next request and there is no authorization cache; decision driver 3 (no database call per request) is given up until several servers run (D-07). The token therefore has only `iss`, `aud`, `sub`, `org`, `sid`, `jti`, `iat`, `nbf`, `exp`; issuer and audience are `pharmacy`; no `stamp`, `amr` and `kid` | SPEC-01 §8.4, FR-01-011, FR-01-025 |
+| 2026-12-24 | A lockout blocks new sign-ins only; sessions of the locked user continue and can be refreshed | US-01-07 |
+| 2026-12-24 | The refresh cookie is named `pms_refresh`. `POST /auth/logout` is anonymous and works with the cookie or the token | US-01-04 |
+| 2026-12-24 | The id of a manager override is not a secret token; what protects it is the binding of decision 7 | SPEC-01 BR-01-021 |
+| 2026-12-24 | Only parts of the hashers of ASP.NET Core Identity are used (`PasswordHasher`); users and sessions are stored with plain SQL. The allow-list of decision 4 is the address in `App:PublicUrl` and the host of the request itself; a request without `Origin` and `Referer` is refused | IMPLEMENTATION-CONVENTIONS, SPEC-01 §6 |
 
 ## 9. Related Documents
 

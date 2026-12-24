@@ -6,12 +6,26 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-01 Multiple organizations / platform administration** — affects test scenarios TS-03-003: only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-03-007: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -62,7 +76,7 @@ Consistent reference data enables reliable search by ingredient, equivalence sug
 ### US-03-01-AC6: Permission denied
 - **Given** a Cashier without `catalog.reference-data.manage`
 - **When** they POST `/api/v1/catalog/manufacturers`
-- **Then** the response is 403 `COMMON.FORBIDDEN` and no row is created.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` and no row is created. (amended 2026-12-24: common error codes)
 
 ### US-03-01-AC7: Cross-organization access
 - **Given** manufacturer M belongs to organization B
@@ -84,7 +98,7 @@ Read: `catalog.medicines.read`. Create/update/deactivate/reactivate/delete: `cat
 | Dosage form code `tab` lowercase with digits `TAB1` | 400 `COMMON.VALIDATION_FAILED` (`CATALOG.CODE_INVALID`) |
 | Delete referenced item | 409 `CATALOG.REFERENCE_DATA_IN_USE` |
 | Update with stale `If-Match` | 412 `COMMON.CONCURRENCY_CONFLICT` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization's id | 404 `CATALOG.REFERENCE_DATA_NOT_FOUND` |
 
 ## Edge Cases

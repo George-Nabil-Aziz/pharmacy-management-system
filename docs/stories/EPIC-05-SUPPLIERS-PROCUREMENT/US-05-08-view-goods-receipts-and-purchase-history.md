@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects test scenarios TS-05-040: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -51,12 +65,12 @@ Purchase history drives negotiation with distributors (cost and bonus terms) and
 ### US-05-08-AC4: Org-wide history requires scope
 - **Given** a Manager assigned only to CAI01 without `reports.organization.read`, and an Owner with organization-wide scope
 - **When** each calls GET `/api/v1/purchase-history?supplierId={S1}`
-- **Then** the Manager receives 403 `COMMON.FORBIDDEN` and the Owner receives rows from all branches with a branch column
+- **Then** the Manager receives 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and the Owner receives rows from all branches with a branch column (amended 2026-12-24: common error codes)
 
 ### US-05-08-AC5: Branch and permission denied
 - **Given** a user assigned to CAI01 only, and a Cashier without `procurement.receipts.read`
 - **When** the first user lists receipts of ALX01 and the Cashier lists receipts of CAI01
-- **Then** both receive 403 `COMMON.FORBIDDEN`
+- **Then** both receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 `from` ≤ `to`; date range ≤ 366 days for history queries (`COMMON.VALIDATION_FAILED`); `pageSize` ≤ 100.
@@ -68,7 +82,7 @@ Purchase history drives negotiation with distributors (cost and bonus terms) and
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Unassigned branch / missing permission | 403 `COMMON.FORBIDDEN` |
+| Unassigned branch / missing permission | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Receipt id of another organization or branch | 404 `COMMON.NOT_FOUND` |
 | Invalid date range | 400 `COMMON.VALIDATION_FAILED` |
 

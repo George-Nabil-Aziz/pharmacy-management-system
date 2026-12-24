@@ -9,6 +9,7 @@ import { api, me, openAs, renderApp, stubApi } from './test/app';
 stubApi();
 
 describe('App', () => {
+  // US-10-21-AC1, FR-10-045
   it('starts at the login page in Arabic RTL and switches to English LTR', async () => {
     renderApp();
     expect(await screen.findByRole('heading', { name: 'تسجيل الدخول' })).toBeInTheDocument();
@@ -21,6 +22,7 @@ describe('App', () => {
     expect(document.documentElement).toHaveAttribute('lang', 'en');
   });
 
+  // US-10-23-AC1, FR-10-050
   it('applies the dark class for the dark theme and removes it for light', async () => {
     renderApp();
     await screen.findByRole('heading');
@@ -43,6 +45,8 @@ describe('App', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'تسجيل الخروج' }));
     expect(await screen.findByRole('heading', { name: 'تسجيل الدخول' })).toBeInTheDocument();
+    // The server refuses the two endpoints that use the cookie without this header (ADR-005 §4.4).
+    for (const name of ['POST /auth/refresh', 'POST /auth/logout']) expect(api.sent(name)[0].headers.get('X-Requested-With'), name).toBe('XMLHttpRequest');
   });
 
   it('explains a locked account in the user language', async () => {

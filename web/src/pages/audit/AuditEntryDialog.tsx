@@ -31,7 +31,7 @@ export function AuditEntryDialog({ id, onClose, onRecord }: Props) {
   return (
     <Dialog title={t('entry')} onClose={onClose} wide>
       <QueryView query={detail}>
-        {({ entry, changes }) => {
+        {({ entry, changes, ipAddress, userAgent }) => {
           const page = entityPath({ type: entry.entityType, id: entry.entityId }, entry.branchId);
           return (
             <div className="space-y-6">
@@ -39,9 +39,11 @@ export function AuditEntryDialog({ id, onClose, onRecord }: Props) {
                 items={[
                   { label: t('event'), value: names.event(entry.eventCode) },
                   { label: t('time'), value: <bdi>{formatDateTime(entry.occurredAt, format)}</bdi> },
-                  { label: t('actor'), value: <bdi>{!entry.actorName ? t('unknownActor') : entry.actorActive ? entry.actorName : t('inactiveActor', { name: entry.actorName })}</bdi> },
+                  { label: t('actor'), value: <bdi>{names.actor(entry)}</bdi> },
                   { label: t('record'), value: page ? <Link to={page} className="text-accent underline">{names.entity(entry.entityType)}</Link> : names.entity(entry.entityType) },
                   { label: t('branch'), value: <bdi>{entry.branchId ? (branches.find((b) => b.id === entry.branchId)?.name ?? entry.branchId) : t('wholeOrganization')}</bdi> },
+                  ...(ipAddress ? [{ label: t('ipAddress'), value: <Identifier value={ipAddress} /> }] : []),
+                  ...(userAgent ? [{ label: t('userAgent'), value: <Identifier value={userAgent} /> }] : []),
                   { label: t('correlation'), value: <Identifier value={entry.correlationId} /> },
                   { label: t('recordId'), value: <Identifier value={entry.entityId} /> },
                 ]}

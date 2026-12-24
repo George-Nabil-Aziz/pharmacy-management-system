@@ -203,7 +203,7 @@ sequenceDiagram
     POS->>S: POST /api/v1/branches/{b}/sales with Idempotency-Key, cart, payments, expectedTotal
     S->>DB: BEGIN, SET LOCAL lock_timeout 3s
     S->>DB: INSERT idempotency record (duplicate key waits for the first tx, then replays)
-    S->>DB: SELECT cash session FOR SHARE (Open, owned by user, branch b)
+    S->>DB: SELECT cash session FOR UPDATE (Open, owned by user, branch b)
     S->>ID: Validate and consume ManagerOverride (if supplied)
     S->>RX: Lock linked prescription items (id asc), Rx-only and controlled checks
     S->>INV: IInventoryAllocation AllocateAndLock (purpose Sale, all lines)
@@ -368,7 +368,7 @@ Test coverage: TS-04-026, TS-04-027 (EPIC-04 allocation contract), TS-06-080 (EP
 | Sale vs transfer approval on the same batch | Serialized on the balance row; approval reserves only `OnHand − Reserved`; later sale sees reduced sellable | BR-04-015 |
 | Sale vs quarantine | Quarantine takes the balance row lock (FR-04-047); whichever commits first wins; a sale that waits re-reads `QuarantinedAt` and excludes the batch | E-07 |
 | Sale vs stocktake start | Start uses `FOR SHARE`; sales wait at most the start transaction duration (bounded by scope size; a 5,000-batch start must complete ≤ 3 s or the waiting sale times out with `COMMON.LOCK_TIMEOUT`) — large scopes should be started outside peak hours | FR-04-059 |
-| Sale vs cash session close | Sale holds `FOR SHARE` on the session; close takes `FOR UPDATE` and waits for in-flight sales; new sales after close see `Closed` | SPEC-06 §7.3 |
+| Sale vs cash session close | Sale and close both take `FOR UPDATE` on the session (2026-12-24); the close waits for in-flight sales; new sales after close see `Closed` | SPEC-06 §7.3 |
 | Concurrent receipts creating the same batch | Unique receipt-key index serializes creation | §5.2 |
 | Two concurrent requests with the same idempotency key | Second insert waits on the unique index, then replays the committed response | §8 |
 | Reconciliation during sales | REPEATABLE READ read-only snapshot, no row locks | E-19 |
@@ -509,7 +509,7 @@ A fast-moving medicine at a busy branch typically has one or two sellable batche
 |---|---|
 | `lock_timeout` | 3 s for all inventory posting and sale completion transactions |
 | Lock timeout outcome | 503 `COMMON.LOCK_TIMEOUT`, `Retry-After: 1`; no server retry; client retries with the same `Idempotency-Key` |
-| Deadlock (`40P01`) / serialization (`40001`) | Whole transaction retried up to 2 additional times with 50–200 ms jittered backoff, then 503 `COMMON.TRANSIENT_CONFLICT` |
+| Deadlock (`40P01`) / serialization (`40001`) | Whole transaction retried up to 2 additional times with 50–200 ms jittered backoff (`Db.TransactAsync`), then 503 `COMMON.TRANSIENT_CONFLICT`; the client retries with the same key |
 | `statement_timeout` | 15 s for POS commands; 60 s for other postings (stocktake approval with 5,000 lines must complete ≤ 15 s p95, NFR-04-002) |
 
 ### 12.3 Indexes and data volume

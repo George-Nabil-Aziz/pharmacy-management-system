@@ -137,11 +137,17 @@
     "itemId": "رقم الدواء في الروشتة",
     "attachmentId": "رقم المرفق",
     "checklistVersion": "نسخة قائمة المراجعة",
+    "malwareName": "اسم الفيروس",
     "number": "الرقم",
     "lineCount": "عدد الأصناف",
     "totalNetAmount": "الإجمالي",
     "supplierDeliveryNoteNumber": "رقم إذن التسليم من المورد",
     "supplierDeliveryDate": "تاريخ التسليم",
     "lines": "الأصناف"
-  }
+  },
+  "system": "النظام",
+  "users": "المستخدمون",
+  "actorType": "نوع المنفّذ",
+  "ipAddress": "عنوان الجهاز على الشبكة",
+  "userAgent": "المتصفح"
 }

@@ -137,11 +137,17 @@
     "itemId": "Item ID",
     "attachmentId": "Attachment ID",
     "checklistVersion": "Checklist version",
+    "malwareName": "Malware",
     "number": "Number",
     "lineCount": "Lines",
     "totalNetAmount": "Total",
     "supplierDeliveryNoteNumber": "Supplier's delivery note",
     "supplierDeliveryDate": "Delivery date",
     "lines": "Lines"
-  }
+  },
+  "system": "The system",
+  "users": "Users",
+  "actorType": "Done by",
+  "ipAddress": "Network address",
+  "userAgent": "Browser"
 }

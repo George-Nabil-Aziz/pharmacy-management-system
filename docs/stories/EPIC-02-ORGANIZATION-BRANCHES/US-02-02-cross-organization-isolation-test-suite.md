@@ -1,6 +1,8 @@
 # US-02-02: Cross-Organization Isolation Test Suite
 
-> **Status: Deferred (single-pharmacy scope, 2026-11-11)** — The cross-organization isolation suite is needed only with more than one organization. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-03. The story content below is unchanged and will be implemented when the item is added back.
+
+
+
 
 
 
@@ -15,6 +17,17 @@
 > - **D-06 MinIO / S3 object storage** — affects preconditions, rules or notes: files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06.
 > - **D-09 SignalR real-time delivery** — affects preconditions, rules or notes: no real-time channel in the first release; the client refreshes on page load and by polling (D-09).
 <!-- scope-note:end -->
+
+
+> **Status: Deferred (single-pharmacy scope, 2026-11-11)** — The cross-organization isolation suite is needed only with more than one organization. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-03. The story content below is unchanged and will be implemented when the item is added back.
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|

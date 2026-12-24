@@ -26,7 +26,7 @@ Reduces account takeover risk from weak or reused passwords on shared pharmacy t
 - **Given** a user with sessions `S1` (current) and `S2`
 - **When** she posts `/api/v1/auth/password/change` with the correct current password and a compliant new password `Nile-Pharma-2026`
 - **Then** the response is 204, the password hash is replaced, the previous hash is stored in `UserPasswordHistory`, the security stamp rotates, `S2` is revoked with reason `PasswordChanged`, `S1` stays active and receives a fresh access token on its next refresh
-- **And** audit event `identity.password.changed` is written and a security notice email is queued.
+- **And** audit event `IDENTITY.PASSWORD_CHANGED` is written and a security notice email is queued. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-05-AC2: Policy violations are reported per rule
 - **Given** a logged-in user with email `ahmed.samir@example.eg`

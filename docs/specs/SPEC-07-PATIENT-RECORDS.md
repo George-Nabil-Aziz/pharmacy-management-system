@@ -71,6 +71,21 @@ Patients are **organization-level** records: one patient profile is visible acro
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -112,15 +127,17 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | `prescriptions.prescriptions.read` | Canonical (SPEC-08) | Required in addition to `patients.medical.read` for prescription links |
 | `settings.organization.manage` | Canonical (SPEC-10) | Change patient privacy settings |
 
-### 5.2 Proposed default grants (seeded roles; editable — OD-07-08)
+### 5.2 Default grants (seeded roles — the matrix of SPEC-01 §5.3, corrected 2026-12-24)
+
+Earlier versions of this table also gave `patients.profiles.manage` to `CASHIER` and `patients.allergy-alerts.acknowledge` to `PHARMACIST`, and withheld `patients.medical.read` from `MANAGER`. The owner granted `patients.allergy-alerts.acknowledge` to `PHARMACIST` on 2026-12-24; the other two points are open (OD-07-08, SDD-GAPS).
 
 | Permission | OWNER | MANAGER | PHARMACIST | CASHIER | INVENTORY | ACCOUNTANT |
 |---|---|---|---|---|---|---|
 | `patients.profiles.read` | Yes | Yes | Yes | Yes | No | No |
-| `patients.profiles.manage` | Yes | Yes | Yes | Yes | No | No |
-| `patients.medical.read` | Yes | No | Yes | No | No | No |
+| `patients.profiles.manage` | Yes | Yes | Yes | No | No | No |
+| `patients.medical.read` | Yes | Yes | Yes | No | No | No |
 | `patients.medical.manage` | Yes | No | Yes | No | No | No |
-| `patients.allergy-alerts.acknowledge` | Yes | No | Yes | No | No | No |
+| `patients.allergy-alerts.acknowledge` | Yes | No | No | No | No | No |
 | `patients.access-logs.read` | Yes | No | No | No | No | No |
 | `patients.profiles.merge` | Yes | No | No | No | No | No |
 | `patients.data.export` | Yes | No | No | No | No | No |
@@ -140,16 +157,16 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | FR-07-008 | The system shall search patients by exact patient code (case-insensitive). | P0 | BRQ-08 | US-07-02 |
 | FR-07-009 | The system shall return search results containing only patient id, patient code, full name, masked phone (last 4 digits visible), age in years (if known), and status; results shall contain no medical data, email, address, or national ID. | P0 | BRQ-08 | US-07-02 |
 | FR-07-010 | The system shall record consent as append-only `PatientConsent` events per purpose (`MedicalDataStorage`, `Notifications`) with status (`Granted`/`Withdrawn`), method (`Verbal`, `Written`, `Electronic`), optional note, recording user, and timestamp; the effective consent is the latest event per purpose. | P0 | BRQ-08 | US-07-03 |
-| FR-07-011 | When `RequireConsentForMedicalData` is ON, the system shall reject creation or update of allergies, allergy status, conditions, and notes for a patient without effective `MedicalDataStorage` = `Granted` with `PATIENTS.CONSENT_REQUIRED`. | P0 | BRQ-08 | US-07-03, US-07-04, US-07-08, US-07-09 |
+| FR-07-011 | When `RequireConsentForMedicalData` is ON, the system shall reject creation or update of allergies, allergy status, conditions, and notes, corrections (`EnteredInError`) included, for a patient without effective `MedicalDataStorage` = `Granted` with `PATIENTS.CONSENT_REQUIRED`. | P0 | BRQ-08 | US-07-03, US-07-04, US-07-08, US-07-09 |
 | FR-07-012 | The system shall expose the effective `Notifications` consent through the module facade so SPEC-10 sends no patient-directed notification unless it is `Granted`. | P1 | BRQ-08, BRQ-11 | US-07-03 |
 | FR-07-013 | The system shall record an allergy with substance (either an `ActiveIngredient` reference or free text ≤ 200 characters), reaction (≤ 500 characters, optional), severity (`Mild`, `Moderate`, `Severe`, `Unknown`), source (`PatientReported`, `PrescriberReported`, `PharmacistObserved`, `Document`), and recorded-by user and timestamp. | P0 | BRQ-08 | US-07-04 |
 | FR-07-014 | The system shall accept an `ActiveIngredient` reference only if it exists in the organization's catalog (SPEC-03) and shall reject a second `Active` allergy to the same ingredient for the same patient. | P0 | BRQ-08 | US-07-04 |
 | FR-07-015 | The system shall change allergy status among `Active`, `Inactive`, and `EnteredInError` with a mandatory reason and shall never hard-delete allergy records. | P0 | BRQ-08, BRQ-12 | US-07-04 |
 | FR-07-016 | The system shall maintain the patient allergy status `Unknown` (default), `NoKnownAllergies`, or `HasAllergies`; it shall set `HasAllergies` automatically when an `Active` allergy exists and shall reject `NoKnownAllergies` while any `Active` allergy exists. | P0 | BRQ-08 | US-07-04 |
-| FR-07-017 | The system shall write a `PatientAccessLog` entry (patient, user, organization, branch context, access type, data categories, trace id, timestamp) for every API response that contains a patient's medical data, including allergy checks and exports. | P0 | BRQ-08, BRQ-12 | US-07-05, US-07-04, US-07-07, US-07-08, US-07-09, US-07-10, US-07-11, US-07-12, US-07-16 |
-| FR-07-018 | The system shall persist the access-log entry before the response is returned and shall return 503 `PATIENTS.ACCESS_LOG_UNAVAILABLE` with no medical data if the entry cannot be persisted. | P0 | BRQ-08, BRQ-12 | US-07-05 |
-| FR-07-019 | The system shall list a patient's access-log entries (newest first, cursor pagination, filter by date range, user, and data category) to users with `patients.access-logs.read`, and shall audit each such view. | P1 | BRQ-08, BRQ-12 | US-07-05 |
-| FR-07-020 | The system shall write an audit log entry for every create/update/status change of medical data that records entity type, entity id, action, and changed field names, but not the values of medical fields. | P0 | BRQ-12 | US-07-05, US-07-04 |
+| FR-07-017 | The system shall write a `PatientAccessLog` entry (patient, user, organization, branch context, access type, data categories, trace id, timestamp) for every API response that contains a patient's medical data, including the answers to medical changes, allergy checks and exports, and mirror it to the audit log as `PATIENTS.MEDICAL_DATA_READ`. | P0 | BRQ-08, BRQ-12 | US-07-05, US-07-04, US-07-07, US-07-08, US-07-09, US-07-10, US-07-11, US-07-12, US-07-16 |
+| FR-07-018 | The system shall persist the access-log entry before the response is returned and shall return 503 `PATIENTS.ACCESS_LOG_UNAVAILABLE` with no medical data if the entry cannot be persisted; for a medical change the entry is written in the transaction of the change, so the change is rolled back too. | P0 | BRQ-08, BRQ-12 | US-07-05 |
+| FR-07-019 | The system shall list a patient's access-log entries (newest first, cursor pagination, filter by date range, user, and data category) to users with `patients.access-logs.read`, and shall audit each such view (`PATIENTS.ACCESS_LOG_VIEWED`). | P1 | BRQ-08, BRQ-12 | US-07-05 |
+| FR-07-020 | The system shall write an audit log entry for every create/update/status change of medical data that records entity type, entity id, action, and changed field names, but neither the values of medical fields nor hashes of them (short values such as a severity are easily guessed from a hash). | P0 | BRQ-12 | US-07-05, US-07-04 |
 | FR-07-021 | The system shall provide a facade used by SPEC-06 at sale completion that accepts a patient id only if the patient belongs to the caller's organization and has status `Active`; a `Merged` patient is rejected with the surviving patient id. | P0 | BRQ-07, BRQ-08 | US-07-06 |
 | FR-07-022 | The system shall allow quick creation of a patient from the POS with only full name and mobile phone and shall return the new patient ready for linking in the same response. | P1 | BRQ-07, BRQ-08 | US-07-06 |
 | FR-07-023 | The system shall run an allergy check for a patient and a list of ≤ 100 medicine ids, returning one match per (medicine, `Active` allergy) pair where the allergy's `ActiveIngredientId` equals an ingredient of the medicine (SPEC-03 `MedicineIngredient`), plus the count of `Active` free-text allergies requiring manual review; no other matching logic shall be applied. | P0 | BRQ-08, BRQ-09 | US-07-07 |
@@ -163,7 +180,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | FR-07-031 | The system shall return read-only links to the patient's prescriptions (SPEC-08): prescription id, number, date, prescriber name, status, and dispensing progress. | P1 | BRQ-08, BRQ-09 | US-07-11 |
 | FR-07-032 | The system shall return a patient interaction timeline (newest first, cursor pagination) merging profile, consent, allergy, condition, note, sale, prescription, dispensing, acknowledgement, and merge events, omitting medical event types for users without `patients.medical.read`. | P2 | BRQ-08 | US-07-12 |
 | FR-07-033 | The system shall let users with `settings.organization.manage` view and change the organization settings `RequireConsentForMedicalData` (default ON), `AllergyAlertMode` (`Warn` default, `Block`), and `CollectNationalId` (default OFF), each change audited with old and new values. | P1 | BRQ-08, BRQ-15 | US-07-13 |
-| FR-07-034 | When `CollectNationalId` is ON, the system shall accept an optional 14-digit national ID, store it encrypted at application level, display it masked (last 4 digits) and return the full value only through an explicit reveal action that is access-logged; when OFF, the system shall reject any national ID input with `PATIENTS.NATIONAL_ID_DISABLED`. | P2 | BRQ-08 | US-07-13 |
+| FR-07-034 | When `CollectNationalId` is ON, the system shall accept an optional 14-digit national ID, store it encrypted at application level, display it masked (last 4 digits) and return the full value only through an explicit reveal action that is access-logged; when OFF, the system shall reject any national ID input with `PATIENTS.NATIONAL_ID_DISABLED`. In the first release every national ID input is refused with that code, also when the setting is ON, and no column exists: encrypted storage and the logged reveal come together with US-07-13 (V1, decision 2026-12-24). | P2 | BRQ-08 | US-07-13 |
 | FR-07-035 | The system shall detect possible duplicates at creation (same normalized phone, or same normalized name and same year of birth) and return 409 `PATIENTS.POSSIBLE_DUPLICATE` with masked candidates unless the request sets `confirmNotDuplicate = true`, and shall list organization-wide duplicate candidate pairs on demand. | P2 | BRQ-08 | US-07-14 |
 | FR-07-036 | The system shall merge a source patient into a target patient: re-point allergies, conditions, notes, consents, and acknowledgements to the target, set the source status to `Merged` with `MergedIntoPatientId`, set a source allergy `Inactive` (reason "Duplicate after merge") when the target already has an `Active` allergy to the same ingredient, leave sales and prescriptions unmodified, and write one audit entry listing moved record counts, all in one transaction. | P2 | BRQ-08, BRQ-12 | US-07-15 |
 | FR-07-037 | After a merge, the system shall include records of all patients merged into the target in history, timeline, and allergy checks, and shall set the target's effective consent per purpose to `Granted` only if both patients' effective consent was `Granted`. | P2 | BRQ-08 | US-07-15 |
@@ -192,6 +209,9 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | BR-07-015 | National ID is not collected unless `CollectNationalId` is ON; switching it OFF hides existing values from all responses but does not delete them (deletion via anonymization only). | Data minimization |
 | BR-07-016 | Patient status lifecycle: `Active` ⇄ `Inactive`; `Active`/`Inactive` → `Merged` (as source); `Active`/`Inactive` → `Anonymized`. `Merged` and `Anonymized` are terminal. | Analysis |
 
+| BR-07-017 | The allergy status is medical data. Only the answer to creating a patient contains it (always `Unknown`); reads and updates of the profile leave it out and therefore need no access log. | BR-07-003 |
+| BR-07-018 | The profile of an `Inactive` patient can still be corrected; consents and medical data need an `Active` patient. A status that the patient or allergy already has is refused with 409 `PATIENTS.STATUS_UNCHANGED`. | VR-07-023 |
+
 ## 8. Data Requirements
 
 All tables are in schema `patients`, carry `Id uuid` (UUIDv7), `OrganizationId`, and audit columns per conventions §6. `Patient` uses `RowVersion` (`xmin`).
@@ -206,6 +226,14 @@ All tables are in schema `patients`, carry `Id uuid` (UUIDv7), `OrganizationId`,
 | `PatientAccessLog` | PatientId, UserId, BranchId?, AccessType (`View`/`AllergyCheck`/`Export`/`Reveal`), DataCategories (set of `AllergyStatus`, `Allergies`, `Conditions`, `Notes`, `MedicationHistory`, `Prescriptions`, `Timeline`, `Acknowledgements`, `NationalId`, `FullExport`), Endpoint, TraceId, OccurredAt (append-only) |
 | `AllergyAlertAcknowledgement` (**new entity**) | PatientId, PatientAllergyId, ActiveIngredientId, MedicineId, BranchId, SaleId, SaleLineId, PrescriptionItemId?, ReasonCode, ReasonText?, AcknowledgedByUserId, AcknowledgedAt (append-only) |
 | `PatientExport` (**new entity**) | PatientId, RequestedByUserId, Status (`Queued`/`Ready`/`Failed`/`Expired`), FileObjectId?, CreatedAt, ReadyAt?, ExpiresAt |
+
+**Tables of the first release (2026-12-24):** `patients.patients`, `patients.patient_counters` (last `PAT-NNNNNN`), `patients.patient_consents`, `patients.patient_allergies`, `patients.patient_access_logs`. Differences from the entities above:
+
+- No national ID columns (FR-07-034), no `PhoneDigits` (the phone suffix uses an index on the reversed number), no `BirthDatePrecision` (exact date and year of birth are two columns, at most one is set), no `SubstanceType` (follows from which of the two substance columns is set). The API still returns the precision and the substance type.
+- `patient_code`s come from the counter row; a name search compares the beginning of every word through a word index, which does not depend on the database locale for Arabic.
+- Free-text allergy substance and reaction are stored as plain text (decision 2026-12-24). Protection: permissions, the fail-closed access log, and no medical values in the audit log. Application-level encryption (SECURITY-ARCHITECTURE §8.3) would need new columns and one data migration. Whether the server disk is encrypted is checked before go-live.
+- An allergy refers to `catalog.active_ingredients` by foreign key, so an ingredient that a patient is allergic to cannot be deleted.
+- Names of the recording user are stored as they were (`recorded_by_name`, `user_name`).
 
 Indexes (design intent): unique `(OrganizationId, PatientCode)`; `(OrganizationId, MobilePhoneE164)`; trigram index on `NameNormalized`; reverse-digit or trigram index on `PhoneDigits`; `(OrganizationId, PatientId, OccurredAt DESC)` on `PatientAccessLog`; partial unique `(PatientId, ActiveIngredientId) WHERE Status = 'Active'` on `PatientAllergy`.
 
@@ -236,6 +264,8 @@ Indexes (design intent): unique `(OrganizationId, PatientCode)`; `(OrganizationI
 
 ## 9. Validation Rules
 
+Field rules answer 400 with the top-level code `COMMON.VALIDATION_FAILED` and the listed `PATIENTS.*` code under its field in `errors`; codes with another status are listed in §12.
+
 | ID | Field / Object | Rule | Error code |
 |---|---|---|---|
 | VR-07-001 | `fullName` | Required; 2–150 characters after trim; letters (Arabic/Latin), spaces, `.`, `'`, `-` only; no digits | `PATIENTS.INVALID_NAME` |
@@ -244,7 +274,7 @@ Indexes (design intent): unique `(OrganizationId, PatientCode)`; `(OrganizationI
 | VR-07-004 | `addressLine` | Optional; ≤ 250 characters | `PATIENTS.INVALID_ADDRESS` |
 | VR-07-005 | `dateOfBirth` / `birthYear` / `approximateAgeYears` | At most one supplied; date not in the future (branch business date); age 0–130; year between current year − 130 and current year | `PATIENTS.INVALID_BIRTH_DATE` |
 | VR-07-006 | `gender` | Optional; one of `Male`, `Female` | `PATIENTS.INVALID_GENDER` |
-| VR-07-007 | `nationalId` | Rejected when `CollectNationalId` is OFF | `PATIENTS.NATIONAL_ID_DISABLED` |
+| VR-07-007 | `nationalId` | Rejected when `CollectNationalId` is OFF; in the first release always rejected | `PATIENTS.NATIONAL_ID_DISABLED` |
 | VR-07-008 | `nationalId` | When ON: exactly 14 digits (Arabic-Indic digits normalized) | `PATIENTS.INVALID_NATIONAL_ID` |
 | VR-07-009 | Search `q` | Name tokens ≥ 2 characters; phone digits 6–15; at least one of `q`, `phone`, `code` | `PATIENTS.SEARCH_TERM_TOO_SHORT` |
 | VR-07-010 | Allergy substance | Exactly one of `activeIngredientId` or `substanceText` (1–200 characters) | `PATIENTS.ALLERGY_SUBSTANCE_REQUIRED` |
@@ -267,7 +297,9 @@ Indexes (design intent): unique `(OrganizationId, PatientCode)`; `(OrganizationI
 
 ## 10. API Requirements
 
-Org-level resources use `/api/v1/patients` (organization from token). Branch context for access logs and acknowledgements is taken from the `X-Branch-Id` header (validated against assignments) on org-level endpoints, and from the route on branch-scoped endpoints.
+Org-level resources use `/api/v1/patients` (organization from token). Branch context for access logs and acknowledgements is taken from the `X-Branch-Id` header (validated against assignments) on org-level endpoints, and from the route on branch-scoped endpoints. Without the header the default branch of the user is recorded, or none for a user with organization-wide scope. Answers with medical data are sent with `Cache-Control: no-store`.
+
+The optional `Idempotency-Key` is not read in the first release. `DELETE` on a patient or an allergy always answers 405. Patient settings are part of the settings API of SPEC-10 (`/settings/organization`); there is no `/settings/patients`.
 
 | Method | Path | Purpose | Permission | Idempotency |
 |---|---|---|---|---|
@@ -297,9 +329,11 @@ Org-level resources use `/api/v1/patients` (organization from token). Branch con
 | POST | `/api/v1/patients/{targetPatientId}/merge` | Merge `sourcePatientId` into target | `patients.profiles.merge` | **Required** |
 | POST · GET | `/api/v1/patients/{patientId}/exports` · `/exports/{exportId}` | Request export · status + download URL | `patients.data.export` | **Required** (POST) |
 | POST | `/api/v1/patients/{patientId}/anonymize` | Anonymize | `patients.data.anonymize` | **Required** |
-| GET · PUT | `/api/v1/settings/patients` | Patient privacy settings | `settings.organization.manage` | — |
+| GET · PATCH | `/api/v1/settings/organization` | Patient privacy settings `RequireConsentForMedicalData`, `AllergyAlertMode`, `CollectNationalId` (SPEC-10 §10) | `settings.organization.manage` to change | — |
 
-Module facade (in-process, ADR-001) consumed by SPEC-06/08/10: `ValidatePatientForLink`, `CheckAllergies`, `RecordAllergyAcknowledgements` (joins the caller's transaction), `GetNotificationConsent`, `ResolveSurvivingPatient`.
+Built facade (project `Patients.Contracts`): `IPatientDirectory` (name and active state of patients), `IPatientConsents.GetNotificationConsentAsync`, `IMedicalAccessLog.TryRecordAsync` (one row per answer with a prescription, in the caller's transaction; false means answer 503).
+
+Full facade (in-process, ADR-001) consumed by SPEC-06/08/10: `ValidatePatientForLink`, `CheckAllergies`, `RecordAllergyAcknowledgements` (joins the caller's transaction), `GetNotificationConsent`, `ResolveSurvivingPatient`.
 
 Example — allergy check response (user without `patients.medical.read`):
 
@@ -343,7 +377,7 @@ Example — sale completion fragment carried to SPEC-06 (acknowledgements):
 ## 11. Authorization Requirements
 
 1. Every endpoint enforces permission + organization (from token) on the backend (BR-G-17). A patient id from another organization returns **404 `PATIENTS.NOT_FOUND`** with no data (CS-08).
-2. Missing permission within the organization returns **403 `COMMON.FORBIDDEN`**; responses never partially include medical data for a user lacking `patients.medical.read` except the minimized allergy match (FR-07-026).
+2. Missing permission within the organization returns **403 `IDENTITY.PERMISSION_DENIED`**; responses never partially include medical data for a user lacking `patients.medical.read` except the minimized allergy match (FR-07-026).
 3. Branch-scoped allergy-check: `branchId` must be in the user's assigned branches or the user must have organization-wide scope; otherwise **403** (CS-07).
 4. Org-level endpoints that record branch context (`X-Branch-Id`) reject a branch not assigned to the user with 403.
 5. Purchase history is limited to the user's assigned branches; medication history and other medical data are org-wide for holders of `patients.medical.read` (OD-07-04). Opening a linked sale still enforces SPEC-06 branch authorization.
@@ -357,7 +391,7 @@ Responses use RFC 9457 Problem Details with `code`, `traceId`, `errors`. Message
 | Error code | HTTP | Meaning |
 |---|---|---|
 | `PATIENTS.NOT_FOUND` | 404 | Patient (or sub-record) not found in caller's organization |
-| `COMMON.FORBIDDEN` | 403 | Missing permission or branch not assigned |
+| `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` | 403 | Missing permission or branch not assigned |
 | `PATIENTS.INVALID_NAME`, `PATIENTS.INVALID_PHONE`, `PATIENTS.INVALID_EMAIL`, `PATIENTS.INVALID_ADDRESS`, `PATIENTS.INVALID_BIRTH_DATE`, `PATIENTS.INVALID_GENDER`, `PATIENTS.INVALID_NATIONAL_ID` | 400 | Field validation |
 | `PATIENTS.NATIONAL_ID_DISABLED` | 400 | National ID supplied while collection is OFF |
 | `PATIENTS.SEARCH_TERM_TOO_SHORT` | 400 | Search input below minimums |
@@ -367,6 +401,7 @@ Responses use RFC 9457 Problem Details with `code`, `traceId`, `errors`. Message
 | `PATIENTS.ALLERGY_STATUS_CONFLICT` | 409 | `NoKnownAllergies` while active allergies exist |
 | `PATIENTS.CONSENT_REQUIRED` | 422 | Medical write without granted consent |
 | `PATIENTS.CONSENT_STATE_UNCHANGED` | 409 | Consent event does not change effective status |
+| `PATIENTS.STATUS_UNCHANGED` | 409 | The patient or allergy already has the requested status |
 | `PATIENTS.PATIENT_INACTIVE`, `PATIENTS.PATIENT_MERGED`, `PATIENTS.PATIENT_ANONYMIZED` | 422 | Patient state forbids the operation (`PATIENT_MERGED` includes `survivingPatientId`) |
 | `PATIENTS.POSSIBLE_DUPLICATE` | 409 | Duplicate candidates found (masked candidates in `candidates`) |
 | `PATIENTS.MERGE_NOT_ALLOWED` | 409 | Patient state forbids merge |

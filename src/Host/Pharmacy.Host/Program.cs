@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.HttpOverrides;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Infrastructure.Email;
@@ -8,6 +9,7 @@ using Pharmacy.Host;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.BuildingBlocks.Web.Logging;
+using Pharmacy.Modules.Identity.Infrastructure.Endpoints;
 using Serilog;
 using Serilog.Formatting.Compact;
 
@@ -20,10 +22,16 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
     .Enrich.With<RedactingEnricher>()
     .WriteTo.Console(new CompactJsonFormatter()));
 
-// Only unhandled exceptions have no code of their own (API-DESIGN §5).
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
+
+// Every problem has the correlation id as traceId; only unhandled exceptions have no code of their own (API-DESIGN §5).
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
 {
-    if (c.ProblemDetails.Status == StatusCodes.Status500InternalServerError) c.ProblemDetails.Extensions.TryAdd("code", "COMMON.INTERNAL_ERROR");
+    c.ProblemDetails.Extensions["traceId"] = c.HttpContext.TraceIdentifier; // the framework puts its own activity id there
+    if (c.ProblemDetails.Status == StatusCodes.Status500InternalServerError && c.ProblemDetails.Extensions.TryAdd("code", "COMMON.INTERNAL_ERROR"))
+    {
+        c.ProblemDetails.Title = ServerTexts.Message(c.HttpContext, new Error("COMMON.INTERNAL_ERROR", "Something went wrong.", ErrorKind.Internal));
+    }
 });
 builder.Services.AddExceptionHandler<DatabaseExceptionHandler>();
 builder.Services.AddHealthChecks();
@@ -32,6 +40,12 @@ builder.Services.AddModules(builder.Configuration, builder.Environment);
 // Uploaded files live in a private folder and are only served through authorized endpoints (D-06).
 builder.Services.AddSingleton<IFileStorage>(_ => new LocalFileStorage(Path.Combine(builder.Environment.ContentRootPath,
     builder.Configuration["Files:RootPath"] ?? throw new InvalidOperationException("Files:RootPath is not configured."))));
+
+// Uploaded files are scanned for malware when the address of a ClamAV daemon is configured (OD-G-01).
+var scanner = builder.Configuration.GetSection("MalwareScanner").Get<ClamAvOptions>() ?? new ClamAvOptions();
+scanner.Validate();
+builder.Services.AddSingleton(scanner);
+builder.Services.AddSingleton<IMalwareScanner, ClamAvScanner>();
 
 // Background jobs (ADR-007 amended). Not in the integration tests: they run a job themselves when they need it.
 if (!builder.Environment.IsEnvironment("Testing"))
@@ -91,9 +105,11 @@ if (args.Length >= 2 && string.Equals(args[0], "provision", StringComparison.Ord
 if (!app.Environment.IsEnvironment("Testing"))
 {
     app.Services.GetRequiredService<IFileStorage>(); // a missing folder setting stops the start, not the first upload
+    new ClamAvScanner(scanner).LogState(app.Logger, app.Environment.IsProduction());
 }
 
 app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseMiddleware<SecurityHeadersMiddleware>();
 
 // Unhandled exceptions become RFC 9457 problem responses without stack traces (API-DESIGN §5).
 app.UseExceptionHandler();
@@ -106,6 +122,7 @@ app.UseStatusCodePages(async context =>
     {
         StatusCodes.Status400BadRequest => new Error("COMMON.VALIDATION_FAILED", "The request is not valid.", ErrorKind.Validation),
         StatusCodes.Status404NotFound => new Error("COMMON.NOT_FOUND", "The resource was not found.", ErrorKind.NotFound),
+        StatusCodes.Status405MethodNotAllowed => new Error("COMMON.METHOD_NOT_ALLOWED", "This is not possible here.", ErrorKind.MethodNotAllowed),
         _ => null,
     };
     if (error is not null)
@@ -113,6 +130,9 @@ app.UseStatusCodePages(async context =>
         await ProblemDetailsMapping.ToHttpResult(error, http).ExecuteAsync(http);
     }
 });
+
+// A web server on the same computer passes the address of the client on. Only the loopback address is trusted as such a proxy.
+app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto });
 
 if (app.Environment.IsEnvironment("Testing"))
 {
@@ -131,7 +151,9 @@ if (app.Environment.IsEnvironment("Testing"))
     app.MapGet("/test/branches/{branchId}", (Guid branchId) => branchId).RequireSignedIn();
 }
 
+app.UseMiddleware<RequestSourceMiddleware>();
 app.UseAuthentication();
+app.UseMiddleware<UserRateLimitMiddleware>();
 app.UseMiddleware<AuthorizationMiddleware>();
 
 app.MapHealthChecks("/health/live").AllowAnonymous();

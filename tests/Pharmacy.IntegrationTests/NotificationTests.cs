@@ -109,7 +109,7 @@ public sealed class NotificationTests(TestPharmacy pharmacy) : IClassFixture<Tes
         await type.Should().ThrowAsync<ArgumentException>();
     }
 
-    [Fact] // US-10-08-AC4, TS-10-047
+    [Fact] // US-10-08-AC4, US-10-13-AC1 (the screen is tested in notifications.test.tsx), TS-10-047
     public async Task The_list_has_pages_and_the_unread_count_is_split_by_branch()
     {
         var user = await pharmacy.UserAsync(SystemRoles.Inventory, branches: [pharmacy.BranchId, pharmacy.OtherBranchId]);
@@ -139,7 +139,7 @@ public sealed class NotificationTests(TestPharmacy pharmacy) : IClassFixture<Tes
         (await user.GetAsync(Url + "?status=Gone")).Code.Should().Be("COMMON.VALIDATION_FAILED");
     }
 
-    [Fact] // US-10-08-AC5/AC6/AC7, TS-10-048, TS-10-049, TS-10-050
+    [Fact] // US-10-13-AC2, US-10-08-AC5/AC6/AC7, TS-10-048, TS-10-049, TS-10-050
     public async Task Status_changes_are_repeatable_and_limited_to_the_own_notifications()
     {
         var user = await pharmacy.UserAsync(SystemRoles.Inventory, branches: [pharmacy.BranchId, pharmacy.OtherBranchId]);
@@ -170,7 +170,7 @@ public sealed class NotificationTests(TestPharmacy pharmacy) : IClassFixture<Tes
         (await ListAsync(user, "&status=Dismissed")).Should().ContainSingle("read-all does not touch dismissed notifications");
     }
 
-    [Fact] // US-10-08-AC8, TS-10-051: every system role has the permission, so the user here has no role
+    [Fact] // US-10-08-AC8, US-10-13-AC3, TS-10-051: every system role has the permission, so the user here has no role
     public async Task The_center_needs_the_permission()
     {
         var user = await pharmacy.UserAsync(SystemRoles.Cashier);

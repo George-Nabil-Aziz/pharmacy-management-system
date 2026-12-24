@@ -1,6 +1,6 @@
 # US-02-12: Stock Transfer Route and Approval Policy
 
-> **Status: Deferred (single-branch decision, 2026-11-11)** — the pharmacy has one branch. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-17. The story content below is unchanged and will be implemented if branches are added back.
+
 
 
 
@@ -14,6 +14,20 @@
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-17 Single branch (decided 2026-11-11)** — the pharmacy has ONE branch: stock transfers between branches, multi-branch stock visibility and rebalancing, branch deactivation, transfer policy and organization-level (cross-branch) reporting are deferred. `branch_id` stays on every branch-scoped table and branch authorization stays in the code (one branch), so several branches can be added back later.
 <!-- scope-note:end -->
+
+
+
+
+
+> **Status: Deferred (single-branch decision, 2026-11-11)** — the pharmacy has one branch. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-17. The story content below is unchanged and will be implemented if branches are added back.
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -64,7 +78,7 @@ Separates organization policy (this spec) from the transfer workflow (SPEC-04) a
 ### US-02-12-AC6: Permission denied
 - **Given** a Branch Manager (no `settings.organization.manage`)
 - **When** they change `transferApproverScope`
-- **Then** the response is 403 `COMMON.FORBIDDEN`.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - `TransferApproverScope` ∈ {`Source`, `Destination`, `Either`}; `TransfersOutEnabled`/`TransfersInEnabled` boolean (US-02-07).
@@ -79,7 +93,7 @@ Separates organization policy (this spec) from the transfer workflow (SPEC-04) a
 | Destination of another organization | 422 `COMMON.REFERENCE_NOT_FOUND` |
 | Requester approves own transfer / wrong scope | 403 `ORG.TRANSFER_APPROVER_NOT_ELIGIBLE` |
 | Invalid setting value | 422 `ORG.SETTING_OUT_OF_RANGE` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Disabling `TransfersInEnabled` does not affect transfers already `Approved` or `InTransit`; they can still be received (policy is evaluated at request and approval time only).

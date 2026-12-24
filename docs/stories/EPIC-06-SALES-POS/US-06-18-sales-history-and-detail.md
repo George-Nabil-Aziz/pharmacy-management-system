@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5; test scenarios TS-06-108: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -55,7 +69,7 @@ Sales lookup is required for returns, reprints, audits, and recall tracing (whic
 ### US-06-18-AC5: Permission and isolation
 - **Given** a user without `sales.sales.read`, a user unassigned to branch A, and a sale id belonging to another organization
 - **When** they search or open detail
-- **Then** 403 `COMMON.FORBIDDEN`, 403 `COMMON.FORBIDDEN` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08) respectively
+- **Then** 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08) respectively (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-043; `sort` ∈ {completedAt, totalAmount, invoiceNumber} with optional `-`.
@@ -67,7 +81,7 @@ Sales lookup is required for returns, reprints, audits, and recall tracing (whic
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Range > 366 days | 400 `COMMON.VALIDATION_FAILED` |
-| No permission / other branch | 403 `COMMON.FORBIDDEN` |
+| No permission / other branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Other organization's sale | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

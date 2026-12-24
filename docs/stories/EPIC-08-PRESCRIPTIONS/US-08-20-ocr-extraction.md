@@ -6,12 +6,26 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
-> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.
+> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-08-114: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -48,7 +62,7 @@ Adds the SPEC-08 post-MVP capability without weakening pharmacist verification o
 ### US-08-20-AC3: Permission denied
 - **Given** prescriptions.prescriptions.read lacks the required permission or is assigned only to another Branch
 - **When** the user calls the branch-scoped endpoint
-- **Then** the response is 403 `COMMON.FORBIDDEN`; no protected data or change is returned.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`; no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 ### US-08-20-AC4: Organization isolation
 - **Given** the requested record belongs to another Organization
@@ -67,7 +81,7 @@ Adds the SPEC-08 post-MVP capability without weakening pharmacist verification o
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Invalid input / prohibited state | 422 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION` or the specific validation code listed in FR-08-046 |
-| Missing permission or branch assignment | 403 `COMMON.FORBIDDEN` |
+| Missing permission or branch assignment | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Record belongs to another Organization | 404 `PRESCRIPTIONS.NOT_FOUND` |
 
 ## Edge Cases

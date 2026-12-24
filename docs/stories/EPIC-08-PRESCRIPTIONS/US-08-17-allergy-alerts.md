@@ -43,7 +43,7 @@ Reuses patient allergy data (SPEC-07) as decision support; the pharmacist remain
 ### US-08-17-AC4: Short reason and permission denied
 - **Given** an open alert
 - **When** the pharmacist posts reason "ok", and a Cashier without `prescriptions.prescriptions.verify` posts a valid reason
-- **Then** the responses are 422 `PRESCRIPTIONS.OVERRIDE_REASON_REQUIRED` and 403 `COMMON.FORBIDDEN`.
+- **Then** the responses are 422 `PRESCRIPTIONS.OVERRIDE_REASON_REQUIRED` and 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-08-027 (override reason 10–500 chars), VR-08-035.
@@ -56,7 +56,7 @@ Reuses patient allergy data (SPEC-07) as decision support; the pharmacist remain
 |---|---|
 | Unacknowledged alert at verify/dispense | 422 `PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED` |
 | Reason < 10 chars | 422 `PRESCRIPTIONS.OVERRIDE_REASON_REQUIRED` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | SPEC-07 check unavailable | Banner "Allergy check unavailable"; not blocking; event audited |
 
 ## Edge Cases

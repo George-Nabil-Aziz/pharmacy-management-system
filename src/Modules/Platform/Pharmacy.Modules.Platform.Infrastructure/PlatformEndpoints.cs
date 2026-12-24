@@ -16,7 +16,11 @@ internal static class PlatformEndpoints
     {
         var api = app.MapGroup("/api/v1");
 
-        api.MapGet("/audit/event-types", () => Results.Ok(AuditEvents.All.Values)).RequirePermission("audit.logs.read");
+        api.MapGet("/audit/event-types", (HttpContext http) =>
+        {
+            var language = ServerTexts.Language(http);
+            return Results.Ok(AuditEvents.All.Values.Select(e => new { e.Code, Name = ServerTexts.AuditEvent(language, e.Code), e.Category, e.Outcome, e.OwnerSpec, e.RetentionClass }));
+        }).RequirePermission("audit.logs.read");
         api.MapGet("/audit/logs", async ([AsParameters] AuditFilter filter, HttpContext http, AuditSearch search) =>
         {
             var result = await search.SearchAsync(http.Actor(), filter, http.RequestAborted);

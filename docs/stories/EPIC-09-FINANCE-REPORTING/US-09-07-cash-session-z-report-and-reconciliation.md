@@ -5,13 +5,28 @@
 
 
 
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC6; test scenarios TS-09-050: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-06 MinIO / S3 object storage** — affects preconditions, rules or notes: files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -46,13 +61,13 @@ Cash control is the most frequent daily finance task in a pharmacy; immutable Z-
 
 ### US-09-07-AC3: X-report for open session
 - **Given** session `CS2` of `C1` is `Open` with opening float 300.00 and one cash sale of 120.00
-- **When** `C1` requests the report for `CS2`
-- **Then** the report has `type = "X"`, `final = false`, `expectedCash = 420.00`, and contains no `countedCash` or `variance` fields
+- **When** a Manager requests the report for `CS2`, and `C1` requests the same (amended 2026-12-24: the count is blind for the owner of a session, SPEC-06 §11)
+- **Then** the Manager gets a report with `type = "X"`, `final = false`, `expectedCash = 420.00`, and no `countedCash` or `variance` fields; `C1` gets 403 `IDENTITY.PERMISSION_DENIED`
 
 ### US-09-07-AC4: Cashier limited to own sessions
 - **Given** `C2` holds only `sales.cash-sessions.open-close`
 - **When** `C2` requests the report for `CS1` (owned by `C1`)
-- **Then** the API returns 403 `COMMON.FORBIDDEN`
+- **Then** the API returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-09-07-AC5: Reconciliation list across sessions
 - **Given** closed sessions on 2026-11-09: `CS1` (variance −5.00), `CS3` (expected 1,000.00, counted 1,002.00, variance +2.00), `CS4` (variance 0.00)
@@ -67,7 +82,7 @@ Cash control is the most frequent daily finance task in a pharmacy; immutable Z-
 ### US-09-07-AC7: Cross-branch
 - **Given** `M1` is assigned only to `CAI01` and session `CS9` belongs to `ALX01`
 - **When** `M1` requests `/branches/{ALX01}/reports/cash-sessions/{CS9}`
-- **Then** the API returns 403 `COMMON.FORBIDDEN`
+- **Then** the API returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - US-09-01 rules for the reconciliation list; `cashSessionId` must belong to `branchId` (else 404 `REPORTS.CASH_SESSION_NOT_FOUND`).
@@ -79,9 +94,9 @@ Cash control is the most frequent daily finance task in a pharmacy; immutable Z-
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Session not in branch / other org / missing | 404 `REPORTS.CASH_SESSION_NOT_FOUND` |
-| Cashier requests another cashier's session | 403 `COMMON.FORBIDDEN` |
-| Unassigned branch | 403 `COMMON.FORBIDDEN` |
-| Reconciliation without `reports.finance.read` | 403 `COMMON.FORBIDDEN` |
+| Cashier requests another cashier's session | 403 `IDENTITY.PERMISSION_DENIED` |
+| Unassigned branch | 403 `IDENTITY.BRANCH_ACCESS_DENIED` |
+| Reconciliation without `reports.finance.read` | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Session spanning midnight: reported in the reconciliation list on its close business date.

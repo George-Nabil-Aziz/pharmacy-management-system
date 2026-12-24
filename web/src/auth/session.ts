@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { API_BASE_URL } from '../api/config';
+import { API_BASE_URL, FROM_APP } from '../api/config';
 
 export interface Branch {
   id: string;
@@ -61,7 +61,7 @@ function exclusive<T>(action: () => Promise<T>): Promise<T> {
 }
 
 async function requestRefresh(): Promise<string | null> {
-  const response = await fetch(`${API_BASE_URL}/auth/refresh`, { method: 'POST', credentials: 'include' });
+  const response = await fetch(`${API_BASE_URL}/auth/refresh`, { method: 'POST', credentials: 'include', headers: FROM_APP });
   if (response.status === 401) return null;
   if (!response.ok) throw new Error(`Refresh failed with ${response.status}`);
   const { accessToken } = (await response.json()) as { accessToken: string };

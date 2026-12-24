@@ -11,13 +11,16 @@ export function printPage(paper: Paper): void {
   const root = document.documentElement;
   root.dataset.paper = paper; // already has the printed width, so the height can be measured
   const height = Math.ceil((document.querySelector<HTMLElement>('.print-area')?.offsetHeight ?? 0) * MM_PER_PIXEL);
-  const style = document.createElement('style');
-  style.textContent = paper === 'A4' ? '@page { size: A4; margin: 15mm }' : `@page { size: 80mm ${Math.max(height, 80) + 4 * RECEIPT_MARGIN}mm; margin: ${RECEIPT_MARGIN}mm }`;
-  document.head.append(style);
+  // A style element would be refused by the content security policy.
+  const style = new CSSStyleSheet();
+  style.replaceSync(
+    paper === 'A4' ? '@page { size: A4; margin: 15mm }' : `@page { size: 80mm ${Math.max(height, 80) + 4 * RECEIPT_MARGIN}mm; margin: ${RECEIPT_MARGIN}mm }`,
+  );
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
   window.addEventListener(
     'afterprint',
     () => {
-      style.remove();
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== style);
       delete root.dataset.paper;
     },
     { once: true },

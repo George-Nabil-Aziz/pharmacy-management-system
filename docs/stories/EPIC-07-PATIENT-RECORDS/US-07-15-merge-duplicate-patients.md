@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-07-102: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -50,7 +64,7 @@ A single record ensures allergy checks see every recorded allergy.
 ### US-07-15-AC4: Invalid merges rejected
 - **Given** S = T, or S is already `Merged`/`Anonymized`
 - **When** the merge is requested
-- **Then** the response is 400 `PATIENTS.MERGE_SAME_PATIENT` or 409 `PATIENTS.MERGE_NOT_ALLOWED` respectively and nothing changes
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.MERGE_SAME_PATIENT` or 409 `PATIENTS.MERGE_NOT_ALLOWED` respectively and nothing changes (amended 2026-12-24: field code)
 
 ### US-07-15-AC5: Idempotent replay (CS-11)
 - **Given** a merge completed with key K
@@ -60,7 +74,7 @@ A single record ensures allergy checks see every recorded allergy.
 ### US-07-15-AC6: Permission denied
 - **Given** a pharmacist without `patients.profiles.merge`
 - **When** they request a merge
-- **Then** the response is 403 `COMMON.FORBIDDEN`
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-07-15-AC7: Cross-organization (CS-08)
 - **Given** S belongs to organization B
@@ -76,11 +90,11 @@ VR-07-024; `Idempotency-Key` required; `reason` 5–500 characters.
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Same patient | 400 `PATIENTS.MERGE_SAME_PATIENT` |
+| Same patient | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.MERGE_SAME_PATIENT` |
 | Source/target `Merged` or `Anonymized` | 409 `PATIENTS.MERGE_NOT_ALLOWED` |
 | Two `Active` allergies to the same ingredient after merge | Allowed; the source allergy is set `Inactive` with reason "Duplicate after merge" |
 | Missing `Idempotency-Key` | 400 `COMMON.VALIDATION_FAILED` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `PATIENTS.NOT_FOUND` |
 
 ## Edge Cases

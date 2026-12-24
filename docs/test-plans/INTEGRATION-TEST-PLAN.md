@@ -11,6 +11,8 @@ These tests verify that application handlers, EF Core, PostgreSQL (constraints, 
 
 ## 2. Test harness
 
+> **As built (2026-12-24):** xUnit projects `tests/Pharmacy.Modules.<Name>.Tests` and `tests/Pharmacy.IntegrationTests` call the real API through `WebApplicationFactory`. `PostgreSqlFixture` gives each test class its own database, copied from a template database named after a hash of all migration scripts; nothing is truncated between classes. `PHARMACY_TEST_ADMIN_CONNECTION` selects the server (default: the bundled local server). Jobs do not run by themselves in tests; a test runs the job it needs. Files go to a temporary folder. A comment above each test names its criteria (`// US-03-06-AC1, TS-03-021`); `node scripts/docs/story-coverage.mjs` turns these into [STORY-COVERAGE.md](../roadmap/STORY-COVERAGE.md). The table shows the original design; Testcontainers, MinIO, Hangfire and the outbox rows do not apply.
+
 | Element | Decision |
 |---|---|
 | Runner | xUnit v3, one test project per module (`tests/Modules/<Module>.IntegrationTests`) plus `tests/Workflows.IntegrationTests` for cross-module workflows |
@@ -131,10 +133,10 @@ For every endpoint in the idempotency list (API-DESIGN §9):
 
 | ID | Case | Expected |
 |---|---|---|
-| INT-I-01 | Same key, same body, sequential | Second call returns the stored status/body; one effect |
+| INT-I-01 | Same key, same body, sequential | Second call returns the same status and body with `Idempotency-Replayed: true`; one effect |
 | INT-I-02 | Same key, different body | 422 `COMMON.IDEMPOTENCY_KEY_REUSED` |
-| INT-I-03 | Same key, concurrent (100 duplicates) | One effect; others replay or 409 in-flight; never two effects (TS-06-083) |
-| INT-I-04 | Missing key | 428 `COMMON.PRECONDITION_REQUIRED` |
+| INT-I-03 | Same key, concurrent (100 duplicates) | One effect; the others wait and replay, or get 503 `COMMON.LOCK_TIMEOUT` after 3 s; never two effects (TS-06-083) |
+| INT-I-04 | Missing or malformed key | 400 `COMMON.IDEMPOTENCY_KEY_REQUIRED` |
 | INT-I-05 | Key from another user/organization | Treated as a different key (scoped by org + user) |
 | INT-I-06 | Key older than 24 h | Treated as new (record purged by cleanup job) |
 

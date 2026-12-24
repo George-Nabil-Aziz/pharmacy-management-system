@@ -48,7 +48,7 @@ Separates data entry (possibly by a cashier) from clinical verification by a pha
 ### US-08-07-AC5: Wrong status and permission denied
 - **Given** a prescription already in `PendingVerification`, and a user without `prescriptions.prescriptions.create`
 - **When** an authorized user submits the pending prescription, and the unauthorized user submits a draft
-- **Then** the responses are 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION` and 403 `COMMON.FORBIDDEN`.
+- **Then** the responses are 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION` and 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-08-009, VR-08-010 (re-evaluated at submit), VR-08-022, VR-08-023.
@@ -63,7 +63,7 @@ Separates data entry (possibly by a cashier) from clinical verification by a pha
 | Patient missing when required | 422 `PRESCRIPTIONS.PATIENT_REQUIRED` |
 | Date now beyond validity | 422 `PRESCRIPTIONS.ALREADY_EXPIRED` |
 | Not Draft | 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Free-text items do not block submit (they block verification); the patient rule is evaluated only for resolved items at submit and re-evaluated at verification after resolution.

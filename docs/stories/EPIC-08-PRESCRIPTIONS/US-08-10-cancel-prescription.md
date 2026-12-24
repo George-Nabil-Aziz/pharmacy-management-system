@@ -38,12 +38,12 @@ Stops further dispensing while preserving the full record and dispensing history
 ### US-08-10-AC3: Reason required and terminal statuses
 - **Given** a Verified prescription, and a `FullyDispensed` prescription
 - **When** the user cancels the first with `reason = "x"`, and cancels the second with a valid reason
-- **Then** the responses are 422 `PRESCRIPTIONS.CANCEL_REASON_REQUIRED` and 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION`.
+- **Then** the responses are 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.CANCEL_REASON_REQUIRED` and 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION`. (amended 2026-12-24: field code)
 
 ### US-08-10-AC4: Permission denied
 - **Given** a Cashier without `prescriptions.prescriptions.cancel`
 - **When** the Cashier calls `.../cancel`
-- **Then** the response is 403 `COMMON.FORBIDDEN`.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-08-027 (reason 5–500 chars), VR-08-012.
@@ -54,9 +54,9 @@ Stops further dispensing while preserving the full record and dispensing history
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Reason missing/short | 422 `PRESCRIPTIONS.CANCEL_REASON_REQUIRED` |
+| Reason missing/short | 400 `COMMON.VALIDATION_FAILED` with `PRESCRIPTIONS.CANCEL_REASON_REQUIRED` |
 | Status FullyDispensed/Cancelled/Expired | 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other org | 404 `PRESCRIPTIONS.NOT_FOUND` |
 
 ## Edge Cases

@@ -5,6 +5,7 @@ using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.Modules.Identity.Domain;
+using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Identity.Infrastructure.Endpoints;
 
@@ -49,8 +50,18 @@ public static class AuthEndpoints
             return Results.Ok(new { accessToken = login.AccessToken, expiresIn = login.ExpiresInSeconds, sessionId = login.SessionId, restriction = login.MustChangePassword ? "PasswordChangeRequired" : null, mfaRequired = false });
         }).AllowAnonymous();
 
-        auth.MapPost("/refresh", async (HttpContext http, AuthService authService, CancellationToken ct) =>
+        auth.MapPost("/refresh", async (HttpContext http, AuthService authService, AttemptLimiter limiter, RequestOrigins origins, CancellationToken ct) =>
         {
+            if (origins.Refusal(http.Request) is { } refusal)
+            {
+                return http.Problem(refusal);
+            }
+
+            if (limiter.Refresh(http.ClientIp()) is { } wait)
+            {
+                return http.RateLimited(wait);
+            }
+
             var token = http.Request.Cookies[RefreshCookie];
             var result = await authService.RefreshAsync(token ?? string.Empty, http.TraceIdentifier, ct);
             if (!result.IsSuccess)
@@ -65,8 +76,13 @@ public static class AuthEndpoints
 
         // Anonymous on purpose: signing out must work with the cookie alone when the access token has expired, and repeating
         // it is not an error (US-01-04-AC2). It can only end the session whose cookie or token is presented.
-        auth.MapPost("/logout", async (HttpContext http, AuthService authService, CancellationToken ct) =>
+        auth.MapPost("/logout", async (HttpContext http, AuthService authService, RequestOrigins origins, CancellationToken ct) =>
         {
+            if (origins.Refusal(http.Request) is { } refusal)
+            {
+                return http.Problem(refusal);
+            }
+
             if (http.Request.Cookies[RefreshCookie] is { Length: > 0 } cookie)
             {
                 await authService.LogoutAsync(cookie, ct);
@@ -89,7 +105,7 @@ public static class AuthEndpoints
             return http.Reply(result);
         }).RequireSignedIn();
 
-        auth.MapGet("/me", async (HttpContext http, UserStore users, CancellationToken ct) =>
+        auth.MapGet("/me", async (HttpContext http, UserStore users, IOrganizationDirectory organizations, CancellationToken ct) =>
         {
             var actor = http.Actor();
             var profile = (await users.GetProfileAsync(actor.UserId, ct))!;
@@ -97,10 +113,12 @@ public static class AuthEndpoints
             {
                 userId = profile.Id,
                 organizationId = profile.OrganizationId,
+                organizationName = await organizations.GetNameAsync(profile.OrganizationId, ct),
                 email = profile.Email,
                 fullName = profile.FullName,
                 status = profile.Status,
                 mustChangePassword = profile.MustChangePassword,
+                mfaEnabled = false, // D-10
                 restriction = profile.MustChangePassword ? "PasswordChangeRequired" : null,
                 roles = actor.Roles.Order(StringComparer.Ordinal),
                 permissions = actor.Permissions.Order(StringComparer.Ordinal),

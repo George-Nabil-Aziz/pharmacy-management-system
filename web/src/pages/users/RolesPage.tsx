@@ -12,7 +12,7 @@ import { useRoles, type Role } from './users';
 
 interface PermissionGroup {
   module: string;
-  permissions: { code: string; nameEn: string; nameAr: string }[];
+  permissions: { code: string; nameEn: string; nameAr: string; descriptionEn: string; descriptionAr: string }[];
 }
 
 /** What each role may do. The six built-in roles cannot be changed (US-01-08). */
@@ -62,9 +62,12 @@ function RolePermissions({ role }: { role: Role }) {
               .filter((g) => g.permissions.length > 0)
               .map((g) => (
                 <Section key={g.module} title={t(`modules.${g.module}`)}>
-                  <ul className="grid gap-x-8 gap-y-1 rounded-md border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <ul className="grid gap-x-8 gap-y-3 rounded-md border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-3">
                     {g.permissions.map((p) => (
-                      <li key={p.code}>{localName(p, language)}</li>
+                      <li key={p.code}>
+                        {localName(p, language)}
+                        <span className="block text-sm text-muted">{language === 'ar' ? p.descriptionAr : p.descriptionEn}</span>
+                      </li>
                     ))}
                   </ul>
                 </Section>

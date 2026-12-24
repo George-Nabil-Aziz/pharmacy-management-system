@@ -283,5 +283,8 @@
   "SALES.RETURN_NOT_COMPLETED": "هذا المرتجع غير مكتمل.",
   "SALES.SELF_APPROVAL_NOT_ALLOWED": "أنت من سجّل هذا المرتجع، ويجب أن يقرر بشأنه شخص آخر.",
   "SALES.DISPOSITION_ALREADY_SET": "تم فحص هذا الصنف من قبل.",
-  "SALES.RESTOCK_NOT_ALLOWED": "لم يعد بيع هذه التشغيلة مسموحًا، ويمكن إعدام الصنف فقط."
+  "SALES.RESTOCK_NOT_ALLOWED": "لم يعد بيع هذه التشغيلة مسموحًا، ويمكن إعدام الصنف فقط.",
+  "IDENTITY.ORIGIN_NOT_ALLOWED": "لم يصل الطلب من تطبيق الصيدلية. افتح التطبيق من عنوانه المعتاد وحاول مرة أخرى.",
+  "COMMON.METHOD_NOT_ALLOWED": "هذه العملية غير ممكنة هنا.",
+  "AUDIT.WRITE_FAILED": "لم يُحفظ التغيير لأنه تعذّر تسجيله في سجل التدقيق. أبلغ المسؤول عن النظام."
 }

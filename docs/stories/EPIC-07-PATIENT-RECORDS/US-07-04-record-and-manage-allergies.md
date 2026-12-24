@@ -4,13 +4,28 @@
 
 
 
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4, AC9; test scenarios TS-07-031: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -71,7 +86,7 @@ Structured allergy data is the input to POS/dispensing decision support; correct
 ### US-07-04-AC8: Permission denied for demographics-only user
 - **Given** a cashier with `patients.profiles.read` but not `patients.medical.read`
 - **When** they GET `/allergies`
-- **Then** the response is 403 `COMMON.FORBIDDEN`, no allergy data is returned, and no access-log row is written
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`, no allergy data is returned, and no access-log row is written (amended 2026-12-24: common error codes)
 
 ### US-07-04-AC9: Cross-organization (CS-08)
 - **Given** P belongs to organization A
@@ -87,16 +102,20 @@ VR-07-010, VR-07-011, VR-07-012, VR-07-013, VR-07-014, VR-07-015, VR-07-016, VR-
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Both or neither of `activeIngredientId` / `substanceText` | 400 `PATIENTS.ALLERGY_SUBSTANCE_REQUIRED` |
-| Invalid severity/source | 400 `PATIENTS.INVALID_ALLERGY_FIELD` |
-| Status change without reason | 400 `PATIENTS.REASON_REQUIRED` |
+| Both or neither of `activeIngredientId` / `substanceText` | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.ALLERGY_SUBSTANCE_REQUIRED` |
+| Invalid severity/source | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_ALLERGY_FIELD` |
+| Status change without reason | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.REASON_REQUIRED` |
 | No consent (setting ON) | 422 `PATIENTS.CONSENT_REQUIRED` |
 | Patient `Inactive` | 422 `PATIENTS.PATIENT_INACTIVE` |
+| Allergy or patient already has the status | 409 `PATIENTS.STATUS_UNCHANGED` |
 | Stale ETag on edit | 412 `COMMON.CONCURRENCY_CONFLICT` |
 | Access-log write failure on read | 503 `PATIENTS.ACCESS_LOG_UNAVAILABLE` |
 
 ## Edge Cases
 - Reactivating an `Inactive` allergy when another `Active` one to the same ingredient exists → 409 `PATIENTS.DUPLICATE_ALLERGY`.
+- Every change of an allergy or of the allergy status needs consent while the setting is ON, corrections with `EnteredInError` included (2026-12-24).
+- The answers to these changes contain medical data and also write one access-log row, in the transaction of the change (2026-12-24).
+- Substance and reaction are stored as plain text in the first release (2026-12-24, SPEC-07 §8).
 - Ingredient deactivated in catalog after recording: allergy stays valid.
 - `EnteredInError` allergies are shown only with `includeInactive=true`.
 

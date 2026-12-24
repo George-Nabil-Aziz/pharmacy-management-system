@@ -56,6 +56,8 @@ Original principles retained, with how they are applied:
 
 ## 3. Technology Stack (decided)
 
+> **First release as built (2026-12-24):** plain SQL through Npgsql (EF Core only in Organization), validation in plain code, service classes instead of a mediator, hosted jobs instead of Hangfire (D-15), a private server folder instead of S3 (D-06), Serilog JSON logs without OpenTelemetry (D-14), no SignalR (D-09), no OpenAPI document yet, PostgreSQL 17 or later. Details: [SYSTEM-ARCHITECTURE.md](architecture/SYSTEM-ARCHITECTURE.md) §0.
+
 ### 3.1 Backend
 | Concern | Choice | Decision |
 |---|---|---|
@@ -300,6 +302,8 @@ The original SDD's critical rules are all covered: e.g., "stock must never becom
 
 ## 8. Cross-Cutting Concerns
 
+> **First release as built (2026-12-24):** this table is the target. What differs now: tenancy is `organization_id` in every query and composite foreign key, without EF filters and RLS (D-02); rights are read from the database on every request, without a cache; the audit log has no hash chain (D-11); files are in a private server folder and are streamed by authorized endpoints (D-06); jobs run in the API process (D-15) and events in the transaction of the change (D-13); notification routing is code, without SignalR (D-09); logs without metrics (D-14); health is `/health/live` only.
+
 | Concern | Design | Reference |
 |---|---|---|
 | **Tenancy** | `OrganizationId` discriminator; mandatory tenant context from JWT; EF Core global query filters; PostgreSQL RLS (`SET LOCAL app.organization_id`) enabled from the Foundation phase (MVP, ADR-002 amended 2026-11-10); cross-organization → 404 | ADR-002, CS-08 |
@@ -395,7 +399,7 @@ Global NFR baseline (conventions §7.1); module NFRs (`NFR-SS-NNN`) refine these
 | NFR-G-04 | Availability | 99.5% monthly, single region |
 | NFR-G-05 | Recoverability | RPO ≤ 15 min, RTO ≤ 4 h, monthly restore test |
 | NFR-G-06 | Stock correctness | Zero oversell/negative balances under concurrency tests — hard gate |
-| NFR-G-07 | Authentication | All endpoints authenticated except login, refresh, password forgot/reset, health |
+| NFR-G-07 | Authentication | All endpoints authenticated except login, refresh, logout, password forgot/reset, invitation validate/accept, health |
 | NFR-G-08 | Accessibility | WCAG 2.2 AA for login, POS, receiving, dispensing |
 | NFR-G-09 | Frontend performance | Initial load ≤ 3 s on 10 Mbps; POS interactive ≤ 2 s after login |
 | NFR-G-10 | Logging | Structured, correlated, no secrets or patient medical data |
@@ -404,7 +408,7 @@ The original SDD's qualitative NFRs (pagination, indexing, background processing
 
 ## 11. Security Summary
 
-Detailed in [architecture/SECURITY-ARCHITECTURE.md](architecture/SECURITY-ARCHITECTURE.md).
+Detailed in [architecture/SECURITY-ARCHITECTURE.md](architecture/SECURITY-ARCHITECTURE.md); its §0 says which controls run today and how they differ from this table.
 
 | Control | Design |
 |---|---|
@@ -429,7 +433,7 @@ Detailed in [test-plans/](test-plans/).
 |---|---|---|
 | Domain unit | FEFO ordering, money rounding, return limits, state machines, eligibility rules | xUnit (or equivalent), no infrastructure |
 | Application | Handlers with fakes; authorization policies | xUnit |
-| Integration | API + real PostgreSQL 17 (Testcontainers), RLS, transactions, idempotency, outbox | Testcontainers, WebApplicationFactory |
+| Integration | API + real PostgreSQL (one database per test class, no containers), transactions, idempotency, fault injection | WebApplicationFactory |
 | Concurrency | CS-01, CS-10, CS-11 with parallel clients and fault injection | Dedicated suite, run in CI |
 | Architecture | Module dependency rules, no cross-schema access, no `IgnoreQueryFilters` outside platform | Architecture test library |
 | Frontend | Components, forms (Zod), stores (Zustand), RTL/LTR and theme snapshots | Vitest, React Testing Library |

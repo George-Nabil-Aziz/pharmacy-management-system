@@ -107,7 +107,7 @@ public sealed class CatalogPriceTests(TestPharmacy pharmacy) : IClassFixture<Tes
         (await HistoryAsync(medicine.Id)).Should().HaveCount(3, "removing nothing changes nothing");
     }
 
-    [Fact] // US-03-08-AC3, TS-03-056, FR-03-021, FR-03-031
+    [Fact] // US-03-08-AC3, US-03-12-AC2 (branch prices of the own branches only), TS-03-056, FR-03-021, FR-03-031
     public async Task Prices_of_other_branches_are_neither_changed_nor_shown()
     {
         var manager = await pharmacy.UserAsync("MANAGER");

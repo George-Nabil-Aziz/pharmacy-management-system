@@ -5,12 +5,26 @@
 
 
 
+
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
-> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.
+> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-03-073: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
 
 
 | Field | Value |
@@ -52,7 +66,7 @@ Consistent list and detail models support administration and downstream modules 
 ### US-03-12-AC4: Deny and isolate catalog reads
 - **Given** a caller without `catalog.medicines.read` and a medicine id from another Organization
 - **When** they list or view catalog data
-- **Then** missing permission returns 403 `COMMON.FORBIDDEN` and the foreign medicine returns 404 `CATALOG.MEDICINE_NOT_FOUND`.
+- **Then** missing permission returns 403 `IDENTITY.PERMISSION_DENIED` and the foreign medicine returns 404 `CATALOG.MEDICINE_NOT_FOUND`. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - List filters and sort fields must be supported by SPEC-03; paging defaults to page 1 and pageSize 25 with maximum 100.
@@ -65,7 +79,7 @@ Consistent list and detail models support administration and downstream modules 
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Missing medicine read permission | 403 `COMMON.FORBIDDEN` |
+| Missing medicine read permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Invalid pagination or filter | 400 `COMMON.VALIDATION_FAILED` |
 | Other-Organization medicine | 404 `CATALOG.MEDICINE_NOT_FOUND` |
 

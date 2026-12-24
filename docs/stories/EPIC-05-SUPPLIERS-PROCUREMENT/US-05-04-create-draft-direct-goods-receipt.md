@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects test scenarios TS-05-020: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -63,7 +77,7 @@ Most Egyptian pharmacy deliveries arrive without a formal PO. Capturing paid and
 ### US-05-04-AC6: Permission and branch denied
 - **Given** a Cashier without `procurement.receipts.create`, and an Inventory user assigned only to branch CAI01
 - **When** the Cashier creates a receipt in CAI01, and the Inventory user creates a receipt in branch ALX01
-- **Then** both receive 403 `COMMON.FORBIDDEN` and no receipt is created
+- **Then** both receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` and no receipt is created (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 VR-05-008 – VR-05-011, VR-05-014 – VR-05-017. Edits/deletes only in Draft (`PROCUREMENT.RECEIPT_NOT_DRAFT`).
@@ -80,7 +94,7 @@ VR-05-008 – VR-05-011, VR-05-014 – VR-05-017. Edits/deletes only in Draft (`
 | Delivery date in future or > 90 days back | 400 `PROCUREMENT.RECEIPT_DATE_INVALID` |
 | Edit/delete a Posted receipt | 409 `PROCUREMENT.RECEIPT_NOT_DRAFT` |
 | No PO while direct receipts disabled | 422 `PROCUREMENT.PURCHASE_ORDER_REQUIRED` |
-| Branch not assigned / missing permission | 403 `COMMON.FORBIDDEN` |
+| Branch not assigned / missing permission | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Supplier/medicine of another organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

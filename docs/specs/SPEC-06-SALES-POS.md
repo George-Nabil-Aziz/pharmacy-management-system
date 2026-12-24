@@ -58,6 +58,21 @@ Key business drivers:
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -65,13 +80,15 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 
 | Item | Name | Requirements in this spec that mention it | First-release behavior |
 |---|---|---|---|
-| D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
+| D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
 | D-03 | Cross-organization isolation checks (CS-08, 404) | — (rules, data or notes only) | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
-| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a locally installed PostgreSQL 17 using a configured connection string and a per-run test database (D-05). |
+| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a real PostgreSQL (17 or later; `tools/db-local` brings one) with a private database per test class (D-05). |
 | D-13 | Transactional outbox / asynchronous integration events | FR-06-033 | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
 <!-- scope-note:end -->
 
 ## 5. Actors and Permissions
+
+> **Role grants (2026-12-24):** the grants in force are those of SPEC-01 §5.3, defined in code. Where a table below names a role that SPEC-01 §5.3 does not, the grant is not active until the owner decides (OD-01-10; list in [SDD-GAPS.md](../roadmap/SDD-GAPS.md)).
 
 ### 5.1 Actors
 
@@ -112,7 +129,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 
 | ID | Requirement | Priority | BRQ | Stories |
 |---|---|---|---|---|
-| FR-06-001 | The system shall search active medicines of the organization at the POS by Arabic or English trade name, generic name / active ingredient, or barcode, with a minimum query length of 2 characters, case-insensitive and Arabic-normalized matching (alef variants أ/إ/آ → ا, ة → ه, ى → ي, diacritics removed), returning at most 20 results ranked: exact barcode, name prefix, ingredient prefix, name contains. | P0 | BRQ-03, BRQ-07 | US-06-01 |
+| FR-06-001 | The system shall search active medicines of the organization at the POS by Arabic or English trade name, generic name / active ingredient, or barcode, with a minimum query length of 2 characters, case-insensitive and Arabic-normalized matching (alef variants أ/إ/آ → ا, ة → ه, ى → ي, diacritics removed), returning at most 20 results in the ranking of the catalog search (SPEC-03 §13.2): exact barcode or code, exact name, name prefix, word inside a name, generic name or ingredient, similar names (amended 2026-12-24: a word inside a name comes before an ingredient). | P0 | BRQ-03, BRQ-07 | US-06-01 |
 | FR-06-002 | Each POS search result shall show trade names (ar/en), strength, dosage form, pack size, resolved selling price per pack (and per base unit if split allowed), branch sellable quantity (packs + base units), Rx-only and controlled flags, and the nearest sellable expiry date; inactive medicines shall be excluded and medicines with zero sellable quantity shall be shown as "Out of stock" and shall not be addable to the cart. | P0 | BRQ-07, BRQ-05 | US-06-01 |
 | FR-06-003 | When a selected medicine has zero sellable quantity, the POS shall list its registered alternatives (SPEC-03 `MedicineAlternative`) that have sellable quantity in the branch. | P2 | BRQ-07 | US-06-01 |
 | FR-06-004 | The POS shall recognise keyboard-wedge scanner input (≥ 6 characters, inter-key interval ≤ 50 ms, terminated by Enter) while the POS screen is active, look the code up against `MedicineBarcode` of the organization, and add 1 pack of the matched medicine to the cart or increment the quantity of an existing line with the same medicine, unit, and no explicit batch. | P0 | BRQ-07 | US-06-02 |
@@ -129,14 +146,14 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | FR-06-015 | A user holding `sales.discounts.apply` shall be able to apply a line discount as a percentage (0.00–100.00) or an amount (0.01 ≤ amount ≤ line gross), with an optional reason (required when an override is used). | P0 | BRQ-07 | US-06-06 |
 | FR-06-016 | A user holding `sales.discounts.apply` shall be able to apply one invoice discount as a percentage or an amount (≤ sum of line nets before invoice discount); the system shall allocate it to lines pro rata per BR-06-008. | P0 | BRQ-07 | US-06-06 |
 | FR-06-017 | The system shall reject a sale whose any line discount percentage or whose effective sale discount percentage (total discounts ÷ gross) exceeds the user's limit (maximum of `RoleDiscountLimits` over the user's roles) unless a valid manager override covering that percentage is supplied (`SALES.DISCOUNT_LIMIT_EXCEEDED`). | P0 | BRQ-01, BRQ-07 | US-06-06, US-06-07 |
-| FR-06-018 | The system shall issue a manager override when a different user holding `sales.discounts.override` (scope `Discount`) or `sales.returns.approve` (scopes `ReturnApproval`, `RefundMethod`) and assigned to the branch re-authenticates at the requesting POS; the override shall be single-use, valid for `ManagerOverrideTtlSeconds` (default 120), bound to the requesting user, branch and scope, and for `Discount` carry an approved maximum percentage not above the approver's own limit. | P0 | BRQ-01, BRQ-07 | US-06-07 |
+| FR-06-018 | The system shall issue a manager override when a different user holding `sales.discounts.override` (scope `Discount`) or `sales.returns.approve` (scopes `ReturnApproval`, `RefundMethod`) and assigned to the branch re-authenticates at the requesting POS; the override shall be single-use, valid for `ManagerOverrideTtlSeconds` (default 120), bound to the requesting user, branch, permission and context; for a discount the approved percentage is part of the hashed context (§8.5) and must not be above the approver's own limit, which is checked when the quote or the sale uses the override. The override is issued by the SPEC-01 endpoint `POST /branches/{branchId}/auth/override`. | P0 | BRQ-01, BRQ-07 | US-06-07 |
 | FR-06-019 | The system shall mark an override consumed in the same transaction as the document that uses it and write an audit entry recording requester, approver, scope, approved percentage, and document id; failed approver authentications shall count toward the approver's account lockout (SPEC-01). | P0 | BRQ-12 | US-06-07 |
 | FR-06-020 | A user holding `sales.cash-sessions.open-close` shall be able to open a cash session in an assigned branch with an opening float of 0.00–100,000.00 EGP; at most one `Open` session shall exist per user per branch (`SALES.CASH_SESSION_ALREADY_OPEN`); the opening float shall be recorded as an `OpeningFloat` cash movement. | P0 | BRQ-07 | US-06-08 |
 | FR-06-021 | Sale completion and refunds shall require an `Open` cash session owned by the acting user in the same branch (`SALES.CASH_SESSION_NOT_OPEN`); the POS selling screen shall prompt to open a session when none is open. | P0 | BRQ-07 | US-06-08, US-06-12 |
 | FR-06-022 | A user holding `finance.cash.manage` shall be able to record a `CashIn` or `CashOut` movement against an open session with amount 0.01–100,000.00, a reason category, and a note of 5–250 characters; a cash out shall not exceed the session's expected cash (`SALES.CASH_OUT_EXCEEDS_AVAILABLE`). | P1 | BRQ-07, BRQ-10 | US-06-09 |
 | FR-06-023 | Closing a cash session shall be blind: the closing user enters the counted cash (optionally by EGP denomination 200, 100, 50, 20, 10, 5, 1, 0.50, 0.25) and the expected cash and variance shall not be returned to the client before the count is submitted. | P0 | BRQ-07, BRQ-10 | US-06-10 |
 | FR-06-024 | On close, the system shall compute expected cash per BR-06-028 and variance = counted − expected, require a variance note (5–250 characters) when abs(variance) > branch setting `CashVarianceTolerance` (default 5.00 EGP), and notify branch managers (SPEC-10) of such variances. | P0 | BRQ-07, BRQ-10, BRQ-11 | US-06-10 |
-| FR-06-025 | The system shall produce a Z-report for a closed session (and an X-report preview for an open session to holders of `sales.cash-sessions.manage`) containing: session times and user, sale count, gross sales, discounts, returns, net sales, tax by rate, totals per payment method, refunds per method, voids (count, amount), cash in/out, opening float, expected cash, counted cash, variance; printable as 80 mm and A4. | P0 | BRQ-10 | US-06-10 |
+| FR-06-025 | The system shall produce a Z-report for a closed session (and an X-report preview for an open session to holders of `sales.cash-sessions.manage`, except for their own session) containing: session times and user, sale count, gross sales, discounts, returns, net sales, tax by rate, totals per payment method, refunds per method, voids (count, amount), cash in/out, opening float, expected cash, counted cash, variance; printable as 80 mm and A4. | P0 | BRQ-10 | US-06-10 |
 | FR-06-026 | A closed cash session shall be immutable: sales, refunds, voids, and cash movements against it shall be rejected (`SALES.CASH_SESSION_NOT_OPEN`). | P0 | BRQ-07, BRQ-12 | US-06-10 |
 | FR-06-027 | A user holding `sales.cash-sessions.manage` shall be able to force-close another user's open session in an assigned branch by entering the counted cash and a reason (10–250 characters); the session owner shall be notified and an audit entry written. | P1 | BRQ-07, BRQ-12 | US-06-11 |
 | FR-06-028 | The system shall complete a sale through a single server operation that performs, in one database transaction, all steps of §7.3; on any failure the transaction shall roll back leaving no sale, stock movement, balance change, payment, cash movement, dispensing record, consumed override, invoice number, or audit entry. | P0 | BRQ-05, BRQ-07 | US-06-12 |
@@ -191,8 +208,8 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | BR-06-005 | Base-unit selling requires `AllowSplitPack = true`. Stock is always deducted in base units. | §6.3 |
 | BR-06-006 | The server-computed total is authoritative; any difference from the client's `expectedTotal` rejects the sale. | BR-G-19 |
 | BR-06-007 | All amounts use decimal arithmetic; unit prices/costs 4 dp, amounts 2 dp; rounding `AwayFromZero` at line level; document totals are sums of rounded line values. | BR-G-18 |
-| BR-06-008 | Invoice discount allocation: share_i = round(D × netBeforeInvoice_i ÷ Σ netBeforeInvoice, 2); the rounding remainder (D − Σ share) is added to the line with the largest netBeforeInvoice (ties: lowest line number). No share exceeds its line's netBeforeInvoice. | BR-G-18 |
-| BR-06-009 | Discount limit = max(`RoleDiscountLimits[role]`) over the user's roles (custom roles default 0%). Line discount % = line discount ÷ line gross; sale effective % = (Σ line discounts + invoice discount) ÷ Σ gross. Exceeding requires a `Discount` override whose approved % ≥ the highest applied %; approver ≠ requester; approved % ≤ approver's own limit. | BR-G-32 |
+| BR-06-008 | Invoice discount allocation: share_i = round(D × netBeforeInvoice_i ÷ Σ netBeforeInvoice, 2); the rounding remainder (D − Σ share) is added to the line with the largest netBeforeInvoice (ties: lowest line number); when the remainder is negative, equal largest lines give back from the last one. What that line cannot take without a negative share or net goes to the next largest line. No share exceeds its line's netBeforeInvoice. | BR-G-18 |
+| BR-06-009 | Discount limit = max(`RoleDiscountLimits[role]`) over the user's roles (custom roles default 0%). Line discount % = line discount ÷ line gross; sale effective % = (Σ line discounts + invoice discount) ÷ Σ gross. Exceeding requires a `DiscountAboveLimit` override whose approved % ≥ the highest applied %; approver ≠ requester; approved % ≤ approver's own limit. The limit is compared with the discount before it is rounded to piasters (5% of 171.10 is 8.56, or 5.003%, and is within a limit of 5%); an amount counts exactly as typed; the percentage to approve is rounded up to 2 decimals. | BR-G-32 |
 | BR-06-010 | Tax rate and category are snapshotted on each line; `PricesIncludeTax` is snapshotted on the sale. Rates are organization configuration pending REG-06; the product ships no authoritative rate. | BR-G-20, REG-06 |
 | BR-06-011 | Payments must fully cover the total; non-cash payments ≤ total; change is produced only from cash. | BR-G-35 |
 | BR-06-012 | Card payments are processed on an external terminal; the system records method, amount, and terminal reference only and never captures card numbers. The cashier must obtain terminal approval before submitting the sale. | Owner scope, OD-06-04 |
@@ -272,7 +289,7 @@ sequenceDiagram
     API->>API: AuthN, tenant, branch assignment, sales.pos.sell, shape validation (VR-06-xxx)
     API->>DB: BEGIN (Read Committed, lock_timeout 3s)
     API->>DB: INSERT IdempotencyRecord (org,user,key,hash) [unique; duplicate waits, then replays]
-    API->>DB: SELECT CashSession FOR SHARE (Open, owner = user, branch = b)
+    API->>DB: SELECT CashSession FOR UPDATE (Open, owner = user, branch = b)
     API->>DB: SELECT ManagerOverride FOR UPDATE (if supplied)
     API->>RX: Validate & lock linked PrescriptionItems (id asc), Rx-only / controlled rules
     API->>INV: IInventoryAllocation AllocateAndLock (purpose Sale, all lines, explicit batches)
@@ -294,7 +311,11 @@ sequenceDiagram
     UI->>UI: Clear cart, print original receipt
 ```
 
+**As built (2026-12-24).** The approval of a manager is locked and used after the batch balances and before the invoice number, because the discount percentage is known only with the prices of the batches; the diagram and the next paragraph show it earlier. It cannot deadlock, since only the owner of the locked cash session can use it. The step "linked prescription items" does not exist yet: prescription-only medicines (while `EnforcePrescriptionForRxOnly` is on) are refused with `SALES.PRESCRIPTION_REQUIRED` and controlled ones with `SALES.CONTROLLED_DISPENSE_FORBIDDEN` until dispensing is built (T-6.7). There is no outbox message.
+
 **Lock order (all sales-module write operations):** IdempotencyRecord → Sale (void/return only) → CashSession → ManagerOverride → PrescriptionItems (id asc) → BatchBalances (batch id asc) → DocumentSequence. The `DocumentSequence` lock is taken last to minimise the time branch-wide numbering is serialised.
+
+The cash session row is locked `FOR UPDATE` by sales, voids, refunds, cash in/out and closing alike (decision 2026-12-24). A session belongs to one cashier, so there is hardly any waiting, and one lock mode excludes lock-upgrade deadlocks.
 
 **Voids and returns (2026-12-24):** every operation on a completed sale (void, return, approval, rejection, disposition) locks the sale row first, so two of them never run at the same time. The order after it is cash session, overrides, medicines and batch balances, return number.
 
@@ -335,20 +356,30 @@ Constraints: amounts `numeric(19,2)` ≥ 0; `TotalAmount = NetAmount + TaxAmount
 ### 8.4 Payment, Refund, CashSession, CashMovement
 - `Payment`: `Id, SaleId, Sequence, Method (Cash/Card/LoyaltyPoints[P3]), Amount, TenderedAmount? (cash), ChangeAmount? (cash), TerminalReference?, CardLast4?, ReversalOfPaymentId?, CreatedAt, CreatedBy` — append-only; voids add rows with negative `Amount` referencing `ReversalOfPaymentId`.
 - `Refund`: `Id, SalesReturnId, Method, Amount (>0), TerminalReference?, CashSessionId, OverrideId?, CreatedAt, CreatedBy` — append-only.
-- `CashSession`: `Id, OrganizationId, BranchId, UserId, Status (Open/Closed), OpenedAt, OpeningBusinessDate, OpeningFloat, ClosedAt?, ClosedByUserId?, ClosingType (Normal/Forced)?, CountedCash?, DenominationBreakdown jsonb?, ExpectedCash?, Variance?, VarianceNote?, ForceCloseReason?, RowVersion`. Partial unique index `(OrganizationId, BranchId, UserId) WHERE Status = 'Open'`.
-- `CashMovement` (append-only): `Id, OrganizationId, BranchId, CashSessionId, Type (OpeningFloat/SaleCash/SaleVoid/RefundCash/CashIn/CashOut), Amount (signed, numeric(19,2)), ReasonCategory?, Note?, SourceDocumentType, SourceDocumentId, BusinessDate, OccurredAt, UserId`.
+- `CashSession`: `Id, OrganizationId, BranchId, UserId, UserName (as it was at opening, so a Z-report never changes), ClosedByName?, Status (Open/Closed), OpenedAt, OpeningBusinessDate, OpeningFloat, ClosedAt?, ClosedByUserId?, ClosingType (Normal/Forced)?, CountedCash?, DenominationBreakdown jsonb?, ExpectedCash?, Variance?, VarianceNote?, ForceCloseReason?, RowVersion`. Partial unique index `(OrganizationId, BranchId, UserId) WHERE Status = 'Open'`. A database trigger refuses every change of a closed session and every delete.
+- `CashMovement` (append-only): `Id, OrganizationId, BranchId, CashSessionId, Type (OpeningFloat/SaleCash/SaleVoid/RefundCash/CashIn/CashOut), Amount (signed, numeric(19,2)), ReasonCategory?, Note?, SourceDocumentType, SourceDocumentId, BusinessDate, OccurredAt, UserId`. Money into the drawer is positive, money out is negative; only an opening float can be 0.00, and it is recorded too. Reason categories are stored as `FloatTopUp`, `BankDeposit`, `PettyExpense`, `ChangeExchange`, `Other`. A movement without a document (float, cash in/out) names the session as its source (`CashSession`). Expected cash is always the sum of the movements.
 
 ### 8.5 SalesReturn, SalesReturnLine, ManagerOverride, SalePrintRecord
 - `SalesReturn`: `Id, OrganizationId, BranchId, ReturnNumber (assigned when Completed; PendingApproval returns hold no number), SaleId, Status (Draft[not persisted in v1]/PendingApproval/Completed/Rejected), BusinessDate, Reason, OutOfWindow bool, OverrideReason?, CreatedBy, ApprovedBy?, ApprovedAt?, RejectedBy?, RejectionReason?, ApprovalOverrideId?, RefundTotal, TaxRefundTotal, CashSessionId?, RowVersion`.
 - `SalesReturnLine`: `Id, SalesReturnId, SaleLineId, SaleLineAllocationId, BatchId, QuantityBaseUnits (>0), RefundAmount, TaxRefundAmount, UnitCost (snapshot from allocation), Disposition (PendingInspection/Restocked/Discarded), DispositionBy?, DispositionAt?, DispositionNote?, StockMovementId?`.
 - **As built (2026-12-24):** the business date of a return is that of its completion, and of the request until then. A return line has a line number and also stores the cost amount and the business date of its disposition, but no `StockMovementId`: the movement has the return and the line as its source. There is no `RowVersion`, because every change locks the sale. Prints of returns are in their own table, `sales_return_print_records`. `ReturnedQuantityBaseUnits` of sale lines and allocations includes pending returns.
-- `ManagerOverride` (canonical entity owned and issued by SPEC-01 Identity, schema `identity`; consumed here inside the sale/return transaction): `Id, OrganizationId, BranchId, Scope (Discount/ReturnApproval/RefundMethod/SaleVoid), PermissionCode, ContextType, ContextHash, RequestedByUserId, ApprovedByUserId, ApprovedMaxDiscountPercent?, Reason?, IssuedAt, ExpiresAt, ConsumedAt?, ConsumedByDocumentType?, ConsumedByDocumentId?` (SPEC-01 §8.1).
+- `ManagerOverride` (canonical entity owned and issued by SPEC-01 Identity, schema `identity`; consumed here inside the sale/return transaction): `Id, OrganizationId, BranchId, PermissionCode, ContextType (DiscountAboveLimit/SaleVoid/ReturnApproval/RefundMethod), ContextHash, RequestedByUserId, ApprovedByUserId, Reason?, IssuedAt, ExpiresAt, ConsumedAt?, ConsumedByDocumentType?, ConsumedByDocumentId?` (SPEC-01 §8.1). Where this specification says "scope", read the context type.
+  - **Context of a discount approval.** The approved text is `DiscountAboveLimit|{cartId}|{percent}`: the cart id is a UUID that the POS creates for each new cart (lower case, with hyphens), the percentage has 2 decimals and a point. `ContextHash` is the SHA-256 of its UTF-8 bytes in lower-case hexadecimal. Example: `DiscountAboveLimit|0193a1c2-0000-7000-8000-00000000000a|10.00` gives `94fce8a30382827624eb2278a650e71f6c0f2f7b164ef891d734047ad8f57328`. The lines are not part of it: a cart may change after the approval while its discount stays within the percentage.
+  - Quote and sale take `cartId`, `overrideId` and `approvedDiscountPercent`. The quote returns the hash for the percentage that the cart needs, so the browser need not compute it. Test vectors: `tests/Pharmacy.Modules.Sales.Tests/pricing-vectors.json`.
 - `SalePrintRecord` (new): `Id, SaleId or SalesReturnId, Format (Thermal80mm/A4), Language (ar/en), Output (Html/Pdf), CopyNumber (0 = original; unique per document), PrintedAt, PrintedBy`.
 - `InvoiceSnapshot` (new, P3): `Id, DocumentType (Sale/SalesReturn), DocumentId, SchemaVersion, Payload jsonb, OriginalSnapshotId?, CreatedAt` — immutable.
 - `LoyaltyAccount` / `LoyaltyLedgerEntry` (new, P3, subject to OD-06-08): account per patient with `PointsBalance` (≥ 0, row-locked on redemption); append-only entries `Points (signed), SourceDocumentType, SourceDocumentId, Reason?`.
 
+**Sale tables of the first release (2026-12-24).** `sales.sales`, `sales.sale_lines`, `sales.sale_line_allocations`, `sales.payments`, `sales.sale_print_records`, next to `sales.cash_sessions` and `sales.cash_movements`. Differences from §8.1 to §8.5:
+
+- A sale stores `discount_percent` (the highest discount that was checked against the limit), `discount_override_id`, `discount_reason`, the name of the cashier and `seller`, a copy of the pharmacy and branch details for the receipt. It has no patient, prescription, paid amount or e-invoice column; the change is the sum over the payments.
+- `cart_line` tells which stored lines come from one cart line (BR-06-033). A line stores the tax rate as `tax_rate_percent` and the discounts as amounts, not the type and value that were typed.
+- `cost_amount` of an allocation is a generated column. The stock movement refers to the sale line, not the other way round.
+- Triggers refuse every change except the ones that a void or a return may make, and every delete.
+- A print record has no output column: the server returns the data and the web application makes the layout, also for a PDF.
+
 ### 8.6 Sales invoice content (both formats)
-Organization legal name, branch name, branch address and phone, organization tax registration number and commercial registration number (configurable fields; mandatory content pending REG-07/REG-08), invoice number, date and time (branch time zone, locale format), cashier display name, patient name (if linked), prescription number (if linked), lines (medicine name in print language, quantity + unit, unit price, discount, line total), gross, discounts, net, tax summary per rate, total, payments per method (card reference masked to last 4 characters), cash tendered, change, "Remaining to dispense" per prescription item (if any), return policy text and footer (`ReceiptFooterText` ar/en), "COPY n" banner for copies, and for returns: return number, original invoice number, refunded lines and refund methods.
+Organization legal name, branch name, branch address and phone, organization tax registration number and commercial registration number (configurable fields; mandatory content pending REG-07/REG-08), invoice number, date and time (branch time zone, locale format), cashier display name, patient name (if linked), prescription number (if linked), lines (medicine name in print language, quantity + unit, unit price, discount, line total), gross, discounts, net, tax summary per rate, total, payments per method (card reference masked to last 4 characters), cash tendered, change, "Remaining to dispense" per prescription item (if any), return policy text and footer (`ReceiptFooterAr` or `ReceiptFooterEn`), "COPY n" banner for copies, and for returns: return number, original invoice number, refunded lines and refund methods.
 
 ### 8.7 Settings introduced or used
 
@@ -365,30 +396,30 @@ Organization legal name, branch name, branch address and phone, organization tax
 | `AutoPrintReceipt` | Branch | bool, `true` |
 | `DefaultReceiptFormat` | Branch | `Thermal80mm` / `A4`, `Thermal80mm` |
 | `ReceiptLanguage` | Branch | `ar` / `en`, `ar` |
-| `ReceiptFooterText` | Branch | text ar/en, ≤ 500 chars each |
+| `ReceiptFooterAr`, `ReceiptFooterEn` | Branch | text, ≤ 500 chars each (called `ReceiptFooterText` in earlier versions) |
 | `LoyaltyEnabled`, `LoyaltyEarnRate`, `LoyaltyPointValue`, `LoyaltyMaxRedeemPercent` | Organization | P3, subject to OD-06-08 |
 
 ### 8.8 Retention
-Sales, returns, payments, refunds, cash sessions and movements, overrides, and print records are never hard-deleted (BR-G-34); retention periods pending REG-05. All `sales` tables carry `OrganizationId` and are protected by PostgreSQL Row-Level Security policies in addition to EF Core global query filters (RLS enabled from the MVP).
+Sales, returns, payments, refunds, cash sessions and movements, overrides, and print records are never hard-deleted (BR-G-34); retention periods pending REG-05. All `sales` tables carry `OrganizationId`, and every query filters on it (RLS deferred, D-02).
 
 ## 9. Validation Rules
 
 | ID | Field / Object | Rule | Error code |
 |---|---|---|---|
-| VR-06-001 | Search `q` | Trimmed length 2–100 | `COMMON.VALIDATION_FAILED` |
-| VR-06-002 | Barcode | 6–64 printable ASCII characters | `COMMON.VALIDATION_FAILED` |
+| VR-06-001 | Search `q`, `limit` | Trimmed length 2–100; limit 1–20 | `COMMON.SEARCH_LENGTH_INVALID`, `COMMON.OUT_OF_RANGE` |
+| VR-06-002 | Barcode | 6–64 printable ASCII characters | `SALES.BARCODE_INVALID` |
 | VR-06-003 | Sale `lines` | 1–200 lines | `SALES.EMPTY_SALE` (0 lines) / `COMMON.VALIDATION_FAILED` |
 | VR-06-004 | Line `quantity` | Integer 1–9,999; `QuantityBaseUnits` ≤ 999,999 | `SALES.INVALID_QUANTITY` |
 | VR-06-005 | Line `unit` | `BaseUnit` only if `AllowSplitPack` | `SALES.SPLIT_PACK_NOT_ALLOWED` |
 | VR-06-006 | Line `medicineId` | Exists in organization, status `Active` | `SALES.MEDICINE_NOT_SELLABLE` |
 | VR-06-007 | Line price | Resolvable per FR-06-011 | `SALES.PRICE_NOT_CONFIGURED` |
 | VR-06-008 | Line tax category | Present on medicine | `SALES.TAX_CATEGORY_MISSING` |
-| VR-06-009 | Line discount percent | 0.00–100.00, max 2 dp | `COMMON.VALIDATION_FAILED` |
-| VR-06-010 | Line discount amount | 0.01 ≤ amount ≤ line gross, max 2 dp | `COMMON.VALIDATION_FAILED` |
-| VR-06-011 | Invoice discount | Percent 0.00–100.00 or amount ≤ Σ NB | `COMMON.VALIDATION_FAILED` |
+| VR-06-009 | Line discount percent | 0.00–100.00, max 2 dp | `SALES.DISCOUNT_INVALID` |
+| VR-06-010 | Line discount amount | 0.01 ≤ amount ≤ line gross, max 2 dp | `SALES.DISCOUNT_INVALID` |
+| VR-06-011 | Invoice discount | Percent 0.00–100.00 or amount ≤ Σ NB | `SALES.DISCOUNT_INVALID` |
 | VR-06-012 | Discount vs limit | Per BR-06-009 | `SALES.DISCOUNT_LIMIT_EXCEEDED` |
 | VR-06-013 | `overrideId` | Exists, unexpired, unconsumed, scope matches, bound to user and branch, approved % sufficient | `SALES.OVERRIDE_INVALID` |
-| VR-06-014 | Override request | Approver credentials valid, approver ≠ requester, approver holds scope permission and branch | `SALES.OVERRIDE_AUTH_FAILED` / `SALES.OVERRIDE_SELF_NOT_ALLOWED` |
+| VR-06-014 | Override request | Approver credentials valid, approver ≠ requester, approver holds scope permission and branch | `IDENTITY.OVERRIDE_DENIED` (403, SPEC-01; no reason is disclosed) |
 | VR-06-015 | `expectedTotal` | Equals server total | `SALES.PRICE_MISMATCH` |
 | VR-06-016 | Payments | 1 Cash max, ≤ 3 Card, each amount > 0.00 (unless total = 0.00 then no payments) | `COMMON.VALIDATION_FAILED` |
 | VR-06-017 | Payments coverage | Σ payments (cash tendered counted) ≥ total | `SALES.PAYMENT_INSUFFICIENT` |
@@ -397,10 +428,11 @@ Sales, returns, payments, refunds, cash sessions and movements, overrides, and p
 | VR-06-020 | Cash tendered | 0.00–1,000,000.00 | `COMMON.VALIDATION_FAILED` |
 | VR-06-021 | `Idempotency-Key` | Present, UUID format (completion, void, return, approve, reject, disposition, close, force-close, cash movement, print) | `COMMON.IDEMPOTENCY_KEY_REQUIRED` |
 | VR-06-022 | Cash session | Open, owned by user, same branch | `SALES.CASH_SESSION_NOT_OPEN` / `SALES.CASH_SESSION_NOT_OWNED` |
-| VR-06-023 | Opening float | 0.00–100,000.00, 2 dp | `COMMON.VALIDATION_FAILED` |
+| VR-06-023 | Opening float | 0.00–100,000.00, 2 dp | `SALES.AMOUNT_INVALID` |
 | VR-06-024 | Counted cash | 0.00–10,000,000.00; denomination counts integers ≥ 0 and their sum equals counted cash | `SALES.CASH_COUNT_INVALID` |
-| VR-06-025 | Variance note | Required (5–250 chars) when abs(variance) > tolerance | `SALES.VARIANCE_REASON_REQUIRED` |
-| VR-06-026 | Cash in/out | Amount 0.01–100,000.00; reason category in {Float top-up, Bank deposit, Petty expense, Change exchange, Other}; note 5–250 chars | `COMMON.VALIDATION_FAILED` |
+| VR-06-025 | Variance note | Required (5–250 chars) when abs(variance) > tolerance | `SALES.VARIANCE_REASON_REQUIRED` (missing), `SALES.NOTE_INVALID` (length) |
+| VR-06-026 | Cash in/out | Amount 0.01–100,000.00; reason category in {`FloatTopUp`, `BankDeposit`, `PettyExpense`, `ChangeExchange`, `Other`}; note 5–250 chars | `SALES.AMOUNT_INVALID`, `COMMON.VALUE_INVALID` (type, category), `SALES.NOTE_INVALID` |
+| VR-06-044 | Force-close reason | 10–250 chars | `SALES.REASON_REQUIRED` |
 | VR-06-027 | Cash out | ≤ expected cash | `SALES.CASH_OUT_EXCEEDS_AVAILABLE` |
 | VR-06-028 | Explicit batch | Same medicine/branch, eligible, covers full line quantity; reason 5–250 chars | `INVENTORY.BATCH_NOT_SELLABLE` / `INVENTORY.FEFO_OVERRIDE_NOT_PERMITTED` / `COMMON.VALIDATION_FAILED` |
 | VR-06-029 | Void | Conditions of BR-06-017; reason 10–250 chars | `SALES.SALE_NOT_VOIDABLE` / `COMMON.VALIDATION_FAILED` |
@@ -419,6 +451,8 @@ Sales, returns, payments, refunds, cash sessions and movements, overrides, and p
 | VR-06-042 | Controlled line | Linked prescription + `prescriptions.controlled.dispense` | `SALES.CONTROLLED_DISPENSE_FORBIDDEN` |
 | VR-06-043 | Sales search | Date range ≤ 366 days; `pageSize` ≤ 100 | `COMMON.VALIDATION_FAILED` |
 
+Field codes appear in `errors` of a 400 `COMMON.VALIDATION_FAILED`; codes with their own status are in §12. When several lines of a cart cannot be sold, the answer has the code of the first one and `errors` names all of them (`lines[2].medicineId`).
+
 ## 10. API Requirements
 
 All paths prefixed `/api/v1`. Branch-scoped resources use `/branches/{branchId}`. Problem Details per §7 conventions.
@@ -429,7 +463,7 @@ All paths prefixed `/api/v1`. Branch-scoped resources use `/branches/{branchId}`
 | GET | `/branches/{branchId}/pos/medicines/by-barcode/{code}` | Barcode lookup (incl. GS1 parse) | `sales.pos.sell` | No |
 | GET | `/branches/{branchId}/pos/medicines/{medicineId}/alternatives` | In-stock alternatives (P2) | `sales.pos.sell` | No |
 | POST | `/branches/{branchId}/pos/quote` | Server pricing quote for a cart (no persistence) | `sales.pos.sell` | No (read-only) |
-| POST | `/branches/{branchId}/pos/overrides` | Manager re-authentication → single-use override | `sales.pos.sell` (requester) + approver scope permission | No (single-use token) |
+| POST | `/branches/{branchId}/auth/override` | Manager re-authentication → single-use override (SPEC-01 §10; replaces `/pos/overrides`) | `sales.pos.sell` (requester) + approver scope permission | No (single-use) |
 | POST | `/branches/{branchId}/pos/allergy-check` | Allergy decision support for patient + medicines | `patients.medical.read` | No |
 | GET | `/branches/{branchId}/pos/prescriptions/{prescriptionId}/dispensable` | Remaining dispensable items for cart loading | `prescriptions.dispense` | No |
 | POST | `/branches/{branchId}/cash-sessions` | Open own cash session | `sales.cash-sessions.open-close` | Required |
@@ -439,7 +473,7 @@ All paths prefixed `/api/v1`. Branch-scoped resources use `/branches/{branchId}`
 | POST | `/branches/{branchId}/cash-sessions/{sessionId}/movements` | Cash in / cash out | `finance.cash.manage` | Required |
 | POST | `/branches/{branchId}/cash-sessions/{sessionId}/close` | Blind close own session | `sales.cash-sessions.open-close` | Required |
 | POST | `/branches/{branchId}/cash-sessions/{sessionId}/force-close` | Force-close another user's session | `sales.cash-sessions.manage` | Required |
-| GET | `/branches/{branchId}/cash-sessions/{sessionId}/report?type=X\|Z&format=&lang=` | X-report (open, manage only) / Z-report (closed) | `sales.cash-sessions.open-close` (own Z) / `sales.cash-sessions.manage` | No |
+| GET | `/branches/{branchId}/cash-sessions/{sessionId}/report` | An open session gives the X-report (manage only, never the own session), a closed one the Z-report. No `type`, `format` or `lang`: the web application prints it | `sales.cash-sessions.open-close` (own Z) / `sales.cash-sessions.manage` | No |
 | POST | `/branches/{branchId}/sales` | Complete sale (atomic) | `sales.pos.sell` (+ `prescriptions.dispense` / `prescriptions.controlled.dispense` for Rx lines) | Required |
 | GET | `/branches/{branchId}/sales?…` | Sales history search | `sales.sales.read` | No |
 | GET | `/branches/{branchId}/sales/{saleId}?include=costs` | Sale detail; cost fields omitted without `sales.sales.read-cost`; explicit `include=costs` without it → 403 | `sales.sales.read` (+ `sales.sales.read-cost`) | No |
@@ -456,6 +490,8 @@ All paths prefixed `/api/v1`. Branch-scoped resources use `/branches/{branchId}`
 | POST | `/branches/{branchId}/sales-returns/{returnId}/prints` | Print return receipt | `sales.sales.read` | Required |
 | GET | `/branches/{branchId}/sales/{saleId}/einvoice-snapshot` | Structured invoice snapshot (P3, REG-07) | `sales.sales.read` | No |
 | GET/PUT | `/loyalty/settings`, `/patients/{patientId}/loyalty` | Loyalty configuration and balance (P3, OD-06-08) | `sales.loyalty.manage` / `patients.profiles.read` | PUT: If-Match |
+
+**As built (2026-12-24).** Of the sale routes, completion, search, detail, prints and void exist. `GET …/sales` filters by `invoiceNumber` (the number or its end), `from`, `to` (at most 366 days), `cashierUserId`, `medicineId`, `paymentMethod`, `status`, `minTotal`, `maxTotal`, and sorts by `completedAt`, `totalAmount` or `invoiceNumber`. `POST …/prints` answers 201 with everything a receipt needs; copy number 0 is the original. The request of a completion also takes `cartId`, `approvedDiscountPercent` and `discountReason`; it has no `patientId` yet. More field codes: `SALES.AMOUNT_INVALID`, `SALES.CARD_REFERENCE_INVALID`, `SALES.CARD_LAST4_INVALID`, `SALES.PAYMENT_NOT_NEEDED`, `SALES.TOO_MANY_PAYMENTS`. Alternatives, allergy check and loading a prescription into the cart are not built.
 
 **Returns as built (2026-12-24).** `POST /sales-returns` takes `saleId`, `cashSessionId`, `lines` (`saleLineId`, `quantityBaseUnits`, optional `allocationId` and `disposition`), `reason` and, when they apply, `refunds`, `overrideReason`, `approvalOverrideId` and `refundMethodOverrideId`. Without `refunds` the default is used, which works for cash only because a card refund needs its reference. A return that needs an approval and has no `approvalOverrideId` answers 201 with the status `PendingApproval`. `approve` takes `cashSessionId` and `refunds`, `reject` a `reason`, `disposition` the `disposition` and a `note`.
 
@@ -494,10 +530,10 @@ A refusal that an approval would solve carries `requiredOverride` (`permission`,
 
 ## 11. Authorization Requirements
 
-1. Every endpoint validates organization from token, `branchId` ∈ user's assigned branches (or organization-wide scope), and the listed permission (BR-G-17, §5.3). Cross-branch → 403 `COMMON.FORBIDDEN` (CS-07); resource of another organization → 404 `COMMON.NOT_FOUND` (CS-08).
+1. Every endpoint validates organization from token, `branchId` ∈ user's assigned branches (or organization-wide scope), and the listed permission (BR-G-17, §5.3). Cross-branch → 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07); resource of another organization → 404 `COMMON.NOT_FOUND` (CS-08).
 2. A `saleId`, `returnId`, or `sessionId` in a route must belong to the route's `branchId`; mismatch → 404.
 3. A cash session can be used for sales/refunds/close only by its owner; others → 403 `SALES.CASH_SESSION_NOT_OWNED`. Force-close and X-reports require `sales.cash-sessions.manage`.
-4. The expected cash of an open session is never returned to its owner before close (blind count); only `sales.cash-sessions.manage` holders see X-reports.
+4. The expected cash of an open session is never returned to its owner before close (blind count), also when the owner is a manager; the answer to a cash movement has no balance. Only `sales.cash-sessions.manage` holders see X-reports, of other users' sessions; the own open session gives 403 `IDENTITY.PERMISSION_DENIED`.
 5. Override approvers must hold the scope permission and be assigned to the branch; their credentials are verified by SPEC-01; approver ≠ requester.
 6. Return approval and rejection require approver ≠ return creator (`SALES.SELF_APPROVAL_NOT_ALLOWED`).
 7. Cost, COGS, and profit fields are omitted (not nulled) in responses for users lacking `sales.sales.read-cost`.
@@ -509,28 +545,27 @@ A refusal that an approval would solve carries `requiredOverride` (`permission`,
 |---|---|---|
 | `COMMON.VALIDATION_FAILED` | 400 | Field validation errors (`errors` map) |
 | `COMMON.IDEMPOTENCY_KEY_REQUIRED` | 400 | Missing/invalid `Idempotency-Key` |
-| `COMMON.FORBIDDEN` | 403 | Permission or branch assignment missing |
+| `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` | 403 | Permission or branch assignment missing |
 | `COMMON.NOT_FOUND` | 404 | Resource absent or in another organization |
 | `COMMON.IDEMPOTENCY_KEY_REUSED` | 422 | Same key, different request body |
 | `COMMON.LOCK_TIMEOUT` | 503 | Lock wait > 3 s; `Retry-After: 1`; nothing persisted; safe to retry with same key (SPEC-04) |
 | `COMMON.TRANSIENT_CONFLICT` | 503 | Deadlock/serialization retries exhausted; nothing persisted; safe to retry with same key (SPEC-04) |
 | `COMMON.INTERNAL_ERROR` | 500 | Unexpected failure (e.g., DB connection lost); transaction rolled back |
-| `COMMON.RATE_LIMITED` | 429 | Override attempts above 5 per 5 minutes per requester |
+| `COMMON.RATE_LIMITED` | 429 | More than 5 refused overrides in 5 minutes per requester; granted ones do not count |
 | `INVENTORY.BATCH_NOT_SELLABLE` | 422 | Explicit batch expired / do-not-sell / quarantined / wrong medicine or branch (owned by SPEC-04) |
 | `INVENTORY.FEFO_OVERRIDE_NOT_PERMITTED` | 403 | Explicit non-FEFO batch without `inventory.batches.override-fefo` (owned by SPEC-04) |
 | `INVENTORY.INSUFFICIENT_STOCK` | 409 | Not enough sellable stock (owned by SPEC-04) |
 | `SALES.BARCODE_NOT_FOUND` | 404 | Unknown barcode |
 | `SALES.MEDICINE_NOT_SELLABLE` | 422 | Medicine inactive or not in organization |
-| `SALES.PRICE_NOT_CONFIGURED` | 422 | No resolvable price |
-| `SALES.TAX_CATEGORY_MISSING` | 422 | Medicine without tax category |
+| `SALES.PRICE_NOT_CONFIGURED` | 422 | No resolvable price (cannot happen while the catalog requires a price, so the code does not exist yet) |
+| `SALES.TAX_CATEGORY_MISSING` | 422 | Medicine without tax category (the same) |
 | `SALES.SPLIT_PACK_NOT_ALLOWED` | 422 | Base-unit sale of non-split medicine |
 | `SALES.INVALID_QUANTITY` | 422 | Quantity outside limits |
 | `SALES.EMPTY_SALE` | 422 | No lines |
 | `SALES.PRICE_MISMATCH` | 409 | Client total ≠ server total |
 | `SALES.DISCOUNT_LIMIT_EXCEEDED` | 422 | Discount above limit without valid override |
-| `SALES.OVERRIDE_INVALID` | 422 | Override expired, consumed, wrong scope/user/branch, insufficient % |
-| `SALES.OVERRIDE_AUTH_FAILED` | 422 | Approver credentials invalid or approver lacks permission/branch (no session impact on requester) |
-| `SALES.OVERRIDE_SELF_NOT_ALLOWED` | 422 | Approver = requester |
+| `SALES.OVERRIDE_INVALID` | 422 | Override expired, consumed, wrong context/user/branch, insufficient %, or above the approver's own limit |
+| `IDENTITY.OVERRIDE_DENIED` | 403 | Approver credentials invalid, approver lacks permission/branch, or approver = requester; one answer for all (SPEC-01; replaces `SALES.OVERRIDE_AUTH_FAILED` and `SALES.OVERRIDE_SELF_NOT_ALLOWED`) |
 | `SALES.PAYMENT_INSUFFICIENT` | 422 | Payments < total |
 | `SALES.PAYMENT_EXCEEDS_TOTAL` | 422 | Card payments > total |
 | `SALES.CARD_REFERENCE_REQUIRED` | 422 | Card payment/refund without terminal reference |
@@ -558,6 +593,10 @@ A refusal that an approval would solve carries `requiredOverride` (`permission`,
 | `SALES.CONTROLLED_DISPENSE_FORBIDDEN` | 403 | Controlled line without prescription or permission |
 | `SALES.LOYALTY_INSUFFICIENT_POINTS` | 422 | P3 redemption above balance/limit |
 
+Notifications of cash sessions (SPEC-10 §8.2): a difference above the tolerance goes to the managers, a forced close to the owner of the session (FR-06-027), and the job `sales.open-session-notice` tells the managers once a day about a session that is open for more than 24 hours (§13 case 24).
+
+Audit codes of cash sessions: `SALES.CASH_SESSION_OPENED`, `SALES.CASH_SESSION_CLOSED`, `SALES.CASH_SESSION_FORCE_CLOSED`, `FINANCE.CASH_MOVEMENT_RECORDED`.
+
 Error messages are localized (ar/en) per ADR-009; the POS shows the localized message and, for `INVENTORY.INSUFFICIENT_STOCK` and `SALES.PRICE_MISMATCH`, highlights the affected lines.
 
 ## 13. Edge Cases
@@ -568,7 +607,7 @@ Error messages are localized (ar/en) per ADR-009; the POS shows the localized me
 4. Price changed after the item was added → `SALES.PRICE_MISMATCH` with new quote; cashier confirms and resubmits with a new Idempotency-Key.
 5. Card approved on the terminal but sale rejected by the server (e.g., stock) → POS shows "Reverse the card transaction on the terminal" instruction; the system records nothing (CS-09). Risk recorded.
 6. Network timeout after submit → POS retries with the same Idempotency-Key; if the first commit succeeded, the stored 201 is replayed (CS-11).
-7. Cashier closes the session while another tab is completing a sale → the close waits on the session row lock; the sale (holding `FOR SHARE`) commits first and is included; later sales get `SALES.CASH_SESSION_NOT_OPEN`.
+7. Cashier closes the session while another tab is completing a sale → the close waits on the session row lock; the sale (holding the row lock) commits first and is included; later sales get `SALES.CASH_SESSION_NOT_OPEN`.
 8. Sale spanning midnight business date → business date = branch date at completion time; session business date is the opening date; the Z-report covers all sales of the session regardless of date.
 9. Total = 0.00 (100% discount with override) → no payments required; invoice issued; no cash movement.
 10. Cash tendered exactly equals cash due → change 0.00.
@@ -578,7 +617,7 @@ Error messages are localized (ar/en) per ADR-009; the POS shows the localized me
 14. Concurrent returns over-returning the same line → serialized on the sale row lock; second exceeds → `SALES.RETURN_QUANTITY_EXCEEDED` (CS-05).
 15. Cash refund larger than drawer cash → `SALES.REFUND_EXCEEDS_CASH_AVAILABLE`; cashier may refund partly by card if the original sale was card-paid, or obtain a `RefundMethod` override.
 16. Pending-approval return when the sale meanwhile was voided → impossible: void requires no non-rejected return.
-17. Manager override requested but manager account locked → `SALES.OVERRIDE_AUTH_FAILED`; cashier's session unaffected.
+17. Manager override requested but manager account locked → 403 `IDENTITY.OVERRIDE_DENIED`; cashier's session unaffected.
 18. Override token expires between request and completion → `SALES.OVERRIDE_INVALID`; request a new override.
 19. Same medicine scanned on two lines with different units (pack + base units) → allocated together in one lock pass; total base units checked against sellable.
 20. Rx-only medicine prescribed with a different but permitted alternative → validated by SPEC-08 alternative rules.

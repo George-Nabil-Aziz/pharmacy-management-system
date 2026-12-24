@@ -16,7 +16,7 @@ public sealed record AttachmentView(Guid AttachmentId, string ContentType, long 
 public sealed record AttachmentContent(Stream Content, string ContentType, string FileName);
 
 /// <summary>Images and scans of the paper prescription (US-08-05, US-08-06).</summary>
-public sealed class AttachmentService(Db db, IFileStorage storage, ISettingsReader settings, IMedicalAccessLog accessLog, TimeProvider clock)
+public sealed class AttachmentService(Db db, IFileStorage storage, IMalwareScanner scanner, ISettingsReader settings, IMedicalAccessLog accessLog, TimeProvider clock)
 {
     private static readonly Error TooLarge = new("PRESCRIPTIONS.ATTACHMENT_TOO_LARGE", "The file is too large.", ErrorKind.PayloadTooLarge);
     private static readonly Error TypeNotAllowed = new("PRESCRIPTIONS.ATTACHMENT_TYPE_NOT_ALLOWED", "Only JPEG, PNG, PDF and HEIC files are allowed.", ErrorKind.UnsupportedMediaType);
@@ -53,7 +53,7 @@ public sealed class AttachmentService(Db db, IFileStorage storage, ISettingsRead
                 var prescription = await PrescriptionRecord.LockAsync(s, access, prescriptionId, ifMatch: null);
                 var error = prescription.Error
                     ?? (!PrescriptionStatus.CanAttach(prescription.Value!.Status) ? PrescriptionErrors.InvalidStatus
-                        : (await ListAsync(s, access, prescriptionId)).Count >= maxCount ? LimitReached : null);
+                        : (await ListAsync(s, access, prescriptionId, scanner)).Count >= maxCount ? LimitReached : null);
                 if (error is not null)
                 {
                     return Result<AttachmentView>.Failure(error);
@@ -62,12 +62,12 @@ public sealed class AttachmentService(Db db, IFileStorage storage, ISettingsRead
                 var id = Guid.CreateVersion7();
                 var fileId = await storage.SaveAsync(content, ct); // last, so a refusal stores nothing; a rollback leaves only an unused file
                 await s.ExecuteAsync("""
-                    INSERT INTO prescriptions.prescription_attachments (id, organization_id, branch_id, prescription_id, file_id, content_type, size_bytes, sha256, uploaded_by, uploaded_at)
-                    VALUES (@id, @o, @b, @p, @file, @type, @size, @hash, @u, @now)
+                    INSERT INTO prescriptions.prescription_attachments (id, organization_id, branch_id, prescription_id, file_id, content_type, size_bytes, sha256, uploaded_by, uploaded_at, scan_status, scan_requested_at)
+                    VALUES (@id, @o, @b, @p, @file, @type, @size, @hash, @u, @now, @scan, @requested)
                     """, ("id", id), ("o", organizationId), ("b", access.BranchId), ("p", prescriptionId), ("file", fileId), ("type", type.Value), ("size", content.Length), ("hash", hash),
-                    ("u", access.Actor.UserId), ("now", clock.GetUtcNow()));
+                    ("u", access.Actor.UserId), ("now", clock.GetUtcNow()), ("scan", scanner.IsEnabled ? ScanStatus.Pending : ScanStatus.NotScanned), ("requested", scanner.IsEnabled ? clock.GetUtcNow() : null)); // scanned by AttachmentScanJob
                 await SaveChangeAsync(s, access, prescriptionId, id, "PRESCRIPTIONS.ATTACHMENT_ADDED");
-                return Result<AttachmentView>.Success((await ListAsync(s, access, prescriptionId)).Single(a => a.AttachmentId == id));
+                return Result<AttachmentView>.Success((await ListAsync(s, access, prescriptionId, scanner)).Single(a => a.AttachmentId == id));
             }, ct);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -82,7 +82,7 @@ public sealed class AttachmentService(Db db, IFileStorage storage, ISettingsRead
         await using var s = await db.OpenAsync(ct);
         return await s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM prescriptions.prescriptions WHERE organization_id = @o AND branch_id = @b AND id = @p)",
                 ("o", access.Actor.OrganizationId), ("b", access.BranchId), ("p", prescriptionId))
-            ? Result<IReadOnlyList<AttachmentView>>.Success(await ListAsync(s, access, prescriptionId))
+            ? Result<IReadOnlyList<AttachmentView>>.Success(await ListAsync(s, access, prescriptionId, scanner))
             : Result<IReadOnlyList<AttachmentView>>.Failure(PrescriptionErrors.NotFound);
     }
 
@@ -99,7 +99,7 @@ public sealed class AttachmentService(Db db, IFileStorage storage, ISettingsRead
                 """, r => new StoredFile(r.Get<Guid>("file_id"), r.Get<string>("content_type")!, r.Get<string>("scan_status")!, r.Get<bool>("is_removed"), r.Get<string>("number")!, r.Get<Guid?>("patient_id")),
                 ("o", access.Actor.OrganizationId), ("b", access.BranchId), ("p", prescriptionId), ("id", attachmentId));
             var error = found is null || (found.IsRemoved && !access.Actor.Can("audit.logs.read")) ? PrescriptionErrors.NotFound
-                : !ScanStatus.IsUsable(found.ScanStatus) ? NotAvailable
+                : !ScanStatus.IsUsable(ScanStatus.Current(found.ScanStatus, scanner.IsEnabled)) ? NotAvailable
                 : await access.LogAsync(s, accessLog, found.PatientId);
             if (error is not null)
             {
@@ -149,11 +149,11 @@ public sealed class AttachmentService(Db db, IFileStorage storage, ISettingsRead
         }, ct);
 
     /// <summary>The attachments that are not removed, oldest first.</summary>
-    internal static async Task<IReadOnlyList<AttachmentView>> ListAsync(DbSession s, BranchAccess access, Guid prescriptionId)
+    internal static async Task<IReadOnlyList<AttachmentView>> ListAsync(DbSession s, BranchAccess access, Guid prescriptionId, IMalwareScanner scanner)
         => await s.QueryAsync("""
             SELECT *, count(*) OVER (PARTITION BY sha256) > 1 AS is_duplicate FROM prescriptions.prescription_attachments
             WHERE organization_id = @o AND prescription_id = @p AND NOT is_removed ORDER BY id
-            """, Map, ("o", access.Actor.OrganizationId), ("p", prescriptionId));
+            """, r => Map(r, scanner.IsEnabled), ("o", access.Actor.OrganizationId), ("p", prescriptionId));
 
     /// <summary>Renews the ETag, so nobody verifies a prescription without having seen its current attachments.</summary>
     private async Task SaveChangeAsync(DbSession s, BranchAccess access, Guid prescriptionId, Guid attachmentId, string auditCode)
@@ -165,6 +165,6 @@ public sealed class AttachmentService(Db db, IFileStorage storage, ISettingsRead
 
     private sealed record StoredFile(Guid FileId, string ContentType, string ScanStatus, bool IsRemoved, string Number, Guid? PatientId);
 
-    private static AttachmentView Map(NpgsqlDataReader r) => new(r.Get<Guid>("id"), r.Get<string>("content_type")!, r.Get<long>("size_bytes"), r.Get<string>("sha256")!,
-        r.Get<string>("scan_status")!, r.Get<DateTimeOffset?>("scan_completed_at"), r.Get<Guid>("uploaded_by"), r.Get<DateTimeOffset>("uploaded_at"), r.Get<bool>("is_duplicate"));
+    private static AttachmentView Map(NpgsqlDataReader r, bool scannerEnabled) => new(r.Get<Guid>("id"), r.Get<string>("content_type")!, r.Get<long>("size_bytes"), r.Get<string>("sha256")!,
+        ScanStatus.Current(r.Get<string>("scan_status")!, scannerEnabled), r.Get<DateTimeOffset?>("scan_completed_at"), r.Get<Guid>("uploaded_by"), r.Get<DateTimeOffset>("uploaded_at"), r.Get<bool>("is_duplicate"));
 }

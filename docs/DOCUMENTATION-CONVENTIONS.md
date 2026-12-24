@@ -307,6 +307,8 @@ Stock is integer base units. `Medicine.PackSize` (base units per pack, ≥1) and
 
 ## 7. Technical Baseline (decided; see ADRs)
 
+> **First release as built (2026-12-24).** The list below is the full target. What ships now is simpler and is described in [SYSTEM-ARCHITECTURE.md](architecture/SYSTEM-ARCHITECTURE.md) §0: three projects per module and no mediator; plain SQL; organization filter in every query, no RLS (D-02); files in a private server folder (D-06); jobs in the API process (D-15); audit without hash chain (D-11); no SignalR (D-09); one set of translated texts, the files of the web application, which the server embeds for its messages. `errors` in Problem Details is field → [code]. The `Idempotency-Key` list also contains cash-session opening, cash movements, force-close and prescription registration.
+
 - **Architecture:** Modular monolith, Clean Architecture per module (Domain / Application / Infrastructure / Api contracts), single deployable ASP.NET Core host (.NET 10 LTS), modules communicate through in-process public contracts (MediatR-style requests are internal to a module; cross-module via module facades + integration events through a transactional outbox). — ADR-001
 - **Multi-tenancy:** Shared database, shared schema, `OrganizationId` discriminator, EF Core global query filters + mandatory tenant context + PostgreSQL Row-Level Security as defense in depth (enabled from Phase 0 / MVP — decision 2026-11-10; originally planned for the security-hardening phase). — ADR-002
 - **Inventory:** Append-only `StockMovement` ledger + transactionally maintained `BatchBalance`; pessimistic row locks for allocation; nightly reconciliation job. — ADR-003, ADR-004
@@ -330,7 +332,7 @@ Stock is integer base units. `Medicine.PackSize` (base units per pack, ≥1) and
 | NFR-G-04 | Availability target 99.5% monthly for a single-region deployment (excluding announced maintenance). |
 | NFR-G-05 | RPO ≤ 15 minutes (WAL archiving / PITR), RTO ≤ 4 hours; restore tested monthly. |
 | NFR-G-06 | Zero oversell and zero negative balances under concurrency tests (CS-01) — hard gate. |
-| NFR-G-07 | All endpoints authenticated except `/auth/login`, `/auth/refresh`, `/auth/password/forgot\|reset`, health checks. |
+| NFR-G-07 | All endpoints authenticated except `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/password/forgot\|reset`, `/auth/invitations/validate\|accept`, health checks. (Amended 2026-12-24; signup, MFA login and platform login are added with their features.) |
 | NFR-G-08 | WCAG 2.2 AA for core flows (login, POS, receiving, dispensing). |
 | NFR-G-09 | Frontend initial load ≤ 3 s on 10 Mbps / mid-range laptop; POS route interactive ≤ 2 s after login. |
 | NFR-G-10 | Logs structured (Serilog JSON) with `traceId`, `organizationId`, `branchId`, `userId`; no secrets, tokens, passwords, or patient medical data in logs. |
@@ -421,6 +423,7 @@ Each epic folder also has `README.md`: epic goal, scope, story list table (`| St
 - No vague words without a measure: "fast", "quickly", "user-friendly", "appropriate", "etc." are prohibited in requirements.
 - Never claim legal/regulatory compliance; reference `REG-xx` items instead. Never invent laws, article numbers, authorities' requirements, or medical data sources.
 - Drug interaction / allergy features are decision support only.
+- A later decision changes the text where the reader looks it up. The changed place gets a short note `(amended YYYY-MM-DD: …)`, ids stay, and the decision row in ASSUMPTIONS-AND-OPEN-DECISIONS keeps the reason. "As built" notes tell what ships now when the target design differs.
 
 ---
 

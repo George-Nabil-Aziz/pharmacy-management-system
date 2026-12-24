@@ -163,7 +163,7 @@
 1. they create a patient with `mobilePhone` "0131234567"
 
 *Expected results*
-1. the response is 400 `PATIENTS.INVALID_PHONE` and no patient or patient code is created
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_PHONE` and no patient or patient code is created (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -325,13 +325,13 @@
 **US-07-01-AC7 — National ID rejected while collection is OFF**
 
 *Preconditions / test data*
-1. `CollectNationalId` is OFF
+1. `CollectNationalId` is OFF (amended 2026-12-24: in the first release also when it is ON, until US-07-13 brings encrypted storage)
 
 *Steps*
 1. a patient is created with `nationalId` "29001011234567"
 
 *Expected results*
-1. the response is 400 `PATIENTS.NATIONAL_ID_DISABLED` and no patient is created
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.NATIONAL_ID_DISABLED` and no patient is created (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -361,7 +361,7 @@
 1. they POST `/api/v1/patients`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-01-AC9 — Cross-organization access hidden (CS-08)**
 
@@ -539,7 +539,7 @@
 1. they search `q=أ` or `phone=1234`
 
 *Expected results*
-1. the response is 400 `PATIENTS.SEARCH_TERM_TOO_SHORT`
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.SEARCH_TERM_TOO_SHORT` (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -596,7 +596,7 @@
 1. they call the search endpoint
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-02-AC9 — Organization isolation (CS-08)**
 
@@ -818,7 +818,7 @@
 1. they POST a consent event
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-03-AC7 — Cross-organization (CS-08)**
 
@@ -1059,7 +1059,7 @@
 1. they GET `/allergies`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`, no allergy data is returned, and no access-log row is written
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`, no allergy data is returned, and no access-log row is written (amended 2026-12-24: common error codes)
 
 **US-07-04-AC9 — Cross-organization (CS-08)**
 
@@ -1182,7 +1182,7 @@
 
 *Expected results*
 1. entries are returned newest first, filtered to the category, with a `nextCursor`, showing user display name, branch, access type, categories, and time
-2. and the view itself writes an audit log entry
+2. and the view itself writes an audit log entry (`PATIENTS.ACCESS_LOG_VIEWED`)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1209,7 +1209,7 @@
 1. any application code path attempts UPDATE or DELETE on `patients.patient_access_logs`
 
 *Expected results*
-1. the database rejects it (no privilege) and the rows are unchanged
+1. the database rejects it and the rows are unchanged (amended 2026-12-24: by a trigger, which also protects against the table owner)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1265,7 +1265,7 @@
 1. they GET `/access-logs`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-05-AC8 — Cross-organization (CS-08)**
 
@@ -1441,7 +1441,7 @@
 1. they attempt quick-create
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` and the cashier can still complete the sale without a patient
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` and the cashier can still complete the sale without a patient (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1671,7 +1671,7 @@
 1. the sale is completed
 
 *Expected results*
-1. the response is 400 `PATIENTS.ALLERGY_ACK_REASON_REQUIRED`
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.ALLERGY_ACK_REASON_REQUIRED` (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1758,7 +1758,7 @@
 1. they POST an allergy check on `/api/v1/branches/{B}/...`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` and no access-log row is written
+1. the response is 403 `IDENTITY.BRANCH_ACCESS_DENIED` and no access-log row is written (amended 2026-12-24: common error codes)
 
 **US-07-07-AC11 — Cross-organization (CS-08)**
 
@@ -1797,7 +1797,7 @@
 1. the sale is completed with an acknowledgement
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` and nothing is persisted
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` and nothing is persisted (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1963,7 +1963,7 @@
 1. a condition with `onsetYear` 1975 is posted
 
 *Expected results*
-1. the response is 400 `PATIENTS.INVALID_CONDITION`
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_CONDITION` (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1993,7 +1993,7 @@
 
 *Expected results*
 1. the pharmacist receives the list and one access-log row with category "Conditions" is written
-2. the cashier receives 403 `COMMON.FORBIDDEN`
+2. the cashier receives 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-08-AC7 — Cross-organization (CS-08)**
 
@@ -2116,7 +2116,7 @@
 1. they post a note of 2,001 characters, or an amendment referencing another patient's note
 
 *Expected results*
-1. the response is 400 `PATIENTS.INVALID_NOTE`
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_NOTE` (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2145,8 +2145,8 @@
 1. they GET `/notes`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. a pharmacist's successful GET writes one access-log row with category "Notes"
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`
+2. a pharmacist's successful GET writes one access-log row with category "Notes" (amended 2026-12-24: common error codes)
 
 **US-07-09-AC6 — Cross-organization (CS-08)**
 
@@ -2297,8 +2297,8 @@
 1. they GET `/medication-history`
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
-2. and a user lacking `sales.sales.read` gets 403 on `/purchase-history`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`
+2. and a user lacking `sales.sales.read` gets 403 on `/purchase-history` (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2384,7 +2384,7 @@
 1. they request the list
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` and no access-log row is written
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` and no access-log row is written (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2581,7 +2581,7 @@
 1. they request the timeline
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-12-AC6 — Cross-organization (CS-08)**
 
@@ -2649,7 +2649,7 @@
 1. they PUT the settings
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN` and settings are unchanged
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` and settings are unchanged (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2730,7 +2730,7 @@
 1. `nationalId` "2900101123" (10 digits) is saved
 
 *Expected results*
-1. the response is 400 `PATIENTS.INVALID_NATIONAL_ID`
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_NATIONAL_ID` (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2757,8 +2757,8 @@
 1. any user GETs P or calls reveal
 
 *Expected results*
-1. no national ID field (masked or full) is returned and reveal returns 400 `PATIENTS.NATIONAL_ID_DISABLED`
-2. stored ciphertext is retained
+1. no national ID field (masked or full) is returned and reveal returns 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.NATIONAL_ID_DISABLED`
+2. stored ciphertext is retained (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -2927,7 +2927,7 @@
 1. they GET the candidate list
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-14-AC6 — Organization isolation (CS-08)**
 
@@ -3050,7 +3050,7 @@
 1. the merge is requested
 
 *Expected results*
-1. the response is 400 `PATIENTS.MERGE_SAME_PATIENT` or 409 `PATIENTS.MERGE_NOT_ALLOWED` respectively and nothing changes
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.MERGE_SAME_PATIENT` or 409 `PATIENTS.MERGE_NOT_ALLOWED` respectively and nothing changes (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -3106,7 +3106,7 @@
 1. the merge is requested
 
 *Expected results*
-1. the response is 400 `PATIENTS.MERGE_SAME_PATIENT` or 409 `PATIENTS.MERGE_NOT_ALLOWED` respectively and nothing changes
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.MERGE_SAME_PATIENT` or 409 `PATIENTS.MERGE_NOT_ALLOWED` respectively and nothing changes (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -3135,7 +3135,7 @@
 1. they request a merge
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-15-AC7 — Cross-organization (CS-08)**
 
@@ -3319,7 +3319,7 @@
 1. they request an export
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-16-AC7 — Cross-organization (CS-08)**
 
@@ -3442,7 +3442,7 @@
 1. anonymization is requested
 
 *Expected results*
-1. the response is 400 `PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH`
+1. the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH` (amended 2026-12-24: field code)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -3526,7 +3526,7 @@
 1. they request anonymization
 
 *Expected results*
-1. the response is 403 `COMMON.FORBIDDEN`
+1. the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 **US-07-17-AC8 — Cross-organization (CS-08)**
 

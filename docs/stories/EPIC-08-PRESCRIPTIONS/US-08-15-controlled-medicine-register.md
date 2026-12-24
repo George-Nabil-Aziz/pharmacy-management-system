@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -60,7 +74,7 @@ Provides the controlled-medicine record required by BR-G-22; register format and
 ### US-08-15-AC6: Permission and branch denied
 - **Given** a Cashier without `prescriptions.controlled-register.read`, and a Pharmacist with the permission assigned only to branch A
 - **When** the Cashier reads branch A's register, and the Pharmacist reads branch B's register
-- **Then** both responses are 403 `COMMON.FORBIDDEN`.
+- **Then** both responses are 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`. (amended 2026-12-24: common error codes)
 
 ### US-08-15-AC7: Append-only
 - **Given** any register entry
@@ -78,7 +92,7 @@ Provides the controlled-medicine record required by BR-G-22; register format and
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Range > 366 days or from > to | 422 `PRESCRIPTIONS.REGISTER_RANGE_TOO_LARGE` |
-| No permission / unassigned branch | 403 `COMMON.FORBIDDEN` |
+| No permission / unassigned branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Other organization's branch | 404 (branch not found per SPEC-02) |
 
 ## Edge Cases

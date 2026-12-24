@@ -5,13 +5,27 @@
 
 
 
+
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
-> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.
+> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-13 Transactional outbox / asynchronous integration events** — affects preconditions, rules or notes: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
 
 
 | Field | Value |
@@ -70,7 +84,7 @@ Atomic or explicitly partial imports provide reliable bulk maintenance with a re
 | Same key with different request | 422 `COMMON.IDEMPOTENCY_KEY_REUSED` |
 | Another import is queued or running | 409 `CATALOG.IMPORT_IN_PROGRESS` |
 | AllOrNothing contains row errors | 422 `CATALOG.IMPORT_HAS_ERRORS` |
-| Missing import permission | 403 `COMMON.FORBIDDEN` |
+| Missing import permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Foreign Organization job | 404 `CATALOG.IMPORT_JOB_NOT_FOUND` |
 
 ## Edge Cases

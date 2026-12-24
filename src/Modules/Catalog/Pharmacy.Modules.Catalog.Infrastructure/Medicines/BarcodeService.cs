@@ -108,7 +108,7 @@ public sealed class BarcodeService(Db db)
 
             await s.ExecuteAsync(sql, ("o", actor.OrganizationId), ("m", medicineId), ("id", barcodeId));
             var after = (await MedicineReader.FindAsync(s, actor, medicineId))!;
-            await s.AuditAsync(actor, auditAction, "Medicine", medicineId, before.Barcodes, after.Barcodes);
+            await s.AuditAsync(actor, auditAction, "Medicine", medicineId, new { before.Barcodes }, new { after.Barcodes });
             return Result<MedicineDetail>.Success(after);
         }, ct);
 }

@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC8; test scenarios TS-07-115: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -50,7 +64,7 @@ Honours erasure requests where allowed without breaking referential integrity or
 ### US-07-17-AC4: Confirmation mismatch
 - **Given** `confirmationCode` "PAT-000322" for patient "PAT-000321"
 - **When** anonymization is requested
-- **Then** the response is 400 `PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH`
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH` (amended 2026-12-24: field code)
 
 ### US-07-17-AC5: Anonymized patient is terminal
 - **Given** P is `Anonymized`
@@ -65,7 +79,7 @@ Honours erasure requests where allowed without breaking referential integrity or
 ### US-07-17-AC7: Permission denied
 - **Given** a manager without `patients.data.anonymize`
 - **When** they request anonymization
-- **Then** the response is 403 `COMMON.FORBIDDEN`
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-07-17-AC8: Cross-organization (CS-08)
 - **Given** P belongs to organization A
@@ -82,10 +96,10 @@ VR-07-025; `Idempotency-Key` required.
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Active prescription or controlled-register entry | 409 `PATIENTS.ANONYMIZATION_NOT_PERMITTED` |
-| Confirmation mismatch | 400 `PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH` |
-| Missing reason | 400 `PATIENTS.REASON_REQUIRED` |
+| Confirmation mismatch | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH` |
+| Missing reason | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.REASON_REQUIRED` |
 | Patient already `Anonymized` or `Merged` (new key) | 422 `PATIENTS.PATIENT_ANONYMIZED` / `PATIENTS.PATIENT_MERGED` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `PATIENTS.NOT_FOUND` |
 
 ## Edge Cases

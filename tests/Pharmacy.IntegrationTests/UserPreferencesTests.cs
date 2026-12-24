@@ -35,7 +35,7 @@ public sealed class UserPreferencesTests(TestPharmacy pharmacy) : IClassFixture<
         (await cashier.PutAsync(Url, new { language = (string?)null, theme = "Light" }))["effectiveLanguage"].GetString().Should().Be("en");
     }
 
-    [Fact] // US-10-20-AC2, TS-10-099
+    [Fact] // US-10-20-AC2, US-10-21-AC2 (language), US-10-23-AC2 (theme), TS-10-099
     public async Task Unsupported_values_are_refused_and_nothing_changes()
     {
         var user = await pharmacy.UserAsync(SystemRoles.Pharmacist);
@@ -48,7 +48,7 @@ public sealed class UserPreferencesTests(TestPharmacy pharmacy) : IClassFixture<
         (await user.GetAsync(Url))["theme"].GetString().Should().Be("System");
     }
 
-    [Fact] // US-10-20-AC3, TS-10-100
+    [Fact] // US-10-20-AC3, US-10-21-AC3, US-10-23-AC3: they belong to the user, so 401 is the only refusal, TS-10-100
     public async Task Preferences_need_a_signed_in_user()
     {
         using var client = pharmacy.Client();

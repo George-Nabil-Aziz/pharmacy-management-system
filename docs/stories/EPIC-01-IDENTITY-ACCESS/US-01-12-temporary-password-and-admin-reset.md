@@ -6,11 +6,24 @@
 
 
 
+
+
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -37,7 +50,7 @@ Many pharmacy staff check email rarely; on-the-spot onboarding and recovery avoi
 - **Given** an Owner
 - **When** she posts `/api/v1/users` with email, full name, roles `[INVENTORY]`, branches `[CAI01 default]`
 - **Then** the response is 201 containing `temporaryPassword` (12 characters, policy-compliant) exactly once, the user is `Active` with `MustChangePassword = true`
-- **And** audit event `identity.user.created-with-temporary-password` is written without the password value; a later `GET /api/v1/users/{id}` never returns the password.
+- **And** audit event `IDENTITY.USER_CREATED` is written without the password value; a later `GET /api/v1/users/{id}` never returns the password. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-12-AC2: Restricted session until password is changed
 - **Given** the new user logs in with the temporary password
@@ -48,7 +61,7 @@ Many pharmacy staff check email rarely; on-the-spot onboarding and recovery avoi
 ### US-01-12-AC3: Admin reset in temporaryPassword mode
 - **Given** an `Active` user with 2 sessions in scope of a Manager holding `identity.users.reset-password`
 - **When** the Manager posts `/api/v1/users/{userId}/password-reset` with `mode = temporaryPassword`
-- **Then** the response is 200 with a one-time `temporaryPassword`, the user has `MustChangePassword = true`, both sessions are revoked with reason `PasswordReset`, and audit event `identity.password.admin-reset` (mode only) is written.
+- **Then** the response is 200 with a one-time `temporaryPassword`, the user has `MustChangePassword = true`, both sessions are revoked with reason `PasswordReset`, and audit event `IDENTITY.PASSWORD_RESET_COMPLETED` (mode only) is written. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-12-AC4: Admin reset in email mode
 - **Given** an `Active` user

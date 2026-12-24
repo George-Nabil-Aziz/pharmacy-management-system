@@ -2,16 +2,31 @@
 
 
 
-
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-01 Multiple organizations / platform administration** — affects acceptance criteria AC1; test scenarios TS-10-044: only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-10-050: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -37,7 +52,7 @@ Core of BRQ-11: a reliable, permission-aware notification store that every alert
 ### US-10-08-AC1: Default rules seeded for new organizations
 - **Given** a new organization is created
 - **When** provisioning completes
-- **Then** one organization-level `NotificationRule` per type in SPEC-10 §8.2 exists with the default recipient roles, `Enabled = true`, `DeliveryMode = Immediate`, `Channels = [InApp]`
+- **Then** every notification type of the first release reaches its default recipient roles of SPEC-10 §8.2 at once and in the app (amended 2026-12-24: the default rules are in code; the `NotificationRule` table arrives with US-10-11)
 
 ### US-10-08-AC2: Recipient resolution respects branch and permission
 - **Given** a `LOW_STOCK` notification for branch `CAI01`; Manager M1 assigned to `CAI01`; Manager M2 assigned only to `ALX02`; Inventory user I1 assigned to `CAI01` but deactivated; a custom role user U assigned to `CAI01` without `inventory.stock.read`
@@ -72,11 +87,11 @@ Core of BRQ-11: a reliable, permission-aware notification store that every alert
 ### US-10-08-AC8: Permission denied
 - **Given** a user whose custom role lacks `notifications.read`
 - **When** they call `GET /api/v1/notifications`
-- **Then** the API returns 403 `COMMON.FORBIDDEN`
+- **Then** the API returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-10-08-AC9: 90-day retention purge
 - **Given** notifications created 91 days ago and 89 days ago
-- **When** the daily purge at 03:00 `Africa/Cairo` runs
+- **When** the daily purge runs (amended 2026-12-24: every 24 hours, not at a fixed time)
 - **Then** the 91-day-old notifications and their recipient records are deleted in batches of ≤ 5,000 and the 89-day-old ones remain
 
 ## Validation Rules
@@ -91,10 +106,10 @@ Core of BRQ-11: a reliable, permission-aware notification store that every alert
 | Not own / other org notification | 404 `NOTIFICATIONS.NOT_FOUND` |
 | Dismissed → Read | 409 `NOTIFICATIONS.INVALID_STATUS_TRANSITION` |
 | `limit` = 500 | 400 `COMMON.VALIDATION_FAILED` |
-| No `notifications.read` | 403 `COMMON.FORBIDDEN` |
+| No `notifications.read` | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
-- Zero eligible recipients → notification persisted, metric `notifications_without_recipients` incremented.
+- Zero eligible recipients → notification persisted and a warning in the log.
 - User unassigned from a branch keeps existing recipient records (deep links then return 403 in the owning module).
 - Notification payloads never include patient data (BR-10-009) — enforced by a parameter allow-list per type.
 

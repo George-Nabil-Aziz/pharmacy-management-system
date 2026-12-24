@@ -26,14 +26,14 @@ A story may enter a sprint/iteration only when:
 | D1 | Every acceptance criterion `US-SS-NN-ACn` is implemented and covered by at least one automated test whose name or attribute references the AC ID. |
 | D2 | Every test scenario `TS-SS-NNN` listed in the story's Testing Notes is automated, or explicitly recorded as manual in the E2E plan with justification. |
 | D3 | Business rules (BR-G-xx, BR-SS-xxx) referenced by the story are enforced in the domain/application layer, not only in the UI. |
-| D4 | Validation rules are implemented with FluentValidation (backend) and Zod (frontend) using the same limits; backend is authoritative. |
+| D4 | Validation rules are implemented in plain code (backend, amended 2026-12-24) and Zod (frontend) using the same limits; backend is authoritative. |
 | D5 | Errors return RFC 9457 Problem Details with the documented `code`; no unhandled exception reaches the client (500 only for genuine faults). |
 
 ### 2.2 Security & tenancy
 | # | Criterion |
 |---|---|
 | D6 | Every new endpoint has: authentication, permission policy, branch authorization (branch-scoped routes), and tenant filter — verified by tests for 401, 403 (missing permission), 403 (other branch, CS-07) and 404 (other organization, CS-08). |
-| D7 | New tenant-owned tables have `organization_id NOT NULL`, an EF Core global query filter, **and an enabled + forced RLS policy created in the same migration** (ADR-002, RLS from MVP). The architecture/database test confirming this passes. |
+| D7 | New tenant-owned tables have `organization_id NOT NULL`, a unique key `(organization_id, id)` and composite foreign keys that include `organization_id`; every query filters on it (amended 2026-12-24; RLS comes back with D-02). |
 | D8 | Sensitive operations emit the audit event listed in the SPEC-10 sensitive-operation catalog, in the same transaction (BR-G-16). |
 | D9 | No secrets, tokens, passwords, or patient medical data appear in logs, exceptions, or URLs (NFR-G-10). |
 | D10 | Endpoints in the idempotency list require `Idempotency-Key` and pass the duplicate-request test (CS-11). |

@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -76,7 +90,7 @@ Implements traceable partial dispensing (BRQ-09, BR-G-15, CS-04) while reusing t
 ### US-08-12-AC9: Permission denied
 - **Given** a Cashier with `sales.pos.sell` but without `prescriptions.dispense`
 - **When** the Cashier requests the dispensing context or completes a sale containing a line with `prescriptionItemId`
-- **Then** both responses are 403 `COMMON.FORBIDDEN` and nothing is persisted.
+- **Then** both responses are 403 `IDENTITY.PERMISSION_DENIED` and nothing is persisted. (amended 2026-12-24: common error codes)
 
 ### US-08-12-AC10: Idempotent retry and atomic failure
 - **Given** a sale linked to I1 completed with `Idempotency-Key` K
@@ -101,7 +115,7 @@ Implements traceable partial dispensing (BRQ-09, BR-G-15, CS-04) while reusing t
 | Patient mismatch | 422 `PRESCRIPTIONS.PATIENT_MISMATCH` |
 | Item id of another organization | 422 `PRESCRIPTIONS.NOT_DISPENSABLE` (no existence leak) |
 | Same key different payload | 422 `COMMON.IDEMPOTENCY_KEY_REUSED` |
-| No `prescriptions.dispense` | 403 `COMMON.FORBIDDEN` |
+| No `prescriptions.dispense` | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Stock shortage (`INVENTORY.INSUFFICIENT_STOCK`) rejects the sale before or after prescription validation; the prescription is unchanged either way.

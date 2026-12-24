@@ -6,13 +6,27 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
-> - **D-02 PostgreSQL row-level security (RLS)** — affects test scenarios TS-06-072: RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.
+> - **D-02 PostgreSQL row-level security (RLS)** — affects test scenarios TS-06-072: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC8; test scenarios TS-06-072: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-13 Transactional outbox / asynchronous integration events** — affects acceptance criteria AC1: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -73,7 +87,7 @@ This is the core money-and-stock transaction of the product (SPEC-06 §7.3). Ato
 ### US-06-12-AC8: Permission, cross-branch, and cross-organization
 - **Given** a user without `sales.pos.sell`, a user assigned only to branch B, and a cart containing a medicine id of another organization
 - **When** each submits a sale to branch A
-- **Then** the first two receive 403 `COMMON.FORBIDDEN` (CS-07); the third receives 422 `SALES.MEDICINE_NOT_SELLABLE` and no data of the other organization is revealed (CS-08)
+- **Then** the first two receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07); the third receives 422 `SALES.MEDICINE_NOT_SELLABLE` and no data of the other organization is revealed (CS-08) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-003 to VR-06-022; `expectedTotal` 2 dp.
@@ -90,7 +104,7 @@ This is the core money-and-stock transaction of the product (SPEC-06 §7.3). Ato
 | Session closed / missing | 409 `SALES.CASH_SESSION_NOT_OPEN` |
 | Session of another user | 403 `SALES.CASH_SESSION_NOT_OWNED` |
 | Missing Idempotency-Key | 400 `COMMON.IDEMPOTENCY_KEY_REQUIRED` |
-| No permission / other branch | 403 `COMMON.FORBIDDEN` |
+| No permission / other branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 
 ## Edge Cases
 - Same medicine on two cart lines (pack + base units) → allocated in one `AllocateAndLock` call; combined quantity checked.

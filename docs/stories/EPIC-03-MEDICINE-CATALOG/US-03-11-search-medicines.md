@@ -5,12 +5,26 @@
 
 
 
+
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
-> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.
+> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-03-069: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
 
 
 | Field | Value |
@@ -52,7 +66,7 @@ Normalized, ranked search reduces missed results caused by Arabic spelling varia
 ### US-03-11-AC4: Deny unauthorized scope and isolate Organizations
 - **Given** a caller without read permission, a user assigned to Branch A searching with Branch B, and a caller using a Branch id from another Organization
 - **When** they issue search requests
-- **Then** missing permission and Branch B return 403 `COMMON.FORBIDDEN` (CS-07), the foreign Branch returns 404, and no foreign data is exposed.
+- **Then** missing permission and Branch B return 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), the foreign Branch returns 404, and no foreign data is exposed. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - `q` is 1–100 characters; non-exact normalized queries require at least 2 characters; exact code/barcode searches may use one character (VR-03-024).
@@ -67,7 +81,7 @@ Normalized, ranked search reduces missed results caused by Arabic spelling varia
 |---|---|
 | Search query too short | 422 `CATALOG.SEARCH_QUERY_TOO_SHORT` |
 | Invalid limit | 400 `COMMON.VALIDATION_FAILED` |
-| Missing permission or other Branch | 403 `COMMON.FORBIDDEN` |
+| Missing permission or other Branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Barcode lookup has no match | 404 `CATALOG.BARCODE_NOT_FOUND` |
 | Foreign Organization Branch | 404 `ORG.BRANCH_NOT_FOUND` |
 

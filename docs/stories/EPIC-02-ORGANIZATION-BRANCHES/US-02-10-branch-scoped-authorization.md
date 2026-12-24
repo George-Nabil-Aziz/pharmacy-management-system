@@ -6,12 +6,26 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC2; test scenarios TS-02-054: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-17 Single branch (decided 2026-11-11)** — the pharmacy has ONE branch: stock transfers between branches, multi-branch stock visibility and rebalancing, branch deactivation, transfer policy and organization-level (cross-branch) reporting are deferred. `branch_id` stays on every branch-scoped table and branch authorization stays in the code (one branch), so several branches can be added back later.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -37,22 +51,22 @@ Implements CS-07 for all branch-scoped routes of every module through one shared
 ### US-02-10-AC1: Cross-branch call returns 403 (CS-07)
 - **Given** a Cashier assigned only to branch A with `sales.pos.sell`
 - **When** they call any `/api/v1/branches/{B}/...` route (for example `GET /api/v1/branches/{B}/settings`)
-- **Then** the response is 403 `COMMON.FORBIDDEN`, the handler is not executed, and no branch B data is returned.
+- **Then** the response is 403 `IDENTITY.BRANCH_ACCESS_DENIED`, the handler is not executed, and no branch B data is returned. (amended 2026-12-24: common error codes)
 
 ### US-02-10-AC2: Branch of another organization returns 404
 - **Given** the same Cashier
 - **When** they call `/api/v1/branches/{Org B branch}/...`
-- **Then** the response is 404 `COMMON.NOT_FOUND`.
+- **Then** the response is 404 `ORG.BRANCH_NOT_FOUND`. (amended 2026-12-24)
 
 ### US-02-10-AC3: Check order
 - **Given** a user lacking a permission for a route on a branch outside their scope of their own organization
 - **When** they call it
-- **Then** the response is 403 `COMMON.FORBIDDEN` (organization check → 404 precedes permission and scope checks → 403, per SPEC-02 §11.1).
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` (organization check → 404 precedes permission and scope checks → 403, per SPEC-02 §11.1). (amended 2026-12-24: common error codes)
 
 ### US-02-10-AC4: Stock visibility limited to scope
 - **Given** an Inventory Staff user assigned to branch A with `inventory.stock.read`
 - **When** they request stock for branch B, or an organization-wide stock aggregate
-- **Then** both return 403 `COMMON.FORBIDDEN`; the Accountant with `AllBranches` and `inventory.stock.read` receives both.
+- **Then** both return 403 `IDENTITY.BRANCH_ACCESS_DENIED`; the Accountant with `AllBranches` and `inventory.stock.read` receives both. (amended 2026-12-24: common error codes)
 
 ### US-02-10-AC5: Inventory rows carry an organization branch
 - **Given** the database
@@ -65,18 +79,18 @@ Implements CS-07 for all branch-scoped routes of every module through one shared
 - **Then** every response is 403 and branch B data is unchanged.
 
 ## Validation Rules
-- `branchId` route parameter must be a UUID; otherwise 404 `COMMON.NOT_FOUND`.
+- `branchId` route parameter must be a UUID; otherwise 404 `ORG.BRANCH_NOT_FOUND`.
 
 ## Authorization Rules
-- Implemented once as an endpoint filter for all `/api/v1/branches/{branchId}/...` routes, using the scope cache from US-02-09.
+- Implemented once, in the authorization middleware, for all `/api/v1/branches/{branchId}/...` routes; the scope is read from the database on every request.
 
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Branch in organization, outside scope | 403 `COMMON.FORBIDDEN` |
-| Branch of another organization / unknown | 404 `COMMON.NOT_FOUND` |
-| User with zero active assignments | 403 `COMMON.FORBIDDEN` |
-| Cross-branch stock aggregate without `AllBranches` | 403 `COMMON.FORBIDDEN` |
+| Branch in organization, outside scope | 403 `IDENTITY.BRANCH_ACCESS_DENIED` |
+| Branch of another organization / unknown | 404 `ORG.BRANCH_NOT_FOUND` |
+| User with zero active assignments | 403 `IDENTITY.PERMISSION_DENIED` |
+| Cross-branch stock aggregate without `AllBranches` | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 
 ## Edge Cases
 - Stock transfers legitimately touch two branches; SPEC-04 checks the source or destination scope per action (dispatch: source; receive: destination) using this filter on the acting branch route.

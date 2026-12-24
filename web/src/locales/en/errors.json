@@ -283,5 +283,8 @@
   "SALES.RETURN_NOT_COMPLETED": "This return is not completed.",
   "SALES.SELF_APPROVAL_NOT_ALLOWED": "You created this return, so someone else must decide about it.",
   "SALES.DISPOSITION_ALREADY_SET": "This item was already inspected.",
-  "SALES.RESTOCK_NOT_ALLOWED": "This batch may no longer be sold, so the item can only be discarded."
+  "SALES.RESTOCK_NOT_ALLOWED": "This batch may no longer be sold, so the item can only be discarded.",
+  "IDENTITY.ORIGIN_NOT_ALLOWED": "The request did not come from the pharmacy application. Open it at its usual address and try again.",
+  "COMMON.METHOD_NOT_ALLOWED": "This is not possible here.",
+  "AUDIT.WRITE_FAILED": "The change was not saved because it could not be recorded in the audit log. Tell the person who looks after the system."
 }

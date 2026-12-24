@@ -5,6 +5,8 @@ export interface AuditEntry {
   eventCode: string;
   outcome: 'Succeeded' | 'Failed';
   branchId: string | null;
+  /** `System`: a background job, without a user. */
+  actorType: 'User' | 'System';
   actorName: string | null;
   /** False when the user was deactivated since. */
   actorActive: boolean;
@@ -17,6 +19,8 @@ export interface AuditEntry {
 export interface AuditDetail {
   entry: AuditEntry;
   changes: Record<string, { before: unknown; after: unknown }>;
+  ipAddress: string | null;
+  userAgent: string | null;
 }
 
 /** Translated names of events, records and fields. What has no translation yet is shown as the server calls it. */
@@ -26,6 +30,7 @@ export function useAuditNames() {
   return {
     // Event codes contain dots: SETTINGS.BRANCH_SETTING_CHANGED.
     event: (code: string) => t(code, { ns: 'auditEvents', keySeparator: false }),
+    actor: (e: AuditEntry) => (e.actorType === 'System' ? t('system') : !e.actorName ? t('unknownActor') : e.actorActive ? e.actorName : t('inactiveActor', { name: e.actorName })),
     entity: (type: string) => translated(`audit:entities.${type}`, type),
     field: (name: string) => translated(`settings:names.${name}`, translated(`audit:fields.${name}`, name)),
   };

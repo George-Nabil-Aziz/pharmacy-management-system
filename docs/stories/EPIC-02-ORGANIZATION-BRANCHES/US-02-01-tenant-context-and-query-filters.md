@@ -6,6 +6,8 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
@@ -13,8 +15,20 @@
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC3, AC4; test scenarios TS-02-003: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-09 SignalR real-time delivery** — affects preconditions, rules or notes: no real-time channel in the first release; the client refreshes on page load and by polling (D-09).
 > - **D-13 Transactional outbox / asynchronous integration events** — affects preconditions, rules or notes: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
-> - **D-15 Hangfire job server** — affects acceptance criteria AC6: jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. Job behavior (schedule, idempotency) is unchanged.
+> - **D-15 Hangfire job server** — affects acceptance criteria AC6: jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. A job runs at an interval instead of at a fixed time of day; it stays idempotent.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -46,7 +60,7 @@ Foundation of BRQ-02. Every other module relies on this mechanism; a defect here
 ### US-02-01-AC2: Missing token rejected before data access
 - **Given** no `Authorization` header
 - **When** any tenant-owned endpoint is called
-- **Then** the response is 401 `COMMON.UNAUTHENTICATED` and the database query log for the request contains zero queries on tenant-owned tables.
+- **Then** the response is 401 `IDENTITY.UNAUTHENTICATED` and the database query log for the request contains zero queries on tenant-owned tables. (amended 2026-12-24: common error codes)
 
 ### US-02-01-AC3: Cross-organization route identifier returns 404
 - **Given** a user of Org A with `org.branches.read`
@@ -79,7 +93,7 @@ Foundation of BRQ-02. Every other module relies on this mechanism; a defect here
 - **Then** the build fails naming the entity or call site.
 
 ## Validation Rules
-- `org_id` claim must be a UUID of an existing organization; otherwise 401 `COMMON.UNAUTHENTICATED`.
+- `org_id` claim must be a UUID of an existing organization; otherwise 401 `IDENTITY.UNAUTHENTICATED`.
 
 ## Authorization Rules
 - No permission is introduced; this story implements layers L1, L2, L4, L5, L8, L9 of SPEC-02 §11.2.
@@ -87,7 +101,7 @@ Foundation of BRQ-02. Every other module relies on this mechanism; a defect here
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| No/invalid token | 401 `COMMON.UNAUTHENTICATED` |
+| No/invalid token | 401 `IDENTITY.UNAUTHENTICATED` |
 | Route id of another organization | 404 `COMMON.NOT_FOUND` |
 | Body reference to another organization | 422 `COMMON.REFERENCE_NOT_FOUND` |
 | Write with mismatched `OrganizationId` | 500 `COMMON.INTERNAL_ERROR` (logged `COMMON.TENANT_MISMATCH`) |

@@ -5,12 +5,27 @@
 
 
 
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -55,7 +70,7 @@ Correct price resolution protects margins and customer trust; the quote endpoint
 ### US-06-04-AC5: Permission and isolation
 - **Given** a user without `sales.pos.sell`, and separately a user assigned only to branch A
 - **When** they call the quote endpoint for branch A and branch B respectively
-- **Then** both receive 403 `COMMON.FORBIDDEN`; a medicine id of another organization in the cart yields 422 `SALES.MEDICINE_NOT_SELLABLE` without revealing it (CS-08)
+- **Then** both receive 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`; a medicine id of another organization in the cart yields 422 `SALES.MEDICINE_NOT_SELLABLE` without revealing it (CS-08) (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-003 to VR-06-011 apply to quote input; VR-06-007 price resolvable.
@@ -69,11 +84,13 @@ Correct price resolution protects margins and customer trust; the quote endpoint
 | No price | 422 `SALES.PRICE_NOT_CONFIGURED` |
 | Inactive medicine | 422 `SALES.MEDICINE_NOT_SELLABLE` |
 | Malformed cart | 400 `COMMON.VALIDATION_FAILED` |
-| Missing permission / other branch | 403 `COMMON.FORBIDDEN` |
+| Missing permission / other branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 
 ## Edge Cases
 - Branch override with a future effective date is ignored until effective (SPEC-03 effective dating).
 - Price change between quote and completion is caught by FR-06-029.
+- When several lines cannot be sold, the answer has the code of the first one and `errors` names all of them (2026-12-24).
+- The quote takes `cartId`, `overrideId` and `approvedDiscountPercent` and returns `requiredOverride` with the context hash when a manager must approve (SPEC-06 §8.5).
 - Quote of a cart containing an expired override id returns totals and flags `SALES.OVERRIDE_INVALID` as a warning (not consumed).
 
 ## Testing Notes

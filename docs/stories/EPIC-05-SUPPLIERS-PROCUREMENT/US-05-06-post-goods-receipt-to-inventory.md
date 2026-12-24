@@ -6,12 +6,26 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7; test scenarios TS-05-030: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-13 Transactional outbox / asynchronous integration events** — affects acceptance criteria AC1, AC6; test scenarios TS-05-026: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -69,7 +83,7 @@ Posting is the single entry point of purchased stock. Atomicity and idempotency 
 ### US-05-06-AC7: Permission and branch isolation
 - **Given** a user with `procurement.receipts.create` but not `procurement.receipts.post`, a user assigned only to ALX01, and a receipt id of another organization
 - **When** each posts the CAI01 receipt (or the other-organization id)
-- **Then** the responses are 403 `COMMON.FORBIDDEN`, 403 `COMMON.FORBIDDEN`, and 404 `COMMON.NOT_FOUND`, and nothing is posted
+- **Then** the responses are 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED`, and 404 `COMMON.NOT_FOUND`, and nothing is posted (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 All of US-05-04 and US-05-05 re-evaluated at posting (FR-05-015); `Idempotency-Key` required (VR-05-032); supplier Active (FR-05-006).
@@ -88,7 +102,7 @@ All of US-05-04 and US-05-05 re-evaluated at posting (FR-05-015); `Idempotency-K
 | Supplier Inactive / medicine Inactive | 422 `PROCUREMENT.SUPPLIER_INACTIVE` / `PROCUREMENT.MEDICINE_INACTIVE` |
 | Stale If-Match (if supplied) | 412 `COMMON.CONCURRENCY_CONFLICT` |
 | Unexpected failure | 500, full rollback |
-| Missing permission / branch | 403 `COMMON.FORBIDDEN` |
+| Missing permission / branch | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

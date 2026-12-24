@@ -5,13 +5,28 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
-> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.
+> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-03-101: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-13 Transactional outbox / asynchronous integration events** — affects acceptance criteria AC3; test scenarios TS-03-100: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 | Field | Value |
@@ -41,19 +56,19 @@ The facade preserves module boundaries and ensures price, classification, tax, p
 - **Then** it returns status, class, pack/split-pack data, base-unit names, effective pack/base-unit price, tax category/rate, storage condition, and default minimum stock.
 
 ### US-03-19-AC2: Update last purchase cost idempotently
-- **Given** a valid `GoodsReceiptPosted` event with event id and posting time
-- **When** the facade consumer receives it
-- **Then** `LastPurchaseCost` per base unit and timestamp update only for a later receipt; duplicate event ids are processed at most once and earlier events do not overwrite newer cost.
+- **Given** a posted goods receipt with its posting time (amended 2026-12-24: a direct call in the receipt transaction instead of an event)
+- **When** Procurement calls `ICatalogPurchaseCosts`
+- **Then** `LastPurchaseCost` per base unit and timestamp update only for a later receipt; a repeated call changes nothing and an earlier receipt does not overwrite a newer cost.
 
 ### US-03-19-AC3: Publish catalog changes transactionally
 - **Given** medicine create/update/status/price/classification changes
 - **When** each transaction commits
-- **Then** the corresponding integration event is written to the transactional outbox in the same transaction and published without duplication by event id.
+- **Then** the corresponding integration event is written to the transactional outbox in the same transaction and published without duplication by event id. (amended 2026-12-24: not in the first release, because nothing subscribes; comes with the first subscriber, D-13)
 
 ### US-03-19-AC4: Enforce branch, cost, and Organization boundaries
 - **Given** a caller without cost permission, an unassigned Branch, or a medicine/Branch from another Organization
 - **When** they request facade data
-- **Then** cost fields are omitted, an unassigned Branch returns 403 `COMMON.FORBIDDEN` (CS-07), and foreign Organization resources return 404 with no data leakage.
+- **Then** cost fields are omitted, an unassigned Branch returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), and foreign Organization resources return 404 with no data leakage. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - Medicine id and barcode resolution must be within the token Organization.
@@ -66,7 +81,7 @@ The facade preserves module boundaries and ensures price, classification, tax, p
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Missing catalog read permission or unassigned Branch | 403 `COMMON.FORBIDDEN` |
+| Missing catalog read permission or unassigned Branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Medicine id not found | 404 `CATALOG.MEDICINE_NOT_FOUND` |
 | Barcode not found | 404 `CATALOG.BARCODE_NOT_FOUND` |
 | Other-Organization resource | 404 matching the corresponding non-existent-resource code |

@@ -20,7 +20,7 @@ const schema = z.object({
 
 /** Gives an unknown barcode to a medicine (US-06-02-AC3), after which it is sold like any scanned one. */
 export function LinkBarcodeDialog({ code, notice, onLinked, onClose }: { code: string; notice: ReactNode; onLinked: () => void; onClose: () => void }) {
-  const { t } = useTranslation('pos');
+  const { t } = useTranslation(['pos', 'catalog']);
   const choices = useMedicineChoices();
   const { field, form, errorOf, onSubmit, failure, busy } = useApiForm(schema, { medicine: null, format: /^\d{8}$|^\d{12,14}$/.test(code) ? 'Gtin' : 'Internal' }, async (v) => {
     await apiFetch(`/catalog/medicines/${v.medicine!.id}/barcodes`, { method: 'POST', body: { code, format: v.format } });

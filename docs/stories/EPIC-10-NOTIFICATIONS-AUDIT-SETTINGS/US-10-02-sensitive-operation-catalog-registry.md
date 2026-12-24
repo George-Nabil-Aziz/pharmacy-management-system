@@ -2,15 +2,30 @@
 
 
 
-
-
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-01 Multiple organizations / platform administration** — affects acceptance criteria AC6; test scenarios TS-10-012: only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -40,8 +55,8 @@ Turns the sensitive-operation catalog (SPEC-10 §8.3) into an enforced contract 
 
 ### US-10-02-AC2: Unregistered event code rejected
 - **Given** application code attempts to write an audit entry with event code `INVENTORY.SOMETHING_NEW` not in the registry
-- **When** the transaction executes
-- **Then** the write fails with `AUDIT.UNKNOWN_EVENT_CODE`, the business transaction rolls back, and the API returns 500
+- **When** the tests of the build run (amended 2026-12-24: checked by a test that scans the source, not at write time)
+- **Then** a test fails and names the code
 
 ### US-10-02-AC3: Conformance gate in the build
 - **Given** a registered event code with no integration test asserting its emission
@@ -56,7 +71,7 @@ Turns the sensitive-operation catalog (SPEC-10 §8.3) into an enforced contract 
 ### US-10-02-AC5: Medical read fails closed (negative)
 - **Given** the audit store is unavailable (fault injection)
 - **When** a pharmacist requests a patient's medical data
-- **Then** the API returns 503 `AUDIT.ACCESS_LOG_UNAVAILABLE` and the response body contains no medical data
+- **Then** the API returns 503 `PATIENTS.ACCESS_LOG_UNAVAILABLE` and the response body contains no medical data
 
 ### US-10-02-AC6: Support access usage audited
 - **Given** an active support access grant for platform administrator P on organization O
@@ -66,7 +81,7 @@ Turns the sensitive-operation catalog (SPEC-10 §8.3) into an enforced contract 
 ### US-10-02-AC7: Permission denied
 - **Given** a Cashier without `audit.logs.read`
 - **When** they call `GET /api/v1/audit/event-types`
-- **Then** the API returns 403 `COMMON.FORBIDDEN`
+- **Then** the API returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - Event code format `MODULE.EVENT_NAME` (uppercase, underscores); module prefix must match a registered module.
@@ -79,9 +94,9 @@ Turns the sensitive-operation catalog (SPEC-10 §8.3) into an enforced contract 
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Unknown event code written | 500 `AUDIT.UNKNOWN_EVENT_CODE`, rollback |
-| Medical read cannot be audited | 503 `AUDIT.ACCESS_LOG_UNAVAILABLE` |
-| Caller lacks `audit.logs.read` | 403 `COMMON.FORBIDDEN` |
+| Unknown event code in the source | The build fails |
+| Medical read cannot be audited | 503 `PATIENTS.ACCESS_LOG_UNAVAILABLE` |
+| Caller lacks `audit.logs.read` | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - A list endpoint returning medical data for many patients writes one entry per patient returned.

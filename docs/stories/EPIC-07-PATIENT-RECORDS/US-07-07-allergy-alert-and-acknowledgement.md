@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC11; test scenarios TS-07-055: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -66,7 +80,7 @@ Decision support that reduces the risk of supplying a medicine containing a reco
 ### US-07-07-AC7: Reason text required for "Other"
 - **Given** an acknowledgement with `reasonCode` "Other" and empty `reasonText`
 - **When** the sale is completed
-- **Then** the response is 400 `PATIENTS.ALLERGY_ACK_REASON_REQUIRED`
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.ALLERGY_ACK_REASON_REQUIRED` (amended 2026-12-24: field code)
 
 ### US-07-07-AC8: Block mode
 - **Given** `AllergyAlertMode` = `Block`
@@ -81,7 +95,7 @@ Decision support that reduces the risk of supplying a medicine containing a reco
 ### US-07-07-AC10: Branch not assigned (CS-07)
 - **Given** a cashier assigned only to branch A
 - **When** they POST an allergy check on `/api/v1/branches/{B}/...`
-- **Then** the response is 403 `COMMON.FORBIDDEN` and no access-log row is written
+- **Then** the response is 403 `IDENTITY.BRANCH_ACCESS_DENIED` and no access-log row is written (amended 2026-12-24: common error codes)
 
 ### US-07-07-AC11: Cross-organization (CS-08)
 - **Given** P belongs to organization A
@@ -91,7 +105,7 @@ Decision support that reduces the risk of supplying a medicine containing a reco
 ### US-07-07-AC12: Acknowledgement by unauthorized user rejected
 - **Given** neither the session user nor the override token holder has `patients.allergy-alerts.acknowledge`
 - **When** the sale is completed with an acknowledgement
-- **Then** the response is 403 `COMMON.FORBIDDEN` and nothing is persisted
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` and nothing is persisted (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 VR-07-021, VR-07-022, VR-07-023.
@@ -104,12 +118,12 @@ VR-07-021, VR-07-022, VR-07-023.
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| > 100 medicine ids or unknown medicine | 400 `PATIENTS.INVALID_ALLERGY_CHECK` |
+| > 100 medicine ids or unknown medicine | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_ALLERGY_CHECK` |
 | Unacknowledged match (Warn) | 422 `PATIENTS.ALLERGY_ACKNOWLEDGEMENT_REQUIRED` |
 | Match in Block mode | 422 `PATIENTS.ALLERGY_BLOCKED` |
-| `Other` without text | 400 `PATIENTS.ALLERGY_ACK_REASON_REQUIRED` |
+| `Other` without text | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.ALLERGY_ACK_REASON_REQUIRED` |
 | Access-log write failure | 503 `PATIENTS.ACCESS_LOG_UNAVAILABLE` (sale with linked patient cannot complete) |
-| Branch not assigned | 403 `COMMON.FORBIDDEN` |
+| Branch not assigned | 403 `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Foreign patient | 404 `PATIENTS.NOT_FOUND` |
 
 ## Edge Cases

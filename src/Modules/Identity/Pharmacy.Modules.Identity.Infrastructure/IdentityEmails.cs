@@ -60,6 +60,22 @@ internal static class IdentityEmails
                 تم تغيير كلمة مرور حسابك في نظام الصيدلية. إذا لم تكن أنت من غيّرها فأبلغ المدير فورًا.
                 """);
 
+    /// <summary>Security notice after CS-12: a refresh token was used twice, so somebody may have a copy of it.</summary>
+    public static Task QueueTokenReusedAsync(DbSession s, Account to, DateTime now)
+        => to.Language == "en"
+            ? QueueAsync(s, to, now, "You were signed out for your security", $"""
+                Hello {to.FullName},
+
+                One of your sessions in the pharmacy system was used in an unusual way, so we ended it. Sign in again to continue.
+                If you did not notice anything unusual on your device, change your password and tell your manager.
+                """)
+            : QueueAsync(s, to, now, "تم إنهاء جلستك حفاظًا على أمان حسابك", $"""
+                مرحبًا {to.FullName}،
+
+                استُخدمت إحدى جلساتك في نظام الصيدلية بطريقة غير معتادة، فأنهيناها. سجّل الدخول مرة أخرى للمتابعة.
+                إذا لم تلاحظ شيئًا غير معتاد على جهازك فغيّر كلمة المرور وأبلغ المدير.
+                """);
+
     private static Task QueueAsync(DbSession s, Account to, DateTime now, string subject, string body)
         => OutgoingEmails.EnqueueAsync(s, to.OrganizationId, to.Email, subject, body, now);
 }

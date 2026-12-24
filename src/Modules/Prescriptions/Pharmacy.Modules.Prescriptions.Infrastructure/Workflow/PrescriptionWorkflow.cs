@@ -2,6 +2,7 @@ using System.Text.Json;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.BuildingBlocks.Infrastructure.Files;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
@@ -15,7 +16,7 @@ public sealed record ItemAcknowledgement(Guid ItemId, bool Verified);
 public sealed record VerificationInput(int? ChecklistVersion, VerificationChecklist? Checklist, IReadOnlyList<ItemAcknowledgement>? ItemAcknowledgements);
 
 /// <summary>Submits, verifies and cancels prescriptions (US-08-07, US-08-08, US-08-10).</summary>
-public sealed class PrescriptionWorkflow(PrescriptionChanges changes, ISettingsReader settings, ICatalogQueries catalog, TimeProvider clock)
+public sealed class PrescriptionWorkflow(PrescriptionChanges changes, ISettingsReader settings, ICatalogQueries catalog, IMalwareScanner scanner, TimeProvider clock)
 {
     private sealed record ActiveItem(Guid Id, Guid? MedicineId);
 
@@ -60,13 +61,13 @@ public sealed class PrescriptionWorkflow(PrescriptionChanges changes, ISettingsR
 
             var items = await ActiveItemsAsync(s, access, id);
             var classes = await ClassesAsync(s, access, items);
-            var attachments = await AttachmentService.ListAsync(s, access, id);
+            var hasPicture = (await AttachmentService.ListAsync(s, access, id, scanner)).Any(a => ScanStatus.IsUsable(a.ScanStatus)); // nobody can compare with a file that cannot be opened
             var error = Validity.IsExpired(prescription.ExpiresOn, access.Today(clock)) ? PrescriptionErrors.Expired
                 : items.Count == 0 ? PrescriptionErrors.NoItems
                 : items.Any(i => i.MedicineId is null) ? PrescriptionErrors.ItemUnresolved
                 : CheckPatient(prescription, classes, enforce)
-                    ?? (ItemRequirements.NeedsAttachment(classes, attachmentForAll) && !attachments.Any(a => ScanStatus.IsUsable(a.ScanStatus)) ? PrescriptionErrors.AttachmentRequired : null)
-                    ?? CheckConfirmations(input, items, attachments.Count > 0);
+                    ?? (ItemRequirements.NeedsAttachment(classes, attachmentForAll) && !hasPicture ? PrescriptionErrors.AttachmentRequired : null)
+                    ?? CheckConfirmations(input, items, hasPicture);
             if (error is not null)
             {
                 return error;

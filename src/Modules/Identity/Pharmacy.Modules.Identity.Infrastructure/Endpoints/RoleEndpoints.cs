@@ -20,7 +20,7 @@ public static class RoleEndpoints
         app.MapGet("/api/v1/permissions", () => PermissionCatalog.OrganizationPermissions.GroupBy(p => p.Module).Select(g => new
         {
             module = g.Key,
-            permissions = g.Select(p => new { code = p.Code, module = p.Module, nameEn = p.NameEn, nameAr = p.NameAr, isOverrideEligible = p.IsOverrideEligible }),
+            permissions = g.Select(p => new { code = p.Code, module = p.Module, nameEn = p.NameEn, nameAr = p.NameAr, descriptionEn = p.DescriptionEn, descriptionAr = p.DescriptionAr, isOverrideEligible = p.IsOverrideEligible }),
         })).RequirePermission("identity.roles.read");
 
         app.MapGet("/api/v1/roles", async (HttpContext http, Db db, CancellationToken ct) =>

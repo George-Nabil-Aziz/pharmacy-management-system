@@ -6,11 +6,26 @@
 
 
 
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC10; test scenarios TS-03-030: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -36,7 +51,7 @@ The medicine record is the anchor for every batch, sale, purchase, and prescript
 ### US-03-04-AC1: Create medicine with generated code
 - **Given** a Pharmacist with `catalog.medicines.create` and no medicines in the organization
 - **When** they POST `/api/v1/catalog/medicines` with `tradeNameEn = "Panadol Extra"`, valid category/dosage form, `packSize = 24`, `baseUnitNameEn = "tablet"`, `price.packPrice = 72.00`, no `code`, no `prescriptionClass`, no `taxCategoryId`
-- **Then** the response is 201 with `Location`, `ETag`, `code = "MED-000001"`, `status = "Active"`, `prescriptionClass = "PrescriptionOnly"`, `taxCategoryId` = organization `DefaultTaxCategoryId`; a `MedicinePrice` row (72.0000), a `MedicinePriceHistory` row with `changeType = "Initial"`, and a `MedicineCreated` audit entry exist in the same transaction.
+- **Then** the response is 201 with `Location`, `ETag`, `code = "MED-000001"`, `status = "Active"`, `prescriptionClass = "PrescriptionOnly"`, `taxCategoryId` = the default tax category; a `MedicinePrice` row (72.0000), a `MedicinePriceHistory` row with `changeType = "Initial"`, and a `CATALOG.MEDICINE_CREATED` audit entry exist in the same transaction.
 
 ### US-03-04-AC2: Duplicate code rejected
 - **Given** medicine `MED-000001` exists
@@ -51,7 +66,7 @@ The medicine record is the anchor for every batch, sale, purchase, and prescript
 ### US-03-04-AC4: PackSize change blocked while stock exists
 - **Given** medicine X with `packSize = 24` and the stock probe reports `OnHand = 10` in branch CAI01
 - **When** the user PUTs X with `packSize = 20`
-- **Then** the response is 409 `CATALOG.PACK_SIZE_CHANGE_BLOCKED`; when the probe reports zero on-hand and zero reserved in all branches, the same request returns 200 and a `PackSizeChanged` audit entry records 24 → 20.
+- **Then** the response is 409 `CATALOG.PACK_SIZE_CHANGE_BLOCKED`; when the probe reports zero on-hand and zero reserved in all branches, the same request returns 200 and a `CATALOG.PACK_SIZE_CHANGED` audit entry records 24 → 20.
 
 ### US-03-04-AC5: Storage condition exposed
 - **Given** a medicine created with `storageCondition = "Refrigerated2To8C"` and `protectFromLight = true`
@@ -76,7 +91,7 @@ The medicine record is the anchor for every batch, sale, purchase, and prescript
 ### US-03-04-AC9: Permission denied
 - **Given** a Cashier with only `catalog.medicines.read`
 - **When** they POST `/api/v1/catalog/medicines` or PUT `/api/v1/catalog/medicines/{id}`
-- **Then** each returns 403 `COMMON.FORBIDDEN`.
+- **Then** each returns 403 `IDENTITY.PERMISSION_DENIED`. (amended 2026-12-24: common error codes)
 
 ### US-03-04-AC10: Cross-organization
 - **Given** medicine Y belongs to another organization
@@ -101,7 +116,7 @@ Create: `catalog.medicines.create` (+ `catalog.medicines.classify` for `OTC`/`Co
 | Class ≠ PrescriptionOnly without classify | 403 `CATALOG.CLASSIFY_PERMISSION_REQUIRED` |
 | Class changed via PUT | 422 `CATALOG.USE_CLASSIFICATION_ENDPOINT` |
 | Stale / missing `If-Match` | 412 `COMMON.CONCURRENCY_CONFLICT` / 428 `COMMON.PRECONDITION_REQUIRED` |
-| No permission | 403 `COMMON.FORBIDDEN` |
+| No permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `CATALOG.MEDICINE_NOT_FOUND` |
 
 ## Edge Cases

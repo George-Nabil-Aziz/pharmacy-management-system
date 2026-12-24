@@ -52,6 +52,21 @@ Egyptian community pharmacies buy mostly from pharmaceutical distributors (whole
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -59,13 +74,15 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 
 | Item | Name | Requirements in this spec that mention it | First-release behavior |
 |---|---|---|---|
-| D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
+| D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
 | D-03 | Cross-organization isolation checks (CS-08, 404) | — (rules, data or notes only) | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
-| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a locally installed PostgreSQL 17 using a configured connection string and a per-run test database (D-05). |
+| D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a real PostgreSQL (17 or later; `tools/db-local` brings one) with a private database per test class (D-05). |
 | D-13 | Transactional outbox / asynchronous integration events | FR-05-016, FR-05-022 | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
 <!-- scope-note:end -->
 
 ## 5. Actors and Permissions
+
+> **Role grants (2026-12-24):** the grants in force are those of SPEC-01 §5.3, defined in code. Where a table below names a role that SPEC-01 §5.3 does not, the grant is not active until the owner decides (OD-01-10; list in [SDD-GAPS.md](../roadmap/SDD-GAPS.md)).
 
 ### 5.1 Actors
 
@@ -80,11 +97,11 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 
 ### 5.2 Permissions used by this module
 
-Canonical permissions (DOCUMENTATION-CONVENTIONS §5.2) plus **new permissions introduced by this spec (marked NEW)**. Default role grants are seeds; organizations may change them.
+Canonical permissions (DOCUMENTATION-CONVENTIONS §5.2) plus **new permissions introduced by this spec (marked NEW)**. Default role grants are seeds; organizations may change them. What the system grants today is the matrix of SPEC-01 §5.3; it is narrower than this table for goods receipts, invoices, supplier returns, payments and the ledger, and the owner decides about the difference before those features are used (SDD-GAPS).
 
 | Permission | NEW | Purpose | Default roles |
 |---|---|---|---|
-| `procurement.suppliers.read` | | View suppliers and contacts | OWNER, MANAGER, INVENTORY, PHARMACIST, ACCOUNTANT |
+| `procurement.suppliers.read` | | View suppliers and contacts | OWNER, MANAGER, INVENTORY, ACCOUNTANT |
 | `procurement.suppliers.manage` | | Create/update/deactivate/reactivate suppliers; manage contacts | OWNER, MANAGER |
 | `procurement.purchase-orders.read` | | View POs, suggestions, supplier performance, price comparison | OWNER, MANAGER, INVENTORY, ACCOUNTANT |
 | `procurement.purchase-orders.create` | | Create/edit/submit draft POs; create POs from suggestions | OWNER, MANAGER, INVENTORY |
@@ -256,6 +273,10 @@ All tables are in schema `procurement` and follow conventions §6 (UUIDv7 `Id`, 
 
 No new entities are introduced beyond the canonical model; `PurchaseOrderItem` in the owner's SDD maps to canonical `PurchaseOrderLine`.
 
+**Supplier tables of the first release.** `procurement.suppliers` (also `search_text`: the folded code, names, tax number and phone, for the search), `procurement.supplier_contacts` (removed physically; the audit log keeps the old values, because nothing refers to a contact), and `procurement.supplier_counters` (last generated `SUP-NNNNN`; numbers that somebody typed by hand are skipped). Phone numbers are stored in E.164 form.
+
+**Goods receipt tables of the first release (2026-12-24).** `procurement.goods_receipts` and `procurement.goods_receipt_lines`. The columns for purchase orders and supplier invoices (`PurchaseOrderId`, `PurchaseOrderLineId`, `InvoicedPaidPacks`, `InvoicingStatus`) come with those features, so every receipt is one without a purchase order; with `AllowReceiptWithoutPurchaseOrder` off it is refused with `PROCUREMENT.PURCHASE_ORDER_REQUIRED`. A line keeps the pack size of the moment it was saved and the batch number as typed. Batch, remaining shelf life and the person who overrode the shelf life are set by the posting. A posted receipt has a number (`RCV`), a business date and, after a reversal, who reversed it and why. Lines of purchase orders, invoices, returns, payments and the ledger have no tables yet.
+
 ### 8.2 Settings introduced (owned by SPEC-10 settings store)
 
 | Setting | Level | Type / range | Default |
@@ -291,12 +312,14 @@ Field validation failures return 400 `COMMON.VALIDATION_FAILED` with field-level
 | ID | Field / Object | Rule | Error code |
 |---|---|---|---|
 | VR-05-001 | Supplier.NameAr / NameEn | At least one present; each 2–200 chars after trim | `PROCUREMENT.SUPPLIER_NAME_REQUIRED` |
-| VR-05-002 | Supplier.Code | 1–20 chars `[A-Za-z0-9-]`; unique per org | `PROCUREMENT.SUPPLIER_CODE_DUPLICATE` (409) |
+| VR-05-002 | Supplier.Code | 1–20 chars `[A-Za-z0-9-]`; unique per org | `PROCUREMENT.SUPPLIER_CODE_INVALID` / `PROCUREMENT.SUPPLIER_CODE_DUPLICATE` (409) |
 | VR-05-003 | Supplier.TaxRegistrationNumber | Digits only after removing spaces/hyphens, 9 digits (A-candidate, REG-07); unique per org | `PROCUREMENT.SUPPLIER_TAX_NUMBER_INVALID` / `PROCUREMENT.SUPPLIER_TAX_NUMBER_DUPLICATE` (409) |
 | VR-05-004 | Supplier.PaymentTermsDays / CreditLimit | Integer 0–365 / ≥ 0 with 2 decimals or empty | `PROCUREMENT.SUPPLIER_TERMS_INVALID` |
 | VR-05-005 | Phone (supplier/contact) | Egyptian mobile `01[0125]` + 8 digits, or landline 0 + 8–9 digits; optional `+20` prefix | `PROCUREMENT.PHONE_INVALID` |
 | VR-05-006 | Email | RFC 5322 basic format, ≤ 254 chars | `PROCUREMENT.EMAIL_INVALID` |
 | VR-05-007 | SupplierContact count | ≤ 20 per supplier | `PROCUREMENT.CONTACT_LIMIT_EXCEEDED` (422) |
+| VR-05-033 | SupplierContact.Name | Required; 2–100 chars after trim | `PROCUREMENT.CONTACT_NAME_INVALID` |
+| VR-05-034 | Supplier and contact texts; list `sort` | Lengths: job title 100, commercial number 50, address and contact notes 500, supplier notes 1,000; `sort` one of `code`, `-code`, `name`, `-name` | `COMMON.TOO_LONG`, `COMMON.SORT_INVALID` |
 | VR-05-008 | Reason fields (deactivate, reject, cancel, close, reverse, override, variance) | 10–500 chars after trim | `PROCUREMENT.REASON_REQUIRED` |
 | VR-05-009 | GoodsReceipt.SupplierDeliveryDate | ≤ business date and ≥ business date − 90 days | `PROCUREMENT.RECEIPT_DATE_INVALID` |
 | VR-05-010 | Receipt line medicine | Exists in org and Active | `PROCUREMENT.MEDICINE_INACTIVE` (422) |
@@ -332,13 +355,14 @@ All paths are prefixed `/api/v1`. `{branchId}` is validated against the caller's
 | Method | Path | Purpose | Permission | Idempotency |
 |---|---|---|---|---|
 | GET | `/suppliers` | List/search suppliers | `procurement.suppliers.read` | — |
-| POST | `/suppliers` | Create supplier | `procurement.suppliers.manage` | Optional |
+| POST | `/suppliers` | Create supplier | `procurement.suppliers.manage` | — (the unique code and tax number prevent a second one) |
 | GET | `/suppliers/{supplierId}` | Supplier detail incl. contacts | `procurement.suppliers.read` | — |
 | PUT | `/suppliers/{supplierId}` | Update supplier | `procurement.suppliers.manage` | — (If-Match) |
 | POST | `/suppliers/{supplierId}/deactivate` | Deactivate | `procurement.suppliers.manage` | — |
 | POST | `/suppliers/{supplierId}/reactivate` | Reactivate | `procurement.suppliers.manage` | — |
+| DELETE | `/suppliers/{supplierId}` | Always 405: suppliers are never deleted | `procurement.suppliers.manage` | — |
 | POST | `/suppliers/{supplierId}/contacts` | Add contact | `procurement.suppliers.manage` | — |
-| PUT / DELETE | `/suppliers/{supplierId}/contacts/{contactId}` | Edit / remove contact | `procurement.suppliers.manage` | — |
+| PUT / DELETE | `/suppliers/{supplierId}/contacts/{contactId}` | Edit (`If-Match` of the contact) / remove contact | `procurement.suppliers.manage` | — |
 | GET | `/branches/{branchId}/goods-receipts` | List receipts | `procurement.receipts.read` | — |
 | POST | `/branches/{branchId}/goods-receipts` | Create draft receipt | `procurement.receipts.create` | Optional |
 | GET | `/branches/{branchId}/goods-receipts/{receiptId}` | Receipt detail | `procurement.receipts.read` | — |
@@ -402,6 +426,13 @@ Example: post receipt response (200)
 }
 ```
 
+**As built (2026-12-24).** Suppliers with their contacts, goods receipts and purchase history exist. Everything about purchase orders, supplier invoices, supplier returns, payments, ledger, aging, suggestions, performance and price comparison is V1 or later and is not built.
+
+- `POST …/goods-receipts` reads no `Idempotency-Key`; a draft can simply be deleted. `post` and `reverse` require it. `post` also accepts `If-Match`: when it is sent and the draft was changed since, the answer is 412.
+- `GET /purchase-history` (all branches) needs `procurement.receipts.read` and, inside the service, organization-wide scope or `reports.organization.read`. The period is at most 366 days.
+- Reversal needs a reason. When part of the received quantity is already gone the answer is `PROCUREMENT.RECEIPT_QUANTITY_CONSUMED` and nothing changes.
+- Audit codes of receipts: `PROCUREMENT.RECEIPT_POSTED`, `PROCUREMENT.RECEIPT_REVERSED`, `PROCUREMENT.RECEIPT_DRAFT_DELETED`, `PROCUREMENT.SHELF_LIFE_OVERRIDDEN`.
+
 ### 10.2 Transaction boundaries and idempotency
 
 | Operation | Single-transaction contents | Locks (in order) | Idempotency |
@@ -418,7 +449,7 @@ A request that fails validation or a business rule does not store an idempotency
 ## 11. Authorization Requirements
 
 - Every endpoint enforces conventions §5.3: permission AND branch assignment (or organization-wide scope) AND organization from token, evaluated on the backend (BR-G-17).
-- Branch-scoped resources accessed with a `branchId` the user is not assigned to return 403 `COMMON.FORBIDDEN` (CS-07); resources of another organization return 404 `COMMON.NOT_FOUND` (CS-08), including supplier ids, PO ids, and receipt ids passed in request bodies.
+- Branch-scoped resources accessed with a `branchId` the user is not assigned to return 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07); resources of another organization return 404 `COMMON.NOT_FOUND` (CS-08), including supplier ids, PO ids, and receipt ids passed in request bodies.
 - A document id that exists in the organization but belongs to a different branch than the route `branchId` returns 404.
 - Org-level supplier endpoints require only the permission; supplier ledger and aging results are filtered to the user's assigned branches unless the user has organization-wide scope.
 - Segregation of duties: PO approver ≠ PO creator and ≠ submitter (FR-05-028).
@@ -427,10 +458,11 @@ A request that fails validation or a business rule does not store an idempotency
 ## 12. Error Handling
 
 - Responses use RFC 9457 Problem Details with `code`, `traceId`, `errors`; messages localized per `Accept-Language` (ar/en).
-- Status mapping: 400 field validation (`COMMON.VALIDATION_FAILED`), 403 permission or branch denied (`COMMON.FORBIDDEN`, `PROCUREMENT.SHELF_LIFE_OVERRIDE_NOT_PERMITTED`, `PROCUREMENT.VARIANCE_APPROVAL_NOT_PERMITTED`), 404 not found / other organization, 409 state conflicts (`PROCUREMENT.RECEIPT_NOT_DRAFT`, `PROCUREMENT.PURCHASE_ORDER_INVALID_TRANSITION`, duplicates), 412 stale `If-Match`, 422 business rules, 500 unexpected (no partial state; BR-G-19).
+- Status mapping: 400 field validation (`COMMON.VALIDATION_FAILED`), 403 permission or branch denied (`IDENTITY.PERMISSION_DENIED`, `PROCUREMENT.SHELF_LIFE_OVERRIDE_NOT_PERMITTED`, `PROCUREMENT.VARIANCE_APPROVAL_NOT_PERMITTED`), 404 not found / other organization, 409 state conflicts (`PROCUREMENT.RECEIPT_NOT_DRAFT`, `PROCUREMENT.PURCHASE_ORDER_INVALID_TRANSITION`, duplicates), 412 stale `If-Match`, 422 business rules, 500 unexpected (no partial state; BR-G-19).
 - Multi-line validation errors identify the line by index and id, e.g. `errors["lines[3].expiryDate"] = [{ "code": "PROCUREMENT.BATCH_EXPIRED", ... }]`.
-- Error codes introduced by this spec: `PROCUREMENT.SUPPLIER_NAME_REQUIRED`, `SUPPLIER_CODE_DUPLICATE`, `SUPPLIER_TAX_NUMBER_INVALID`, `SUPPLIER_TAX_NUMBER_DUPLICATE`, `SUPPLIER_TERMS_INVALID`, `SUPPLIER_INACTIVE`, `SUPPLIER_STATUS_UNCHANGED`, `PHONE_INVALID`, `EMAIL_INVALID`, `CONTACT_LIMIT_EXCEEDED`, `REASON_REQUIRED`, `RECEIPT_DATE_INVALID`, `MEDICINE_INACTIVE`, `BATCH_NUMBER_INVALID`, `BATCH_EXPIRED`, `SHELF_LIFE_BELOW_MINIMUM`, `SHELF_LIFE_OVERRIDE_NOT_PERMITTED`, `MANUFACTURE_DATE_INVALID`, `INVALID_QUANTITY`, `INVALID_UNIT_COST`, `INVALID_DISCOUNT`, `RECEIPT_NO_LINES`, `LINE_LIMIT_EXCEEDED`, `BATCH_EXPIRY_CONFLICT`, `BATCH_EXPIRY_MISMATCH_CONFIRMATION_REQUIRED`, `BATCH_QUARANTINED`, `PURCHASE_ORDER_REQUIRED`, `RECEIPT_NOT_DRAFT`, `RECEIPT_NOT_POSTED`, `RECEIPT_QUANTITY_CONSUMED`, `RECEIPT_INVOICED`, `PURCHASE_ORDER_NOT_RECEIVABLE`, `PURCHASE_ORDER_MISMATCH`, `PURCHASE_ORDER_LINE_MISMATCH`, `OVER_RECEIPT_TOLERANCE_EXCEEDED`, `PURCHASE_ORDER_NO_LINES`, `PURCHASE_ORDER_DUPLICATE_MEDICINE`, `EXPECTED_DATE_INVALID`, `PURCHASE_ORDER_INVALID_TRANSITION`, `SELF_APPROVAL_NOT_ALLOWED`, `CREDIT_LIMIT_EXCEEDED`, `CREDIT_LIMIT_ACKNOWLEDGEMENT_REQUIRED`, `PURCHASE_ORDER_HAS_RECEIPTS`, `SUPPLIER_INVOICE_NUMBER_DUPLICATE`, `INVOICE_DATE_INVALID`, `INVOICE_RECEIPT_MISMATCH`, `INVOICE_QUANTITY_EXCEEDS_RECEIVED`, `INVOICE_NOT_DRAFT`, `INVOICE_VARIANCE_APPROVAL_REQUIRED`, `VARIANCE_APPROVAL_NOT_PERMITTED`, `INVOICE_HAS_ALLOCATIONS`, `RETURN_NO_LINES`, `RETURN_BATCH_SUPPLIER_MISMATCH`, `RETURN_NOT_DRAFT`, `PAYMENT_AMOUNT_INVALID`, `PAYMENT_DATE_INVALID`, `PAYMENT_METHOD_DETAILS_REQUIRED`, `ALLOCATION_INVOICE_INVALID`, `ALLOCATION_EXCEEDS_OUTSTANDING`, `ALLOCATION_EXCEEDS_PAYMENT`, `PAYMENT_ALREADY_REVERSED`, `OPENING_BALANCE_INVALID`, `OPENING_BALANCE_EXISTS` (all prefixed `PROCUREMENT.`).
-- Common codes used (assumed defined platform-wide by SPEC-10/architecture): `COMMON.VALIDATION_FAILED`, `COMMON.FORBIDDEN`, `COMMON.NOT_FOUND`, `COMMON.CONCURRENCY_CONFLICT`, `COMMON.IDEMPOTENCY_KEY_REQUIRED`, `COMMON.IDEMPOTENCY_KEY_REUSED`. Inventory code used: `INVENTORY.INSUFFICIENT_STOCK`.
+- Audit codes of supplier master data (SPEC-10 §8.3): `PROCUREMENT.SUPPLIER_CREATED`, `_UPDATED`, `_DEACTIVATED`, `_REACTIVATED`, `PROCUREMENT.SUPPLIER_CONTACT_ADDED`, `_UPDATED`, `_REMOVED`.
+- Error codes introduced by this spec: `PROCUREMENT.SUPPLIER_NAME_REQUIRED`, `SUPPLIER_CODE_INVALID`, `CONTACT_NAME_INVALID`, `SUPPLIER_CODE_DUPLICATE`, `SUPPLIER_TAX_NUMBER_INVALID`, `SUPPLIER_TAX_NUMBER_DUPLICATE`, `SUPPLIER_TERMS_INVALID`, `SUPPLIER_INACTIVE`, `SUPPLIER_STATUS_UNCHANGED`, `PHONE_INVALID`, `EMAIL_INVALID`, `CONTACT_LIMIT_EXCEEDED`, `REASON_REQUIRED`, `RECEIPT_DATE_INVALID`, `MEDICINE_INACTIVE`, `BATCH_NUMBER_INVALID`, `BATCH_EXPIRED`, `SHELF_LIFE_BELOW_MINIMUM`, `SHELF_LIFE_OVERRIDE_NOT_PERMITTED`, `MANUFACTURE_DATE_INVALID`, `INVALID_QUANTITY`, `INVALID_UNIT_COST`, `INVALID_DISCOUNT`, `RECEIPT_NO_LINES`, `LINE_LIMIT_EXCEEDED`, `BATCH_EXPIRY_CONFLICT`, `BATCH_EXPIRY_MISMATCH_CONFIRMATION_REQUIRED`, `BATCH_QUARANTINED`, `PURCHASE_ORDER_REQUIRED`, `RECEIPT_NOT_DRAFT`, `RECEIPT_NOT_POSTED`, `RECEIPT_QUANTITY_CONSUMED`, `RECEIPT_INVOICED`, `PURCHASE_ORDER_NOT_RECEIVABLE`, `PURCHASE_ORDER_MISMATCH`, `PURCHASE_ORDER_LINE_MISMATCH`, `OVER_RECEIPT_TOLERANCE_EXCEEDED`, `PURCHASE_ORDER_NO_LINES`, `PURCHASE_ORDER_DUPLICATE_MEDICINE`, `EXPECTED_DATE_INVALID`, `PURCHASE_ORDER_INVALID_TRANSITION`, `SELF_APPROVAL_NOT_ALLOWED`, `CREDIT_LIMIT_EXCEEDED`, `CREDIT_LIMIT_ACKNOWLEDGEMENT_REQUIRED`, `PURCHASE_ORDER_HAS_RECEIPTS`, `SUPPLIER_INVOICE_NUMBER_DUPLICATE`, `INVOICE_DATE_INVALID`, `INVOICE_RECEIPT_MISMATCH`, `INVOICE_QUANTITY_EXCEEDS_RECEIVED`, `INVOICE_NOT_DRAFT`, `INVOICE_VARIANCE_APPROVAL_REQUIRED`, `VARIANCE_APPROVAL_NOT_PERMITTED`, `INVOICE_HAS_ALLOCATIONS`, `RETURN_NO_LINES`, `RETURN_BATCH_SUPPLIER_MISMATCH`, `RETURN_NOT_DRAFT`, `PAYMENT_AMOUNT_INVALID`, `PAYMENT_DATE_INVALID`, `PAYMENT_METHOD_DETAILS_REQUIRED`, `ALLOCATION_INVOICE_INVALID`, `ALLOCATION_EXCEEDS_OUTSTANDING`, `ALLOCATION_EXCEEDS_PAYMENT`, `PAYMENT_ALREADY_REVERSED`, `OPENING_BALANCE_INVALID`, `OPENING_BALANCE_EXISTS` (all prefixed `PROCUREMENT.`).
+- Common codes used (assumed defined platform-wide by SPEC-10/architecture): `COMMON.VALIDATION_FAILED`, `IDENTITY.PERMISSION_DENIED`, `COMMON.NOT_FOUND`, `COMMON.CONCURRENCY_CONFLICT`, `COMMON.IDEMPOTENCY_KEY_REQUIRED`, `COMMON.IDEMPOTENCY_KEY_REUSED`. Inventory code used: `INVENTORY.INSUFFICIENT_STOCK`.
 
 ## 13. Edge Cases
 
@@ -453,6 +485,7 @@ A request that fails validation or a business rule does not store an idempotency
 | E-15 | Opening balance attempted after a payment exists | Rejected `OPENING_BALANCE_EXISTS` |
 | E-16 | Payment amount exceeds total outstanding | Allowed; remainder is unapplied credit (advance) shown in aging |
 | E-17 | Cheque due date (post-dated) after payment date | Allowed within +365 days; ledger entry dated by payment date (OD-05-09) |
+| E-19 | Two users make a different contact the primary one at the same time | Contact changes of one supplier run one after the other (supplier row lock), so the last one wins and there is never more than one primary |
 | E-18 | Suggestion for a medicine with no prior receipt | Preferred supplier "Unassigned"; user must pick a supplier before creating a PO |
 
 ## 14. Acceptance Criteria

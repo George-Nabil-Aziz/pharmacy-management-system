@@ -1,5 +1,7 @@
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Npgsql;
 using Pharmacy.Modules.Identity.Domain;
 using Pharmacy.Modules.Sales.Domain;
@@ -18,9 +20,11 @@ public sealed class CashSessionClosingTests(TestPharmacy pharmacy) : IClassFixtu
 
     private Task<string> StatusAsync(CashDrawer drawer) => pharmacy.ScalarAsync<string>("SELECT status FROM sales.cash_sessions WHERE id = @s", ("s", drawer.Id));
 
-    private static async Task<List<JsonElement>> VariancesAsync(TestUser user, CashDrawer drawer)
+    private static Task<List<JsonElement>> VariancesAsync(TestUser user, CashDrawer drawer) => NoticesAsync(user, drawer, "CASH_VARIANCE_ABOVE_THRESHOLD");
+
+    private static async Task<List<JsonElement>> NoticesAsync(TestUser user, CashDrawer drawer, string type)
         => [.. (await user.GetAsync("/api/v1/notifications?limit=100"))["items"].EnumerateArray()
-            .Where(n => n.GetProperty("type").GetString() == "CASH_VARIANCE_ABOVE_THRESHOLD" && n.GetProperty("entity").GetProperty("id").GetGuid() == drawer.Id)];
+            .Where(n => n.GetProperty("type").GetString() == type && n.GetProperty("entity").GetProperty("id").GetGuid() == drawer.Id)];
 
     /// <summary>The session of US-06-10-AC1, with 1,826.03 expected.</summary>
     private async Task<CashDrawer> BusyDrawerAsync(TestUser manager)
@@ -192,7 +196,7 @@ public sealed class CashSessionClosingTests(TestPharmacy pharmacy) : IClassFixtu
         (await colleague.PostAsync($"{Sessions(pharmacy.BranchId)}/{Guid.NewGuid()}/close", new { countedCash = 1 }, key: NewKey())).Code.Should().Be("COMMON.NOT_FOUND");
     }
 
-    [Fact] // US-06-11-AC1, TS-06-060 (without the notification to the owner)
+    [Fact] // US-06-11-AC1, TS-06-060
     public async Task A_manager_closes_the_session_of_a_cashier_who_left()
     {
         var (cashier, manager) = (await CashierAsync(), await ManagerAsync());
@@ -207,6 +211,9 @@ public sealed class CashSessionClosingTests(TestPharmacy pharmacy) : IClassFixtu
         closing.GetProperty("variance").GetDecimal().Should().Be(0m);
         closing.GetProperty("forceCloseReason").GetString().Should().Be("Cashier left at end of shift");
         (await pharmacy.AuditCountAsync("SALES.CASH_SESSION_FORCE_CLOSED", drawer.Id)).Should().Be(1);
+        var notice = (await NoticesAsync(cashier, drawer, "CASH_SESSION_FORCE_CLOSED")).Should().ContainSingle().Subject;
+        notice.GetProperty("parameters").GetProperty("managerName").GetString().Should().Be("Test MANAGER");
+        (await NoticesAsync(manager, drawer, "CASH_SESSION_FORCE_CLOSED")).Should().BeEmpty("only the owner of the session is told");
         await OpenAsync(cashier); // the next shift can start
     }
 
@@ -224,9 +231,48 @@ public sealed class CashSessionClosingTests(TestPharmacy pharmacy) : IClassFixtu
 
         var own = await OpenAsync(manager);
         var refused = await own.ForceCloseAsync(manager, 0);
-        refused.Status.Should().Be(422);
+        refused.Status.Should().Be(400);
         refused.Code.Should().Be("COMMON.VALIDATION_FAILED");
         (await StatusAsync(own)).Should().Be("Open");
+    }
+
+    [Fact] // an owner closing the own session is no news to them
+    public async Task A_normal_close_sends_no_notice()
+    {
+        var drawer = await OpenAsync(await CashierAsync());
+
+        (await drawer.CloseAsync(0)).Status.Should().Be(200);
+
+        (await NoticesAsync(drawer.User, drawer, "CASH_SESSION_FORCE_CLOSED")).Should().BeEmpty();
+    }
+
+    [Fact] // SPEC-06 §13 case 24, OD-06-12
+    public async Task Managers_are_reminded_once_a_day_of_a_session_that_stays_open()
+    {
+        var manager = await ManagerAsync();
+        var otherBranch = await pharmacy.UserAsync(SystemRoles.Manager, branches: pharmacy.OtherBranchId);
+        var (forgotten, recent, closed) = (await OpenAsync(await CashierAsync()), await OpenAsync(await CashierAsync()), await OpenAsync(await CashierAsync()));
+        await closed.CloseAsync(0);
+        Task OpenedAsync(CashDrawer drawer, string ago) => pharmacy.ExecuteAsync("UPDATE sales.cash_sessions SET opened_at = now() - @t::interval WHERE id = @s AND status = 'Open'", ("t", ago), ("s", drawer.Id));
+        await OpenedAsync(forgotten, "24 hours 1 minute");
+        await OpenedAsync(recent, "23 hours 50 minutes");
+        var job = pharmacy.Factory.Services.GetServices<IBackgroundJob>().Single(j => j.Name == "sales.open-session-notice");
+        Task<List<JsonElement>> RemindersAsync(TestUser user, CashDrawer drawer) => NoticesAsync(user, drawer, "CASH_SESSION_STILL_OPEN");
+
+        await job.RunAsync(CancellationToken.None);
+        await job.RunAsync(CancellationToken.None);
+
+        var notice = (await RemindersAsync(manager, forgotten)).Should().ContainSingle().Subject;
+        notice.GetProperty("parameters").GetProperty("cashierName").GetString().Should().Be("Test CASHIER");
+        (await RemindersAsync(manager, recent)).Should().BeEmpty();
+        (await RemindersAsync(manager, closed)).Should().BeEmpty();
+        (await RemindersAsync(otherBranch, forgotten)).Should().BeEmpty();
+        (await RemindersAsync(forgotten.User, forgotten)).Should().BeEmpty();
+
+        await pharmacy.ExecuteAsync("UPDATE platform.notification_dedup SET last_created_at = last_created_at - interval '1 day' WHERE dedup_key LIKE 'CASH_SESSION_STILL_OPEN:%'");
+        await job.RunAsync(CancellationToken.None);
+        (await RemindersAsync(manager, forgotten)).Should().HaveCount(2);
+        (await StatusAsync(forgotten)).Should().Be("Open", "it is not closed by itself");
     }
 
     [Fact] // US-06-11-AC3, TS-06-062

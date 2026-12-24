@@ -1,8 +1,10 @@
+using System.Collections.Frozen;
+
 namespace Pharmacy.Modules.Identity.Domain;
 
 /// <summary>
 /// Password rules of SPEC-01 (US-01-05): 10 to 128 characters, at least one letter and one digit, not a commonly
-/// used password, and not containing the local part of the user's e-mail. Reuse of the last 5 passwords is checked
+/// used password (blocked-passwords.txt), and not containing the local part of the user's e-mail. Reuse of the last 5 passwords is checked
 /// separately against the stored history. Returns every violated rule so the UI can show all of them at once.
 /// </summary>
 public static class PasswordPolicy
@@ -11,13 +13,15 @@ public static class PasswordPolicy
     public const int MaxLength = 128;
     public const int HistoryDepth = 5;
 
-    // A small built-in list of the most common passwords; a larger list can be loaded later (breached-password check is P2).
-    private static readonly HashSet<string> Blocklist = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "password", "password1", "password12", "password123", "password1234", "123456789a", "qwerty123456",
-        "qwertyuiop1", "1q2w3e4r5t", "iloveyou123", "admin12345", "welcome123", "letmein1234", "pharmacy123",
-        "abc1234567", "a123456789", "changeme123", "p@ssw0rd123", "passw0rd123",
-    };
+    /// <summary>Shorter names before the @ would refuse too many good passwords (FR-01-012).</summary>
+    private const int MinLocalPartLength = 4;
+
+    // Obvious in this place, but not in the public list.
+    private static readonly string[] AlsoBlocked = ["pharmacy123", "pharmacy1234", "saydaleya123", "letmein1234", "p@ssw0rd123", "passw0rd123"];
+
+    private static readonly Lazy<FrozenSet<string>> Blocked = new(ReadBlocked);
+
+    public static int BlockedCount => Blocked.Value.Count;
 
     public static IReadOnlyList<string> Check(string password, string email)
     {
@@ -44,18 +48,25 @@ public static class PasswordPolicy
             violations.Add("IDENTITY.PASSWORD_MISSING_LETTER");
         }
 
-        if (Blocklist.Contains(password))
+        if (Blocked.Value.Contains(password))
         {
             violations.Add("IDENTITY.PASSWORD_BLOCKLISTED");
         }
 
         var localPart = EmailAddress.Normalize(email ?? string.Empty).Split('@')[0];
-        if (localPart.Length >= 3 && password.Contains(localPart, StringComparison.OrdinalIgnoreCase))
+        if (localPart.Length >= MinLocalPartLength && password.Contains(localPart, StringComparison.OrdinalIgnoreCase))
         {
             violations.Add("IDENTITY.PASSWORD_CONTAINS_EMAIL");
         }
 
         return violations;
+    }
+
+    private static FrozenSet<string> ReadBlocked()
+    {
+        using var reader = new StreamReader(typeof(PasswordPolicy).Assembly.GetManifestResourceStream("blocked-passwords.txt")!);
+        return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(l => l[0] != '#')
+            .Concat(AlsoBlocked).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
     }
 }
 

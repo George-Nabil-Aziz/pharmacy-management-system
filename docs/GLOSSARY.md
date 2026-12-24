@@ -14,16 +14,18 @@ Arabic equivalents are provided as common working translations for UI resources 
 | Access log (patient) | S | Append-only record of each read of a patient's medical data (allergies, conditions, history, prescriptions), entity `PatientAccessLog` (BR-G-29). | سجل الاطلاع على بيانات المريض |
 | Access token | S | Short-lived (15 min) signed JWT presented on each API request; held in memory only in the SPA (ADR-005). | رمز الوصول |
 | Active ingredient | D | Pharmacologically active substance of a medicine; a medicine may have several, each with a strength (`MedicineIngredient`). Also called generic substance. | المادة الفعالة |
+| Actor | S | The signed-in user of a request with roles, permissions and allowed branches, loaded from the database on every request. | المستخدم الحالي للطلب |
 | Adjustment (stock adjustment) | D | Authorized manual quantity change of a batch with a mandatory reason, posted as `AdjustmentIncrease`/`AdjustmentDecrease` movements; above the branch value threshold requires approval by a different user (BR-G-28). Do not use "correction". | تسوية مخزنية |
 | Aging (receivables/payables) | F | Classification of open balances (e.g., supplier payables) by age bucket (0–30, 31–60, 61–90, >90 days) since document date or due date. | أعمار الأرصدة |
 | Allergy alert | D | Decision-support warning when a medicine's active ingredients match a patient's recorded allergy; requires pharmacist review; never a guarantee of safety (advanced feature). | تنبيه الحساسية |
 | Alternative medicine | D | Another catalog medicine with the same active ingredient(s), strength, and dosage form, recorded as `MedicineAlternative`; substitution is the pharmacist's decision (REG-08). | دواء بديل |
 | Append-only | T | Storage rule under which rows are only inserted, never updated or deleted; applies to stock movements, cash movements, supplier ledger entries, audit logs (BR-G-25). | إضافة فقط (غير قابل للتعديل) |
-| Audit log | S | Same-transaction, hash-chained, append-only record of sensitive operations: who, what, when, where, why (ADR-008, BR-G-16). | سجل التدقيق |
+| Audit log | S | Same-transaction, append-only record (hash chain deferred, D-11) of sensitive operations: who, what, when, where, why (ADR-008, BR-G-16). | سجل التدقيق |
 | Base unit | D | Smallest sellable unit of a medicine (tablet, capsule, ampoule, bottle). All stock quantities are integers in base units. Do not use "unit of measure". | الوحدة الأساسية |
 | Batch | D | A received quantity of one medicine in one branch with one batch number, one expiry date, and one unit cost (BR-G-04). Do not use "lot". | التشغيلة (الدفعة) |
 | Batch balance | D | Current `OnHand` and `Reserved` quantity of a batch, maintained in the same transaction as its movements. Do not use "stock level". | رصيد التشغيلة |
 | Batch number | D | Manufacturer's identifier printed on the pack identifying a production batch. | رقم التشغيلة |
+| Blind count | F | Counting the drawer before the expected cash is shown, so that the count is not adjusted to it. | عدّ بدون معرفة المتوقع |
 | Bonus quantity | D/F | Free additional units given by a supplier/distributor on a purchase (e.g., 10 + 1). Recorded separately on goods receipt lines; carries no invoice value; lowers the effective unit cost of the batch. | كمية بونص (هدية) |
 | Branch | D | A physical pharmacy site belonging to exactly one organization (BR-G-01). Do not use "store", "location", "outlet". | الفرع |
 | Business date | D/T | The calendar date in the branch's time zone (default `Africa/Cairo`) used for expiry checks, cash sessions, reports, and document-number years (BR-G-23). | تاريخ العمل |
@@ -31,6 +33,7 @@ Arabic equivalents are provided as common working translations for UI resources 
 | Cash movement | F | Append-only record of money entering or leaving a cash session (sale receipt, refund, cash in, cash out). | حركة نقدية |
 | Cash session | D/F | A cashier's register session from opening float to closing count; immutable once closed (BR-G-26). Do not use "shift" or "till session". | جلسة الخزينة (الوردية النقدية) |
 | COGS (Cost of goods sold) | F | Σ (batch unit cost × quantity sold), net of quantities returned to stock. | تكلفة البضاعة المباعة |
+| Context hash | S | SHA-256 hash of the operation a manager approved (for a discount: the cart); the approval is valid only for exactly that operation. | بصمة العملية المعتمدة |
 | Controlled medicine | D/R | Medicine subject to special legal controls (e.g., narcotics, psychotropics). Dispensed only by a Pharmacist against a verified prescription and recorded in the controlled-medicine register (BR-G-22, REG-02). | دواء خاضع للرقابة (جدول) |
 | Controlled-medicine register | R | System record (`ControlledMedicineRegisterEntry`) of every controlled-medicine dispensing; format pending REG-02. | سجل الأدوية الخاضعة للرقابة |
 | Correlation ID | T | Identifier propagated through a request, its jobs, and its logs to correlate them. | معرّف الربط |
@@ -41,7 +44,9 @@ Arabic equivalents are provided as common working translations for UI resources 
 | Document number | F/T | Human-readable, gapless number per branch, document type, and year (e.g., `CAI01-INV-2026-000123`) (BR-G-24). | رقم المستند |
 | Dosage form | D | Physical form of a medicine (tablet, syrup, injection, cream). | الشكل الصيدلي |
 | Drug interaction alert | D | Decision-support warning that two medicines may interact, based on licensed reference data (REG-09); requires pharmacist review (advanced feature). | تنبيه التداخل الدوائي |
+| E-mail queue | T | Table `platform.emails`; e-mails are written with the business change and sent afterwards by a job. | قائمة انتظار البريد |
 | ETag | T | HTTP entity tag representing a resource version (from PostgreSQL `xmin`); used with `If-Match` for optimistic concurrency; mismatch → 412. | وسم الإصدار |
+| Expected cash | F | Opening float plus cash received minus cash paid out, calculated from the cash movements of the session. | النقدية المتوقعة |
 | Expense | F | Operating cost not part of COGS (rent, utilities, salaries), recorded by category per branch. | مصروف |
 | Expiry date | D | Date after which a batch must not be sold; batches with expiry date ≤ business date are expired (BR-G-07). | تاريخ انتهاء الصلاحية |
 | FEFO (First Expired, First Out) | D | Default allocation strategy selecting eligible batches with the earliest expiry first (BR-G-06, ADR-004). | الأقرب انتهاءً يُصرف أولاً |
@@ -53,9 +58,11 @@ Arabic equivalents are provided as common working translations for UI resources 
 | Gross sales | F | Sum of line amounts before discounts, excluding tax. | إجمالي المبيعات |
 | Hash chain | S | Sequence of audit entries in which each entry's hash includes the previous entry's hash, making tampering detectable (ADR-008). | سلسلة التجزئة |
 | Idempotency key | T | Client-generated UUID in the `Idempotency-Key` header; repeating a request with the same key and body yields a single effect and the same response (conventions §7, CS-11). | مفتاح عدم التكرار |
+| Idempotency record | T | Stored result of an operation for its idempotency key, kept for 24 hours and returned when the request is repeated. | سجل عدم التكرار |
 | In transit | D | State of transferred stock that has left the source branch and not yet been received (`InTransit`). | قيد النقل |
 | Inventory valuation | F | Σ (on-hand quantity × batch unit cost) at a point in time. | تقييم المخزون |
 | JWT (JSON Web Token) | S | Signed token format used for access tokens, carrying user, organization, and scope claims. | رمز JWT |
+| Manager override | S | One-time approval of a single operation by a user with the higher permission, given at the cashier's screen (`ManagerOverride`). | موافقة المدير |
 | Medicine | D | Organization-level catalog definition of a sellable medicine; not physical stock. Do not use "product", "drug", or "item" as entity names. | الدواء (الصنف) |
 | Modular monolith | T | Single deployable application internally divided into modules with explicit boundaries, own schemas, and public contracts (ADR-001). | تطبيق أحادي معياري |
 | Near-expiry | D | Batch whose expiry falls within the branch's near-expiry threshold (default 90 days) (BR-G-27); triggers alerts. | قارب على الانتهاء |
@@ -103,6 +110,7 @@ Arabic equivalents are provided as common working translations for UI resources 
 | Supplier invoice | F | Supplier's invoice creating a payable. Do not use "bill". | فاتورة المورد |
 | Supplier return | D | Return of stock to the supplier from batches received from that supplier (BR-G-31). | مرتجع مشتريات (مرتجع للمورد) |
 | Support access grant | S | Owner-approved, time-limited, audited permission for a platform administrator to access organization data. | تصريح دعم فني مؤقت |
+| Template database (tests) | T | Migrated database that is copied for each test class. | قاعدة بيانات القالب للاختبارات |
 | Tenant context | T | Per-request organization, user, and branch scope resolved from the access token; mandatory for data access (ADR-002). | سياق المنشأة |
 | UUIDv7 | T | Time-ordered UUID generated by the application for primary keys; index-friendly. | معرّف UUIDv7 |
 | Variance | F/D | Difference between expected and actual values: counted vs system quantity in a stocktake, or expected vs counted cash in a cash session. | الفرق (العجز/الزيادة) |

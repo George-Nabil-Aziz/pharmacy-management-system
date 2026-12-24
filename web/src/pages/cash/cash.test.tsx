@@ -109,9 +109,10 @@ describe('session of somebody else', () => {
     expect(await screen.findByRole('article', { name: 'تقرير الخزينة المؤقت (X)' })).toHaveTextContent('الجلسة ما زالت مفتوحة');
     await userEvent.click(screen.getByRole('button', { name: 'طباعة إيصال 80 مم' }));
     expect(print).toHaveBeenCalledOnce();
-    expect(document.head.lastElementChild?.textContent).toContain('size: 80mm');
+    const printRules = () => document.adoptedStyleSheets.flatMap((s) => [...s.cssRules]).map((r) => r.cssText).join(' ');
+    expect(printRules()).toContain('size: 80mm');
     window.dispatchEvent(new Event('afterprint'));
-    expect(document.head.lastElementChild?.textContent ?? '').not.toContain('@page');
+    expect(printRules()).toBe('');
 
     await userEvent.click(screen.getByRole('button', { name: 'إيداع أو سحب نقدية' }));
     const dialog = within(screen.getByRole('dialog'));

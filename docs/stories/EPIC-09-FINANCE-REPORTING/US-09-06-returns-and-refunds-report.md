@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5; test scenarios TS-09-043: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -51,12 +65,12 @@ Returns are a common leakage point; the report ties every refund to its original
 ### US-09-06-AC4: Permission denied
 - **Given** user `INV1` lacks `reports.sales.read`
 - **When** `INV1` requests the returns report
-- **Then** the API returns 403 `COMMON.FORBIDDEN`
+- **Then** the API returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-09-06-AC5: Cross-branch and cross-organization
 - **Given** `M1` is assigned only to `CAI01`
 - **When** `M1` requests the report for `ALX01` and for other-organization branch `B9`
-- **Then** the API returns 403 `COMMON.FORBIDDEN` and 404 `COMMON.NOT_FOUND`
+- **Then** the API returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` and 404 `COMMON.NOT_FOUND` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - US-09-01 rules; optional filters `disposition` ∈ {`PendingInspection`, `Restocked`, `Discarded`} → else 400 `REPORTS.INVALID_GROUP_BY`.
@@ -68,7 +82,7 @@ Returns are a common leakage point; the report ties every refund to its original
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Invalid disposition filter | 400 `REPORTS.INVALID_GROUP_BY` |
-| No permission / unassigned branch | 403 `COMMON.FORBIDDEN` |
+| No permission / unassigned branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Other organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases

@@ -15,6 +15,96 @@ This document describes the structure of the Pharmacy Management System: its sys
 
 ---
 
+## 0. As Built in the First Release (2026-12-24)
+
+This section says what the code does today. Where a later section describes something else, that section is the target design for the deferred scope ([DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md)) unless it says otherwise. Requirements that are not met yet are listed in [SDD-GAPS.md](../roadmap/SDD-GAPS.md).
+
+### 0.1 Backend
+
+| Topic | What ships |
+|---|---|
+| Projects per module | `Domain`, `Contracts`, `Infrastructure`. Use cases are service classes in `Infrastructure`. There is no separate `Application` layer, no mediator and no validator library: a service checks its input and returns a `Result` with field codes |
+| Data access | Plain SQL through `Db` (opens a connection) and `DbSession` (one connection with an optional transaction) on Npgsql. EF Core is used only in Organization (settings and branches). Every query names `organization_id` itself; there is no global filter for plain SQL |
+| Module references | Only `Contracts` of other modules. Catalog → Organization; Inventory, Finance, Patients → Organization, Catalog; Procurement → Organization, Catalog, Inventory; Prescriptions → Organization, Catalog, Patients; Identity → Organization; Sales → Identity, Organization, Catalog, Inventory, Patients, Prescriptions; Platform → all; Organization → none |
+| One transaction over modules | The caller opens a `DbSession` transaction and passes it to the other module's contract method. Audit rows, notifications, outgoing e-mails and the idempotency record are written in the same transaction |
+| Events | `IDomainEventPublisher` calls the handlers in process, inside the caller's transaction (D-13). There is no outbox, inbox or dispatcher. The event built so far is `NotificationRequested`; the catalog in §5.2 is the target |
+| Registration | One static class per module (`<Name>Module.cs`) with `Add…` for services, a `Map…` for endpoints, its permission list and its migrations. `src/Host/Pharmacy.Host/Modules.cs` calls them in an explicit list |
+| Migrations | Embedded files `Migrations/NNNN_Name.sql` per module, applied once in file order by `SqlMigrator`, recorded in `public.schema_migrations` and protected by an advisory lock. Module order: building blocks (platform tables), Organization, Identity, Catalog, Inventory, Procurement, Patients, Prescriptions, Sales, Finance, Platform |
+| Host commands | `Pharmacy.Host migrate` applies migrations and exits. `Pharmacy.Host provision <file.json> [--add-organization]` migrates and creates the organization, first branch, reference data and Owner. In development `Database:MigrateOnStartup` migrates at startup |
+| Authorization data | Read from the database on every request (one query for the user, one for the branch). Nothing about users, permissions, branches or settings is cached, so a change is effective on the next request |
+| Permissions | The permission catalog and the six system roles are defined in code (`SystemRoles`) and not stored in the database. The database holds which user has which role. Custom roles come with US-01-09 |
+| Logging | Serilog, one JSON object per line on stdout, with a redacting enricher. No tracing or metrics export (D-14) |
+| Correlation | `X-Correlation-Id` is taken from the request or created, returned in the response header, used as `traceId` in Problem Details and stored on audit rows |
+| Health | `GET /health/live` only |
+
+Shared code in `src/BuildingBlocks`:
+
+| Project | Content |
+|---|---|
+| `Domain` | `Money`, `Result`, `Error`, `ErrorKind`, `SearchText` (Arabic and Latin normalization), `EmailFormat` |
+| `Application` | `Actor` and `IActorLoader`, `ITenantContext`, `IBusinessCalendar`, `IDomainEventPublisher`, `IdempotentRequest`, `NotificationRequested` |
+| `Infrastructure` | `Db`, `DbSession`, `SqlMigrator`, idempotency (`TransactOnceAsync`), audit writer and field diff, outgoing e-mail queue and `EmailJob`, `LocalFileStorage`, `FileValidator`, `JobScheduler`, `JobHostedService` |
+| `Web` | `RequirePermission`, `RequireSignedIn`, `AuthorizationMiddleware`, Problem Details mapping, translated messages (`ServerTexts`), ETag and paging helpers, cursors, correlation id, request source, security headers, log redaction |
+
+### 0.2 Request pipeline
+
+1. `CorrelationIdMiddleware`, then `SecurityHeadersMiddleware` (browser headers of every answer).
+2. Exception handler. PostgreSQL lock timeout → 503 `COMMON.LOCK_TIMEOUT`; a deadlock or serialization failure that repeats three times (`Db.TransactAsync`) → 503 `COMMON.TRANSIENT_CONFLICT`; both with `Retry-After: 1`. An audit entry that cannot be written → 500 `AUDIT.WRITE_FAILED`. Anything else → 500 `COMMON.INTERNAL_ERROR` without details.
+3. Status-code pages: malformed JSON → 400 `COMMON.VALIDATION_FAILED`; unknown route → 404 `COMMON.NOT_FOUND`; method that the route does not have → 405 `COMMON.METHOD_NOT_ALLOWED`.
+4. Address of the client behind a web server on the same computer; `RequestSourceMiddleware` keeps address and browser for the audit log. JWT authentication. `UserRateLimitMiddleware`: more than 300 requests a minute of one user → 429.
+5. `AuthorizationMiddleware`, in this order: no valid token → 401 `IDENTITY.UNAUTHENTICATED`; session revoked or user deactivated → 401 `IDENTITY.SESSION_REVOKED`; temporary password → 403 `IDENTITY.PASSWORD_CHANGE_REQUIRED`; branch in the route malformed, unknown or of another organization → 404 `ORG.BRANCH_NOT_FOUND`; permission missing → 403 `IDENTITY.PERMISSION_DENIED`; branch not assigned → 403 `IDENTITY.BRANCH_ACCESS_DENIED`. An endpoint without a declared policy is denied to everybody.
+6. The endpoint calls one service method. The service validates, opens the transaction, writes the audit row and returns a `Result`, which becomes the response.
+
+A lockout after wrong passwords stops new sign-ins only; it does not end sessions that are already open.
+
+### 0.3 Background jobs
+
+`JobHostedService` wakes every 30 seconds in the API process and runs the jobs that are due (`IBackgroundJob` with a name and an interval). `platform.job_runs` keeps one row per job with the last start, finish, status and error. Jobs do not run in the `Testing` environment; tests call them directly.
+
+| Job | Interval | Work |
+|---|---|---|
+| `EmailJob` | every tick (30 s) | Sends queued rows of `platform.emails` (SPEC-10 §8.8) |
+| `IdempotencyCleanupJob` | 1 hour | Deletes idempotency records older than 24 hours |
+| `NotificationPurgeJob` | 1 day | Deletes old notifications |
+| `SignInCleanupJob` (Identity) | 1 day | Deletes old login attempts and ended refresh tokens (SPEC-01 NFR-01-013) |
+| `OpenSessionNoticeJob` (Sales) | 1 hour | Tells the managers once a day about cash sessions open for more than 24 hours |
+| `ExpiryJob` (Prescriptions) | 30 minutes | Expires prescriptions whose last valid business day of the branch has passed |
+
+The other jobs of §12 come with their modules or are deferred.
+
+### 0.4 Tests
+
+| Project | Content |
+|---|---|
+| `Pharmacy.ArchitectureTests` | AT-01. The other rules of §6.4 are kept by the project references and by review; they have no test |
+| `Pharmacy.IntegrationTests` | API tests with `WebApplicationFactory`: AT-08 and AT-09 (every endpoint has a policy; branch routes use `branchId`), the role and branch matrix over all endpoints, bootstrap, Problem Details |
+| `Pharmacy.Modules.<Name>.Tests` | Unit and integration tests of one module |
+| `Pharmacy.BuildingBlocks.Tests` | Shared code |
+| `Pharmacy.TestKit` | `PostgreSqlFixture`, `TestPharmacy` |
+
+`PostgreSqlFixture` gives each test class its own database. It is copied from a template database named after a hash of all migration scripts (`pms_template_<hash>`), so migrations run once per change and not once per class. `PHARMACY_TEST_ADMIN_CONNECTION` selects the server; without it the tests use the local development server.
+
+### 0.5 Web application
+
+`web/src` is organized by kind, not by the feature-sliced layers of §13.2:
+
+| Folder | Content |
+|---|---|
+| `api/` | `apiFetch` and `ApiError` (bearer token, language, Problem Details), query client (queries retry up to 3 times and only on network errors and 5xx; mutations never retry; `staleTime` 30 s) |
+| `auth/` | Session store in memory, single refresh at a time over all tabs (Web Lock `pms-refresh`), sign-out broadcast to other tabs (`BroadcastChannel` `pms-session`), route guards `SignedIn`, `SignedOut`, `Allowed` |
+| `layout/` | Application frame, menu (`navigation.ts`), notification bell (polls every 60 s and on window focus), route error page |
+| `lib/` | Hooks and helpers used by several pages: forms (`useApiForm`: React Hook Form, Zod schemas whose messages are error codes, and the server's field errors), record loading, URL filters, cursor lists, idempotency key, formats, printing |
+| `ui/` | Shared components: `Button`, `Field`, `Combobox`, `DataTable`, `Dialog`, `ConfirmDialog`, `ReasonDialog`, `RecordForm`, `QueryView`, `MedicineName`, `PageHeader` and others |
+| `pages/<area>/` | One folder per area with its screens and queries |
+| `locales/{ar,en}/` | One JSON file per area; `common` and `errors` are loaded at the start, the others when a component names them in `useTranslation` |
+| `routes.tsx` | Route table; pages are loaded on demand |
+
+Tests check accessibility of the main pages in both languages (`axe-core`), calculate the contrast of the colours of both themes, compare the keys of both languages, reject literal text and physical left/right spacing, and check that every server list value and error code has a translation. Lint is `oxlint`. In development Vite forwards `/api` to the API.
+
+Routes that differ from §13.3: `/settings/account` (own profile, sessions, preferences), `/accept-invitation`, `/change-password`, `/catalog/reference-data/:list`, `/suppliers`, `/b/:branchId/cash-sessions/:id/close`, `/settings/organization/settings`, `/settings/branches/:branchId/settings`. The screens of modules that are not built yet follow §13.3.
+
+---
+
 ## 1. Architectural Drivers
 
 | Driver | Source | Architectural consequence |
@@ -342,6 +432,8 @@ pharmacy/
 └── Pharmacy.sln
 ```
 
+> **As built (2026-12-24):** no `Application` projects, no `deploy/docker` or `deploy/compose` (D-05); tests are laid out as in §0.4; helper scripts are in `scripts/dev` and `scripts/docs`, the bundled local database in `tools/db-local`.
+
 ### 6.2 Module registration
 
 Each module exposes one `IModule` implementation in its Infrastructure project with `Register(IServiceCollection, IConfiguration)`, `MapEndpoints(IEndpointRouteBuilder)`, `RegisterJobs(IRecurringJobRegistry)`, and `Permissions` (the module's permission catalog seeded into `identity.permissions`). The Host discovers modules from an explicit list (no assembly scanning) so that module inclusion is visible in code review.
@@ -409,9 +501,9 @@ flowchart TB
 | Step | Component | Behavior and failure result |
 |---|---|---|
 | 5 | ASP.NET Core rate limiter | `/auth/login`: 10 requests/min per (IP, normalized e-mail) and 30/min per IP (SPEC-01 FR-01-018); general authenticated API: 300/min per user; `/auth/refresh`: 30/min per IP. → 429 `COMMON.RATE_LIMITED` with `Retry-After` |
-| 6 | JWT bearer | Invalid/expired token → 401 `IDENTITY.TOKEN_INVALID` / `IDENTITY.TOKEN_EXPIRED` |
+| 6 | JWT bearer | Missing, invalid or expired token → 401 `IDENTITY.UNAUTHENTICATED` |
 | 7 | `TenantContextMiddleware` | Sets `ITenantContext { OrganizationId, UserId, SessionId, IsPlatformAdmin, SupportGrantId? }` for the scope. Missing org claim on a tenant endpoint → 401. No tenant endpoint can execute without a tenant context (guard throws, mapped to 500 and alert) |
-| 8 | Authorization | Loads the user's authorization snapshot (permissions, branch assignments, org-wide flag, status) from cache (§9). Missing permission → 403 `IDENTITY.PERMISSION_DENIED`; branch not assigned → 403 `IDENTITY.BRANCH_ACCESS_DENIED`; branch belongs to another organization → 404 `COMMON.NOT_FOUND`; user deactivated/locked → 401 `IDENTITY.SESSION_REVOKED` |
+| 8 | Authorization | Loads the user's authorization snapshot (permissions, branch assignments, org-wide flag, status) from cache (§9). Missing permission → 403 `IDENTITY.PERMISSION_DENIED`; branch not assigned → 403 `IDENTITY.BRANCH_ACCESS_DENIED`; branch unknown or of another organization → 404 `ORG.BRANCH_NOT_FOUND`; session revoked or user deactivated → 401 `IDENTITY.SESSION_REVOKED`. A lockout does not end open sessions (amended 2026-12-24) |
 | 10 | Idempotency filter | For endpoints flagged `[RequiresIdempotencyKey]`: missing header → 400 `COMMON.IDEMPOTENCY_KEY_REQUIRED`; replay/conflict semantics in API-DESIGN §9 |
 | 10 | Concurrency filter | Mutable resource updates require `If-Match` → 428 `COMMON.PRECONDITION_REQUIRED` when absent, 412 `COMMON.CONCURRENCY_CONFLICT` on mismatch |
 | 11 | `ValidationBehavior` | Runs all validators; failures → 400 `COMMON.VALIDATION_FAILED` with `errors` |
@@ -472,6 +564,8 @@ Labels never include `organizationId` for high-cardinality reasons; per-organiza
 
 ## 9. Caching Policy
 
+> **As built (2026-12-24):** the server caches nothing. The table is the design for when measurements show a need. In a single process a change of rights or settings is therefore effective at once.
+
 | Data | Cache | TTL / invalidation | Notes |
 |---|---|---|---|
 | User authorization snapshot (permissions, branch assignments, org-wide flag, user status, security stamp) | In-memory (`IMemoryCache`), keyed `(userId, authzVersion)` | 60 s TTL; evicted on `UserAuthorizationChanged` (in-process, Redis pub/sub when scaled out) | Bounds permission/deactivation propagation to ≤ 60 s (stronger than BR-G-30's 15 min) |
@@ -519,6 +613,8 @@ Specified in ADR-008 (amended 2026-11-10) and SPEC-10, detailed in DATABASE-DESI
 
 ## 12. Background Jobs Catalog
 
+> **As built (2026-12-24):** see §0.3 for the jobs that exist. Hangfire is deferred (D-15); schedules below are targets.
+
 All jobs run in Hangfire (ADR-007) with PostgreSQL storage, except the outbox dispatcher (hosted service). Every run writes `platform.background_job_runs` (job name, organization, branch, business date, status, counts, duration). Jobs that touch tenant data iterate organizations and set the tenant context per organization (RLS session variable) before any query. Schedules are UTC cron unless "per branch local time" is stated; "per branch local time" jobs run hourly and process each branch whose local time has passed the target and whose `(job, branch, business_date)` run record does not exist.
 
 | Job name | Owner module | Schedule | Purpose | Idempotency mechanism |
@@ -554,6 +650,8 @@ Concurrency limits: Hangfire queues `critical` (outbox-adjacent, seal), `default
 React 19 + TypeScript (strict) + Vite, React Router (data routers), TanStack Query v5 (server state), Zustand (client state, ADR-010), React Hook Form + Zod (forms; Zod schemas mirror backend validators, server remains authoritative), i18next (ADR-009), Tailwind CSS with logical properties, Vitest + React Testing Library, Playwright (E2E), `openapi-typescript` + `openapi-fetch` typed client (API-DESIGN §15).
 
 ### 13.2 Feature-sliced structure
+
+> **As built (2026-12-24):** the simpler folder layout of §0.5 replaces this structure.
 
 ```text
 web/

@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-06 MinIO / S3 object storage** — affects acceptance criteria AC2: files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -55,7 +69,7 @@ Keeps prescription quantities consistent with stock and sales after corrections,
 ### US-08-14-AC5: Permission denied
 - **Given** a Pharmacist without `sales.sales.void`
 - **When** the Pharmacist voids a dispensing sale
-- **Then** the response is 403 `COMMON.FORBIDDEN` and no compensating records are created.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` and no compensating records are created. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - Compensating quantity equals the negative of the original; an original record can be reversed once.
@@ -66,7 +80,7 @@ Keeps prescription quantities consistent with stock and sales after corrections,
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| No void permission | 403 `COMMON.FORBIDDEN` |
+| No void permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Fault during void | Full rollback; SPEC-06 error response |
 | Retry with same key | Same response; no duplicate compensating rows (CS-11) |
 

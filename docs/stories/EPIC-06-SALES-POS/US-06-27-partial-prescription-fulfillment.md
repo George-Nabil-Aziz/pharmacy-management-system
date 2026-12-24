@@ -48,7 +48,7 @@ Partial dispensing is routine in Egyptian pharmacies; tracking the remainder sup
 ### US-06-27-AC5: Permission denied
 - **Given** a cashier without `prescriptions.dispense`
 - **When** the cashier completes a partial dispensing sale
-- **Then** the response is 403 `COMMON.FORBIDDEN`
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-041.
@@ -60,7 +60,7 @@ Partial dispensing is routine in Egyptian pharmacies; tracking the remainder sup
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Above remaining | 422 `SALES.PRESCRIPTION_QUANTITY_EXCEEDED` |
-| No dispense permission | 403 `COMMON.FORBIDDEN` |
+| No dispense permission | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Pack-unit line for a prescription in base units: base-unit quantity compared (2 packs × 10 = 20).

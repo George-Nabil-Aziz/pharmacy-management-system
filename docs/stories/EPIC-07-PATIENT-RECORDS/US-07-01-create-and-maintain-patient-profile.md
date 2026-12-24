@@ -4,13 +4,28 @@
 
 
 
-
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC9; test scenarios TS-07-008: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -46,7 +61,7 @@ Gives every later patient feature (allergies, sale linking, history) a single or
 ### US-07-01-AC3: Invalid phone rejected
 - **Given** a user with `patients.profiles.manage`
 - **When** they create a patient with `mobilePhone` "0131234567"
-- **Then** the response is 400 `PATIENTS.INVALID_PHONE` and no patient or patient code is created
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_PHONE` and no patient or patient code is created (amended 2026-12-24: field code)
 
 ### US-07-01-AC4: Update with stale ETag rejected
 - **Given** patient P was updated by another user after the caller read ETag E1
@@ -64,14 +79,14 @@ Gives every later patient feature (allergies, sale linking, history) a single or
 - **Then** status becomes `Inactive` then `Active`, both changes are audited, and `DELETE /api/v1/patients/{P}` returns 405
 
 ### US-07-01-AC7: National ID rejected while collection is OFF
-- **Given** `CollectNationalId` is OFF
+- **Given** `CollectNationalId` is OFF (amended 2026-12-24: in the first release also when it is ON, until US-07-13 brings encrypted storage)
 - **When** a patient is created with `nationalId` "29001011234567"
-- **Then** the response is 400 `PATIENTS.NATIONAL_ID_DISABLED` and no patient is created
+- **Then** the response is 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.NATIONAL_ID_DISABLED` and no patient is created (amended 2026-12-24: field code)
 
 ### US-07-01-AC8: Permission denied
 - **Given** an `INVENTORY` user without `patients.profiles.manage`
 - **When** they POST `/api/v1/patients`
-- **Then** the response is 403 `COMMON.FORBIDDEN`
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-07-01-AC9: Cross-organization access hidden (CS-08)
 - **Given** patient P belongs to organization A
@@ -88,19 +103,21 @@ VR-07-001, VR-07-002, VR-07-003, VR-07-004, VR-07-005, VR-07-006, VR-07-007, VR-
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Name with digits or < 2 characters | 400 `PATIENTS.INVALID_NAME` |
-| Invalid phone | 400 `PATIENTS.INVALID_PHONE` |
-| Both `dateOfBirth` and `birthYear` supplied, or future date | 400 `PATIENTS.INVALID_BIRTH_DATE` |
-| National ID while OFF | 400 `PATIENTS.NATIONAL_ID_DISABLED` |
+| Name with digits or < 2 characters | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_NAME` |
+| Invalid phone | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_PHONE` |
+| Both `dateOfBirth` and `birthYear` supplied, or future date | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.INVALID_BIRTH_DATE` |
+| National ID while OFF | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.NATIONAL_ID_DISABLED` |
 | Missing `If-Match` on update | 428 `COMMON.PRECONDITION_REQUIRED` |
 | Stale ETag | 412 `COMMON.CONCURRENCY_CONFLICT` |
 | Update of `Merged`/`Anonymized` patient | 422 `PATIENTS.PATIENT_MERGED` / `PATIENTS.PATIENT_ANONYMIZED` |
-| Missing permission | 403 `COMMON.FORBIDDEN` |
+| Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization's patient | 404 `PATIENTS.NOT_FOUND` |
 
 ## Edge Cases
 - Phone entered with Arabic-Indic digits "٠١٠١٢٣٤٥٦٧٨" → "+201012345678".
 - Same phone as an existing patient is accepted (BR-07-002); duplicate warnings are added in US-07-14.
+- The answer to the creation is the only profile answer with `allergyStatus`, because it is medical data (2026-12-24).
+- The profile of an `Inactive` patient can still be corrected; deactivating an inactive or reactivating an active one gives 409 `PATIENTS.STATUS_UNCHANGED` (2026-12-24).
 - Age 0 (newborn) accepted → `birthYear` = current year.
 
 ## Testing Notes

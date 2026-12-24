@@ -6,10 +6,23 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
-> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.
+> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-05-092: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
 
@@ -40,14 +53,14 @@ Supports SPEC-05's V1 procure-to-pay scope while preserving branch-level invento
 - **Then** buckets by invoice age show NotDue EGP 100.00, 1-30 EGP 200.00, 31-60 EGP 300.00, 61-90 EGP 0.00, >90 EGP 400.00; unapplied credits EGP 50.00; net outstanding EGP 950.00; export requires reports.export.
 
 ### US-05-21-AC2: Validation and negative case
-- **Given** missing export permission returns 403 COMMON.FORBIDDEN; cross-org supplier returns 404 COMMON.NOT_FOUND
+- **Given** missing export permission returns 403 `IDENTITY.PERMISSION_DENIED`; cross-org supplier returns 404 `COMMON.NOT_FOUND`
 - **When** the system validates the request at the required state transition
 - **Then** the specified error is returned and no partial stock, ledger, prescription, or document change remains.
 
 ### US-05-21-AC3: Permission denied
 - **Given** procurement.supplier-ledger.read lacks the required permission or is assigned only to another Branch
 - **When** the user calls the branch-scoped endpoint
-- **Then** the response is 403 `COMMON.FORBIDDEN`; no protected data or change is returned.
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`; no protected data or change is returned. (amended 2026-12-24: common error codes)
 
 ### US-05-21-AC4: Organization isolation
 - **Given** the requested record belongs to another Organization
@@ -64,8 +77,8 @@ Supports SPEC-05's V1 procure-to-pay scope while preserving branch-level invento
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Invalid input / prohibited state | 422 `COMMON.VALIDATION_FAILED` or the specific validation code listed in FR-05-051 |
-| Missing permission or branch assignment | 403 `COMMON.FORBIDDEN` |
+| Invalid input / prohibited state | 400 `COMMON.VALIDATION_FAILED` or the specific validation code listed in FR-05-051 |
+| Missing permission or branch assignment | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Record belongs to another Organization | 404 `COMMON.NOT_FOUND` |
 | Inventory allocation lock exceeds 3 s | 503 `COMMON.LOCK_TIMEOUT` (where inventory allocation is invoked)
 

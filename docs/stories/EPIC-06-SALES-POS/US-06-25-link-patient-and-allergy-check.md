@@ -6,11 +6,25 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC5; test scenarios TS-06-153: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -40,7 +54,7 @@ Builds medication history (SPEC-07) and provides allergy decision support at the
 ### US-06-25-AC2: Quick-create patient
 - **Given** no patient matches, and the user holds `patients.profiles.manage`
 - **When** the user quick-creates "Mona Adel", 01112223334
-- **Then** the patient is created via SPEC-07 and linked to the cart; a user without `patients.profiles.manage` does not see the quick-create action and the SPEC-07 endpoint returns 403 `COMMON.FORBIDDEN`
+- **Then** the patient is created via SPEC-07 and linked to the cart; a user without `patients.profiles.manage` does not see the quick-create action and the SPEC-07 endpoint returns 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ### US-06-25-AC3: Allergy warning with acknowledgement
 - **Given** P has a recorded allergy to "Amoxicillin" and the cart contains a medicine with active ingredient Amoxicillin
@@ -50,7 +64,7 @@ Builds medication history (SPEC-07) and provides allergy decision support at the
 ### US-06-25-AC4: No medical read permission
 - **Given** a cashier without `patients.medical.read`
 - **When** the allergy check endpoint is called
-- **Then** the response is 403 `COMMON.FORBIDDEN`, the POS shows "Allergy check requires a pharmacist", and the sale proceeds
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`, the POS shows "Allergy check requires a pharmacist", and the sale proceeds (amended 2026-12-24: common error codes)
 
 ### US-06-25-AC5: Patient of another organization
 - **Given** a `patientId` of another organization in the sale request
@@ -66,9 +80,9 @@ Builds medication history (SPEC-07) and provides allergy decision support at the
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Allergy check without permission | 403 `COMMON.FORBIDDEN` |
+| Allergy check without permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Patient of another organization | 404 `COMMON.NOT_FOUND` |
-| Deactivated patient | 422 `COMMON.VALIDATION_FAILED` |
+| Deactivated patient | 400 `COMMON.VALIDATION_FAILED` |
 
 ## Edge Cases
 - Patient removed from the cart before completion → no link stored; allergy acknowledgement discarded.

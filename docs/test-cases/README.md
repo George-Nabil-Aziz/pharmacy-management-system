@@ -28,8 +28,8 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 | D-03 | 180 |
 | D-06 | 7 |
 | D-10 | 5 |
-| D-11 | 5 |
-| D-13 | 14 |
+| D-11 | 6 |
+| D-13 | 13 |
 | D-15 | 1 |
 | D-17 | 61 |
 

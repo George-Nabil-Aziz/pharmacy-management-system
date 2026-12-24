@@ -82,6 +82,7 @@ describe('server lists have names here', () => {
     expect(all(source('PrescriptionStatus.cs'), /const string \w+ = "(\w+)"/g)).toEqual([...STATUSES]);
     expect(all(source('ItemInput.cs').split('Routes = [')[1].split(']')[0], /"(\w+)"/g)).toEqual([...ROUTES]);
     expect(all(source('ItemQuantity.cs'), /const string \w+ = "(\w+)"/g)).toEqual([...UNITS]);
+    expect(all(source('ScanStatus.cs'), /const string \w+ = "(\w+)"/g).sort()).toEqual([...SCAN_STATUSES].sort());
     const keys = [...STATUSES.map((s) => `statuses.${s}`), ...ROUTES.map((r) => `routes.${r}`), ...UNITS.map((u) => `units.${u}`), ...SCAN_STATUSES.map((s) => `attachments.scanStatuses.${s}`)];
     expect(keys.filter((key) => !i18n.exists(`prescriptions:${key}`))).toEqual([]);
   });

@@ -27,15 +27,34 @@ Allowed references are in SYSTEM-ARCHITECTURE §4.2. A module never reads anothe
 - Every endpoint calls `RequirePermission("...")`, `RequireSignedIn()` or `AllowAnonymous()`; otherwise it is denied to everyone. Branch routes start with `/api/v1/branches/{branchId}`, and the branch check is automatic.
 - `http.Actor()` is the signed-in user. Answer with `http.Reply(...)`, `http.ReplyCreated(...)` or `http.Problem(...)`.
 - Lists use `Paging` and `Page<T>`. Mutable records return `xmin` as the ETag, and updates require `If-Match` (428 when missing, 412 when stale).
-- Authorization errors always use the SPEC-01 codes (`IDENTITY.PERMISSION_DENIED`, `IDENTITY.BRANCH_ACCESS_DENIED`, `ORG.BRANCH_NOT_FOUND`), also where another specification says `COMMON.FORBIDDEN`.
+- Authorization errors always use the SPEC-01 codes (`IDENTITY.PERMISSION_DENIED`, `IDENTITY.BRANCH_ACCESS_DENIED`, `ORG.BRANCH_NOT_FOUND`). `COMMON.FORBIDDEN` is not used.
+- Messages: the title of a problem is the text of its code in `web/src/locales/*/errors.json`. The English message of an `Error` is shown only when the code has no text.
 - Validation is plain code that collects every field error and returns `Errors.Validation(...)`.
-- Sensitive operations call `s.AuditAsync(...)` in the same transaction, with the event code from SPEC-10 §8.3.
+- Sensitive operations call `s.AuditAsync(...)` in the same transaction, with the event code from SPEC-10 §8.3. Pass the values before and after; only the changed fields are stored, and the writer adds address, browser and actor type. A new event needs a test that asserts it was written; another test fails without one.
 
 ## Tests
 
 - Test first. Integration tests use `IClassFixture<TestPharmacy>` and call the real API as a user with a role. The authorization matrix covers every new endpoint automatically.
 - A comment on each test names the acceptance criterion or scenario it covers (`// US-03-06-AC1, TS-03-021`).
 - Concurrency rules are tested with parallel requests, not by reading the code.
+- Each test class gets its own database, copied from a template that is migrated once per set of migration scripts. A test never depends on data of another class.
+- `node scripts/docs/story-coverage.mjs` shows which criteria are named by a test; `--missing` lists the MVP criteria without one.
+
+## Repeated requests and other shared pieces
+
+- Money, stock and numbered documents use `Idempotency-Key`: read it with the shared helper and run the operation with `db.TransactOnceAsync(...)`. The record is part of the same transaction (API-DESIGN §9).
+- E-mails are rows in `platform.emails`, written in the transaction; the job sends them. Never send from a request.
+- Notifications are published as `NotificationRequested` through `IDomainEventPublisher`, in the transaction.
+- Repeating work is an `IBackgroundJob` with an interval. It must be safe to run twice.
+
+## Web application
+
+- Folders and shared pieces are described in SYSTEM-ARCHITECTURE §0.5. Look in `ui/` and `lib/` before writing a new component or hook.
+- Texts are only in `locales/ar` and `locales/en`, with the same keys. Every error code and list value of the server has a text; a test checks it.
+- A component names every file of texts it uses in `useTranslation`, also those it reads with a prefix (`t('catalog:…')`): only named files are loaded. `common` and `errors` are always there.
+- No `<style>` elements and no scripts inside the page: the content security policy refuses them.
+- Use logical spacing (`ms-`, `pe-`, `text-start`), never left or right.
+- Show the server's decision: totals, status and permissions come from the API. Hidden buttons are a convenience, not a control.
 
 ## Style
 

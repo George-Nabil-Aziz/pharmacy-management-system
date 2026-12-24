@@ -5,12 +5,27 @@
 
 
 
-
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC7: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Field | Value |
 |---|---|
@@ -40,7 +55,7 @@ Blind counting is a standard cash-control practice; the Z-report is the daily re
 ### US-06-10-AC2: Blind count before close
 - **Given** S is open
 - **When** C calls `GET /cash-sessions/current` or `GET /cash-sessions/{S}`
-- **Then** the response contains no expected cash, variance, or totals by method; a holder of `sales.cash-sessions.manage` can see an X-report
+- **Then** the response contains no expected cash, variance, or totals by method; a holder of `sales.cash-sessions.manage` can see an X-report of another user's session, never of the own open one (amended 2026-12-24: the count is blind for managers too; the own open session gives 403 `IDENTITY.PERMISSION_DENIED`)
 
 ### US-06-10-AC3: Variance above tolerance needs note and notifies
 - **Given** `CashVarianceTolerance` = 5.00 and expected cash 1,826.03
@@ -54,7 +69,7 @@ Blind counting is a standard cash-control practice; the Z-report is the daily re
 
 ### US-06-10-AC5: Z-report content
 - **Given** S is closed
-- **When** C requests the Z-report (80 mm, ar)
+- **When** C requests the Z-report (amended 2026-12-24: the endpoint has no format or language; the web application prints it)
 - **Then** it shows session user and times, sale count, gross sales, discounts, returns, net sales, tax by rate, totals per payment method, refunds per method, voids (count, amount), cash in/out, float, expected, counted, variance, all consistent with stored documents
 
 ### US-06-10-AC6: Closed session immutable; close vs in-flight sale
@@ -65,13 +80,13 @@ Blind counting is a standard cash-control practice; the Z-report is the daily re
 ### US-06-10-AC7: Permission and ownership
 - **Given** user D (with `sales.cash-sessions.open-close`) who does not own S, and a user without the permission
 - **When** they call close on S
-- **Then** D receives 403 `SALES.CASH_SESSION_NOT_OWNED`; the other receives 403 `COMMON.FORBIDDEN`; another organization's session id returns 404
+- **Then** D receives 403 `SALES.CASH_SESSION_NOT_OWNED`; the other receives 403 `IDENTITY.PERMISSION_DENIED`; another organization's session id returns 404 (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - VR-06-024, VR-06-025, VR-06-021.
 
 ## Authorization Rules
-- Close: owner with `sales.cash-sessions.open-close`. Z-report: owner (after close) or `sales.cash-sessions.manage`. X-report: `sales.cash-sessions.manage` only.
+- Close: owner with `sales.cash-sessions.open-close`. Z-report: owner (after close) or `sales.cash-sessions.manage`. X-report: `sales.cash-sessions.manage` only, and not for the own session.
 
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |

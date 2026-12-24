@@ -10,6 +10,15 @@ import { usePreferences } from './stores/preferences';
 import { Loading } from './ui/QueryView';
 
 export default function App() {
+  // Until the first texts are there. They take a moment, so nothing is shown instead of a flash of "loading".
+  return (
+    <Suspense fallback={null}>
+      <Main />
+    </Suspense>
+  );
+}
+
+function Main() {
   const { language, theme } = usePreferences();
   const { i18n } = useTranslation();
   const queryClient = useQueryClient();
@@ -21,9 +30,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void i18n.changeLanguage(language);
-    document.documentElement.lang = language;
-    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+    // The direction changes together with the texts, which may have to be loaded first.
+    void i18n.changeLanguage(language).then(() => {
+      if (usePreferences.getState().language !== language) return;
+      document.documentElement.lang = language;
+      document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+    });
   }, [language, i18n]);
 
   // The next user of this browser must not see what the last one loaded.

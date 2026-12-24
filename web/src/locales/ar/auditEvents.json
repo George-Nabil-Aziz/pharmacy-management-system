@@ -73,6 +73,7 @@
   "PRESCRIPTIONS.ATTACHMENT_ADDED": "إضافة مرفق إلى روشتة",
   "PRESCRIPTIONS.ATTACHMENT_REMOVED": "حذف مرفق من روشتة",
   "PRESCRIPTIONS.ATTACHMENT_VIEWED": "فتح مرفق روشتة",
+  "PRESCRIPTIONS.ATTACHMENT_INFECTED": "اكتشاف فيروس في مرفق روشتة",
   "PRESCRIPTIONS.CANCELLED": "إلغاء روشتة",
   "PRESCRIPTIONS.CONTROLLED_DISPENSED": "صرف دواء خاضع للرقابة",
   "PRESCRIPTIONS.CREATED": "تسجيل روشتة",

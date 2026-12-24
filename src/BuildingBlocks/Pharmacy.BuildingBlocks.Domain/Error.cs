@@ -16,6 +16,8 @@ public enum ErrorKind
     Unavailable,
     PayloadTooLarge,
     UnsupportedMediaType,
+    MethodNotAllowed,
+    Internal,
 }
 
 /// <summary>A domain/application error with a stable machine-readable <see cref="Code"/> (MODULE.ERROR_NAME).</summary>

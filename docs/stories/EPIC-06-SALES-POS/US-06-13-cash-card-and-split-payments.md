@@ -64,7 +64,7 @@ Correct payment recording drives cash reconciliation and the cash-flow view of S
 | Card without reference | 422 `SALES.CARD_REFERENCE_REQUIRED` |
 | More than 1 cash / 3 card entries | 400 `COMMON.VALIDATION_FAILED` |
 | `cardLast4` not 4 digits | 400 `COMMON.VALIDATION_FAILED` |
-| No `sales.pos.sell` | 403 `COMMON.FORBIDDEN` |
+| No `sales.pos.sell` | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - Cash tendered exactly equal to cash due → change 0.00.

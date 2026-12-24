@@ -45,7 +45,7 @@ Receiving errors are common on busy delivery days. A controlled, auditable rever
 ### US-05-07-AC5: Idempotency, state, and permission
 - **Given** a reversal that succeeded
 - **When** the client retries with the same `Idempotency-Key`, another user reverses with a new key, and an Inventory user without `procurement.receipts.reverse` attempts the reversal of another Posted receipt
-- **Then** the retry returns the original 200 response with no additional movements (CS-11), the second request returns 409 `PROCUREMENT.RECEIPT_NOT_POSTED`, and the Inventory user receives 403 `COMMON.FORBIDDEN`
+- **Then** the retry returns the original 200 response with no additional movements (CS-11), the second request returns 409 `PROCUREMENT.RECEIPT_NOT_POSTED`, and the Inventory user receives 403 `IDENTITY.PERMISSION_DENIED` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 VR-05-008 (reason), VR-05-032 (Idempotency-Key).
@@ -61,7 +61,7 @@ VR-05-008 (reason), VR-05-032 (Idempotency-Key).
 | Referenced by a non-cancelled supplier invoice | 422 `PROCUREMENT.RECEIPT_INVOICED` |
 | Missing reason | 400 `COMMON.VALIDATION_FAILED` / `PROCUREMENT.REASON_REQUIRED` |
 | Missing / reused Idempotency-Key | 400 `COMMON.IDEMPOTENCY_KEY_REQUIRED` / 422 `COMMON.IDEMPOTENCY_KEY_REUSED` |
-| Missing permission or branch | 403 `COMMON.FORBIDDEN` |
+| Missing permission or branch | 403 `IDENTITY.PERMISSION_DENIED` |
 
 ## Edge Cases
 - For a merged batch, the check is batch-level availability (stock is fungible within a batch); reversal is allowed if the batch still holds enough units even if some units from an earlier receipt were sold (SPEC-05 E-09).

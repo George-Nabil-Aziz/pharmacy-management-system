@@ -13,7 +13,7 @@ Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specific
 | User stories | 223 |
 | MVP stories | 130 |
 | Functional requirements | 509 |
-| Module business rules | 243 |
+| Module business rules | 246 |
 | Module NFRs | 114 |
 | Acceptance criteria | 1258 |
 | Test scenarios | 1231 |

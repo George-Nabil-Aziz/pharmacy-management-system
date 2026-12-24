@@ -63,6 +63,7 @@ export function Attachments({ path, prescription: p, onChanged }: { path: string
       />
       {p.attachments.length > 0 && <p className="mt-2 text-sm text-muted">{t('attachments.logged')}</p>}
       {p.attachments.some((a) => a.scanStatus === 'NotScanned') && <p className="mt-1 text-sm text-muted">{t('attachments.notScannedHelp')}</p>}
+      {(['Pending', 'Infected', 'ScanFailed'] as const).map((s) => p.attachments.some((a) => a.scanStatus === s) && <p key={s} className="mt-1 text-sm text-muted">{t(`attachments.scanHelp.${s}`)}</p>)}
       {canCreate && canAttach(p.status) && (
         <div className="mt-4">
           <UploadAttachment path={path} count={p.attachments.length} onUploaded={onChanged} />

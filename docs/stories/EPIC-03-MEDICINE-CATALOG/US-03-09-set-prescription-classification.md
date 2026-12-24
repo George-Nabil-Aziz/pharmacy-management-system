@@ -5,13 +5,28 @@
 
 
 
+
+
 <!-- scope-note:start -->
 > **Scope note (single-pharmacy decision, 2026-11-11):** the following deferred items touch this story. The acceptance criteria stay as written and are implemented when the item is added back (see [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md)).
 >
-> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; the EF Core global filter on `OrganizationId` stays and the column stays on every table. Added back with D-02 before a second organization is onboarded.
+> - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC4; test scenarios TS-03-061: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
-> - **D-13 Transactional outbox / asynchronous integration events** — affects acceptance criteria AC2; test scenarios TS-03-059: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
+> - **D-13 Transactional outbox / asynchronous integration events** — affects test scenarios TS-03-059: events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13.
 <!-- scope-note:end -->
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 | Field | Value |
@@ -43,7 +58,7 @@ Explicit classification supports downstream policy decisions without implying re
 ### US-03-09-AC2: Change classification through dedicated operation
 - **Given** a user with `catalog.medicines.classify` and a valid reason
 - **When** they update classification using the dedicated endpoint
-- **Then** the response returns the new class and ETag, with old/new audit values and a `MedicineClassificationChanged` outbox event in the same transaction.
+- **Then** the response returns the new class and ETag, with old/new audit values in the same transaction. (amended 2026-12-24: the event is published once a module subscribes to it, D-13)
 
 ### US-03-09-AC3: Reject generic-update classification changes
 - **Given** a medicine with an existing class
@@ -53,7 +68,7 @@ Explicit classification supports downstream policy decisions without implying re
 ### US-03-09-AC4: Deny unauthorized and foreign-resource classification
 - **Given** a caller without classify permission or a medicine from another Organization
 - **When** they request a classification change
-- **Then** the first request returns 403 `COMMON.FORBIDDEN`, the foreign medicine returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no change is made.
+- **Then** the first request returns 403 `IDENTITY.PERMISSION_DENIED`, the foreign medicine returns 404 `CATALOG.MEDICINE_NOT_FOUND`, and no change is made. (amended 2026-12-24: common error codes)
 
 ## Validation Rules
 - `PrescriptionClass` is `OTC`, `PrescriptionOnly`, or `Controlled` (VR-03-007).
@@ -69,7 +84,7 @@ Explicit classification supports downstream policy decisions without implying re
 | Invalid classification enum | 400 `COMMON.VALIDATION_FAILED` |
 | Create non-default class without permission | 403 `CATALOG.CLASSIFY_PERMISSION_REQUIRED` |
 | Change via general update endpoint | 422 `CATALOG.USE_CLASSIFICATION_ENDPOINT` |
-| Missing classification permission | 403 `COMMON.FORBIDDEN` |
+| Missing classification permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other-Organization medicine | 404 `CATALOG.MEDICINE_NOT_FOUND` |
 | Missing or stale ETag | 428 `COMMON.PRECONDITION_REQUIRED` / 412 `COMMON.CONCURRENCY_CONFLICT` |
 

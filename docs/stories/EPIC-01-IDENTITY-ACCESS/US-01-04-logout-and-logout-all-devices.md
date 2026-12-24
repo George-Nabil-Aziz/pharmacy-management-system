@@ -36,7 +36,7 @@ Shared POS terminals are common; explicit logout and global logout preserve indi
 - **Given** a user with 3 active sessions
 - **When** he posts `/api/v1/auth/logout-all` with a valid access token
 - **Then** the response is 204, all 3 sessions and their families are revoked with reason `LogoutAll`, the user's security stamp is rotated, and every previously issued access token returns 401 `IDENTITY.SESSION_REVOKED` within ≤ 60 s
-- **And** audit event `identity.sessions.revoked-all` is written.
+- **And** audit event `IDENTITY.SESSION_REVOKED` is written. (amended 2026-12-24: SPEC-10 event code)
 
 ### US-01-04-AC4: Logout-all requires authentication
 - **Given** no valid access token
@@ -47,7 +47,7 @@ Shared POS terminals are common; explicit logout and global logout preserve indi
 None beyond authentication.
 
 ## Authorization Rules
-- `/auth/logout` accepts either the refresh cookie or a valid access token and only affects the caller's own session; no permission required (no 403 case).
+- `/auth/logout` is an anonymous endpoint: it accepts either the refresh cookie or a valid access token, answers 204 without either, and only affects the session that is presented (no 401 or 403 case).
 - `/auth/logout-all` requires a valid access token; affects only the caller's own sessions.
 
 ## Error Scenarios

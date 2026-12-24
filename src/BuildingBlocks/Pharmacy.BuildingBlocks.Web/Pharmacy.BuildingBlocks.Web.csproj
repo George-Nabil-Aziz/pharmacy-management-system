@@ -7,6 +7,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The server answers with the same texts as the web application (ServerTexts). -->
+    <EmbeddedResource Include="..\..\..\web\src\locales\ar\errors.json" LogicalName="ar.errors.json" />
+    <EmbeddedResource Include="..\..\..\web\src\locales\en\errors.json" LogicalName="en.errors.json" />
+    <EmbeddedResource Include="..\..\..\web\src\locales\ar\auditEvents.json" LogicalName="ar.auditEvents.json" />
+    <EmbeddedResource Include="..\..\..\web\src\locales\en\auditEvents.json" LogicalName="en.auditEvents.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Serilog.AspNetCore" />
   </ItemGroup>
 
