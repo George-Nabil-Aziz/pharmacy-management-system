@@ -11,6 +11,7 @@ export interface NavigationItem {
 
 export const NAVIGATION: NavigationItem[] = [
   { path: '/', label: 'home' },
+  { path: '/b/:branchId/cash-sessions', label: 'cashSessions', permission: 'sales.cash-sessions.open-close' },
   { path: '/catalog/medicines', label: 'medicines', permission: 'catalog.medicines.read' },
   { path: '/patients', label: 'patients', permission: 'patients.profiles.read' },
   { path: '/suppliers', label: 'suppliers', permission: 'procurement.suppliers.read' },

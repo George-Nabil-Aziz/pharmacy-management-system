@@ -47,7 +47,9 @@
     "Patient": "Patient",
     "PatientAllergy": "Patient allergy",
     "Medicine": "Medicine",
-    "TaxCategory": "Tax category"
+    "TaxCategory": "Tax category",
+    "CashSession": "Cash session",
+    "CashMovement": "Cash movement"
   },
   "fields": {
     "fullName": "Full name",
@@ -112,6 +114,17 @@
     "created": "New record",
     "purpose": "Purpose",
     "sections": "Data shown",
-    "patientId": "Patient ID"
+    "patientId": "Patient ID",
+    "openingFloat": "Opening cash",
+    "expectedCash": "Expected cash",
+    "countedCash": "Counted cash",
+    "variance": "Difference",
+    "varianceNote": "Explanation of the difference",
+    "cashierId": "Cashier ID",
+    "cashSessionId": "Session ID",
+    "type": "Type",
+    "amount": "Amount",
+    "reasonCategory": "Purpose",
+    "note": "Note"
   }
 }

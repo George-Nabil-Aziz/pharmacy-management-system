@@ -35,6 +35,9 @@ const PatientsPage = lazyPage(() => import('./pages/patients/PatientsPage'), 'Pa
 const NewPatientPage = lazyPage(() => import('./pages/patients/PatientForm'), 'NewPatientPage');
 const EditPatientPage = lazyPage(() => import('./pages/patients/PatientForm'), 'EditPatientPage');
 const PatientPage = lazyPage(() => import('./pages/patients/PatientPage'), 'PatientPage');
+const CashSessionsPage = lazyPage(() => import('./pages/cash/CashSessionsPage'), 'CashSessionsPage');
+const CashSessionPage = lazyPage(() => import('./pages/cash/CashSessionPage'), 'CashSessionPage');
+const CloseSessionPage = lazyPage(() => import('./pages/cash/CloseSessionPage'), 'CloseSessionPage');
 
 /** A page for users with one permission. */
 const only = (permission: string, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
@@ -74,6 +77,9 @@ export const routes: RouteObject[] = [
               only('patients.profiles.manage', '/patients/new', <NewPatientPage />),
               only('patients.profiles.read', '/patients/:patientId', <PatientPage />),
               only('patients.profiles.manage', '/patients/:patientId/edit', <EditPatientPage />),
+              only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions', <CashSessionsPage />),
+              only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId', <CashSessionPage />),
+              only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId/close', <CloseSessionPage />),
               only('identity.users.read', '/settings/users', <UsersPage />),
               only('identity.users.create', '/settings/users/new', <NewUserPage />),
               only('identity.users.read', '/settings/users/:userId', <UserPage />),

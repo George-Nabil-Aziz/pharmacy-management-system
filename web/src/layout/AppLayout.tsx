@@ -22,11 +22,11 @@ export function AppLayout() {
   const canReadNotifications = useCan('notifications.read');
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col print:block print:min-h-0">
       <a href="#content" className="sr-only focus:not-sr-only focus:p-3">
         {t('skip')}
       </a>
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-6 py-3">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-6 py-3 print:hidden">
         <p className="me-auto font-semibold">
           {t('appTitle', { ns: 'common' })}
           {branch && (
@@ -56,7 +56,7 @@ export function AppLayout() {
       </header>
       <div className="flex flex-1 flex-col md:flex-row">
         <Menu />
-        <main id="content" className="min-w-0 flex-1 p-6">
+        <main id="content" className="min-w-0 flex-1 p-6 print:p-0">
           <Suspense fallback={<Loading />}>{branch ? <Outlet /> : <p>{t('noBranch')}</p>}</Suspense>
         </main>
       </div>

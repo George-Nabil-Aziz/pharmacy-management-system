@@ -47,7 +47,9 @@
     "Patient": "مريض",
     "PatientAllergy": "حساسية مريض",
     "Medicine": "دواء",
-    "TaxCategory": "فئة ضريبة"
+    "TaxCategory": "فئة ضريبة",
+    "CashSession": "جلسة خزينة",
+    "CashMovement": "حركة نقدية"
   },
   "fields": {
     "fullName": "الاسم الكامل",
@@ -112,6 +114,17 @@
     "created": "سجل جديد",
     "purpose": "الغرض",
     "sections": "البيانات التي عُرضت",
-    "patientId": "معرّف المريض"
+    "patientId": "معرّف المريض",
+    "openingFloat": "رصيد البداية",
+    "expectedCash": "النقدية المتوقعة",
+    "countedCash": "النقدية بعد العد",
+    "variance": "الفرق",
+    "varianceNote": "تفسير الفرق",
+    "cashierId": "معرّف الكاشير",
+    "cashSessionId": "معرّف الجلسة",
+    "type": "النوع",
+    "amount": "المبلغ",
+    "reasonCategory": "الغرض",
+    "note": "ملاحظة"
   }
 }

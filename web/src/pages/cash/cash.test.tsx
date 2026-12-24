@@ -1,0 +1,146 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { api, openAs, stubApi } from '../../test/app';
+import { countedPiastres, poundsText, type CashReport, type CashSession } from './cash';
+
+stubApi();
+
+const PATH = '/branches/b1/cash-sessions';
+const PAGE = '/b/b1/cash-sessions';
+const cashier = ['sales.cash-sessions.open-close'];
+const manager = [...cashier, 'sales.cash-sessions.manage', 'finance.cash.manage'];
+
+const session: CashSession = { id: 'c1', userId: 'u1', userName: 'منى عادل', status: 'Open', openedAt: '2026-12-24T08:00:00Z', openingBusinessDate: '2026-12-24', openingFloat: 500 };
+const closed: CashSession = {
+  ...session, status: 'Closed',
+  closing: { type: 'Normal', closedAt: '2026-12-24T16:00:00Z', closedByName: 'منى عادل', countedCash: 1824, denominations: [{ denomination: 200, count: 9 }], expectedCash: 1826.03, variance: -2.03, varianceNote: null, forceCloseReason: null },
+};
+const report = (s: CashSession): CashReport => ({ type: s.closing ? 'Z' : 'X', session: s, openingFloat: 500, cashSales: 1326.03, cashVoids: 0, cashRefunds: 0, cashIn: 0, cashOut: 0, expectedCash: 1826.03 });
+
+function serve(s: CashSession) {
+  api.on(`GET ${PATH}/c1`, () => ({ body: s }));
+  api.on(`GET ${PATH}/c1/report`, () => ({ body: report(s) }));
+}
+
+describe('counted cash', () => {
+  it('is added up in whole piastres', () => {
+    expect(countedPiastres(['9', '', '', '1', '', '', '4', '', '3'])).toBe(182_475);
+    expect(countedPiastres(['', ''])).toBeNull();
+    expect(poundsText(182_475)).toBe('1824.75');
+    expect(poundsText(5)).toBe('0.05');
+  });
+});
+
+describe('own session', () => {
+  it('opens once, even when the answer to the first attempt was lost', async () => {
+    let opened = false;
+    let lost = true;
+    api.on(`GET ${PATH}/current`, () => (opened ? { body: session } : { status: 404, body: { code: 'COMMON.NOT_FOUND' } }));
+    api.on(`POST ${PATH}`, () => {
+      if (lost) {
+        lost = false;
+        throw new Error('connection lost');
+      }
+      opened = true;
+      return { status: 201, body: session };
+    });
+    openAs(PAGE, { permissions: cashier }, 'ar');
+    await userEvent.type(await screen.findByLabelText('رصيد البداية (جنيه)'), '٥٠٠');
+    await userEvent.click(screen.getByRole('button', { name: 'فتح الجلسة' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر الوصول إلى الخادم');
+    await userEvent.click(screen.getByRole('button', { name: 'فتح الجلسة' }));
+    expect(await screen.findByRole('link', { name: 'إغلاق الجلسة' })).toHaveAttribute('href', `${PAGE}/c1/close`);
+    const keys = api.sent(`POST ${PATH}`).map((r) => r.headers.get('Idempotency-Key'));
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[1]).toBe(keys[0]);
+    expect(api.sent(`POST ${PATH}`)[0].body).toEqual({ openingFloat: '500' });
+    expect(api.sent(`GET ${PATH}`)).toHaveLength(0); // the history is for managers
+  });
+
+  it('is counted blind: no report before, and a difference is only said to exist', async () => {
+    serve(session);
+    api.on(`POST ${PATH}/c1/close`, ({ body }) => ((body as { varianceNote: string | null }).varianceNote ? { body: closed } : { status: 422, body: { code: 'SALES.VARIANCE_REASON_REQUIRED' } }));
+    openAs(`${PAGE}/c1`, { permissions: manager });
+    expect(await screen.findByText(/^The report and the expected cash appear after/)).toBeInTheDocument();
+    expect(api.sent(`GET ${PATH}/c1/report`)).toHaveLength(0); // also for a manager with an open session
+
+    await userEvent.click(screen.getByRole('link', { name: 'Close the session' }));
+    await userEvent.type(await screen.findByLabelText(/^Number of .*200\.00/), '٩');
+    await userEvent.type(screen.getByLabelText(/^Number of .*0\.25/), '3');
+    expect(screen.getByText(/1,800\.75/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Total of the counted cash/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Explanation of the difference')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close the session' }));
+
+    expect(await screen.findByText(/^The amount does not match what is expected/)).toBeInTheDocument();
+    serve(closed);
+    await userEvent.type(screen.getByLabelText('Explanation of the difference'), 'Gave wrong change');
+    await userEvent.click(screen.getByRole('button', { name: 'Close the session' }));
+    expect(await screen.findByRole('article', { name: 'Cash closing report (Z)' })).toHaveTextContent(/2\.03 missing/);
+    const sent = api.sent(`POST ${PATH}/c1/close`);
+    expect(sent[0].body).toEqual({ countedCash: '1800.75', denominations: [{ denomination: '200.00', count: 9 }, { denomination: '0.25', count: 3 }], varianceNote: null, reason: null });
+    expect(sent[1].headers.get('Idempotency-Key')).not.toBe(sent[0].headers.get('Idempotency-Key')); // other data, another operation
+  });
+
+  it('can be closed with the total alone, which is then required', async () => {
+    serve(session);
+    api.on(`POST ${PATH}/c1/close`, () => ({ status: 409, body: { code: 'SALES.CASH_SESSION_NOT_OPEN' } }));
+    openAs(`${PAGE}/c1/close`, { permissions: cashier });
+    await userEvent.click(await screen.findByRole('button', { name: 'Close the session' }));
+    expect(await screen.findByText('This field is required.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/^Total of the counted cash/), '1824.03');
+    await userEvent.click(screen.getByRole('button', { name: 'Close the session' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The cash session is closed.');
+    expect(api.sent(`POST ${PATH}/c1/close`)[0].body).toMatchObject({ countedCash: '1824.03', denominations: null });
+  });
+});
+
+describe('session of somebody else', () => {
+  const other = { ...session, userId: 'u9', userName: 'علي حسن' };
+
+  it('shows a manager the interim report, takes cash movements and prints', async () => {
+    serve(other);
+    api.on(`POST ${PATH}/c1/movements`, () => ({ status: 422, body: { code: 'SALES.CASH_OUT_EXCEEDS_AVAILABLE' } }));
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    openAs(`${PAGE}/c1`, { permissions: manager }, 'ar');
+    expect(await screen.findByRole('article', { name: 'تقرير الخزينة المؤقت (X)' })).toHaveTextContent('الجلسة ما زالت مفتوحة');
+    await userEvent.click(screen.getByRole('button', { name: 'طباعة إيصال 80 مم' }));
+    expect(print).toHaveBeenCalledOnce();
+    expect(document.head.lastElementChild?.textContent).toContain('size: 80mm');
+    window.dispatchEvent(new Event('afterprint'));
+    expect(document.head.lastElementChild?.textContent ?? '').not.toContain('@page');
+
+    await userEvent.click(screen.getByRole('button', { name: 'إيداع أو سحب نقدية' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.selectOptions(dialog.getByLabelText('العملية'), 'سحب نقدية');
+    await userEvent.type(dialog.getByLabelText('المبلغ (جنيه)'), '٩٠٠٠');
+    await userEvent.selectOptions(dialog.getByLabelText('الغرض'), 'إيداع في البنك');
+    await userEvent.type(dialog.getByLabelText('ملاحظة'), 'إيداع اليوم');
+    await userEvent.click(dialog.getByRole('button', { name: 'حفظ' }));
+    expect(await dialog.findByRole('alert')).toHaveTextContent('لا يوجد هذا المبلغ في الدرج.');
+    expect(api.sent(`POST ${PATH}/c1/movements`)[0].body).toEqual({ type: 'CashOut', amount: '9000', reasonCategory: 'BankDeposit', note: 'إيداع اليوم' });
+  });
+
+  it('is closed for the cashier only with a reason', async () => {
+    serve(other);
+    api.on(`POST ${PATH}/c1/force-close`, () => ({ body: closed }));
+    openAs(`${PAGE}/c1/close`, { permissions: manager });
+    await screen.findByRole('heading', { name: 'Close the session of علي حسن' });
+    await userEvent.type(screen.getByLabelText(/^Total of the counted cash/), '1826.03');
+    await userEvent.click(screen.getByRole('button', { name: 'Close it for the cashier' }));
+    expect(await screen.findByText('Give a reason of 10 to 250 characters.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Reason for closing it for the cashier'), 'Left at the end of the shift');
+    await userEvent.click(screen.getByRole('button', { name: 'Close it for the cashier' }));
+    await waitFor(() => expect(api.sent(`POST ${PATH}/c1/force-close`)[0].body).toMatchObject({ countedCash: '1826.03', reason: 'Left at the end of the shift' }));
+  });
+
+  it('is listed for managers with filters and the difference in words', async () => {
+    api.on(`GET ${PATH}/current`, () => ({ status: 404, body: { code: 'COMMON.NOT_FOUND' } }));
+    api.on(`GET ${PATH}`, () => ({ body: { items: [closed], page: 1, pageSize: 25, totalCount: 1 } }));
+    openAs(PAGE, { permissions: manager });
+    expect(await screen.findByText(/2\.03 missing/)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'Open');
+    await waitFor(() => expect(api.sent(`GET ${PATH}`).at(-1)?.url.search).toBe('?status=Open'));
+  });
+});

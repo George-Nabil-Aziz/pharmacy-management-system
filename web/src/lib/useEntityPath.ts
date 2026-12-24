@@ -8,6 +8,7 @@ const PAGES: Record<string, { permission: string; path: (id: string, branchId: s
   Medicine: { permission: 'catalog.medicines.read', path: (id) => `/catalog/medicines/${id}` },
   Supplier: { permission: 'procurement.suppliers.read', path: (id) => `/suppliers/${id}` },
   Patient: { permission: 'patients.profiles.read', path: (id) => `/patients/${id}` },
+  CashSession: { permission: 'sales.cash-sessions.open-close', path: (id, branchId) => `/b/${branchId}/cash-sessions/${id}` },
   TaxCategory: { permission: 'catalog.medicines.read', path: () => '/catalog/reference-data/tax-categories' },
 };
 
