@@ -11,7 +11,7 @@ export function Menu() {
   const items = NAVIGATION.filter((i) => (!i.permission || permissions.includes(i.permission)) && (branch || !i.path.includes(':branchId')));
   const administration = items.filter((i) => i.group === 'administration');
   return (
-    <nav aria-label={t('menu')} className="border-line p-3 md:w-56 md:border-e">
+    <nav aria-label={t('menu')} className="border-line p-3 md:w-56 md:border-e print:hidden">
       <Entries items={items.filter((i) => !i.group)} />
       {administration.length > 0 && (
         <>

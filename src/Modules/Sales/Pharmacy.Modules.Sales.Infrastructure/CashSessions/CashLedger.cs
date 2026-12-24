@@ -24,7 +24,8 @@ public sealed class LockedCashSession
 
 /// <param name="Amount">Always positive; <see cref="CashMovementType"/> decides whether it is added or subtracted.</param>
 /// <param name="SourceDocumentType">The document behind the movement, for example <c>Sale</c>; <c>CashSession</c> when there is none.</param>
-public sealed record CashMovement(CashMovementType Type, decimal Amount, string SourceDocumentType, Guid SourceDocumentId, string? ReasonCategory = null, string? Note = null);
+/// <param name="At">Time of the document, so that both have the same business date also around midnight; now when there is none.</param>
+public sealed record CashMovement(CashMovementType Type, decimal Amount, string SourceDocumentType, Guid SourceDocumentId, string? ReasonCategory = null, string? Note = null, DateTimeOffset? At = null);
 
 public sealed record CashMovementView(Guid Id, Guid CashSessionId, string Type, decimal Amount, string? ReasonCategory, string? Note, DateOnly BusinessDate, DateTimeOffset OccurredAt, Guid UserId);
 
@@ -76,8 +77,9 @@ public sealed class CashLedger(TimeProvider clock)
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(movement);
+        var at = movement.At ?? clock.GetUtcNow();
         var view = new CashMovementView(Guid.CreateVersion7(), session.Id, movement.Type.ToString(), movement.Type.LedgerAmount(movement.Amount), movement.ReasonCategory, movement.Note,
-            BusinessDateNow(actor, session.BranchId), clock.GetUtcNow(), actor.UserId);
+            BusinessDateOf(actor, session.BranchId, at), at, actor.UserId);
         await s.ExecuteAsync("""
             INSERT INTO sales.cash_movements (id, organization_id, branch_id, cash_session_id, type, amount, reason_category, note, source_document_type, source_document_id, business_date, occurred_at, user_id)
             VALUES (@id, @o, @b, @session, @type, @amount, @category, @note, @documentType, @document, @date, @at, @u)
@@ -87,5 +89,7 @@ public sealed class CashLedger(TimeProvider clock)
     }
 
     /// <summary>BR-06-029: the date in the time zone of the branch, which must be one of the user's branches.</summary>
-    internal DateOnly BusinessDateNow(Actor actor, Guid branchId) => new BusinessCalendar(clock).BusinessDateNow(actor.Branches.First(b => b.Id == branchId).TimeZone);
+    internal DateOnly BusinessDateNow(Actor actor, Guid branchId) => BusinessDateOf(actor, branchId, clock.GetUtcNow());
+
+    private DateOnly BusinessDateOf(Actor actor, Guid branchId, DateTimeOffset at) => new BusinessCalendar(clock).BusinessDateOf(at, actor.Branches.First(b => b.Id == branchId).TimeZone);
 }

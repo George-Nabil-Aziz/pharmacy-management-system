@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest';
 import i18n from './i18n';
 import { GOVERNORATES } from './pages/organization/profile';
 import { NOTIFICATION_TYPES } from './pages/notifications/notifications';
+import { DENOMINATIONS, REASON_CATEGORIES } from './pages/cash/cash';
+import { CLASSES, STORAGE, STRENGTH_UNITS } from './pages/catalog/catalog';
+import { SEVERITIES, SOURCES } from './pages/patients/allergy';
+import { ROUTES, SCAN_STATUSES, STATUSES, UNITS } from './pages/prescriptions/prescriptions';
 import { AREAS } from './pages/settings/settings';
 
 // Lists the server owns and this application translates, read from its source so that neither side can forget the other.
-const files = import.meta.glob<string>(['../../src/Modules/{Identity,Organization,Platform}/**/*.cs', '../../src/BuildingBlocks/**/*.cs', '!**/obj/**'], { eager: true, query: '?raw', import: 'default' });
+const files = import.meta.glob<string>(['../../src/Modules/{Identity,Organization,Platform,Catalog,Procurement,Patients,Sales,Prescriptions}/**/*.cs', '../../src/BuildingBlocks/**/*.cs', '!**/obj/**'], { eager: true, query: '?raw', import: 'default' });
 const source = (name: string) => files[Object.keys(files).find((path) => path.endsWith(`/${name}`))!];
 const all = (text: string, pattern: RegExp) => [...new Set([...text.matchAll(pattern)].map((m) => m[1]))];
 const untranslated = (ns: string, keys: string[]) => keys.filter((key) => !i18n.exists(key, { ns, lng: 'ar', fallbackLng: [], keySeparator: false }));
@@ -19,7 +23,9 @@ describe('server lists have names here', () => {
   });
 
   it('error codes', () => {
-    const codes = all(Object.values(files).join('\n'), /"((?:COMMON|IDENTITY|ORG|SETTINGS|AUDIT|NOTIFICATIONS)\.[A-Z_]+)"/g).filter((code) => !auditEvents.includes(code));
+    const codes = all(Object.values(files).join('\n'), /"((?:COMMON|IDENTITY|ORG|SETTINGS|AUDIT|NOTIFICATIONS|CATALOG|PROCUREMENT|PATIENTS|SALES|PRESCRIPTIONS)\.[A-Z_]+)"/g)
+      .concat(all(source('PrescriptionErrors.cs'), /Unprocessable\("([A-Z_]+)"/g).map((name) => `PRESCRIPTIONS.${name}`))
+      .filter((code) => !auditEvents.includes(code));
     expect(codes.length).toBeGreaterThan(50);
     expect(untranslated('errors', codes)).toEqual([]);
   });
@@ -42,6 +48,39 @@ describe('server lists have names here', () => {
       const used = all(i18n.t(`notifications:${name}.body`, { skipInterpolation: true }), /\{\{(\w+)\}\}/g);
       expect(all(parameters, /"(\w+)"/g), name).toEqual(expect.arrayContaining(used));
     }
+  });
+
+  it('choices of a medicine', () => {
+    const values = source('MedicineValues.cs').split('class StorageCondition');
+    expect(all(values[0], /const string \w+ = "(\w+)"/g)).toEqual([...CLASSES]);
+    expect(all(values[1], /const string \w+ = "(\w+)"/g)).toEqual([...STORAGE]);
+    expect(all(source('Composition.cs').split('StrengthUnits')[1].split('];')[0], /"([^"]+)"/g)).toEqual([...STRENGTH_UNITS]);
+    expect([...CLASSES.map((c) => `classes.${c}`), ...STORAGE.map((s) => `storages.${s}`)].filter((key) => !i18n.exists(`catalog:${key}`))).toEqual([]);
+  });
+
+  it('choices of an allergy and the kinds of medical data', () => {
+    const choices = (field: string) => all(source('AllergyInput.cs').match(new RegExp(`${field} is not \\((.*?)\\)`))![1], /"(\w+)"/g);
+    expect(choices('Severity')).toEqual([...SEVERITIES]);
+    expect(choices('Source')).toEqual([...SOURCES]);
+    const logged = source('MedicalAccessLog.cs');
+    const categories = [...all(logged, /const string \w+ = "(\w+)"/g), ...all(logged.split('Categories =')[1].split('];')[0], /"(\w+)"/g)];
+    const keys = [...SEVERITIES.map((s) => `allergies.severities.${s}`), ...SOURCES.map((s) => `allergies.sources.${s}`), ...categories.map((c) => `accessLog.categories.${c}`)];
+    expect(keys.filter((key) => !i18n.exists(`patients:${key}`))).toEqual([]);
+  });
+
+  it('notes, coins and reasons of cash movements', () => {
+    const denominations = source('CashRules.cs').split('Denominations = [')[1].split(']')[0].split(',');
+    expect(denominations.map((d) => Math.round(parseFloat(d) * 100))).toEqual(DENOMINATIONS);
+    expect(all(source('CashInOut.cs').match(/ReasonCategory is not \((.*?)\)/)![1], /"(\w+)"/g)).toEqual([...REASON_CATEGORIES]);
+    expect(REASON_CATEGORIES.filter((c) => !i18n.exists(`cash:reasonCategories.${c}`))).toEqual([]);
+  });
+
+  it('statuses, routes and units of a prescription', () => {
+    expect(all(source('PrescriptionStatus.cs'), /const string \w+ = "(\w+)"/g)).toEqual([...STATUSES]);
+    expect(all(source('ItemInput.cs').split('Routes = [')[1].split(']')[0], /"(\w+)"/g)).toEqual([...ROUTES]);
+    expect(all(source('ItemQuantity.cs'), /const string \w+ = "(\w+)"/g)).toEqual([...UNITS]);
+    const keys = [...STATUSES.map((s) => `statuses.${s}`), ...ROUTES.map((r) => `routes.${r}`), ...UNITS.map((u) => `units.${u}`), ...SCAN_STATUSES.map((s) => `attachments.scanStatuses.${s}`)];
+    expect(keys.filter((key) => !i18n.exists(`prescriptions:${key}`))).toEqual([]);
   });
 
   it('governorates and permission areas', () => {

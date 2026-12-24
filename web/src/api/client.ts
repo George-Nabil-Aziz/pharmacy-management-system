@@ -28,6 +28,9 @@ export class ApiError extends Error {
   }
 }
 
+/** True for an answer with this error code. */
+export const hasCode = (error: unknown, code: string): error is ApiError => error instanceof ApiError && error.code === code;
+
 export interface ApiRequestInit extends Omit<RequestInit, 'body'> {
   body?: unknown;
   language?: 'ar' | 'en';
@@ -59,7 +62,7 @@ export async function apiFetchWithEtag<T = unknown>(path: string, init: ApiReque
   if (ifMatch) headers.set('If-Match', ifMatch);
   if (idempotencyKey) headers.set('Idempotency-Key', idempotencyKey);
 
-  const send = (accessToken: string | null) => {
+  const response = await withAccessToken((accessToken) => {
     if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
     return fetch(`${API_BASE_URL}${path}`, {
       ...rest,
@@ -67,36 +70,36 @@ export async function apiFetchWithEtag<T = unknown>(path: string, init: ApiReque
       credentials: 'include', // refresh-token cookie (ADR-005)
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  };
+  });
 
-  let response: Response;
+  const etag = response.headers.get('ETag');
+  if (response.status === 204) return { data: undefined as T, etag };
+  return { data: readAnswer<T>(response.status, await response.text()), etag };
+}
+
+/** Sends a request with the access token and, when the token has expired, once more with a new one. */
+export async function withAccessToken<R extends { status: number }>(send: (accessToken: string | null) => Promise<R>): Promise<R> {
   try {
     const accessToken = useSession.getState().accessToken;
-    response = await send(accessToken);
+    let response = await send(accessToken);
     if (response.status === 401 && accessToken) {
       const renewed = await refreshAccessToken();
       if (renewed) response = await send(renewed);
       if (response.status === 401) clearSession();
     }
+    return response;
   } catch {
     throw new ApiError(0, 'COMMON.NETWORK_ERROR', 'The server could not be reached.');
   }
+}
 
-  const etag = response.headers.get('ETag');
-  if (response.status === 204) return { data: undefined as T, etag };
-
-  const text = await response.text();
+/** The JSON of a successful answer; throws the ApiError of any other. */
+export function readAnswer<T>(status: number, text: string): T {
   const json = parseJson(text);
-
-  if (!response.ok) {
-    const problem = (json ?? {}) as ProblemDetails;
-    if (json === undefined || problem.code === undefined) {
-      throw new ApiError(response.status, 'COMMON.UNEXPECTED_RESPONSE', text || response.statusText);
-    }
-    throw new ApiError(response.status, problem.code, problem.title ?? response.statusText, problem.traceId, problem.errors ?? {}, { ...problem });
-  }
-
-  return { data: json as T, etag };
+  if (status >= 200 && status < 300) return json as T;
+  const problem = (json ?? {}) as ProblemDetails;
+  if (problem.code === undefined) throw new ApiError(status, 'COMMON.UNEXPECTED_RESPONSE', text);
+  throw new ApiError(status, problem.code, problem.title ?? '', problem.traceId, problem.errors ?? {}, { ...problem });
 }
 
 /** Adds the parameters that have a value to a path. */

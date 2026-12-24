@@ -39,6 +39,7 @@ public sealed record CatalogMedicine
     /// <summary>Low-stock threshold in base units when the branch has none of its own.</summary>
     public int? DefaultMinStock { get; init; }
     public required Guid TaxCategoryId { get; init; }
+    public required string TaxCategoryCode { get; init; }
     public required decimal TaxRatePercent { get; init; }
 
     /// <summary>Branch override, or else the organization price.</summary>

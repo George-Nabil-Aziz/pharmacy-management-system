@@ -1,7 +1,7 @@
 import type { FormEventHandler, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, ErrorAlert } from '../../ui/Alert';
-import { Button } from '../../ui/Button';
+import { Alert, ErrorAlert } from './Alert';
+import { Button } from './Button';
 
 interface Props {
   onSubmit: FormEventHandler;

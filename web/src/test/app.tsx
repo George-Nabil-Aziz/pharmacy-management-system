@@ -30,19 +30,47 @@ export const me: Me = {
   branches: [{ id: 'b1', code: 'CAI01', name: 'الفرع الرئيسي', timeZone: 'Africa/Cairo', isDefault: true }], mustChangePassword: false,
 };
 
+function answer(method: string, path: string, headers: Headers, body: unknown): Response {
+  const url = new URL(path, 'http://localhost');
+  const request = { method, url, headers, body };
+  const name = `${method} ${url.pathname.replace('/api/v1', '')}`;
+  api.requests.push({ ...request, name });
+  const reply = api.handlers[name]?.(request) ?? { status: 404, body: { code: 'COMMON.NOT_FOUND' } };
+  return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status ?? 200, headers: reply.etag ? { ETag: reply.etag } : {} });
+}
+
+/** An upload: `api.sent(…)[0].body` is its FormData. */
+class StubUpload {
+  upload: { onprogress?: (e: { lengthComputable: boolean; loaded: number; total: number }) => void } = {};
+  onload?: () => void;
+  status = 0;
+  responseText = '';
+  private request = { method: '', path: '', headers: new Headers() };
+  open(method: string, path: string) {
+    this.request = { ...this.request, method, path };
+  }
+  setRequestHeader(name: string, value: string) {
+    this.request.headers.set(name, value);
+  }
+  send(body: FormData) {
+    const { method, path, headers } = this.request;
+    this.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 2 });
+    setTimeout(async () => {
+      const response = answer(method, path, headers, body);
+      this.status = response.status;
+      this.responseText = await response.text();
+      this.onload?.();
+    });
+  }
+}
+
 /** Call once in a test file: replaces fetch and starts every test signed out, in Arabic. */
 export function stubApi() {
   beforeEach(() => {
     api.requests = [];
     api.handlers = { 'POST /auth/refresh': () => ({ status: 401, body: { code: 'IDENTITY.REFRESH_TOKEN_INVALID' } }) };
-    vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
-      const url = new URL(path, 'http://localhost');
-      const request = { method: init.method ?? 'GET', url, headers: new Headers(init.headers), body: init.body ? (JSON.parse(init.body as string) as unknown) : undefined };
-      const name = `${request.method} ${url.pathname.replace('/api/v1', '')}`;
-      api.requests.push({ ...request, name });
-      const { status = 200, body, etag } = api.handlers[name]?.(request) ?? { status: 404, body: { code: 'COMMON.NOT_FOUND' } };
-      return new Response(body === undefined ? null : JSON.stringify(body), { status, headers: etag ? { ETag: etag } : {} });
-    });
+    vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => answer(init.method ?? 'GET', path, new Headers(init.headers), init.body ? (JSON.parse(init.body as string) as unknown) : undefined));
+    vi.stubGlobal('XMLHttpRequest', StubUpload);
     window.history.replaceState(null, '', '/');
     useSession.setState({ status: 'unknown', accessToken: null, me: null });
   });

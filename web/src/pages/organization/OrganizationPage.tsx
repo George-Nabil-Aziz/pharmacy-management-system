@@ -9,7 +9,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { ContactFields } from './ContactFields';
 import { contactFields, digits, filled } from './profile';
-import { RecordForm } from './RecordForm';
+import { RecordForm } from '../../ui/RecordForm';
 
 const schema = z.object({
   legalName: z.string().trim().min(1, 'COMMON.REQUIRED').min(2, 'ORG.LEGAL_NAME_INVALID').max(250, 'ORG.LEGAL_NAME_INVALID'),

@@ -15,3 +15,6 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   this.removeAttribute('open');
   setTimeout(() => this.dispatchEvent(new Event('close')));
 };
+
+// Upper limits only: a busy computer needs longer than the default second, and a passing test never waits this long.
+configure({ asyncUtilTimeout: 10_000 });

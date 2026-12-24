@@ -7,6 +7,7 @@ import { useFormatSettings } from '../../lib/useFormatSettings';
 export interface Notification {
   id: string;
   type: string;
+  branchId: string | null;
   severity: 'Information' | 'Warning' | 'Critical';
   /** Keys of the notifications file, for example `notifications:lowStock.title`. */
   titleKey: string;

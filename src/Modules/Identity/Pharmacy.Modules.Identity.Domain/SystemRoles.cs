@@ -66,7 +66,8 @@ public static class SystemRoles
         [Cashier] = Set(
         [
             "catalog.medicines.read", "inventory.stock.read", "sales.pos.sell", "sales.sales.read", "sales.discounts.apply",
-            "sales.returns.create", "sales.cash-sessions.open-close", "patients.profiles.read", "prescriptions.prescriptions.read",
+            "sales.returns.create", "sales.cash-sessions.open-close", "patients.profiles.read",
+            "prescriptions.prescriptions.read", "prescriptions.prescriptions.create", // registers; a pharmacist verifies
             "notifications.read",
         ]),
 
@@ -77,7 +78,7 @@ public static class SystemRoles
             "inventory.movements.read", "inventory.adjustments.create", "inventory.write-offs.create", "inventory.stocktakes.manage",
             "inventory.transfers.create", "inventory.transfers.dispatch", "inventory.transfers.receive",
             "procurement.suppliers.read", "procurement.purchase-orders.read", "procurement.purchase-orders.create",
-            "procurement.receipts.create", "procurement.receipts.post", "procurement.supplier-returns.create",
+            "procurement.receipts.read", "procurement.receipts.create", "procurement.receipts.post", "procurement.supplier-returns.create",
             "reports.inventory.read", "notifications.read",
         ]),
 
@@ -103,14 +104,15 @@ public static class SystemRoles
 
     /// <summary>
     /// Whether someone with these roles and permissions may give the role to a user: only what they hold themselves
-    /// (BR-01-009), except that a manager may appoint pharmacists without being allowed to dispense (owner decision 2026-12-24).
+    /// (BR-01-009), except that a manager may appoint pharmacists and cashiers although they may do things with prescriptions
+    /// that the manager may not (owner decisions of 2026-12-24).
     /// </summary>
     public static bool CanGrant(IReadOnlySet<string> actorRoles, IReadOnlySet<string> actorPermissions, string? roleCode, IReadOnlySet<string> rolePermissions)
     {
         ArgumentNullException.ThrowIfNull(actorRoles);
         ArgumentNullException.ThrowIfNull(rolePermissions);
         return roleCode == Owner ? actorRoles.Contains(Owner)
-            : rolePermissions.IsSubsetOf(actorPermissions) || (roleCode == Pharmacist && actorRoles.Contains(Manager));
+            : rolePermissions.IsSubsetOf(actorPermissions) || (roleCode is Pharmacist or Cashier && actorRoles.Contains(Manager));
     }
 
     private static IEnumerable<string> AllOfModule(string module)

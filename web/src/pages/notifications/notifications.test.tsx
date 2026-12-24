@@ -9,11 +9,11 @@ afterEach(() => vi.useRealTimers());
 
 const reader = { permissions: ['notifications.read', 'identity.users.read'] };
 const lowStock: Notification = {
-  id: 'n1', type: 'LOW_STOCK', severity: 'Warning', titleKey: 'notifications:lowStock.title', bodyKey: 'notifications:lowStock.body',
+  id: 'n1', type: 'LOW_STOCK', branchId: 'b1', severity: 'Warning', titleKey: 'notifications:lowStock.title', bodyKey: 'notifications:lowStock.body',
   parameters: { medicineName: 'Panadol Extra', sellableQty: 4, reorderMin: 20 }, entity: { type: 'Medicine', id: 'm1' }, status: 'Unread', createdAt: '2026-12-24T08:00:00Z',
 };
 const cash: Notification = {
-  id: 'n2', type: 'CASH_VARIANCE_ABOVE_THRESHOLD', severity: 'Warning', titleKey: 'notifications:cashVarianceAboveThreshold.title', bodyKey: 'notifications:cashVarianceAboveThreshold.body',
+  id: 'n2', type: 'CASH_VARIANCE_ABOVE_THRESHOLD', branchId: 'b1', severity: 'Warning', titleKey: 'notifications:cashVarianceAboveThreshold.title', bodyKey: 'notifications:cashVarianceAboveThreshold.body',
   parameters: { cashierName: 'علي', variance: '-75.50', businessDate: '2026-12-23' }, entity: { type: 'User', id: 'u2' }, status: 'Read', createdAt: '2026-12-23T20:00:00Z',
 };
 

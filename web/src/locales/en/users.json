@@ -10,6 +10,7 @@
   "defaultBranch": "Main branch",
   "isDefault": "{{name}} (main)",
   "otherBranch": "Another branch",
+  "unknownUser": "Another user",
   "allBranches": "All branches, including ones added later",
   "ownerScope": "An owner always works in all branches.",
   "empty": "No matching users.",

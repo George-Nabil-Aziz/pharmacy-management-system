@@ -16,7 +16,6 @@ public static class OrganizationModule
         services.AddSingleton<SettingsService>();
         services.AddSingleton<IOrganizationDirectory, OrganizationDirectory>();
         services.AddSingleton<ISettingsReader>(sp => sp.GetRequiredService<SettingsService>());
-        services.AddSingleton<IDocumentNumbers, DocumentNumbers.DocumentNumbers>();
         return services;
     }
 
