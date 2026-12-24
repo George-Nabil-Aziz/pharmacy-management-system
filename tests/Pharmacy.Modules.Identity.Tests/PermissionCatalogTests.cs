@@ -71,7 +71,7 @@ public class PermissionCatalogTests
         => SystemRoles.PermissionsOf("CASHIER").Should().BeEquivalentTo(
         [
             "catalog.medicines.read", "inventory.stock.read", "sales.pos.sell", "sales.sales.read", "sales.discounts.apply",
-            "sales.returns.create", "sales.cash-sessions.open-close", "patients.profiles.read", "prescriptions.prescriptions.read",
+            "sales.returns.create", "sales.cash-sessions.open-close", "patients.profiles.read", "prescriptions.prescriptions.read", "prescriptions.prescriptions.create",
             "notifications.read",
         ]);
 

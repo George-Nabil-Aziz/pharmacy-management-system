@@ -32,7 +32,7 @@ export function AuditEntryDialog({ id, onClose, onRecord }: Props) {
     <Dialog title={t('entry')} onClose={onClose} wide>
       <QueryView query={detail}>
         {({ entry, changes }) => {
-          const page = entityPath({ type: entry.entityType, id: entry.entityId });
+          const page = entityPath({ type: entry.entityType, id: entry.entityId }, entry.branchId);
           return (
             <div className="space-y-6">
               <Facts

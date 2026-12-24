@@ -11,7 +11,12 @@ export interface NavigationItem {
 
 export const NAVIGATION: NavigationItem[] = [
   { path: '/', label: 'home' },
+  { path: '/b/:branchId/cash-sessions', label: 'cashSessions', permission: 'sales.cash-sessions.open-close' },
+  { path: '/catalog/medicines', label: 'medicines', permission: 'catalog.medicines.read' },
+  { path: '/patients', label: 'patients', permission: 'patients.profiles.read' },
+  { path: '/suppliers', label: 'suppliers', permission: 'procurement.suppliers.read' },
   { path: '/notifications', label: 'notifications', permission: 'notifications.read' },
+  { path: '/catalog/reference-data/categories', label: 'referenceData', permission: 'catalog.reference-data.manage', group: 'administration' },
   { path: '/settings/users', label: 'users', permission: 'identity.users.read', group: 'administration' },
   { path: '/settings/roles', label: 'roles', permission: 'identity.roles.read', group: 'administration' },
   { path: '/settings/organization', label: 'organization', permission: 'org.organization.read', group: 'administration' },

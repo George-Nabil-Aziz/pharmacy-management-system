@@ -1,0 +1,92 @@
+import { z } from 'zod';
+import { useActiveBranch } from '../../auth/session';
+import { asText, orNull, requiredText, wholeOrNull, wholeText } from '../../lib/fields';
+import { toWesternDigits } from '../../lib/format';
+
+export const PATIENTS = ['org', 'patients'];
+
+export interface PatientListItem {
+  id: string;
+  patientCode: string;
+  fullName: string;
+  /** Only the last four digits are visible. */
+  maskedPhone: string;
+  ageYears: number | null;
+  status: 'Active' | 'Inactive';
+}
+
+/** Demographics only: medical data has its own requests, which are logged. */
+export interface Patient {
+  id: string;
+  patientCode: string;
+  fullName: string;
+  mobilePhone: string;
+  email: string | null;
+  addressLine: string | null;
+  dateOfBirth: string | null;
+  /** When only the year is known. */
+  birthYear: number | null;
+  ageYears: number | null;
+  gender: 'Male' | 'Female' | null;
+  status: 'Active' | 'Inactive' | 'Merged' | 'Anonymized';
+  deactivatedAt: string | null;
+  deactivationReason: string | null;
+}
+
+/** Reason of a deactivation or of a change of an allergy. */
+export const REASON = { min: 5, max: 500, code: 'PATIENTS.REASON_REQUIRED' };
+
+/** The parameter to search with: a patient code, a phone number (whole, or its last 6 digits or more) or a name; null when it is too short. */
+export function searchParams(text: string): { q: string } | { phone: string } | { code: string } | null {
+  const typed = toWesternDigits(text).trim();
+  if (/^pat-?\d+$/i.test(typed)) return { code: typed };
+  if (/^\+?[\d\s()-]+$/.test(typed)) return typed.replace(/\D/g, '').length >= 6 ? { phone: typed } : null;
+  return typed.length >= 2 ? { q: typed } : null;
+}
+
+const INVALID_BIRTH = 'PATIENTS.INVALID_BIRTH_DATE';
+export const BIRTH_KINDS = ['none', 'date', 'year', 'age'] as const;
+
+export const patientSchema = z
+  .object({
+    fullName: requiredText,
+    mobilePhone: requiredText,
+    gender: z.enum(['', 'Male', 'Female']),
+    birthKind: z.enum(BIRTH_KINDS),
+    dateOfBirth: z.string(),
+    birthYear: wholeText(1890, 2100, INVALID_BIRTH),
+    approximateAgeYears: wholeText(0, 130, INVALID_BIRTH),
+    email: z.string(),
+    addressLine: z.string(),
+  })
+  .refine((v) => v.birthKind !== 'date' || v.dateOfBirth !== '', { path: ['dateOfBirth'], message: 'COMMON.REQUIRED' })
+  .refine((v) => v.birthKind !== 'year' || v.birthYear !== '', { path: ['birthYear'], message: 'COMMON.REQUIRED' })
+  .refine((v) => v.birthKind !== 'age' || v.approximateAgeYears !== '', { path: ['approximateAgeYears'], message: 'COMMON.REQUIRED' });
+export type PatientValues = z.infer<typeof patientSchema>;
+
+export const patientValues = (p?: Patient): PatientValues => ({
+  fullName: asText(p?.fullName),
+  mobilePhone: asText(p?.mobilePhone),
+  gender: p?.gender ?? '',
+  birthKind: p?.dateOfBirth ? 'date' : p?.birthYear ? 'year' : 'none',
+  dateOfBirth: asText(p?.dateOfBirth),
+  birthYear: asText(p?.birthYear),
+  approximateAgeYears: '',
+  email: asText(p?.email),
+  addressLine: asText(p?.addressLine),
+});
+
+/** The server takes at most one of the date, the year and the age. */
+export const patientBody = ({ birthKind, dateOfBirth, birthYear, approximateAgeYears, ...rest }: PatientValues) => ({
+  ...rest,
+  gender: orNull(rest.gender),
+  dateOfBirth: birthKind === 'date' ? dateOfBirth : null,
+  birthYear: birthKind === 'year' ? wholeOrNull(birthYear) : null,
+  approximateAgeYears: birthKind === 'age' ? wholeOrNull(approximateAgeYears) : null,
+});
+
+/** Names the branch the user works in, for the access log and the consents. */
+export function useBranchHeader(): { headers: Record<string, string> } {
+  const branch = useActiveBranch();
+  return { headers: branch ? { 'X-Branch-Id': branch.id } : {} };
+}

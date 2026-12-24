@@ -1,17 +1,23 @@
-import { useSession } from '../auth/session';
+import { useActiveBranch, useSession } from '../auth/session';
 
 /** Pages of single records by the entity type the server uses. Each new detail page adds its entry. */
-const PAGES: Record<string, { permission: string; path: (id: string) => string }> = {
+const PAGES: Record<string, { permission: string; path: (id: string, branchId: string) => string }> = {
   User: { permission: 'identity.users.read', path: (id) => `/settings/users/${id}` },
   Branch: { permission: 'org.branches.read', path: (id) => `/settings/branches/${id}` },
   Organization: { permission: 'org.organization.read', path: () => '/settings/organization' },
+  Medicine: { permission: 'catalog.medicines.read', path: (id) => `/catalog/medicines/${id}` },
+  Supplier: { permission: 'procurement.suppliers.read', path: (id) => `/suppliers/${id}` },
+  Patient: { permission: 'patients.profiles.read', path: (id) => `/patients/${id}` },
+  CashSession: { permission: 'sales.cash-sessions.open-close', path: (id, branchId) => `/b/${branchId}/cash-sessions/${id}` },
+  TaxCategory: { permission: 'catalog.medicines.read', path: () => '/catalog/reference-data/tax-categories' },
 };
 
-/** The page of a record; null when there is none or the user may not open it. */
-export function useEntityPath(): (entity: { type: string; id: string } | null) => string | null {
+/** The page of a record; null when there is none or the user may not open it. Without `branchId` it is one of the active branch. */
+export function useEntityPath(): (entity: { type: string; id: string } | null, branchId?: string | null) => string | null {
   const permissions = useSession((s) => s.me?.permissions);
-  return (entity) => {
+  const activeBranch = useActiveBranch();
+  return (entity, branchId) => {
     const page = entity && PAGES[entity.type];
-    return page && permissions?.includes(page.permission) ? page.path(entity.id) : null;
+    return page && permissions?.includes(page.permission) ? page.path(entity.id, branchId ?? activeBranch?.id ?? '') : null;
   };
 }

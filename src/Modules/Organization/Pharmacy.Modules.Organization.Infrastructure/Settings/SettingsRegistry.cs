@@ -35,6 +35,10 @@ public static class SettingsRegistry
         new SettingDefinition("ReceiptFooterAr", SettingScope.Branch, SettingType.Text, J(""), MaxLength: 500),
         new SettingDefinition("ReceiptFooterEn", SettingScope.Branch, SettingType.Text, J(""), MaxLength: 500),
 
+        // SPEC-05: goods receipts
+        new SettingDefinition("AllowReceiptWithoutPurchaseOrder", SettingScope.Organization, SettingType.Boolean, J(true)),
+        new SettingDefinition("MinRemainingShelfLifeDaysOnReceipt", SettingScope.Branch, SettingType.WholeNumber, J(180), Min: 0, Max: 1095),
+
         // SPEC-08: prescriptions
         new SettingDefinition("EnforcePrescriptionForRxOnly", SettingScope.Organization, SettingType.Boolean, J(true)),
         new SettingDefinition("PrescriptionValidityDays", SettingScope.Organization, SettingType.WholeNumber, J(30), Min: 1, Max: 365),

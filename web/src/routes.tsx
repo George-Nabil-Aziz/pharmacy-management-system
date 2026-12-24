@@ -22,6 +22,22 @@ const OrganizationSettingsPage = lazyPage(() => import('./pages/settings/Setting
 const BranchSettingsPage = lazyPage(() => import('./pages/settings/SettingsPages'), 'BranchSettingsPage');
 const AuditPage = lazyPage(() => import('./pages/audit/AuditPage'), 'AuditPage');
 const NotificationsPage = lazyPage(() => import('./pages/notifications/NotificationsPage'), 'NotificationsPage');
+const MedicinesPage = lazyPage(() => import('./pages/catalog/MedicinesPage'), 'MedicinesPage');
+const NewMedicinePage = lazyPage(() => import('./pages/catalog/NewMedicinePage'), 'NewMedicinePage');
+const MedicinePage = lazyPage(() => import('./pages/catalog/MedicinePage'), 'MedicinePage');
+const EditMedicinePage = lazyPage(() => import('./pages/catalog/EditMedicinePage'), 'EditMedicinePage');
+const ReferenceDataPage = lazyPage(() => import('./pages/catalog/ReferenceDataPage'), 'ReferenceDataPage');
+const SuppliersPage = lazyPage(() => import('./pages/suppliers/SuppliersPage'), 'SuppliersPage');
+const NewSupplierPage = lazyPage(() => import('./pages/suppliers/SupplierForm'), 'NewSupplierPage');
+const EditSupplierPage = lazyPage(() => import('./pages/suppliers/SupplierForm'), 'EditSupplierPage');
+const SupplierPage = lazyPage(() => import('./pages/suppliers/SupplierPage'), 'SupplierPage');
+const PatientsPage = lazyPage(() => import('./pages/patients/PatientsPage'), 'PatientsPage');
+const NewPatientPage = lazyPage(() => import('./pages/patients/PatientForm'), 'NewPatientPage');
+const EditPatientPage = lazyPage(() => import('./pages/patients/PatientForm'), 'EditPatientPage');
+const PatientPage = lazyPage(() => import('./pages/patients/PatientPage'), 'PatientPage');
+const CashSessionsPage = lazyPage(() => import('./pages/cash/CashSessionsPage'), 'CashSessionsPage');
+const CashSessionPage = lazyPage(() => import('./pages/cash/CashSessionPage'), 'CashSessionPage');
+const CloseSessionPage = lazyPage(() => import('./pages/cash/CloseSessionPage'), 'CloseSessionPage');
 
 /** A page for users with one permission. */
 const only = (permission: string, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
@@ -48,6 +64,22 @@ export const routes: RouteObject[] = [
             children: [
               { path: '/', element: <HomePage /> },
               { path: '/settings/account', element: <AccountPage /> },
+              only('catalog.medicines.read', '/catalog/medicines', <MedicinesPage />),
+              only('catalog.medicines.create', '/catalog/medicines/new', <NewMedicinePage />),
+              only('catalog.medicines.read', '/catalog/medicines/:medicineId', <MedicinePage />),
+              only('catalog.medicines.update', '/catalog/medicines/:medicineId/edit', <EditMedicinePage />),
+              only('catalog.medicines.read', '/catalog/reference-data/:list', <ReferenceDataPage />),
+              only('procurement.suppliers.read', '/suppliers', <SuppliersPage />),
+              only('procurement.suppliers.manage', '/suppliers/new', <NewSupplierPage />),
+              only('procurement.suppliers.read', '/suppliers/:supplierId', <SupplierPage />),
+              only('procurement.suppliers.manage', '/suppliers/:supplierId/edit', <EditSupplierPage />),
+              only('patients.profiles.read', '/patients', <PatientsPage />),
+              only('patients.profiles.manage', '/patients/new', <NewPatientPage />),
+              only('patients.profiles.read', '/patients/:patientId', <PatientPage />),
+              only('patients.profiles.manage', '/patients/:patientId/edit', <EditPatientPage />),
+              only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions', <CashSessionsPage />),
+              only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId', <CashSessionPage />),
+              only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId/close', <CloseSessionPage />),
               only('identity.users.read', '/settings/users', <UsersPage />),
               only('identity.users.create', '/settings/users/new', <NewUserPage />),
               only('identity.users.read', '/settings/users/:userId', <UserPage />),

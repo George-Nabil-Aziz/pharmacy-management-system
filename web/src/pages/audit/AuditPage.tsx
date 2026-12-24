@@ -2,18 +2,18 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../api/client';
-import { useCan, useSession } from '../../auth/session';
+import { useSession } from '../../auth/session';
 import { dayIn, formatDateTime } from '../../lib/format';
 import { useCursorList } from '../../lib/useCursorList';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useUrlFilters } from '../../lib/useUrlFilters';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
-import { DataTable, type Page } from '../../ui/DataTable';
+import { DataTable } from '../../ui/DataTable';
 import { SelectField, TextField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { LoadMore, QueryView } from '../../ui/QueryView';
-import type { User } from '../users/users';
+import { useUserList } from '../users/users';
 import { AuditEntryDialog } from './AuditEntryDialog';
 import { useAuditNames, type AuditEntry } from './audit';
 
@@ -25,7 +25,7 @@ export function AuditPage() {
   const names = useAuditNames();
   const format = useFormatSettings();
   const branches = useSession((s) => s.me!.branches);
-  const canSeeUsers = useCan('identity.users.read');
+  const users = useUserList();
   const [opened, setOpened] = useState<string | null>(null);
   const { get, set } = useUrlFilters();
   const filters = {
@@ -40,7 +40,6 @@ export function AuditPage() {
     entityId: get('entityId'),
   };
   const events = useQuery({ queryKey: ['org', 'audit-events'], queryFn: () => apiFetch<{ code: string; category: string }[]>('/audit/event-types'), staleTime: Infinity });
-  const users = useQuery({ queryKey: ['org', 'users', 'names'], queryFn: () => apiFetch<Page<User>>('/users?pageSize=100'), enabled: canSeeUsers });
   const entries = useCursorList<AuditEntry>(['org', 'audit'], '/audit/logs', filters);
   const categories = CATEGORIES.filter((c) => !filters.category || c === filters.category);
 
@@ -77,10 +76,10 @@ export function AuditPage() {
           <option value="Succeeded">{t('outcomes.Succeeded')}</option>
           <option value="Failed">{t('outcomes.Failed')}</option>
         </SelectField>
-        {canSeeUsers && (
+        {users && (
           <SelectField label={t('actor')} value={filters.actorUserId} onChange={(e) => set({ actorUserId: e.target.value })}>
             <option value="">{t('common:all')}</option>
-            {users.data?.items.map((u) => (
+            {users.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.fullName}
               </option>

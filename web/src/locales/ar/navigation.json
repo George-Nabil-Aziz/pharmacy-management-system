@@ -20,5 +20,10 @@
   "branch": "بيانات الفرع",
   "branchSettings": "إعدادات الفرع",
   "audit": "سجل التدقيق",
-  "notifications": "الإشعارات"
+  "notifications": "الإشعارات",
+  "medicines": "الأدوية",
+  "referenceData": "قوائم بيانات الأدوية",
+  "suppliers": "الموردون",
+  "patients": "المرضى",
+  "cashSessions": "جلسات الخزينة"
 }

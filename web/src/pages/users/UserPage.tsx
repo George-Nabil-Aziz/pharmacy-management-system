@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { apiFetch, apiFetchWithEtag } from '../../api/client';
 import { useSession } from '../../auth/session';
 import { formatDateTime } from '../../lib/format';
 import { localName } from '../../lib/localName';
 import { useFormatSettings } from '../../lib/useFormatSettings';
+import { useHistoryMessage } from '../../lib/useHistoryMessage';
 import { useRecord, type Versioned } from '../../lib/useRecord';
 import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
@@ -46,7 +47,7 @@ function UserView({ user, version, onReload, onSaved }: ViewProps) {
   const format = useFormatSettings();
   const queries = useQueryClient();
   const me = useSession((s) => s.me!);
-  const invited = (useLocation().state as { message?: string } | null)?.message === 'invited';
+  const invited = useHistoryMessage() === 'invited';
   const [open, setOpen] = useState<Open | null>(null);
   const [message, setMessage] = useState<string | null>(invited ? 'messages.invited' : null);
   const [password, setPassword] = useState<string | null>(null);

@@ -15,14 +15,15 @@ interface Props {
   onReload?: () => unknown;
   submitLabel?: string;
   danger?: boolean;
+  wide?: boolean;
   children: ReactNode;
 }
 
 /** A form in a dialog, with its error message and its buttons. */
-export function FormDialog({ title, onSubmit, failure, busy, onClose, onReload, submitLabel, danger = false, children }: Props) {
+export function FormDialog({ title, onSubmit, failure, busy, onClose, onReload, submitLabel, danger = false, wide, children }: Props) {
   const { t } = useTranslation();
   return (
-    <Dialog title={title} onClose={onClose}>
+    <Dialog title={title} onClose={onClose} wide={wide}>
       <form onSubmit={onSubmit} noValidate>
         <div className="space-y-4">
           <ErrorAlert error={failure} onReload={onReload} />

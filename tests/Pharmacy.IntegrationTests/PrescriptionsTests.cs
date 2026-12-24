@@ -98,6 +98,23 @@ public sealed class PrescriptionsTests(TestPharmacy pharmacy) : IClassFixture<Te
         (await pharmacy.Owner.PostAsync(pharmacy.Prescriptions(), new { })).Code.Should().Be("COMMON.IDEMPOTENCY_KEY_REQUIRED");
     }
 
+    [Fact] // SPEC-08 §3, owner decision 2026-12-24
+    public async Task A_cashier_registers_and_submits_but_cannot_decide()
+    {
+        var cashier = await pharmacy.UserAsync(SystemRoles.Cashier);
+        var prescription = await cashier.RegisterAsync(new { items = new[] { PrescriptionData.Item(await pharmacy.MedicineIdAsync()) } });
+        prescription.Status.Should().Be(201, prescription.Text);
+
+        var submitted = await cashier.PostAsync($"{Url(prescription)}/submit", null, prescription.ETag);
+        submitted.Status.Should().Be(200, submitted.Text);
+        (await cashier.PostAsync($"{Url(prescription)}/verify", new { }, submitted.ETag)).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+        (await cashier.PostAsync($"{Url(prescription)}/cancel", new { reason = "Not mine to decide" }, submitted.ETag)).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+
+        await pharmacy.SetStatusAsync(prescription.Id, "Verified");
+        var edited = await cashier.PatchAsync(Url(prescription), new { notes = "Changed later" }, (await GetAsync(prescription)).ETag);
+        edited["status"].GetString().Should().Be("PendingVerification", "a pharmacist has to look at it again");
+    }
+
     [Fact] // US-08-03-AC4, AC5, TS-08-013
     public async Task An_edited_verified_prescription_has_to_be_verified_again()
     {

@@ -17,5 +17,17 @@
   "yes": "Yes",
   "no": "No",
   "none": "None",
-  "pageFailed": "This page could not be opened. Reload it; if that does not help, tell the system administrator."
+  "pageFailed": "This page could not be opened. Reload it; if that does not help, tell the system administrator.",
+  "active": "Active",
+  "inactive": "Inactive",
+  "status": "Status",
+  "actions": "Actions",
+  "reason": "Reason",
+  "choose": "Choose…",
+  "deactivate": "Deactivate",
+  "reactivate": "Reactivate",
+  "delete": "Delete",
+  "typeToSearch": "Type to search",
+  "noMatches": "Nothing found.",
+  "listFailed": "The list could not be loaded."
 }

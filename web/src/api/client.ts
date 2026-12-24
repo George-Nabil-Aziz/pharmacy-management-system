@@ -28,6 +28,9 @@ export class ApiError extends Error {
   }
 }
 
+/** True for an answer with this error code. */
+export const hasCode = (error: unknown, code: string): error is ApiError => error instanceof ApiError && error.code === code;
+
 export interface ApiRequestInit extends Omit<RequestInit, 'body'> {
   body?: unknown;
   language?: 'ar' | 'en';

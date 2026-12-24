@@ -26,8 +26,9 @@ export function formatNumber(value: number, s: FormatSettings): string {
   return new Intl.NumberFormat(locale(s), { maximumFractionDigits: 4 }).format(value);
 }
 
-export function formatMoney(value: number, s: FormatSettings): string {
-  return new Intl.NumberFormat(locale(s), { style: 'currency', currency: s.currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+/** Unit prices and costs may have 4 decimals; pass that as `decimals`. */
+export function formatMoney(value: number, s: FormatSettings, decimals: 2 | 4 = 2): string {
+  return new Intl.NumberFormat(locale(s), { style: 'currency', currency: s.currency, minimumFractionDigits: 2, maximumFractionDigits: decimals }).format(value);
 }
 
 /** A moment, shown in the branch time zone. */
