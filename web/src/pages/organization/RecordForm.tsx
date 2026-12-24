@@ -1,0 +1,35 @@
+import type { FormEventHandler, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Alert, ErrorAlert } from '../../ui/Alert';
+import { Button } from '../../ui/Button';
+
+interface Props {
+  onSubmit: FormEventHandler;
+  failure: unknown;
+  busy: boolean;
+  /** Without the permission to change it, the record is only shown. */
+  canEdit: boolean;
+  onReload: () => unknown;
+  /** Says that the last save succeeded, until the next one. */
+  saved: boolean;
+  children: ReactNode;
+}
+
+/** A page-sized form of one record. */
+export function RecordForm({ onSubmit, failure, busy, canEdit, onReload, saved, children }: Props) {
+  const { t } = useTranslation();
+  return (
+    <form onSubmit={onSubmit} noValidate className="max-w-4xl space-y-4">
+      <ErrorAlert error={failure} onReload={onReload} />
+      {saved && !failure && !busy && <Alert>{t('saved')}</Alert>}
+      <fieldset disabled={!canEdit} className="grid items-start gap-4 sm:grid-cols-2">
+        {children}
+      </fieldset>
+      {canEdit && (
+        <Button type="submit" busy={busy}>
+          {t('save')}
+        </Button>
+      )}
+    </form>
+  );
+}

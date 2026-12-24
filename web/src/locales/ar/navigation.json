@@ -14,5 +14,10 @@
   "administration": "الإدارة",
   "users": "المستخدمون",
   "roles": "الأدوار والصلاحيات",
-  "accountOf": "حسابي: {{name}}"
+  "accountOf": "حسابي: {{name}}",
+  "organization": "بيانات المنشأة",
+  "organizationSettings": "إعدادات المنشأة",
+  "branch": "بيانات الفرع",
+  "branchSettings": "إعدادات الفرع",
+  "audit": "سجل التدقيق"
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Navigate, type RouteObject } from 'react-router';
 import { Allowed, SignedIn, SignedOut } from './auth/guards';
 import { AppLayout } from './layout/AppLayout';
@@ -15,6 +16,14 @@ const NewUserPage = lazyPage(() => import('./pages/users/NewUserPage'), 'NewUser
 const UserPage = lazyPage(() => import('./pages/users/UserPage'), 'UserPage');
 const RolesPage = lazyPage(() => import('./pages/users/RolesPage'), 'RolesPage');
 const AccountPage = lazyPage(() => import('./pages/account/AccountPage'), 'AccountPage');
+const OrganizationPage = lazyPage(() => import('./pages/organization/OrganizationPage'), 'OrganizationPage');
+const BranchPage = lazyPage(() => import('./pages/organization/BranchPage'), 'BranchPage');
+const OrganizationSettingsPage = lazyPage(() => import('./pages/settings/SettingsPages'), 'OrganizationSettingsPage');
+const BranchSettingsPage = lazyPage(() => import('./pages/settings/SettingsPages'), 'BranchSettingsPage');
+const AuditPage = lazyPage(() => import('./pages/audit/AuditPage'), 'AuditPage');
+
+/** A page for users with one permission. */
+const only = (permission: string, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
 
 export const routes: RouteObject[] = [
   {
@@ -38,15 +47,15 @@ export const routes: RouteObject[] = [
             children: [
               { path: '/', element: <HomePage /> },
               { path: '/settings/account', element: <AccountPage /> },
-              {
-                element: <Allowed permission="identity.users.read" />,
-                children: [
-                  { path: '/settings/users', element: <UsersPage /> },
-                  { path: '/settings/users/:userId', element: <UserPage /> },
-                ],
-              },
-              { element: <Allowed permission="identity.users.create" />, children: [{ path: '/settings/users/new', element: <NewUserPage /> }] },
-              { element: <Allowed permission="identity.roles.read" />, children: [{ path: '/settings/roles', element: <RolesPage /> }] },
+              only('identity.users.read', '/settings/users', <UsersPage />),
+              only('identity.users.create', '/settings/users/new', <NewUserPage />),
+              only('identity.users.read', '/settings/users/:userId', <UserPage />),
+              only('identity.roles.read', '/settings/roles', <RolesPage />),
+              only('org.organization.read', '/settings/organization', <OrganizationPage />),
+              only('settings.organization.manage', '/settings/organization/settings', <OrganizationSettingsPage />),
+              only('org.branches.read', '/settings/branches/:branchId', <BranchPage />),
+              only('settings.branch.manage', '/settings/branches/:branchId/settings', <BranchSettingsPage />),
+              only('audit.logs.read', '/audit', <AuditPage />),
             ],
           },
         ],

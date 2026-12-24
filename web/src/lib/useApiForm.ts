@@ -29,5 +29,8 @@ export function useApiForm<T extends FieldValues>(schema: z.ZodType<T, T>, defau
     return typeof message === 'string' ? message : undefined;
   };
 
-  return { register: form.register, onSubmit, errorOf, failure, busy: form.formState.isSubmitting, form };
+  /** Everything a field component needs: `<TextField label={…} {...field('city')} />`. */
+  const field = (name: Path<T>) => ({ ...form.register(name), error: errorOf(name) });
+
+  return { register: form.register, field, onSubmit, errorOf, failure, busy: form.formState.isSubmitting, form };
 }

@@ -13,4 +13,9 @@ export const NAVIGATION: NavigationItem[] = [
   { path: '/', label: 'home' },
   { path: '/settings/users', label: 'users', permission: 'identity.users.read', group: 'administration' },
   { path: '/settings/roles', label: 'roles', permission: 'identity.roles.read', group: 'administration' },
+  { path: '/settings/organization', label: 'organization', permission: 'org.organization.read', group: 'administration' },
+  { path: '/settings/organization/settings', label: 'organizationSettings', permission: 'settings.organization.manage', group: 'administration' },
+  { path: '/settings/branches/:branchId', label: 'branch', permission: 'org.branches.read', group: 'administration' },
+  { path: '/settings/branches/:branchId/settings', label: 'branchSettings', permission: 'settings.branch.manage', group: 'administration' },
+  { path: '/audit', label: 'audit', permission: 'audit.logs.read', group: 'administration' },
 ];

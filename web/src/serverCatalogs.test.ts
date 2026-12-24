@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import i18n from './i18n';
+import { GOVERNORATES } from './pages/organization/profile';
+import { AREAS } from './pages/settings/settings';
+
+// Lists the server owns and this application translates, read from its source so that neither side can forget the other.
+const files = import.meta.glob<string>(['../../src/Modules/{Identity,Organization,Platform}/**/*.cs', '../../src/BuildingBlocks/**/*.cs', '!**/obj/**'], { eager: true, query: '?raw', import: 'default' });
+const source = (name: string) => files[Object.keys(files).find((path) => path.endsWith(`/${name}`))!];
+const all = (text: string, pattern: RegExp) => [...new Set([...text.matchAll(pattern)].map((m) => m[1]))];
+const untranslated = (ns: string, keys: string[]) => keys.filter((key) => !i18n.exists(key, { ns, lng: 'ar', fallbackLng: [], keySeparator: false }));
+
+const auditEvents = all(source('AuditEvents.cs'), /"([A-Z]+\.[A-Z_]+)"/g);
+
+describe('server lists have names here', () => {
+  it('audit events', () => {
+    expect(auditEvents.length).toBeGreaterThan(50);
+    expect(untranslated('auditEvents', auditEvents)).toEqual([]);
+  });
+
+  it('error codes', () => {
+    const codes = all(Object.values(files).join('\n'), /"((?:COMMON|IDENTITY|ORG|SETTINGS|AUDIT|NOTIFICATIONS)\.[A-Z_]+)"/g).filter((code) => !auditEvents.includes(code));
+    expect(codes.length).toBeGreaterThan(50);
+    expect(untranslated('errors', codes)).toEqual([]);
+  });
+
+  it('settings and their choices', () => {
+    const registry = source('SettingsRegistry.cs');
+    const names = [...all(registry, /new SettingDefinition\("(\w+)"/g), ...all(registry, /const string \w+ = "(\w+)"/g)];
+    expect(names.length).toBeGreaterThan(30);
+    expect(names.filter((n) => !i18n.exists(`settings:names.${n}`))).toEqual([]);
+    expect(names.filter((n) => !Object.values(AREAS).flat().includes(n))).toEqual([]);
+    for (const [, name, values] of registry.matchAll(/new SettingDefinition\("(\w+)".*Values: \[(.*)\]/g)) {
+      for (const value of all(values, /"([^"]+)"/g)) expect(i18n.exists(`settings:options.${name}.${value}`), `${name} ${value}`).toBe(true);
+    }
+  });
+
+  it('governorates and permission areas', () => {
+    const governorates = source('ProfileRules.cs').split('Governorates')[1].split('};')[0];
+    expect(all(governorates, /"([^"]+)"/g).sort()).toEqual([...GOVERNORATES].sort());
+    expect(GOVERNORATES.filter((g) => !i18n.exists(`organization:governorates.${g}`))).toEqual([]);
+    expect(all(source('PermissionCatalog.cs'), /P\("(\w+)\./g).filter((m) => !i18n.exists(`users:modules.${m}`))).toEqual([]);
+  });
+});

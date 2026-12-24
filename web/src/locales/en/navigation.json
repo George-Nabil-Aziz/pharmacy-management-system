@@ -14,5 +14,10 @@
   "administration": "Administration",
   "users": "Users",
   "roles": "Roles and permissions",
-  "accountOf": "My account: {{name}}"
+  "accountOf": "My account: {{name}}",
+  "organization": "Organization",
+  "organizationSettings": "Organization settings",
+  "branch": "Branch",
+  "branchSettings": "Branch settings",
+  "audit": "Audit log"
 }
