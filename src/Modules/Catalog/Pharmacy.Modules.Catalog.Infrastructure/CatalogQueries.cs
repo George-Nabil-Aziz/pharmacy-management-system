@@ -4,6 +4,7 @@ using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Catalog.Domain;
 using Pharmacy.Modules.Catalog.Infrastructure.Medicines;
+using Pharmacy.Modules.Catalog.Infrastructure.ReferenceData;
 
 namespace Pharmacy.Modules.Catalog.Infrastructure;
 
@@ -39,6 +40,18 @@ public sealed class CatalogQueries(Db db) : ICatalogQueries
             {PriceJoins}
             WHERE m.organization_id = @o AND m.id = ANY(@ids)
             """, r => Map(r, [.. ingredients[r.Get<Guid>("id")]]), parameters)).ToDictionary(m => m.Id);
+    }
+
+    public async Task<IReadOnlyList<Guid>> FindIdsAsync(Guid organizationId, string? search, Guid? categoryId, CancellationToken cancellationToken)
+    {
+        var typed = Barcode.Clean(search);
+        await using var s = await db.OpenAsync(cancellationToken);
+        return await s.QueryAsync("SELECT m.id FROM catalog.medicines m WHERE m.organization_id = @o AND " + MedicineList.InCategory + """
+             AND (@word::text IS NULL OR m.search_text LIKE @word OR m.code = @code
+                  OR EXISTS (SELECT 1 FROM catalog.medicine_barcodes b WHERE b.organization_id = @o AND b.medicine_id = m.id AND b.normalized_code = @barcode))
+            ORDER BY m.normalized_name_en, m.id
+            """, r => r.GetGuid(0), ("o", organizationId), ("category", categoryId), ("word", search.Normalized() is { } word ? $"% {LikePattern.Escape(word)}%" : null),
+            ("code", typed.ToUpperInvariant()), ("barcode", Barcode.Normalize(typed)));
     }
 
     public async Task<Guid?> FindByBarcodeAsync(Guid organizationId, string barcode, CancellationToken cancellationToken)

@@ -82,7 +82,7 @@ public sealed record BatchView
 /// <summary>One row of the ledger.</summary>
 public sealed record MovementView(
     Guid Id, Guid BatchId, string BatchNumber, long BatchSequence, string Type, int QuantityDelta, int BalanceAfter, string SourceDocumentType, Guid SourceDocumentId, Guid? SourceLineId,
-    DateTimeOffset OccurredAt, DateOnly BusinessDate, Guid UserId, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? UnitCost)
+    DateTimeOffset OccurredAt, DateOnly BusinessDate, Guid UserId, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? UnitCost, [property: JsonIgnore] long Position)
 {
     internal const string Select = """
         SELECT m.*, b.batch_number FROM inventory.stock_movements m JOIN inventory.batches b ON b.id = m.batch_id
@@ -92,5 +92,5 @@ public sealed record MovementView(
     internal static MovementView Map(NpgsqlDataReader r, bool withCosts) => new(
         r.Get<Guid>("id"), r.Get<Guid>("batch_id"), r.Get<string>("batch_number")!, r.Get<long>("batch_sequence"), r.Get<string>("type")!, r.Get<int>("quantity_delta"), r.Get<int>("balance_after"),
         r.Get<string>("source_document_type")!, r.Get<Guid>("source_document_id"), r.Get<Guid?>("source_line_id"), r.Get<DateTimeOffset>("occurred_at"), r.Get<DateOnly>("business_date"),
-        r.Get<Guid>("user_id"), withCosts ? r.Get<decimal>("unit_cost") : null);
+        r.Get<Guid>("user_id"), withCosts ? r.Get<decimal>("unit_cost") : null, r.Get<long>("position"));
 }

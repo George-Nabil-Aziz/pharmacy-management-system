@@ -29,5 +29,8 @@ public static class InventoryErrors
     public static Error PackSizeChanged(Guid medicineId)
         => new("INVENTORY.PACK_SIZE_CHANGED", "The pack size of a medicine changed after the document was entered.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["medicineId"] = medicineId });
 
+    /// <summary>Exports in the background come with the reports of V1.</summary>
+    public static readonly Error ExportTooLarge = new("INVENTORY.EXPORT_TOO_LARGE", "The export has more than 100,000 rows. Choose a shorter period.", ErrorKind.Unprocessable);
+
     public static readonly Error ReservationConflict = new("INVENTORY.RESERVATION_CONFLICT", "Part of this stock is reserved.", ErrorKind.Conflict);
 }
