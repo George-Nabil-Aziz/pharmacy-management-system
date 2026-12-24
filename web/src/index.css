@@ -23,6 +23,7 @@
 /* Not for paper: a printed page is always light. */
 @media screen {
   .dark {
+    color-scheme: dark; /* the browser's own parts: calendar buttons, scroll bars */
     --page: #101716;
     --surface: #19221f;
     --line: #35423f;

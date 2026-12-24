@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, Ref } from 'react';
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref } from 'react';
 import { Link, type LinkProps } from 'react-router';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'quiet';
@@ -20,6 +20,30 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export function Button({ variant = 'primary', busy = false, disabled, className = '', type = 'button', ...rest }: Props) {
   return <button type={type} disabled={disabled || busy} aria-busy={busy} className={`${base} ${styles[variant]} ${className}`} {...rest} />;
+}
+
+interface FileButtonProps extends InputHTMLAttributes<HTMLInputElement> {
+  children: ReactNode;
+  onFile: (file: File) => void;
+}
+
+/** Chooses a file, or takes a photo with `capture`. The browser's own file control would speak the language of the browser. */
+export function FileButton({ children, onFile, ...input }: FileButtonProps) {
+  return (
+    <label className={`relative cursor-pointer outline-offset-2 outline-accent has-focus-visible:outline-2 has-disabled:cursor-not-allowed has-disabled:opacity-60 ${base} ${styles.secondary}`}>
+      <input
+        type="file"
+        className="sr-only"
+        {...input}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onFile(file);
+          e.target.value = ''; // the same file can be chosen again
+        }}
+      />
+      {children}
+    </label>
+  );
 }
 
 /** A link to a page that looks like a button. */
