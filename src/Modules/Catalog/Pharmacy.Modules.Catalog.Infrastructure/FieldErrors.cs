@@ -24,6 +24,17 @@ internal sealed class FieldErrors
         AddIf(value?.Trim().Length > maxLength, field, "COMMON.MAX_LENGTH");
     }
 
+    /// <summary>An empty value is valid: every such field has a default.</summary>
+    public void OneOf(string field, string? value, IReadOnlyList<string> allowed)
+        => AddIf(!string.IsNullOrEmpty(value) && !allowed.Contains(value), field, "COMMON.INVALID_ENUM");
+
+    /// <summary>Reason of a price, classification or status change: 3 to 200 characters (VR-03-018).</summary>
+    public void Reason(string? value)
+    {
+        Text("reason", value, 200);
+        AddIf(value.Clean() is not { Length: >= 3 }, "reason", "COMMON.REQUIRED");
+    }
+
     /// <summary>A name that is compared after normalization must contain at least one letter or digit.</summary>
     public void Names(string? nameEn, string? nameAr, int maxLength)
     {

@@ -14,6 +14,11 @@ public static class CatalogErrors
     public static readonly Error CategoryCycle = new("CATALOG.CATEGORY_CYCLE", "A category cannot be moved under itself.", ErrorKind.Unprocessable);
     public static readonly Error CategoryHasActiveChildren = new("CATALOG.CATEGORY_HAS_ACTIVE_CHILDREN", "Deactivate the child categories first.", ErrorKind.Conflict);
     public static readonly Error TaxCategoryIsDefault = new("CATALOG.TAX_CATEGORY_IS_DEFAULT", "The default tax category cannot be deactivated.", ErrorKind.Conflict);
+    public static readonly Error MedicineNotFound = new("CATALOG.MEDICINE_NOT_FOUND", "The medicine was not found.", ErrorKind.NotFound);
+    public static readonly Error ClassifyPermissionRequired = new("CATALOG.CLASSIFY_PERMISSION_REQUIRED", "You may only create prescription-only medicines.", ErrorKind.Forbidden);
+    public static readonly Error UseClassificationEndpoint = new("CATALOG.USE_CLASSIFICATION_ENDPOINT", "Change the classification with its own operation and a reason.", ErrorKind.Unprocessable);
+    public static readonly Error PackSizeChangeBlocked = new("CATALOG.PACK_SIZE_CHANGE_BLOCKED", "The pack size cannot change while the medicine is in stock.", ErrorKind.Conflict);
+    public static readonly Error PossibleDuplicate = new("CATALOG.POSSIBLE_DUPLICATE", "A medicine with the same name, dosage form and strength exists.", ErrorKind.Conflict);
     private static readonly Error CodeDuplicate = new("CATALOG.CODE_DUPLICATE", "This code is already used.", ErrorKind.Conflict);
     private static readonly Error NameDuplicate = new("CATALOG.NAME_DUPLICATE", "This name is already used.", ErrorKind.Conflict);
 

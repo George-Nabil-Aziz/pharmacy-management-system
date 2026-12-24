@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Catalog.Infrastructure.Endpoints;
+using Pharmacy.Modules.Catalog.Infrastructure.Medicines;
 using Pharmacy.Modules.Catalog.Infrastructure.ReferenceData;
 
 namespace Pharmacy.Modules.Catalog.Infrastructure;
@@ -11,8 +13,11 @@ public static class CatalogModule
     public static IServiceCollection AddCatalogModule(this IServiceCollection services) => services
         .AddSingleton<ReferenceDataService>()
         .AddSingleton<CategoryService>()
-        .AddSingleton<TaxCategoryService>();
+        .AddSingleton<TaxCategoryService>()
+        .AddSingleton<IMedicineStockProbe, NoStockProbe>()
+        .AddSingleton<MedicineService>();
 
     public static IEndpointRouteBuilder MapCatalogEndpoints(this IEndpointRouteBuilder app) => app
-        .MapReferenceDataEndpoints();
+        .MapReferenceDataEndpoints()
+        .MapMedicineEndpoints();
 }

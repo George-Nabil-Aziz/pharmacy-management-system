@@ -6,6 +6,7 @@ using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Catalog.Domain;
+using Pharmacy.Modules.Catalog.Infrastructure.Medicines;
 
 namespace Pharmacy.Modules.Catalog.Infrastructure.ReferenceData;
 
@@ -91,6 +92,13 @@ public sealed partial class ReferenceDataService(Db db)
                     UPDATE {kind.Table} SET name_en = @en, name_ar = @ar, normalized_name_en = @nen, normalized_name_ar = @nar{extra}, updated_at = now(), updated_by = @u
                     WHERE organization_id = @o AND id = @id
                     """, Parameters(actor, kind, id, input));
+                if (kind == ReferenceKind.ActiveIngredients)
+                {
+                    // Medicines are found by ingredient name, so the new name is searchable at once (NFR-03-004).
+                    var medicines = await s.QueryAsync("SELECT medicine_id FROM catalog.medicine_ingredients WHERE organization_id = @o AND active_ingredient_id = @id", r => r.GetGuid(0), ("o", actor.OrganizationId), ("id", id));
+                    await MedicineWriter.RefreshSearchTextAsync(s, actor.OrganizationId, [.. medicines]);
+                }
+
                 return await FindAsync(s, actor, kind, id);
             }, ct);
 
