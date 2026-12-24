@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Hosting.WindowsServices;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Infrastructure.Email;
@@ -13,7 +14,9 @@ using Pharmacy.Modules.Identity.Infrastructure.Endpoints;
 using Serilog;
 using Serilog.Formatting.Compact;
 
-var builder = WebApplication.CreateBuilder(args);
+// A Windows service starts in the system folder; its settings are beside the program. Both lines do nothing in a console.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null });
+builder.Services.AddWindowsService();
 
 // Structured JSON logs with a correlation id; secrets and tokens never reach the sink (NFR-G-10).
 builder.Host.UseSerilog((context, services, configuration) => configuration
