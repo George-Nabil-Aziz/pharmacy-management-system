@@ -1,0 +1,73 @@
+using System.Text.Json.Serialization;
+using Pharmacy.BuildingBlocks.Infrastructure.Database;
+
+namespace Pharmacy.Modules.Sales.Infrastructure.Selling;
+
+/// <summary>A sale as it was completed: names, prices, tax rates and costs are the copies made at that moment. Cost fields are left out without <c>sales.sales.read-cost</c>.</summary>
+/// <param name="Void">Null when the sale is not voided.</param>
+/// <param name="Cogs">Cost of the goods sold.</param>
+/// <param name="GrossProfit">Net amount minus <paramref name="Cogs"/>; can be negative.</param>
+public sealed record SaleDetail(
+    Guid Id, string InvoiceNumber, string Status, DateOnly BusinessDate, DateTimeOffset CompletedAt, Guid CashierUserId, string CashierName, Guid CashSessionId, bool PricesIncludeTax,
+    decimal GrossAmount, decimal LineDiscountTotal, decimal InvoiceDiscountAmount, decimal NetAmount, decimal TaxAmount, decimal TotalAmount, decimal ChangeAmount,
+    decimal DiscountPercent, Guid? DiscountOverrideId, string? DiscountReason, SaleVoid? Void, IReadOnlyList<SaleDetailLine> Lines, IReadOnlyList<SalePayment> Payments,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Cogs, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? GrossProfit);
+
+public sealed record SaleVoid(DateTimeOffset VoidedAt, Guid VoidedByUserId, string Reason);
+
+/// <param name="CartLine">Lines with the same number come from one cart line, whose batches had different prices.</param>
+/// <param name="ReturnedQuantityBaseUnits">Already returned; the rest can still be returned.</param>
+public sealed record SaleDetailLine(
+    Guid Id, int LineNumber, int CartLine, Guid MedicineId, string MedicineNameEn, string? MedicineNameAr, bool IsRxOnly, bool IsControlled, string Unit, int PackSize, string BaseUnitNameEn, string? BaseUnitNameAr,
+    int Quantity, int QuantityBaseUnits, decimal UnitPrice, decimal GrossAmount, decimal LineDiscountAmount, decimal InvoiceDiscountShare, decimal NetAmount,
+    string TaxCategoryCode, decimal TaxRatePercent, decimal TaxAmount, decimal TotalAmount, int ReturnedQuantityBaseUnits, IReadOnlyList<SaleBatch> Batches,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Cogs, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? GrossProfit);
+
+public sealed record SaleBatch(
+    Guid Id, Guid BatchId, string BatchNumber, DateOnly ExpiryDate, int QuantityBaseUnits, int ReturnedQuantityBaseUnits,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? UnitCost, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? CostAmount);
+
+/// <param name="Amount">For cash, what stayed in the drawer. Negative for the reversal of a voided sale.</param>
+public sealed record SalePayment(Guid Id, int Sequence, string Method, decimal Amount, decimal? TenderedAmount, decimal? ChangeAmount, string? TerminalReference, string? CardLast4, Guid? ReversalOfPaymentId);
+
+/// <summary>Reads stored sales.</summary>
+internal static class SaleReader
+{
+    /// <summary>Null when the branch has no such sale.</summary>
+    public static async Task<SaleDetail?> FindAsync(DbSession s, Guid organizationId, Guid branchId, Guid saleId, bool withCosts)
+    {
+        (string, object?)[] key = [("o", organizationId), ("id", saleId)];
+        var payments = await s.QueryAsync("""
+            SELECT id, sequence, method, amount, tendered_amount, change_amount, terminal_reference, card_last4, reversal_of_payment_id
+            FROM sales.payments WHERE organization_id = @o AND sale_id = @id ORDER BY sequence
+            """, r => new SalePayment(r.GetGuid(0), r.GetInt32(1), r.GetString(2), r.GetDecimal(3), r.Get<decimal?>("tendered_amount"), r.Get<decimal?>("change_amount"),
+                r.Get<string>("terminal_reference"), r.Get<string>("card_last4"), r.Get<Guid?>("reversal_of_payment_id")), key);
+        var batches = (await s.QueryAsync("""
+            SELECT a.sale_line_id, a.id, a.batch_id, a.batch_number, a.expiry_date, a.quantity_base_units, a.returned_quantity_base_units, a.unit_cost, a.cost_amount
+            FROM sales.sale_line_allocations a JOIN sales.sale_lines l ON l.id = a.sale_line_id WHERE l.organization_id = @o AND l.sale_id = @id ORDER BY a.expiry_date, a.batch_number, a.id
+            """, r => (LineId: r.GetGuid(0), Batch: new SaleBatch(r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetFieldValue<DateOnly>(4), r.GetInt32(5), r.GetInt32(6),
+                withCosts ? r.GetDecimal(7) : null, withCosts ? r.GetDecimal(8) : null)), key)).ToLookup(b => b.LineId, b => b.Batch);
+        var lines = await s.QueryAsync("SELECT * FROM sales.sale_lines WHERE organization_id = @o AND sale_id = @id ORDER BY line_number", r =>
+        {
+            var (id, net) = (r.Get<Guid>("id"), r.Get<decimal>("net_amount"));
+            decimal? cogs = withCosts ? batches[id].Sum(b => b.CostAmount!.Value) : null;
+            return new SaleDetailLine(
+                id, r.Get<int>("line_number"), r.Get<int>("cart_line"), r.Get<Guid>("medicine_id"), r.Get<string>("medicine_name_en")!, r.Get<string>("medicine_name_ar"), r.Get<bool>("is_rx_only"), r.Get<bool>("is_controlled"),
+                r.Get<string>("unit")!, r.Get<int>("pack_size"), r.Get<string>("base_unit_name_en")!, r.Get<string>("base_unit_name_ar"), r.Get<int>("quantity"), r.Get<int>("quantity_base_units"),
+                r.Get<decimal>("unit_price"), r.Get<decimal>("gross_amount"), r.Get<decimal>("line_discount_amount"), r.Get<decimal>("invoice_discount_share"), net,
+                r.Get<string>("tax_category_code")!, r.Get<decimal>("tax_rate_percent"), r.Get<decimal>("tax_amount"), r.Get<decimal>("total_amount"), r.Get<int>("returned_quantity_base_units"),
+                [.. batches[id]], cogs, net - cogs);
+        }, key);
+        return await s.FirstAsync("SELECT * FROM sales.sales WHERE organization_id = @o AND branch_id = @b AND id = @id", r =>
+        {
+            var net = r.Get<decimal>("net_amount");
+            decimal? cogs = withCosts ? lines.Sum(l => l.Cogs!.Value) : null;
+            return new SaleDetail(
+                r.Get<Guid>("id"), r.Get<string>("invoice_number")!, r.Get<string>("status")!, r.Get<DateOnly>("business_date"), r.Get<DateTimeOffset>("completed_at"), r.Get<Guid>("cashier_user_id"),
+                r.Get<string>("cashier_name")!, r.Get<Guid>("cash_session_id"), r.Get<bool>("prices_include_tax"), r.Get<decimal>("gross_amount"), r.Get<decimal>("line_discount_total"),
+                r.Get<decimal>("invoice_discount_amount"), net, r.Get<decimal>("tax_amount"), r.Get<decimal>("total_amount"), payments.Sum(p => p.ChangeAmount ?? 0),
+                r.Get<decimal>("discount_percent"), r.Get<Guid?>("discount_override_id"), r.Get<string>("discount_reason"),
+                r.Get<DateTimeOffset?>("voided_at") is { } at ? new SaleVoid(at, r.Get<Guid>("voided_by_user_id"), r.Get<string>("void_reason")!) : null, lines, payments, cogs, net - cogs);
+        }, [.. key, ("b", branchId)]);
+    }
+}
