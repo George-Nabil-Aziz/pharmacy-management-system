@@ -52,7 +52,7 @@ public sealed class TemporaryPasswordTests(TestPharmacy pharmacy) : IClassFixtur
         (await CreateAsync(pharmacy.Owner, await NewUserAsync(email: existing.Email.ToUpperInvariant()))).Code.Should().Be("IDENTITY.EMAIL_ALREADY_EXISTS");
 
         (await CreateAsync(manager, await NewUserAsync(SystemRoles.Owner))).Code.Should().Be("IDENTITY.PRIVILEGE_ESCALATION");
-        (await CreateAsync(manager, await NewUserAsync(SystemRoles.Pharmacist))).Code.Should().Be("IDENTITY.PRIVILEGE_ESCALATION", "a pharmacist holds permissions a manager does not");
+        (await CreateAsync(manager, await NewUserAsync(SystemRoles.Pharmacist))).Status.Should().Be(201, "a manager may appoint pharmacists (BR-01-009 exception)");
         (await CreateAsync(manager, await NewUserAsync(allBranches: true))).Code.Should().Be("IDENTITY.PRIVILEGE_ESCALATION");
         (await CreateAsync(manager, await NewUserAsync(branchId: pharmacy.OtherBranchId))).Code.Should().Be("IDENTITY.USER_OUTSIDE_SCOPE");
         (await CreateAsync(manager, await NewUserAsync(branchId: Guid.NewGuid()))).Code.Should().Be("ORG.BRANCH_NOT_FOUND");

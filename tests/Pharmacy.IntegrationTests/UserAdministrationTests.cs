@@ -166,9 +166,8 @@ public sealed class UserAdministrationTests(TestPharmacy pharmacy) : IClassFixtu
         (await SetScopeAsync(pharmacy.Owner, pharmacy.Owner, true)).Code.Should().Be("IDENTITY.SELF_MODIFICATION_FORBIDDEN");
 
         (await SetRolesAsync(manager, cashier, SystemRoles.Owner)).Code.Should().Be("IDENTITY.PRIVILEGE_ESCALATION");
-        (await SetRolesAsync(manager, cashier, SystemRoles.Pharmacist)).Code.Should().Be("IDENTITY.PRIVILEGE_ESCALATION");
         (await SetScopeAsync(manager, cashier, true)).Code.Should().Be("IDENTITY.PRIVILEGE_ESCALATION");
-        (await SetRolesAsync(manager, pharmacist, SystemRoles.Pharmacist, SystemRoles.Cashier)).Status.Should().Be(200, "the pharmacist role is not granted now");
+        (await SetRolesAsync(manager, pharmacist, SystemRoles.Pharmacist, SystemRoles.Cashier)).Status.Should().Be(200);
 
         (await SetRolesAsync(manager, both, SystemRoles.Inventory)).Code.Should().Be("IDENTITY.USER_OUTSIDE_SCOPE");
         (await SetRolesAsync(manager, pharmacy.Owner, SystemRoles.Cashier)).Code.Should().Be("IDENTITY.USER_OUTSIDE_SCOPE");
