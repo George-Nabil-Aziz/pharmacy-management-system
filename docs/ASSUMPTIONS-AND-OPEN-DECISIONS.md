@@ -72,6 +72,7 @@ Every open decision has a default that the documentation and stories already fol
 | 2026-11-10 | `PricesIncludeTax` is organization-level only (uniform tax mode) | SPEC-06, SPEC-02 OD-02-11 |
 | 2026-11-10 | Per-role discount limits stored in the `RoleDiscountLimits` organization setting, not on `Role` | SPEC-06, SPEC-01 OD-01-04 |
 | 2026-11-10 | Error prefix `IDENTITY.*` (not `AUTH.*`); POS override entity `ManagerOverride`; audit chain sealed asynchronously every 10 s with daily external anchoring in V1; ledger partitioned by `business_date`; lock timeout 3 s with 2 retries; restock into expired/quarantined batch forbidden | ADR-003, ADR-005, ADR-008, SPEC-01, SPEC-04, SPEC-06, SPEC-10 |
+| **2026-12-24** | **Catalog reference data:** the default tax category is a flag on `catalog.tax_categories` (one active default, guaranteed by a unique index), not a `DefaultTaxCategoryId` settings row. Names of manufacturers, active ingredients and categories are unique among **active** rows, in English and in Arabic, which follows the US-03-01 reactivation edge case. A category cannot be active under an inactive parent | US-03-01, US-03-02, US-03-03, SPEC-03 §8.3 |
 
 ## 3. Global open decisions
 
