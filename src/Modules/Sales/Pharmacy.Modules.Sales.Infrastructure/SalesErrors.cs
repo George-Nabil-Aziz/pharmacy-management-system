@@ -17,6 +17,14 @@ internal static class SalesErrors
     public static readonly Error ControlledDispenseForbidden = new("SALES.CONTROLLED_DISPENSE_FORBIDDEN", "A controlled medicine needs a verified prescription and a pharmacist.", ErrorKind.Forbidden);
     public static readonly Error SaleNotFound = new("COMMON.NOT_FOUND", "The sale was not found.", ErrorKind.NotFound);
 
+    public static readonly Error VoidNotPermitted = new("IDENTITY.PERMISSION_DENIED", "You do not have permission to void a sale. A manager can approve it.", ErrorKind.Forbidden);
+    public static readonly Error ApprovalInvalid = OverrideInvalid with { Message = "The manager approval is for something else or no longer valid." };
+    public static readonly Error NotEnoughCash = new("SALES.REFUND_EXCEEDS_CASH_AVAILABLE", "There is not that much cash in the drawer.", ErrorKind.Unprocessable);
+
+    /// <summary>409 with the reason: <c>NotCompleted</c>, <c>OtherBusinessDate</c>, <c>CashSessionClosed</c> or <c>HasReturns</c>.</summary>
+    public static Error NotVoidable(string reason)
+        => new("SALES.SALE_NOT_VOIDABLE", "This sale can no longer be voided.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["reason"] = reason });
+
     /// <summary>409 with the current quote, so that the POS can show the new prices.</summary>
     public static Error PriceMismatch(Pricing.Quote quote)
         => new("SALES.PRICE_MISMATCH", "The total has changed.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["quote"] = quote });

@@ -23,6 +23,7 @@ public static class SalesModule
             .AddSingleton<DiscountApprovals>()
             .AddSingleton<QuoteService>()
             .AddSingleton<SaleCompletion>()
+            .AddSingleton<SaleVoiding>()
             .AddSingleton<SaleQueries>()
             .AddSingleton<ReceiptPrinting>()
             .AddSingleton<IOpenCashSessionCheck, OpenCashSessionCheck>();

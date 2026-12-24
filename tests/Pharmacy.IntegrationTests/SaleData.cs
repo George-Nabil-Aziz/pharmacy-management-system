@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentAssertions;
 using Pharmacy.Modules.Identity.Domain;
 using Pharmacy.Modules.Sales.Domain;
@@ -61,6 +62,25 @@ internal static class SaleData
         return refused;
     }
 
+    /// <summary>Moves a sale to another day. Completed sales are immutable, so this works around the trigger.</summary>
+    public static Task OnBusinessDateAsync(this TestPharmacy pharmacy, Guid sale, int days) => pharmacy.ExecuteAsync("""
+        ALTER TABLE sales.sales DISABLE TRIGGER sales_immutable;
+        UPDATE sales.sales SET business_date = business_date + @days WHERE id = @id;
+        ALTER TABLE sales.sales ENABLE TRIGGER sales_immutable;
+        """, ("id", sale), ("days", days));
+
+    /// <summary>The override a manager grants for a <c>requiredOverride</c> of an answer.</summary>
+    public static async Task<Guid> GrantAsync(this TestUser user, TestUser approver, JsonElement required)
+    {
+        var granted = await user.PostAsync($"/api/v1/branches/{user.Pharmacy.BranchId}/auth/override", new
+        {
+            overriderEmail = approver.Email, password = TestPharmacy.Password, permission = required.GetProperty("permission").GetString(),
+            contextType = required.GetProperty("contextType").GetString(), contextHash = required.GetProperty("contextHash").GetString(),
+        });
+        granted.Status.Should().Be(200, granted.Text);
+        return granted["managerOverrideId"].GetGuid();
+    }
+
     /// <summary>The override a manager grants for this cart and percentage, as the POS requests it.</summary>
     public static async Task<Guid> GrantAsync(this TestUser cashier, TestUser approver, Guid cartId, decimal percent, string? reason = "Loyal customer")
     {
@@ -85,9 +105,12 @@ internal static class SaleData
                 (SELECT 'movements ' || string_agg(a.id::text, ',') FROM sales.sale_line_allocations a JOIN sales.sale_lines l ON l.id = a.sale_line_id
                     WHERE 1 <> (SELECT count(*) FROM inventory.stock_movements m WHERE m.source_document_id = l.sale_id AND m.source_line_id = l.id AND m.batch_id = a.batch_id
                         AND m.type = 'Sale' AND m.quantity_delta = -a.quantity_base_units AND m.unit_cost = a.unit_cost)),
+                (SELECT 'voids ' || string_agg(s.id::text, ',') FROM sales.sales s
+                    WHERE (SELECT COALESCE(sum(m.quantity_delta), 0) FROM inventory.stock_movements m WHERE m.source_document_id = s.id AND m.type = 'SaleVoid')
+                       <> CASE s.status WHEN 'Voided' THEN (SELECT sum(l.quantity_base_units) FROM sales.sale_lines l WHERE l.sale_id = s.id) ELSE 0 END),
                 (SELECT 'movements without a sale ' || count(*) FROM inventory.stock_movements m WHERE m.type = 'Sale' AND NOT EXISTS (SELECT 1 FROM sales.sales s WHERE s.id = m.source_document_id) HAVING count(*) > 0),
                 (SELECT 'totals ' || string_agg(s.id::text, ',') FROM sales.sales s
-                    WHERE s.total_amount <> (SELECT sum(l.total_amount) FROM sales.sale_lines l WHERE l.sale_id = s.id) OR s.total_amount <> (SELECT COALESCE(sum(p.amount), 0) FROM sales.payments p WHERE p.sale_id = s.id)),
+                    WHERE s.total_amount <> (SELECT sum(l.total_amount) FROM sales.sale_lines l WHERE l.sale_id = s.id) OR CASE s.status WHEN 'Voided' THEN 0 ELSE s.total_amount END <> (SELECT COALESCE(sum(p.amount), 0) FROM sales.payments p WHERE p.sale_id = s.id)),
                 (SELECT 'drawer ' || string_agg(s.id::text, ',') FROM sales.sales s
                     WHERE (SELECT COALESCE(sum(p.amount), 0) FROM sales.payments p WHERE p.sale_id = s.id AND p.method = 'Cash')
                        <> (SELECT COALESCE(sum(c.amount), 0) FROM sales.cash_movements c WHERE c.source_document_id = s.id AND c.cash_session_id = s.cash_session_id AND c.business_date = s.business_date)),

@@ -1,0 +1,87 @@
+using FluentAssertions;
+using Pharmacy.BuildingBlocks.Domain;
+using Pharmacy.Modules.Sales.Domain;
+
+namespace Pharmacy.Modules.Sales.Tests;
+
+public sealed class ReturnRulesTests
+{
+    private static readonly PaidWith[] CardAndCash = [new("Card", 100, "4242"), new("Cash", 161.59m)];
+
+    private static Dictionary<string, decimal> Refunded(decimal cash = 0, decimal card = 0) => new() { ["Cash"] = cash, ["Card"] = card };
+
+    [Fact] // US-06-21-AC2, TS-06-123, BR-06-021: 147.93 for 20 units, half and half
+    public void The_last_return_gets_the_rest()
+    {
+        var line = new SoldLine(20, 147.93m, 0, 0, 0, 0);
+
+        ReturnRules.Refund(line, 10).Amount.Should().Be(73.97m);
+        ReturnRules.Refund(line with { ReturnedQuantity = 10, ReturnedAmount = 73.97m }, 10).Amount.Should().Be(73.96m);
+        ReturnRules.Refund(line, 20).Amount.Should().Be(147.93m);
+    }
+
+    [Fact] // CS-05, FR-06-048: holds for every line and every way to bring it back, also when each share is rounded up
+    public void Partial_refunds_add_up_to_what_was_paid_and_never_exceed_it()
+    {
+        var random = new Random(2106);
+        for (var run = 0; run < 3_000; run++)
+        {
+            var total = random.Next(0, run % 2 == 0 ? 30 : 100_000) / 100m;
+            var line = new SoldLine(random.Next(1, 60), total, decimal.Round(total * random.Next(0, 50) / 100, 2), 0, 0, 0);
+            while (line.ReturnedQuantity < line.Quantity)
+            {
+                var quantity = random.Next(1, line.Quantity - line.ReturnedQuantity + 1);
+                var refund = ReturnRules.Refund(line, quantity);
+                Assert.True(refund is { Amount: >= 0, Tax: >= 0 }, $"run {run}");
+                line = line with { ReturnedQuantity = line.ReturnedQuantity + quantity, ReturnedAmount = line.ReturnedAmount + refund.Amount, ReturnedTax = line.ReturnedTax + refund.Tax };
+                Assert.True(line.ReturnedAmount <= line.Total && line.ReturnedTax <= line.Tax, $"run {run}");
+            }
+
+            Assert.Equal((line.Total, line.Tax), (line.ReturnedAmount, line.ReturnedTax));
+        }
+    }
+
+    [Fact] // SPEC-06 §13 case 11, US-06-21-AC2: B2 8 and B1 2
+    public void The_latest_expiry_comes_back_first()
+    {
+        var (b1, b2) = (new ReturnableBatch(Guid.NewGuid(), new(2027, 1, 31), 12), new ReturnableBatch(Guid.NewGuid(), new(2027, 4, 30), 8));
+
+        ReturnRules.TakeLatestExpiryFirst([b1, b2], 10).Should().Equal((b2.AllocationId, 8), (b1.AllocationId, 2));
+        ReturnRules.TakeLatestExpiryFirst([b1, b2], 21).Should().BeNull();
+    }
+
+    [Fact] // US-06-23-AC1, TS-06-137
+    public void Refunds_go_to_cash_first_and_then_to_the_cards()
+    {
+        ReturnRules.Suggest(200, CardAndCash, Refunded()).Should().Equal(new SuggestedRefund("Cash", 161.59m, null), new SuggestedRefund("Card", 38.41m, "4242"));
+        ReturnRules.Suggest(50, CardAndCash, Refunded(cash: 141.59m)).Should().Equal(new SuggestedRefund("Cash", 20, null), new SuggestedRefund("Card", 30, "4242"));
+        ReturnRules.Suggest(30, [new("Card", 10, "1111"), new("Card", 40, "2222")], Refunded(card: 15)).Should().Equal(new SuggestedRefund("Card", 30, "2222"));
+        ReturnRules.Suggest(0, CardAndCash, Refunded()).Should().BeEmpty();
+    }
+
+    [Fact] // US-06-23-AC4
+    public void More_than_was_paid_with_a_method_is_another_method()
+    {
+        bool Other(decimal cashBefore, params Refund[] refunds) => ReturnRules.IsOtherMethod(refunds, CardAndCash, Refunded(cash: cashBefore));
+
+        Other(0, new Refund("Cash", 161.59m), new Refund("Card", 100)).Should().BeFalse();
+        Other(0, new Refund("Cash", 161.60m)).Should().BeTrue();
+        Other(100, new Refund("Cash", 61.60m)).Should().BeTrue("earlier refunds count");
+        Other(0, new Refund("Card", 60), new Refund("Card", 40.01m)).Should().BeTrue();
+    }
+
+    [Fact] // VR-06-034, US-06-23-AC3
+    public void Refunds_must_be_complete_and_equal_to_the_total()
+    {
+        string? Field(string field, decimal total, params Refund?[] refunds) => ReturnRules.Check(refunds, total) is { Kind: ErrorKind.Validation } e ? e.FieldErrors!.GetValueOrDefault(field)?[0] : null;
+
+        ReturnRules.Check([new("Cash", 5), new("Card", 5, "REF123")], 10).Should().BeNull();
+        ReturnRules.Check([], 0).Should().BeNull();
+        ReturnRules.Check([new("Card", 5)], 5)!.Code.Should().Be("SALES.CARD_REFERENCE_REQUIRED");
+        Field("refunds", 10, new Refund("Cash", 9.99m)).Should().Be("SALES.REFUND_TOTAL_INVALID");
+        Field("refunds", 10, new Refund("Cash", 5), new Refund("Cash", 5)).Should().Be("SALES.TOO_MANY_PAYMENTS");
+        Field("refunds[0].method", 10, [null]).Should().Be("COMMON.VALUE_INVALID");
+        Field("refunds[0].amount", 10, new Refund("Cash", 0)).Should().Be("SALES.AMOUNT_INVALID");
+        Field("refunds[0].terminalReference", 10, new Refund("Card", 10, "x")).Should().Be("SALES.CARD_REFERENCE_INVALID");
+    }
+}
