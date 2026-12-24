@@ -110,6 +110,13 @@ public static class StockLedger
         return null;
     }
 
+    /// <summary>The empty balances of batches created in this transaction.</summary>
+    internal static Task<int> OpenBalancesAsync(DbSession s, StockContext context, Guid[] batchIds)
+        => s.ExecuteAsync("""
+            INSERT INTO inventory.batch_balances (batch_id, organization_id, branch_id, medicine_id, updated_at)
+            SELECT id, organization_id, branch_id, medicine_id, @at FROM inventory.batches WHERE organization_id = @o AND id = ANY(@ids)
+            """, ("at", context.At.UtcDateTime), ("o", context.OrganizationId), ("ids", batchIds));
+
     /// <summary>Batches of the branch @b with their balances.</summary>
     internal const string SelectStock = """
         SELECT b.id, b.medicine_id, b.batch_number, b.expiry_date, b.unit_cost, b.selling_price_override, b.quarantined_at IS NOT NULL AS quarantined, b.created_at,

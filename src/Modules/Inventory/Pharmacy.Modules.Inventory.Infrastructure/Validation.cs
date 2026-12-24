@@ -1,5 +1,7 @@
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Web;
+using Pharmacy.Modules.Inventory.Contracts;
+using Pharmacy.Modules.Inventory.Domain;
 
 namespace Pharmacy.Modules.Inventory.Infrastructure;
 
@@ -15,6 +17,22 @@ internal sealed class FieldErrors
             _errors.Add((field, code));
         }
     }
+
+    /// <summary>VR-04-001.</summary>
+    public void Quantity(string field, int? value) => AddIf(value is not (>= 1 and <= BatchStock.MaxQuantity), field, "INVENTORY.INVALID_QUANTITY");
+
+    /// <summary>VR-04-002 … VR-04-004 for a batch that brings stock in. <paramref name="allowExpired"/>: stock that is already on the shelf may be expired.</summary>
+    public void Batch(string prefix, string batchNumber, DateOnly? expiry, decimal? unitCost, StockContext context, bool allowExpired)
+    {
+        AddIf(!BatchFormat.IsValidNumber(batchNumber), prefix + "batchNumber", "INVENTORY.BATCH_NUMBER_INVALID");
+        AddIf(expiry is null || expiry > context.BusinessDate.AddYears(15) || (!allowExpired && expiry <= context.BusinessDate), prefix + "expiryDate", "INVENTORY.EXPIRY_DATE_INVALID");
+        AddIf(unitCost is null || unitCost < 0 || !IsAmount(unitCost.Value), prefix + "unitCost", "INVENTORY.UNIT_COST_INVALID");
+    }
+
+    /// <summary>VR-04-005.</summary>
+    public void SellingPrice(string field, decimal? value) => AddIf(value is not null && (value <= 0 || !IsAmount(value.Value)), field, "INVENTORY.SELLING_PRICE_INVALID");
+
+    private static bool IsAmount(decimal value) => value <= 9_999_999.9999m && decimal.Round(value, 4) == value;
 
     public Error? ToError() => _errors.Count == 0 ? null : Errors.Validation([.. _errors]);
 }
