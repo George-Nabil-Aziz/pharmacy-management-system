@@ -103,6 +103,6 @@ internal static class MedicineReader
         };
     }
 
-    private static LocalizedName? Name(NpgsqlDataReader r, string prefix)
+    internal static LocalizedName? Name(NpgsqlDataReader r, string prefix)
         => r.Get<string>(prefix + "_en") is { } en ? new LocalizedName(en, r.Get<string>(prefix + "_ar")) : null;
 }

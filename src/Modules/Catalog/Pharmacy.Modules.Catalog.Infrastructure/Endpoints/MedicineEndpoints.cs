@@ -9,7 +9,7 @@ namespace Pharmacy.Modules.Catalog.Infrastructure.Endpoints;
 
 public sealed record ClassificationRequest(string? PrescriptionClass, string? Reason);
 
-/// <summary>Medicine master data (US-03-04, US-03-05, US-03-09).</summary>
+/// <summary>Medicine master data, list and search (US-03-04, US-03-05, US-03-09, US-03-11, US-03-12).</summary>
 public static class MedicineEndpoints
 {
     internal const string Path = "/api/v1/catalog/medicines";
@@ -18,6 +18,18 @@ public static class MedicineEndpoints
     {
         app.MapGet(Path + "/{id:guid}", async (Guid id, HttpContext http, MedicineService service, CancellationToken ct)
             => http.Reply(await service.GetAsync(http.Actor(), id, ct), m => m.Etag)).RequirePermission("catalog.medicines.read");
+
+        app.MapGet(Path, async ([AsParameters] MedicineFilter filter, HttpContext http, MedicineList list, CancellationToken ct) =>
+        {
+            var page = await list.ListAsync(http.Actor(), filter, ct);
+            return page.IsSuccess ? page.Value!.ToResult() : http.Problem(page.Error!);
+        }).RequirePermission("catalog.medicines.read");
+
+        app.MapGet(Path + "/search", async (string? q, Guid? branchId, int? limit, bool? includeInactive, HttpContext http, MedicineSearch search, CancellationToken ct) =>
+        {
+            var found = await search.SearchAsync(http.Actor(), q, branchId, limit, includeInactive ?? false, ct);
+            return found.IsSuccess ? Results.Ok(new { items = found.Value }) : http.Problem(found.Error!);
+        }).RequirePermission("catalog.medicines.read");
 
         app.MapPost(Path, async (NewMedicineInput input, HttpContext http, MedicineService service, CancellationToken ct)
             => http.ReplyCreated(await service.CreateAsync(http.Actor(), input, ct), m => $"{Path}/{m.Id}", m => m.Etag)).RequirePermission("catalog.medicines.create");

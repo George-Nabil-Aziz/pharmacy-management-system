@@ -78,6 +78,7 @@ Every open decision has a default that the documentation and stories already fol
 | **2026-12-24** | A strength text that the system composed is composed again when the ingredients change; only a text typed by a user is preserved (US-03-05-AC2). Otherwise a medicine would keep showing the old strength | US-03-05 |
 | **2026-12-24** | **Catalog integration events are not published yet:** no module subscribes to them in the first release. The price history and the audit log record the changes; `IDomainEventPublisher` calls are added with the first subscriber (D-13) | US-03-07, US-03-08, US-03-09, US-03-19 |
 | **2026-12-24** | The large-change confirmation applies to the organization price only (US-03-07). Removing a branch override takes the reason in the request body and needs no `If-Match` (SPEC-03 §10); removing one that does not exist is a successful no-op. While `AllowBranchPriceOverride` is off, existing overrides stay effective (BR-03-010) and can be neither set nor removed (FR-03-022) | US-03-07, US-03-08 |
+| **2026-12-24** | **Trigram search does not depend on the database locale:** `pg_trgm` ignores Arabic letters in a database with the `C` locale (the bundled development server), so trigrams are built from a Latin transcription stored in generated columns (`catalog.trigram_key`). Words and tiers 1–5 of SPEC-03 §13.2 are compared in the original normalized text; only tier 6 (similarity) uses the transcription | US-03-11, DATABASE-DESIGN §4.2 |
 
 ## 3. Global open decisions
 

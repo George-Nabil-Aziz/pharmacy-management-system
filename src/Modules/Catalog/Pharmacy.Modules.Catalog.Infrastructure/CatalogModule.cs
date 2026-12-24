@@ -18,6 +18,8 @@ public static class CatalogModule
         .AddSingleton<MedicineService>()
         .AddSingleton<BarcodeService>()
         .AddSingleton<PriceService>()
+        .AddSingleton<MedicineSearch>()
+        .AddSingleton<MedicineList>()
         .AddSingleton<ICatalogQueries, CatalogQueries>();
 
     public static IEndpointRouteBuilder MapCatalogEndpoints(this IEndpointRouteBuilder app) => app
