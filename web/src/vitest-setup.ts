@@ -3,8 +3,6 @@ import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 afterEach(cleanup);
-// Pages load on demand, which takes a while when every test file runs at once on a busy machine.
-configure({ asyncUtilTimeout: 5000 });
 
 // jsdom has no modal dialogs yet; this is what the pages rely on.
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
