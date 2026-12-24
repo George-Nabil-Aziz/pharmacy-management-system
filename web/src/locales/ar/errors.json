@@ -174,7 +174,7 @@
   "SALES.EMPTY_SALE": "أضف صنفًا واحدًا على الأقل.",
   "SALES.INVALID_QUANTITY": "الكمية غير صحيحة.",
   "SALES.MEDICINE_NOT_SELLABLE": "لا يمكن بيع هذا الدواء.",
-  "SALES.OVERRIDE_INVALID": "موافقة المدير لا تغطي هذا الخصم أو انتهت صلاحيتها.",
+  "SALES.OVERRIDE_INVALID": "موافقة المدير لا تغطي هذه العملية أو انتهت صلاحيتها.",
   "SALES.SPLIT_PACK_NOT_ALLOWED": "هذا الدواء يُباع بالعبوة الكاملة فقط.",
   "PROCUREMENT.INVALID_QUANTITY": "اكتب عددًا صحيحًا من العبوات، أكبر من صفر.",
   "PROCUREMENT.RECEIPT_NOT_DRAFT": "إذن الاستلام لم يعد مسودة. أعد تحميله.",
@@ -244,5 +244,7 @@
   "SALES.TOO_MANY_PAYMENTS": "مسموح بدفعة نقدية واحدة وثلاث بطاقات على الأكثر.",
   "SALES.PRESCRIPTION_REQUIRED": "هذا الدواء لا يُباع إلا بروشتة.",
   "SALES.CONTROLLED_DISPENSE_FORBIDDEN": "دواء خاضع للرقابة: يصرفه صيدلي بروشتة معتمدة فقط.",
-  "SALES.PRICE_MISMATCH": "تغيّر السعر. راجع الإجمالي الجديد مع العميل قبل المتابعة."
+  "SALES.PRICE_MISMATCH": "تغيّر السعر. راجع الإجمالي الجديد مع العميل قبل المتابعة.",
+  "SALES.SALE_NOT_VOIDABLE": "لم يعد إلغاء هذا البيع ممكنًا. سجّل مرتجعًا بدلًا منه.",
+  "SALES.REFUND_EXCEEDS_CASH_AVAILABLE": "لا يوجد هذا المبلغ في الدرج."
 }

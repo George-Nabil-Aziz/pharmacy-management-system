@@ -174,7 +174,7 @@
   "SALES.EMPTY_SALE": "Add at least one item.",
   "SALES.INVALID_QUANTITY": "The quantity is not valid.",
   "SALES.MEDICINE_NOT_SELLABLE": "This medicine cannot be sold.",
-  "SALES.OVERRIDE_INVALID": "The manager's approval does not cover this discount or has expired.",
+  "SALES.OVERRIDE_INVALID": "The manager's approval does not cover this operation or has expired.",
   "SALES.SPLIT_PACK_NOT_ALLOWED": "This medicine is sold in whole packs only.",
   "PROCUREMENT.INVALID_QUANTITY": "Enter a whole number of packs, more than zero.",
   "PROCUREMENT.RECEIPT_NOT_DRAFT": "This goods receipt is no longer a draft. Reload it.",
@@ -244,5 +244,7 @@
   "SALES.TOO_MANY_PAYMENTS": "One cash payment and at most three cards are possible.",
   "SALES.PRESCRIPTION_REQUIRED": "This medicine is sold only with a prescription.",
   "SALES.CONTROLLED_DISPENSE_FORBIDDEN": "Controlled medicine: only a pharmacist may dispense it, with a verified prescription.",
-  "SALES.PRICE_MISMATCH": "The price has changed. Tell the customer the new total before you continue."
+  "SALES.PRICE_MISMATCH": "The price has changed. Tell the customer the new total before you continue.",
+  "SALES.SALE_NOT_VOIDABLE": "This sale can no longer be voided. Create a return instead.",
+  "SALES.REFUND_EXCEEDS_CASH_AVAILABLE": "There is not that much cash in the drawer."
 }
