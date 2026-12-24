@@ -30,4 +30,44 @@
     <Project Path="tests/Pharmacy.Modules.Identity.Tests/Pharmacy.Modules.Identity.Tests.csproj" />
     <Project Path="tests/Pharmacy.TestKit/Pharmacy.TestKit.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Catalog/">
+    <Project Path="src/Modules/Catalog/Pharmacy.Modules.Catalog.Domain/Pharmacy.Modules.Catalog.Domain.csproj" />
+    <Project Path="src/Modules/Catalog/Pharmacy.Modules.Catalog.Contracts/Pharmacy.Modules.Catalog.Contracts.csproj" />
+    <Project Path="src/Modules/Catalog/Pharmacy.Modules.Catalog.Infrastructure/Pharmacy.Modules.Catalog.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Inventory/">
+    <Project Path="src/Modules/Inventory/Pharmacy.Modules.Inventory.Domain/Pharmacy.Modules.Inventory.Domain.csproj" />
+    <Project Path="src/Modules/Inventory/Pharmacy.Modules.Inventory.Contracts/Pharmacy.Modules.Inventory.Contracts.csproj" />
+    <Project Path="src/Modules/Inventory/Pharmacy.Modules.Inventory.Infrastructure/Pharmacy.Modules.Inventory.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Procurement/">
+    <Project Path="src/Modules/Procurement/Pharmacy.Modules.Procurement.Domain/Pharmacy.Modules.Procurement.Domain.csproj" />
+    <Project Path="src/Modules/Procurement/Pharmacy.Modules.Procurement.Contracts/Pharmacy.Modules.Procurement.Contracts.csproj" />
+    <Project Path="src/Modules/Procurement/Pharmacy.Modules.Procurement.Infrastructure/Pharmacy.Modules.Procurement.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Patients/">
+    <Project Path="src/Modules/Patients/Pharmacy.Modules.Patients.Domain/Pharmacy.Modules.Patients.Domain.csproj" />
+    <Project Path="src/Modules/Patients/Pharmacy.Modules.Patients.Contracts/Pharmacy.Modules.Patients.Contracts.csproj" />
+    <Project Path="src/Modules/Patients/Pharmacy.Modules.Patients.Infrastructure/Pharmacy.Modules.Patients.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Prescriptions/">
+    <Project Path="src/Modules/Prescriptions/Pharmacy.Modules.Prescriptions.Domain/Pharmacy.Modules.Prescriptions.Domain.csproj" />
+    <Project Path="src/Modules/Prescriptions/Pharmacy.Modules.Prescriptions.Contracts/Pharmacy.Modules.Prescriptions.Contracts.csproj" />
+    <Project Path="src/Modules/Prescriptions/Pharmacy.Modules.Prescriptions.Infrastructure/Pharmacy.Modules.Prescriptions.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Sales/">
+    <Project Path="src/Modules/Sales/Pharmacy.Modules.Sales.Domain/Pharmacy.Modules.Sales.Domain.csproj" />
+    <Project Path="src/Modules/Sales/Pharmacy.Modules.Sales.Contracts/Pharmacy.Modules.Sales.Contracts.csproj" />
+    <Project Path="src/Modules/Sales/Pharmacy.Modules.Sales.Infrastructure/Pharmacy.Modules.Sales.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Finance/">
+    <Project Path="src/Modules/Finance/Pharmacy.Modules.Finance.Domain/Pharmacy.Modules.Finance.Domain.csproj" />
+    <Project Path="src/Modules/Finance/Pharmacy.Modules.Finance.Contracts/Pharmacy.Modules.Finance.Contracts.csproj" />
+    <Project Path="src/Modules/Finance/Pharmacy.Modules.Finance.Infrastructure/Pharmacy.Modules.Finance.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/">
+    <Project Path="src/Modules/Platform/Pharmacy.Modules.Platform.Domain/Pharmacy.Modules.Platform.Domain.csproj" />
+    <Project Path="src/Modules/Platform/Pharmacy.Modules.Platform.Contracts/Pharmacy.Modules.Platform.Contracts.csproj" />
+    <Project Path="src/Modules/Platform/Pharmacy.Modules.Platform.Infrastructure/Pharmacy.Modules.Platform.Infrastructure.csproj" />
+  </Folder>
 </Solution>

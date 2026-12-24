@@ -1,0 +1,43 @@
+# Implementation Conventions
+
+How code in this repository is written. The specifications say what to build; this page says how. When a specification describes a heavier mechanism that is deferred ([DEFERRED-SCOPE.md](roadmap/DEFERRED-SCOPE.md)), this page wins.
+
+## Module layout
+
+Each module in `src/Modules/<Name>` has three projects:
+
+- **Domain:** pure rules and calculations. No database, no ASP.NET Core.
+- **Contracts:** the only project other modules may reference. Interfaces and records that use only .NET base types. A method that must join the caller's transaction takes a `System.Data.Common.DbTransaction`; the implementation wraps it with `DbSession.Join`.
+- **Infrastructure:** services, SQL, migrations and endpoints. `<Name>Module.cs` registers services and maps endpoints. The host already calls it.
+
+Allowed references are in SYSTEM-ARCHITECTURE §4.2. A module never reads another module's tables, except that foreign keys may point to an earlier module.
+
+## Database
+
+- Plain parameterized SQL through `Db` and `DbSession`. No new Entity Framework contexts.
+- One business operation is one `db.TransactAsync(...)`. Returning a failure rolls back. Queries use `db.OpenAsync(...)`.
+- Every query on business data filters on `organization_id`, taken from the `Actor` and never from the request.
+- Migrations are `Migrations/NNNN_<Module><What>.sql`. The file name must be unique in the whole solution. Never change a committed migration.
+- Every business table has `organization_id uuid NOT NULL`, a `UNIQUE (organization_id, id)` key, and composite foreign keys that include `organization_id`. Branch data has `branch_id` with a foreign key to `org.branches (organization_id, id)`. No row-level security (D-02).
+- Uniqueness is guaranteed by a database constraint. The service turns the violation into the documented 409, so two simultaneous requests also get a clean answer.
+- Money is `numeric` and `decimal`. Ids are `Guid.CreateVersion7()`. The time comes from `TimeProvider`.
+
+## API
+
+- Every endpoint calls `RequirePermission("...")`, `RequireSignedIn()` or `AllowAnonymous()`; otherwise it is denied to everyone. Branch routes start with `/api/v1/branches/{branchId}`, and the branch check is automatic.
+- `http.Actor()` is the signed-in user. Answer with `http.Reply(...)`, `http.ReplyCreated(...)` or `http.Problem(...)`.
+- Lists use `Paging` and `Page<T>`. Mutable records return `xmin` as the ETag, and updates require `If-Match` (428 when missing, 412 when stale).
+- Authorization errors always use the SPEC-01 codes (`IDENTITY.PERMISSION_DENIED`, `IDENTITY.BRANCH_ACCESS_DENIED`, `ORG.BRANCH_NOT_FOUND`), also where another specification says `COMMON.FORBIDDEN`.
+- Validation is plain code that collects every field error and returns `Errors.Validation(...)`.
+- Sensitive operations call `s.AuditAsync(...)` in the same transaction, with the event code from SPEC-10 §8.3.
+
+## Tests
+
+- Test first. Integration tests use `IClassFixture<TestPharmacy>` and call the real API as a user with a role. The authorization matrix covers every new endpoint automatically.
+- A comment on each test names the acceptance criterion or scenario it covers (`// US-03-06-AC1, TS-03-021`).
+- Concurrency rules are tested with parallel requests, not by reading the code.
+
+## Style
+
+- Simple code: no layer, option or abstraction without a present use. Comments explain why, not what.
+- Warnings are errors, and analyzers stay on.

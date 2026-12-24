@@ -1,13 +1,9 @@
 using System.Net;
 using Pharmacy.BuildingBlocks.Domain;
-using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.Host;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.BuildingBlocks.Web.Logging;
-using Pharmacy.Modules.Identity.Infrastructure;
-using Pharmacy.Modules.Identity.Infrastructure.Endpoints;
-using Pharmacy.Modules.Organization.Infrastructure;
-using Pharmacy.Modules.Organization.Infrastructure.DocumentNumbers;
 using Serilog;
 using Serilog.Formatting.Compact;
 
@@ -21,9 +17,9 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
     .WriteTo.Console(new CompactJsonFormatter()));
 
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<DatabaseExceptionHandler>();
 builder.Services.AddHealthChecks();
-builder.Services.AddOrganizationModule();
-builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
+builder.Services.AddModules(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 
@@ -33,7 +29,7 @@ if (migrateOnly || app.Configuration.GetValue("Database:MigrateOnStartup", false
 {
     var connectionString = app.Configuration.GetConnectionString("Default")
         ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
-    await MigrateAsync(connectionString);
+    await Modules.MigrateAsync(connectionString);
     if (migrateOnly)
     {
         return;
@@ -46,7 +42,7 @@ if (args.Length >= 2 && string.Equals(args[0], "provision", StringComparison.Ord
 {
     var connectionString = app.Configuration.GetConnectionString("Default")
         ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
-    await MigrateAsync(connectionString);
+    await Modules.MigrateAsync(connectionString);
     var definition = System.Text.Json.JsonSerializer.Deserialize<Pharmacy.Host.Bootstrap.ProvisioningDefinition>(
         await File.ReadAllTextAsync(args[1]), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))
         ?? throw new InvalidOperationException("The provisioning file is empty.");
@@ -106,17 +102,10 @@ app.UseAuthentication();
 app.UseMiddleware<AuthorizationMiddleware>();
 
 app.MapHealthChecks("/health/live").AllowAnonymous();
-app.MapIdentityEndpoints();
+app.MapModules();
 
 await app.RunAsync();
 
-static async Task MigrateAsync(string connectionString)
-{
-    // Order: platform first (audit, jobs), then modules.
-    await SqlMigrator.ApplyAsync(connectionString, SqlMigrator.FromAssembly(typeof(SqlMigrator).Assembly));
-    await SqlMigrator.ApplyAsync(connectionString, SqlMigrator.FromAssembly(typeof(DocumentNumberService).Assembly));
-    await SqlMigrator.ApplyAsync(connectionString, SqlMigrator.FromAssembly(typeof(AuthService).Assembly));
-}
 
 // Required so WebApplicationFactory<Program> can reference the entry point from the integration tests.
 public partial class Program;

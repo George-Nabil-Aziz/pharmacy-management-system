@@ -14,6 +14,14 @@
     <ProjectReference Include="..\..\BuildingBlocks\Pharmacy.BuildingBlocks.Web\Pharmacy.BuildingBlocks.Web.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Pharmacy.Modules.Identity.Infrastructure\Pharmacy.Modules.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Organization\Pharmacy.Modules.Organization.Infrastructure\Pharmacy.Modules.Organization.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\Pharmacy.Modules.Catalog.Infrastructure\Pharmacy.Modules.Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Inventory\Pharmacy.Modules.Inventory.Infrastructure\Pharmacy.Modules.Inventory.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Procurement\Pharmacy.Modules.Procurement.Infrastructure\Pharmacy.Modules.Procurement.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Patients\Pharmacy.Modules.Patients.Infrastructure\Pharmacy.Modules.Patients.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Prescriptions\Pharmacy.Modules.Prescriptions.Infrastructure\Pharmacy.Modules.Prescriptions.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Sales\Pharmacy.Modules.Sales.Infrastructure\Pharmacy.Modules.Sales.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Finance\Pharmacy.Modules.Finance.Infrastructure\Pharmacy.Modules.Finance.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Platform\Pharmacy.Modules.Platform.Infrastructure\Pharmacy.Modules.Platform.Infrastructure.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Pharmacy.BuildingBlocks.Infrastructure.csproj" />
   </ItemGroup>
 

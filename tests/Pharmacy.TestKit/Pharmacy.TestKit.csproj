@@ -13,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Host\Pharmacy.Host\Pharmacy.Host.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Pharmacy.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Organization\Pharmacy.Modules.Organization.Infrastructure\Pharmacy.Modules.Organization.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Pharmacy.Modules.Identity.Infrastructure\Pharmacy.Modules.Identity.Infrastructure.csproj" />

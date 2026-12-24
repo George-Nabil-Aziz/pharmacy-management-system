@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Organization.Contracts;
@@ -13,4 +14,6 @@ public static class OrganizationModule
         services.AddSingleton(sp => new SettingsService(sp.GetRequiredService<Db>().ConnectionString));
         return services;
     }
+
+    public static IEndpointRouteBuilder MapOrganizationEndpoints(this IEndpointRouteBuilder app) => app;
 }

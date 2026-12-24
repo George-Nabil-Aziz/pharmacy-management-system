@@ -3,7 +3,6 @@ using System.Security.Cryptography;
 using System.Text;
 using Npgsql;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
-using Pharmacy.Modules.Organization.Infrastructure.DocumentNumbers;
 using Xunit;
 
 namespace Pharmacy.TestKit;
@@ -15,13 +14,8 @@ namespace Pharmacy.TestKit;
 /// </summary>
 public sealed class PostgreSqlFixture : IAsyncLifetime
 {
-    // Same scripts and order as the application. New modules add their assembly here.
-    private static readonly Assembly[] MigrationAssemblies =
-    [
-        typeof(SqlMigrator).Assembly, // platform (audit, jobs)
-        typeof(DocumentNumberService).Assembly, // organization
-        typeof(Pharmacy.Modules.Identity.Infrastructure.AuthService).Assembly,
-    ];
+    // Same scripts and order as the application.
+    private static readonly IReadOnlyList<Assembly> MigrationAssemblies = Pharmacy.Host.Modules.MigrationAssemblies;
 
     private const string DefaultAdminConnection =
         "Host=127.0.0.1;Port=5434;Username=pms_owner;Password=pms_dev_password;Database=postgres";

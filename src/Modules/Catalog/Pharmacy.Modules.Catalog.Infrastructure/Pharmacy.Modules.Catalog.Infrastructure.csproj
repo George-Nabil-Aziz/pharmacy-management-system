@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- SQL migrations are embedded so the app and the tests run exactly the same scripts. -->
+    <EmbeddedResource Include="Migrations\*.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pharmacy.Modules.Catalog.Domain\Pharmacy.Modules.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\Pharmacy.Modules.Catalog.Contracts\Pharmacy.Modules.Catalog.Contracts.csproj" />
+    <ProjectReference Include="..\..\Organization\Pharmacy.Modules.Organization.Contracts\Pharmacy.Modules.Organization.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Pharmacy.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Pharmacy.BuildingBlocks.Web\Pharmacy.BuildingBlocks.Web.csproj" />
+  </ItemGroup>
+
+</Project>
