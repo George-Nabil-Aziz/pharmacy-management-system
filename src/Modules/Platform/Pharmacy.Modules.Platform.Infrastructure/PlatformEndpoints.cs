@@ -23,5 +23,11 @@ internal static class PlatformEndpoints
         }).RequirePermission("audit.logs.read");
         api.MapGet("/audit/logs/{id}", async (Guid id, HttpContext http, AuditSearch search)
             => http.Reply(await search.GetAsync(http.Actor(), id, http.RequestAborted))).RequirePermission("audit.logs.read");
+
+        // Readable while a password change is required, so that page also has the right language.
+        api.MapGet("/me/preferences", async (HttpContext http, UserPreferences preferences)
+            => Results.Ok(await preferences.GetAsync(http.Actor(), http.RequestAborted))).RequireSignedIn(allowedWhilePasswordChangeIsRequired: true);
+        api.MapPut("/me/preferences", async (PreferencesRequest request, HttpContext http, UserPreferences preferences)
+            => http.Reply(await preferences.SetAsync(http.Actor(), request, http.RequestAborted))).RequireSignedIn();
     }
 }

@@ -12,6 +12,7 @@ public static class PlatformModule
     {
         services.AddSingleton<IBackgroundJob, IdempotencyCleanupJob>();
         services.AddSingleton<AuditSearch>();
+        services.AddSingleton<UserPreferences>();
         return services;
     }
 
