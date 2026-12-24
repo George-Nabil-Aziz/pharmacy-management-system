@@ -77,6 +77,8 @@ Section 6.3 provides a worked numeric example in which the four figures differ f
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -91,6 +93,8 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 
 ## 5. Actors and Permissions
 
+> **Role grants (2026-12-24):** the grants in force are those of SPEC-01 §5.3, defined in code. Where a table below names a role that SPEC-01 §5.3 does not, the grant is not active until the owner decides (OD-01-10; list in [SDD-GAPS.md](../roadmap/SDD-GAPS.md)).
+
 ### 5.1 Actors
 
 | Actor | Uses this module to |
@@ -99,7 +103,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | Branch Manager (`MANAGER`) | View branch reports, record/reverse expenses, approve expenses (P2), view cash reconciliation |
 | Accountant (`ACCOUNTANT`) | View finance reports, supplier aging, tax summary, record expenses, export |
 | Pharmacist (`PHARMACIST`) | View near-expiry and inventory reports |
-| Cashier (`CASHIER`) | View X/Z report of own cash session; pay a drawer expense when granted |
+| Cashier (`CASHIER`) | View the Z-report of the own closed cash session (amended 2026-12-24: never the X-report of the own open session, SPEC-06 §11); pay a drawer expense when granted |
 | Inventory Staff (`INVENTORY`) | View near-expiry and inventory quantity reports |
 | System (background jobs) | Maintain `DailyBranchSummary`, nightly reconciliation, background exports, export file purge |
 
@@ -120,7 +124,7 @@ Canonical permissions (Conventions §5.2): `reports.sales.read`, `reports.invent
 |---|---|
 | Daily sales, sales analysis, returns & refunds | `reports.sales.read` |
 | Gross profit / COGS, operating summary, tax summary, purchase report, supplier aging, expenses report, write-off & loss values, cash reconciliation report | `reports.finance.read` |
-| Cash session X/Z report | own session: `sales.cash-sessions.open-close`; any session in branch: `sales.cash-sessions.manage` or `reports.finance.read` |
+| Cash session X/Z report | own session, after it is closed: `sales.cash-sessions.open-close`; other sessions in the branch: `sales.cash-sessions.manage` or `reports.finance.read` |
 | Inventory valuation (current, historical, roll-forward), near-expiry, in-transit | `reports.inventory.read` |
 | Any report across more than one branch, branch comparison, organization dashboard | `reports.organization.read` + the report's own permission |
 | Export (any format) | `reports.export` + the report's own permission(s) |

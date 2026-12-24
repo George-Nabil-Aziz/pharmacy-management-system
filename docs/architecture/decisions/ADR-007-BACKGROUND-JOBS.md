@@ -4,12 +4,14 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted — amended 2026-11-11, 2026-12-24 |
 | Date | 2026-11-09 |
 | Deciders | Solution architect, DevOps lead |
 | Related BRQs | BRQ-10, BRQ-11, BRQ-14 |
 | Related ADRs | ADR-001, ADR-003, ADR-006, ADR-008 |
 | Supersedes | — |
+
+> **Amended 2026-12-24 (as built):** a job is a class that implements `IBackgroundJob` (name, interval, run). `JobHostedService` checks every 30 seconds and runs what is due, one job after the other; a failure is stored and logged and never stops the others. Jobs run by interval, not at a clock time, so work that depends on the business day looks at the date of the branch itself. State is one row per job in `platform.job_runs`. Built: outgoing e-mail, idempotency cleanup, notification purge, prescription expiry.
 
 ## 1. Context
 

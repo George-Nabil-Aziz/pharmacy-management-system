@@ -4,13 +4,15 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted — amended 2026-11-11, 2026-12-24 |
 | Date | 2026-11-09 |
 | Deciders | Solution architect, security lead, DevOps lead |
 | Related BRQs | BRQ-08, BRQ-09, BRQ-12, BRQ-14 |
 | Related REG | REG-04, REG-05, REG-10 |
 | Related ADRs | ADR-001, ADR-002, ADR-008 |
 | Supersedes | — |
+
+> **Amended 2026-12-24 (as built):** the folder is `Files:RootPath` (required; the API does not start without it). A file is stored as `<first two hex digits>/<id>`; name, type, size and scan status are columns of the owning table, not of a shared `file_objects` table. Upload is one `multipart/form-data` request to the owning resource. Reading is an authorized endpoint that streams the file; there are no signed URLs and no pending uploads. The folder belongs to the backup. A malware scanner is not chosen yet (OD-G-01).
 
 ## 1. Context
 

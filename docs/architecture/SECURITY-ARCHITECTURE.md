@@ -16,6 +16,33 @@ This document defines the security architecture: threat model, authentication, a
 
 ---
 
+## 0. As Built in the First Release (2026-12-24)
+
+Controls that run today, and where they differ from the design below. Controls that a requirement asks for and that are missing are tracked in [SDD-GAPS.md](../roadmap/SDD-GAPS.md); deferred ones in [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+
+| Control | As built | Differs from |
+|---|---|---|
+| Principals | Organization users only. No platform administrators, no support sessions, no MFA | §3.1, §3.6, §15 (D-01, D-10) |
+| Access token | ES256, 15 minutes, issuer and audience `pharmacy`, claims `sub`, `org`, `sid`, `jti`, `iat`, `nbf`, `exp`; clock skew 30 s; one key from `Auth:SigningKeyPem`, no `kid`, no rotation | §3.3 (D-12) |
+| Refresh token | Opaque 256-bit value, SHA-256 hash stored, rotated on every use, reuse ends the session and is audited as `IDENTITY.REFRESH_TOKEN_REUSE_DETECTED`. Cookie `pms_refresh`, `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` | §3.4 (cookie name) |
+| CSRF | `SameSite=Strict`, narrow path, `POST` only. The `X-Requested-With` and `Origin` checks are not built | §3.4 |
+| Session and rights | Loaded from the database on every request: session, user status, roles, branches. Every change is effective on the next request (better than the 60 s limit). A security event revokes the sessions; the token carries no stamp | §3.5, §4.1 |
+| Lockout | 5 failures → 15 minutes, per e-mail address, also for unknown addresses. Stops new sign-ins and approvals; open sessions go on | §3.2 |
+| Rate limits | Login, forgot password, token redemption, manager override, patient search. In memory of the one process. No general limit, no refresh limit | §3.2, §5.2 |
+| Permissions | Defined in code for the six system roles (SPEC-01 §5.3). Every endpoint declares a policy; one without a policy is denied to everybody, and a test checks every endpoint against every role and against a foreign branch | §4.1 |
+| Organization isolation | `organization_id` from the signed-in user in every query and composite foreign key. No RLS and no global filter for plain SQL | §4.2 (D-02, D-03) |
+| Database role | One role that owns the schema | §4.2 |
+| Manager override | One-time, bound to organization, branch, requester, permission and a SHA-256 hash of the operation (for a discount: the cart). Issue, denial and use are audited (`IDENTITY.OVERRIDE_*`, SPEC-10 §8.3) | §3.7 |
+| Files | Type checked by the first bytes, 10 MB limit, stored outside the web root under `Files:RootPath` with an opaque name, served only by an authorized endpoint with `no-store` and `nosniff`. No re-encoding. **No malware scanner:** files are marked `NotScanned` (OD-G-01; decide before go-live) | §7 (D-06) |
+| Medical data | Access log is written before the answer; if that fails, nothing is returned. `Cache-Control: no-store`. The audit log keeps the names of changed medical fields, never their values | §8.2, §13 |
+| Encryption in columns | Not used. National id is not collected; allergy texts and prescription notes are plain text, protected by permissions, access log and disk encryption | §8.3 |
+| Audit log | Same transaction as the change; triggers reject update, delete and truncate. No hash chain, no IP address or user agent on the row | §13 (D-11) |
+| Browser headers | Only the per-endpoint headers above. The headers of §10.1 are to be set by the web server that serves the application | §10.1 |
+| Secrets | `ConnectionStrings:Default`, `Auth:SigningKeyPem`, `Email:SmtpPassword` from configuration or environment, never in the repository (development has throw-away values) | §11 |
+| Alerts | None automatic; failed sign-ins and denied overrides are visible in the audit log and login history | §14 |
+
+---
+
 ## 1. Security Principles
 
 1. **Deny by default.** Every endpoint requires an authenticated principal and a declared permission policy; the build fails when a non-anonymous endpoint lacks one (FR-01-023, SYSTEM-ARCHITECTURE AT-08).
@@ -164,7 +191,7 @@ sequenceDiagram
         API->>DB: mark RT1 rotated, INSERT RT2 (same family), touch session
         API-->>SPA: 200 new access token, Set-Cookie RT2
     else RT1 already rotated or revoked (reuse)
-        API->>DB: revoke whole family and session, audit identity.refresh-token.reuse-detected (own committed tx)
+        API->>DB: revoke whole family and session, audit IDENTITY.REFRESH_TOKEN_REUSE_DETECTED (own committed tx)
         API-->>SPA: 401 IDENTITY.REFRESH_TOKEN_REUSED, clear cookie
         Note over API: Access tokens of the session rejected within 60 s via sid check (CS-12)
     end
@@ -178,7 +205,7 @@ Concurrent refresh from several tabs: the SPA performs single-flight refresh wit
 
 | Cookie | Attributes |
 |---|---|
-| Refresh (org) | `__Host-` prefix is not usable because a `Path` is required; name `pms_rt`; `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`; no `Domain`; `Max-Age` = remaining sliding lifetime |
+| Refresh (org) | `__Host-` prefix is not usable because a `Path` is required; name `pms_refresh` (amended 2026-12-24); `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`; no `Domain`; `Max-Age` = remaining sliding lifetime |
 | Refresh (platform) | `pms_prt`; same attributes with `Path=/api/v1/platform/auth` |
 
 The refresh token is the only credential sent automatically by the browser, so only the refresh/logout endpoints are CSRF-relevant. Controls (layered):
@@ -228,7 +255,7 @@ Effective access = permission (union of the user's roles) AND branch scope (rout
 
 **403 vs 404 semantics:** the organization boundary is never disclosed (404 for any other-organization id, same body and timing as a non-existent id); within the organization, missing permission or branch scope returns 403 with a stable code.
 
-### 4.2 Tenant isolation layers (all present from the first release, ADR-002 amended)
+### 4.2 Tenant isolation layers (target for several organizations; first release: see §0)
 
 ```mermaid
 flowchart TB
@@ -436,7 +463,7 @@ Implements BR-G-16, ADR-008 and SPEC-10 FR-10-001..016 (normative).
 | Aspect | Design |
 |---|---|
 | Write path | Explicit audit events for every entry in the SPEC-10 sensitive-operation catalog plus interceptor-captured field diffs, inserted into `platform.audit_logs` **in the business transaction**. Denied overrides and refresh-token reuse write in their own committed transaction because the triggering request fails (BR-01-018) |
-| Content | Envelope: event code, category, outcome, actor user/type, support grant id, entity, branch, IP, user agent, correlation id; diff of changed fields only; secrets never stored; medical values stored as SHA-256 hashes (FR-10-003) |
+| Content | Envelope: event code, category, outcome, actor user/type, support grant id, entity, branch, IP, user agent, correlation id; diff of changed fields only; secrets never stored; for medical fields only the field name is stored (amended 2026-12-24, FR-10-003) |
 | Immutability | App role `INSERT/SELECT` only; trigger rejects `DELETE` and any `UPDATE` except one-time setting of seal columns by the sealer role (FR-10-004); no purge in v1 (FR-10-005) |
 | Chain | One chain per organization plus a `platform` chain (BR-10-004). Asynchronous sealer every 10 s seals committed rows in visibility order: `ChainSequence` gapless from 1, `PreviousHash` (64 zeros for 1), `Hash = hex(SHA-256(canonical ‖ PreviousHash))`, `AuditChainHead` updated in the same transaction; canonical serialization per SPEC-10 §8.5; chain order = seal order; p95 sealing lag ≤ 60 s (FR-10-009, NFR-10-006) |
 | Verification | Nightly 02:30 `Africa/Cairo` from the last checkpoint and on demand (`audit.chain.verify`); failure conditions: hash mismatch, sequence gap, unsealed entry older than 15 min → `AUDIT.CHAIN_VERIFICATION_FAILED`, mandatory Owner notification, ops alert ≤ 5 min (FR-10-010, FR-10-011) |

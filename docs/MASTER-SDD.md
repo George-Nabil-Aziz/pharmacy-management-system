@@ -56,6 +56,8 @@ Original principles retained, with how they are applied:
 
 ## 3. Technology Stack (decided)
 
+> **First release as built (2026-12-24):** plain SQL through Npgsql (EF Core only in Organization), validation in plain code, service classes instead of a mediator, hosted jobs instead of Hangfire (D-15), a private server folder instead of S3 (D-06), Serilog JSON logs without OpenTelemetry (D-14), no SignalR (D-09), no OpenAPI document yet, PostgreSQL 17 or later. Details: [SYSTEM-ARCHITECTURE.md](architecture/SYSTEM-ARCHITECTURE.md) §0.
+
 ### 3.1 Backend
 | Concern | Choice | Decision |
 |---|---|---|

@@ -2,13 +2,15 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted — amended 2026-12-24 |
 | Date | 2026-11-09 |
 | Deciders | Solution architect, frontend lead, UX lead |
 | Related BRQs | BRQ-13 |
 | Related NFR | NFR-G-08, NFR-G-09 |
 | Related ADRs | ADR-010 |
 | Supersedes | — |
+
+> **Amended 2026-12-24 (as built):** items 1–6 hold with two differences: the texts of both languages are part of the application bundle and not loaded per page, and the checks are unit tests (key parity, no literal text in components, logical spacing, a text for every server code and list value). Item 7: the server sends the stable `code`, field codes and a short English `title`; the web application translates the codes. `.resx` files and `Accept-Language` on the server are not built (FR-10-049, [SDD-GAPS.md](../../roadmap/SDD-GAPS.md)). E-mails use the language stored on the user.
 
 ## 1. Context
 

@@ -89,6 +89,7 @@ Adopt **Option D**:
 
 | Date | Change | Source |
 |---|---|---|
+| 2026-12-24 | As built: no interceptor; every service calls the audit writer in its transaction with an event code, entity, and the changed fields before and after. For medical fields only the field names are stored, no hashes. Protection is by triggers, since the application has one database role. The event codes are registered in code with category and outcome; an unknown code fails the operation | SPEC-10 §8.3, FR-10-003 |
 | 2026-11-10 | Synchronous chain-head lock replaced by the asynchronous sealer (10 s) writing seal columns on `AuditLog` and `AuditChainHead` | SPEC-10 FR-10-009, OD-10-02 |
 | 2026-11-10 | External anchoring of daily signed chain-head digests to WORM object storage promoted to V1 hardening | Coordinator decision; SECURITY-ARCHITECTURE §13 |
 | 2026-11-10 | Separate `pms_audit_sealer` DB role; medical values in diffs stored as SHA-256 hashes | SPEC-10 FR-10-003, FR-10-004 |

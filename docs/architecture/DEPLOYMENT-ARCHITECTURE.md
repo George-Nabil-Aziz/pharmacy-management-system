@@ -189,6 +189,23 @@ The local PostgreSQL bootstrap creates separate migration-owner and application 
 
 ## 4. Configuration and secret handling
 
+**Settings of the first release (as built, 2026-12-24):**
+
+| Key | Required | Meaning |
+|---|---|---|
+| `ConnectionStrings:Default` | yes | PostgreSQL 17 or later |
+| `Auth:SigningKeyPem` | yes, outside development | ES256 private key for access tokens |
+| `Files:RootPath` | yes | Private folder for uploaded files, absolute or relative to the application folder. Not inside a folder the web server publishes |
+| `App:PublicUrl` | when e-mail is set up | Address of the web application, start of the links in e-mails |
+| `Email:SmtpHost`, `Email:SmtpPort`, `Email:UseTls`, `Email:SmtpUser`, `Email:SmtpPassword`, `Email:From` | no | Mail server (SPEC-10 §8.8). Without `Email:SmtpHost` e-mails stay queued |
+| `Database:MigrateOnStartup` | no, default false | Development only |
+
+A missing required key stops the start with a clear message. As environment variables the keys use two underscores, for example `Auth__SigningKeyPem`.
+
+**Commands:** `Pharmacy.Host migrate` applies the database migrations and exits; run it before each new version starts. `Pharmacy.Host provision <file.json>` creates the pharmacy, its branch and the Owner (US-02-04; sample in `tools/provision.sample.json`).
+
+The rest of this section is the target for hosted environments.
+
 Configuration precedence is checked-in non-secret `appsettings.json` → environment-specific `appsettings.{Environment}.json` → environment variables / mounted secret files. Validate all required options at host startup and fail readiness/startup explicitly when invalid; do not silently fall back to an insecure default.
 
 Environment variables use .NET double-underscore nesting (for example `ConnectionStrings__Application`). Secrets are injected through a managed secret store, Docker/Kubernetes secrets, or protected CI environment variables. Never commit secrets, signing keys, real connection strings, production exports, or `.env.local` to the repository or image.
@@ -246,7 +263,7 @@ Assume GitHub Actions with protected branches/environments, least-privilege work
 
 **Telemetry:** OpenTelemetry traces and metrics for ASP.NET Core, HttpClient, Npgsql, EF Core, Hangfire, and outbox dispatch; export OTLP. Capture 100% of errors and POS completion traces; other request sampling follows the system baseline (10% parent-based). Use low-cardinality metric labels; do not label metrics with organization IDs.
 
-**Health endpoints:**
+**Health endpoints** (as built 2026-12-24: only `/health/live`; `/health/ready` comes with US-10-24)**:**
 
 - `GET /health/live`: process liveness only; no deep dependency probes.
 - `GET /health/ready`: readiness for API traffic, including essential database connectivity and critical startup/configuration state.
@@ -276,6 +293,7 @@ Production data protection target (NFR-G-05):
 
 - Take a PostgreSQL base backup at least daily and archive WAL continuously to support point-in-time recovery. Alert if WAL archive freshness reaches 10 minutes; the recovery point objective is **RPO ≤15 minutes**.
 - Retain encrypted base backups and WAL for at least 35 days. Keep an encrypted, access-controlled off-site copy in an approved location, separate from the primary failure domain.
+- The folder `Files:RootPath` holds the prescription pictures. Back it up together with the database: first the database, then the folder, so that every file the database knows is in the backup (2026-12-24).
 - Back up object storage consistently with database metadata (versioning or equivalent protection). Restore object storage to a point at least as recent as the selected database PITR point, then run file-object reconciliation.
 - Test a full restore monthly and record restore point, measured RPO, measured RTO, data-integrity results, and approver. **RTO ≤4 hours** is the target; alert/escalate any failed or over-target drill.
 - Protect backup credentials separately from application credentials. The backup role is replication/backup-only and cannot bypass application tenant policy to serve API requests.

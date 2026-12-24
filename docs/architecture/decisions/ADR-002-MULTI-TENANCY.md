@@ -88,6 +88,7 @@ Adopt **Option D**:
 | Date | Change | Source |
 |---|---|---|
 | 2026-11-10 | RLS enabled and forced from Phase 0 / MVP (originally planned for the security-hardening phase) | Product-owner decision |
+| 2026-12-24 | As built: data access is plain SQL, so the organization filter is written in every query and in composite foreign keys (`organization_id, id`) instead of a global query filter; the EF Core filter exists only in the Organization module. Tests check that one organization cannot read another's branch | SYSTEM-ARCHITECTURE §0; IMPLEMENTATION-CONVENTIONS |
 | 2026-11-10 | Session-variable mechanics, database role set, per-organization envelope encryption keys (decisions 9–11) | SECURITY-ARCHITECTURE §4.2, §8.3; DATABASE-DESIGN §12 |
 
 ## 8. Revisit Triggers

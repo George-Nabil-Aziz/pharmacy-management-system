@@ -307,6 +307,8 @@ Stock is integer base units. `Medicine.PackSize` (base units per pack, ≥1) and
 
 ## 7. Technical Baseline (decided; see ADRs)
 
+> **First release as built (2026-12-24).** The list below is the full target. What ships now is simpler and is described in [SYSTEM-ARCHITECTURE.md](architecture/SYSTEM-ARCHITECTURE.md) §0: three projects per module and no mediator; plain SQL; organization filter in every query, no RLS (D-02); files in a private server folder (D-06); jobs in the API process (D-15); audit without hash chain (D-11); no SignalR (D-09); translated texts in the web application only. `errors` in Problem Details is field → [code]. The `Idempotency-Key` list also contains cash-session opening, cash movements, force-close and prescription registration.
+
 - **Architecture:** Modular monolith, Clean Architecture per module (Domain / Application / Infrastructure / Api contracts), single deployable ASP.NET Core host (.NET 10 LTS), modules communicate through in-process public contracts (MediatR-style requests are internal to a module; cross-module via module facades + integration events through a transactional outbox). — ADR-001
 - **Multi-tenancy:** Shared database, shared schema, `OrganizationId` discriminator, EF Core global query filters + mandatory tenant context + PostgreSQL Row-Level Security as defense in depth (enabled from Phase 0 / MVP — decision 2026-11-10; originally planned for the security-hardening phase). — ADR-002
 - **Inventory:** Append-only `StockMovement` ledger + transactionally maintained `BatchBalance`; pessimistic row locks for allocation; nightly reconciliation job. — ADR-003, ADR-004
@@ -421,6 +423,7 @@ Each epic folder also has `README.md`: epic goal, scope, story list table (`| St
 - No vague words without a measure: "fast", "quickly", "user-friendly", "appropriate", "etc." are prohibited in requirements.
 - Never claim legal/regulatory compliance; reference `REG-xx` items instead. Never invent laws, article numbers, authorities' requirements, or medical data sources.
 - Drug interaction / allergy features are decision support only.
+- A later decision changes the text where the reader looks it up. The changed place gets a short note `(amended YYYY-MM-DD: …)`, ids stay, and the decision row in ASSUMPTIONS-AND-OPEN-DECISIONS keeps the reason. "As built" notes tell what ships now when the target design differs.
 
 ---
 

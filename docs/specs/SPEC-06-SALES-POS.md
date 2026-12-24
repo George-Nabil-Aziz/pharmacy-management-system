@@ -71,6 +71,7 @@ Key business drivers:
 
 
 
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -85,6 +86,8 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 <!-- scope-note:end -->
 
 ## 5. Actors and Permissions
+
+> **Role grants (2026-12-24):** the grants in force are those of SPEC-01 §5.3, defined in code. Where a table below names a role that SPEC-01 §5.3 does not, the grant is not active until the owner decides (OD-01-10; list in [SDD-GAPS.md](../roadmap/SDD-GAPS.md)).
 
 ### 5.1 Actors
 

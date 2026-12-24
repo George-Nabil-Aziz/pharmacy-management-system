@@ -27,7 +27,7 @@ Principles:
 
 ## 3. Representation and wire formats
 
-All JSON uses UTF-8 and lower camelCase. Timestamps are ISO-8601 UTC strings with a `Z` suffix; business dates are ISO-8601 calendar dates (`YYYY-MM-DD`) interpreted in the branch time zone. Money is meant to be serialized as a decimal **string** (as built on 2026-12-24 the API sends and accepts JSON numbers, except money settings; which form stays is open, see [SDD-GAPS.md](../roadmap/SDD-GAPS.md)), with the scale specified by the field (normally two decimal places; unit costs and unit prices may use four). Quantities are integers in base units unless the endpoint explicitly describes a pack count. Never use floating-point JSON numbers for money.
+All JSON uses UTF-8 and lower camelCase. Timestamps are ISO-8601 UTC strings with a `Z` suffix; business dates are ISO-8601 calendar dates (`YYYY-MM-DD`) interpreted in the branch time zone. Money is a JSON **number** read and written as an exact `decimal` on the server (amended 2026-12-24; before: a decimal string), with the scale specified by the field (normally two decimal places; unit costs and unit prices may use four). Money **settings** are decimal strings (SPEC-10 §8.3). SPEC-09 still asks for strings in reports; settle this before reports are built ([SDD-GAPS.md](../roadmap/SDD-GAPS.md)). Quantities are integers in base units unless the endpoint explicitly describes a pack count. The client never calculates money that the server decides; it shows the server's totals.
 
 Example request:
 
@@ -47,8 +47,8 @@ X-Correlation-Id: 0193a1c2-7f00-7c3e-9a51-3b6f2a9d0e13
   "lines": [
     { "medicineId": "0193a1c2-7f00-7c3e-9a51-3b6f2a9d0e15", "unit": "BaseUnit", "quantity": 7 }
   ],
-  "payments": [{ "method": "Cash", "tenderedAmount": "200.00" }],
-  "expectedTotal": "32.50"
+  "payments": [{ "method": "Cash", "tenderedAmount": 200.00 }],
+  "expectedTotal": 32.50
 }
 ```
 
@@ -60,8 +60,8 @@ Example successful collection:
     {
       "id": "0193a1c2-7f00-7c3e-9a51-3b6f2a9d0e15",
       "nameEn": "Example Medicine",
-      "packPrice": "120.00",
-      "baseUnitPrice": "8.0000",
+      "packPrice": 120.00,
+      "baseUnitPrice": 8.0000,
       "updatedAt": "2026-11-10T06:16:50.580Z"
     }
   ],

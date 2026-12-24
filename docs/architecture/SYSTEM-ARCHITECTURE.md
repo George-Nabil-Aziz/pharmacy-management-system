@@ -52,7 +52,7 @@ Shared code in `src/BuildingBlocks`:
 2. Exception handler. PostgreSQL lock timeout, deadlock and serialization failure → 503 `COMMON.LOCK_TIMEOUT` with `Retry-After: 1`. Anything else → 500 without details.
 3. Status-code pages: malformed JSON → 400 `COMMON.VALIDATION_FAILED`; unknown route → 404 `COMMON.NOT_FOUND`.
 4. JWT authentication.
-5. `AuthorizationMiddleware`, in this order: no valid token → 401 `IDENTITY.UNAUTHENTICATED`; session revoked, user deactivated or security stamp changed → 401 `IDENTITY.SESSION_REVOKED`; temporary password → 403 `IDENTITY.PASSWORD_CHANGE_REQUIRED`; branch in the route malformed, unknown or of another organization → 404 `ORG.BRANCH_NOT_FOUND`; permission missing → 403 `IDENTITY.PERMISSION_DENIED`; branch not assigned → 403 `IDENTITY.BRANCH_ACCESS_DENIED`. An endpoint without a declared policy is denied to everybody.
+5. `AuthorizationMiddleware`, in this order: no valid token → 401 `IDENTITY.UNAUTHENTICATED`; session revoked or user deactivated → 401 `IDENTITY.SESSION_REVOKED`; temporary password → 403 `IDENTITY.PASSWORD_CHANGE_REQUIRED`; branch in the route malformed, unknown or of another organization → 404 `ORG.BRANCH_NOT_FOUND`; permission missing → 403 `IDENTITY.PERMISSION_DENIED`; branch not assigned → 403 `IDENTITY.BRANCH_ACCESS_DENIED`. An endpoint without a declared policy is denied to everybody.
 6. The endpoint calls one service method. The service validates, opens the transaction, writes the audit row and returns a `Result`, which becomes the response.
 
 A lockout after wrong passwords stops new sign-ins only; it does not end sessions that are already open.
@@ -91,7 +91,7 @@ The other jobs of §12 come with their modules or are deferred.
 | `api/` | `apiFetch` and `ApiError` (bearer token, language, Problem Details), query client (queries retry up to 3 times and only on network errors and 5xx; mutations never retry; `staleTime` 30 s) |
 | `auth/` | Session store in memory, single refresh at a time over all tabs (Web Lock `pms-refresh`), sign-out broadcast to other tabs (`BroadcastChannel` `pms-session`), route guards `SignedIn`, `SignedOut`, `Allowed` |
 | `layout/` | Application frame, menu (`navigation.ts`), notification bell (polls every 60 s and on window focus), route error page |
-| `lib/` | Hooks and helpers used by several pages: forms, record loading, URL filters, cursor lists, idempotency key, formats, printing |
+| `lib/` | Hooks and helpers used by several pages: forms (`useApiForm`: React Hook Form, Zod schemas whose messages are error codes, and the server's field errors), record loading, URL filters, cursor lists, idempotency key, formats, printing |
 | `ui/` | Shared components: `Button`, `Field`, `Combobox`, `DataTable`, `Dialog`, `ConfirmDialog`, `ReasonDialog`, `RecordForm`, `QueryView`, `MedicineName`, `PageHeader` and others |
 | `pages/<area>/` | One folder per area with its screens and queries |
 | `locales/{ar,en}/` | One JSON file per area; loaded at startup, not per route |
