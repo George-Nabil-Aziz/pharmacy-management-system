@@ -143,6 +143,10 @@ public sealed class SupplierService(Db db, TimeProvider clock)
     internal static Task<SupplierView?> LockAsync(DbSession s, Guid organizationId, Guid supplierId)
         => s.FirstAsync(Columns + " WHERE organization_id = @o AND id = @id FOR NO KEY UPDATE", Map, ("o", organizationId), ("id", supplierId));
 
+    /// <summary>Whether the supplier is active, or null when it does not exist. It stays so until the transaction ends; documents of one supplier do not wait for each other.</summary>
+    internal static Task<bool?> LockActiveAsync(DbSession s, Guid organizationId, Guid supplierId)
+        => s.ScalarAsync<bool?>("SELECT is_active FROM procurement.suppliers WHERE organization_id = @o AND id = @id FOR SHARE", ("o", organizationId), ("id", supplierId));
+
     private async Task<Result<SupplierView>> InsertAsync(DbSession s, Actor actor, SupplierInput input)
     {
         var id = Guid.CreateVersion7();

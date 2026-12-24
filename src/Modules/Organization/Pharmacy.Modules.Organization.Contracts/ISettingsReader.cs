@@ -43,6 +43,10 @@ public static class PharmacySettings
     public static readonly Setting<bool> AllowBranchPriceOverride = new("AllowBranchPriceOverride");
     public static readonly Setting<int> PriceChangeConfirmThresholdPercent = new("PriceChangeConfirmThresholdPercent");
 
+    // Goods receipts (SPEC-05)
+    public static readonly Setting<bool> AllowReceiptWithoutPurchaseOrder = new("AllowReceiptWithoutPurchaseOrder");
+    public static readonly Setting<int> MinRemainingShelfLifeDaysOnReceipt = new("MinRemainingShelfLifeDaysOnReceipt");
+
     // Prescriptions (SPEC-08)
     public static readonly Setting<bool> EnforcePrescriptionForRxOnly = new("EnforcePrescriptionForRxOnly");
     public static readonly Setting<int> PrescriptionValidityDays = new("PrescriptionValidityDays");

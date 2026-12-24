@@ -78,7 +78,7 @@ public static class SystemRoles
             "inventory.movements.read", "inventory.adjustments.create", "inventory.write-offs.create", "inventory.stocktakes.manage",
             "inventory.transfers.create", "inventory.transfers.dispatch", "inventory.transfers.receive",
             "procurement.suppliers.read", "procurement.purchase-orders.read", "procurement.purchase-orders.create",
-            "procurement.receipts.create", "procurement.receipts.post", "procurement.supplier-returns.create",
+            "procurement.receipts.read", "procurement.receipts.create", "procurement.receipts.post", "procurement.supplier-returns.create",
             "reports.inventory.read", "notifications.read",
         ]),
 
