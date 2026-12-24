@@ -1,13 +1,14 @@
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Catalog.Domain;
 using Pharmacy.Modules.Catalog.Infrastructure.ReferenceData;
 
 namespace Pharmacy.Modules.Catalog.Infrastructure.Medicines;
 
 /// <summary>Ranked medicine search for the point of sale and the catalog (US-03-11).</summary>
-public sealed class MedicineSearch(Db db)
+public sealed class MedicineSearch(Db db) : IMedicineSearch
 {
     private const int DefaultLimit = 20;
     private const int MaxLimit = 50;
@@ -41,6 +42,19 @@ public sealed class MedicineSearch(Db db)
             return Result<IReadOnlyList<MedicineListItem>>.Failure(refused);
         }
 
+        var items = await FindAsync(actor.OrganizationId, query!, branchId, limit ?? DefaultLimit, includeInactive, ct);
+
+        // One character is enough for an exact code or barcode only.
+        return TextNormalizer.Normalize(query).Length < 2 && items.Count == 0
+            ? Result<IReadOnlyList<MedicineListItem>>.Failure(CatalogErrors.SearchQueryTooShort)
+            : Result<IReadOnlyList<MedicineListItem>>.Success(items);
+    }
+
+    public async Task<IReadOnlyList<Guid>> FindActiveAsync(Guid organizationId, string query, int limit, CancellationToken cancellationToken)
+        => [.. (await FindAsync(organizationId, query, null, limit, includeInactive: false, cancellationToken)).Select(m => m.Id)];
+
+    private async Task<List<MedicineListItem>> FindAsync(Guid organizationId, string query, Guid? branchId, int limit, bool includeInactive, CancellationToken ct)
+    {
         var q = TextNormalizer.Normalize(query);
         var typed = Barcode.Clean(query);
         var sql = $"""
@@ -64,13 +78,8 @@ public sealed class MedicineSearch(Db db)
             """;
 
         await using var s = await db.OpenAsync(ct);
-        var items = await s.QueryAsync(sql, MedicineListItem.Map,
-            ("o", actor.OrganizationId), ("b", branchId), ("code", typed.ToUpperInvariant()), ("barcode", Barcode.Normalize(typed)), ("q", q),
-            ("prefix", LikePattern.Escape(q) + "%"), ("word", $"% {LikePattern.Escape(q)}%"), ("inactive", includeInactive), ("limit", limit ?? DefaultLimit));
-
-        // One character is enough for an exact code or barcode only.
-        return q.Length < 2 && items.Count == 0
-            ? Result<IReadOnlyList<MedicineListItem>>.Failure(CatalogErrors.SearchQueryTooShort)
-            : Result<IReadOnlyList<MedicineListItem>>.Success(items);
+        return await s.QueryAsync(sql, MedicineListItem.Map,
+            ("o", organizationId), ("b", branchId), ("code", typed.ToUpperInvariant()), ("barcode", Barcode.Normalize(typed)), ("q", q),
+            ("prefix", LikePattern.Escape(q) + "%"), ("word", $"% {LikePattern.Escape(q)}%"), ("inactive", includeInactive), ("limit", limit));
     }
 }

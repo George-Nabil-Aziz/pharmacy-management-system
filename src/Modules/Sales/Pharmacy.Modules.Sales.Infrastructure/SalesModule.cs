@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.Modules.Organization.Contracts;
 using Pharmacy.Modules.Sales.Infrastructure.CashSessions;
 using Pharmacy.Modules.Sales.Infrastructure.Endpoints;
+using Pharmacy.Modules.Sales.Infrastructure.Pricing;
 
 namespace Pharmacy.Modules.Sales.Infrastructure;
 
@@ -16,8 +17,12 @@ public static class SalesModule
             .AddSingleton<CashInOut>()
             .AddSingleton<CashSessionCloser>()
             .AddSingleton<CashSessionReports>()
+            .AddSingleton<PosMedicines>()
+            .AddSingleton<CartReader>()
+            .AddSingleton<DiscountApprovals>()
+            .AddSingleton<QuoteService>()
             .AddSingleton<IOpenCashSessionCheck, OpenCashSessionCheck>();
 
     public static IEndpointRouteBuilder MapSalesEndpoints(this IEndpointRouteBuilder app)
-        => app.MapCashSessionEndpoints();
+        => app.MapCashSessionEndpoints().MapPosEndpoints();
 }

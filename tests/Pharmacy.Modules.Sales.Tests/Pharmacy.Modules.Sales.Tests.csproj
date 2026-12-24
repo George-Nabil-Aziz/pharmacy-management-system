@@ -23,4 +23,8 @@
     <ProjectReference Include="..\..\src\Modules\Sales\Pharmacy.Modules.Sales.Domain\Pharmacy.Modules.Sales.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="pricing-vectors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

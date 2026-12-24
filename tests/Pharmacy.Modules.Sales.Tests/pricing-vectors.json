@@ -1,0 +1,112 @@
+{
+  "pricing": [
+    {
+      "name": "SPEC-06 §7.2 worked example, prices without tax (US-06-05-AC1, US-06-06-AC2)",
+      "pricesIncludeTax": false,
+      "lines": [
+        { "parts": [{ "unitPrice": "85.5000", "quantity": 2 }], "taxRatePercent": "0", "discount": { "type": "Percent", "value": "10.00" } },
+        { "parts": [{ "unitPrice": "6.0000", "quantity": 7 }], "taxRatePercent": "14" },
+        { "parts": [{ "unitPrice": "12.3450", "quantity": 5 }], "taxRatePercent": "14" }
+      ],
+      "invoiceDiscount": { "type": "Amount", "value": "10.00" },
+      "expected": {
+        "lines": [
+          { "gross": "171.00", "lineDiscount": "17.10", "invoiceDiscountShare": "5.97", "discountExTax": "23.07", "net": "147.93", "tax": "0.00", "total": "147.93" },
+          { "gross": "42.00", "lineDiscount": "0.00", "invoiceDiscountShare": "1.63", "discountExTax": "1.63", "net": "40.37", "tax": "5.65", "total": "46.02" },
+          { "gross": "61.73", "lineDiscount": "0.00", "invoiceDiscountShare": "2.40", "discountExTax": "2.40", "net": "59.33", "tax": "8.31", "total": "67.64" }
+        ],
+        "gross": "274.73", "lineDiscounts": "17.10", "invoiceDiscount": "10.00", "net": "247.63", "tax": "13.96", "total": "261.59", "discountPercent": "10.00"
+      }
+    },
+    {
+      "name": "SPEC-06 §7.2 line 2 with prices including tax (US-06-05-AC2)",
+      "pricesIncludeTax": true,
+      "lines": [{ "parts": [{ "unitPrice": "6.0000", "quantity": 7 }], "taxRatePercent": "14", "discount": { "type": "Amount", "value": "1.63" } }],
+      "expected": {
+        "lines": [{ "gross": "42.00", "lineDiscount": "1.63", "invoiceDiscountShare": "0.00", "discountExTax": "1.43", "net": "35.41", "tax": "4.96", "total": "40.37" }],
+        "gross": "42.00", "lineDiscounts": "1.63", "invoiceDiscount": "0.00", "net": "35.41", "tax": "4.96", "total": "40.37", "discountPercent": "3.89"
+      }
+    },
+    {
+      "name": "A line discount of 5% (US-06-06-AC1)",
+      "pricesIncludeTax": false,
+      "lines": [{ "parts": [{ "unitPrice": "85.5000", "quantity": 2 }], "taxRatePercent": "0", "discount": { "type": "Percent", "value": "5" } }],
+      "expected": {
+        "lines": [{ "gross": "171.00", "lineDiscount": "8.55", "invoiceDiscountShare": "0.00", "discountExTax": "8.55", "net": "162.45", "tax": "0.00", "total": "162.45" }],
+        "gross": "171.00", "lineDiscounts": "8.55", "invoiceDiscount": "0.00", "net": "162.45", "tax": "0.00", "total": "162.45", "discountPercent": "5.00"
+      }
+    },
+    {
+      "name": "The same line discount as an amount (US-06-06-AC1)",
+      "pricesIncludeTax": false,
+      "lines": [{ "parts": [{ "unitPrice": "85.5000", "quantity": 2 }], "taxRatePercent": "0", "discount": { "type": "Amount", "value": "8.55" } }],
+      "expected": {
+        "lines": [{ "gross": "171.00", "lineDiscount": "8.55", "invoiceDiscountShare": "0.00", "discountExTax": "8.55", "net": "162.45", "tax": "0.00", "total": "162.45" }],
+        "gross": "171.00", "lineDiscounts": "8.55", "invoiceDiscount": "0.00", "net": "162.45", "tax": "0.00", "total": "162.45", "discountPercent": "5.00"
+      }
+    },
+    {
+      "name": "One piaster on two equal lines goes to the first (US-06-06-AC2)",
+      "pricesIncludeTax": false,
+      "lines": [
+        { "parts": [{ "unitPrice": "5.0000", "quantity": 1 }], "taxRatePercent": "0" },
+        { "parts": [{ "unitPrice": "5.0000", "quantity": 1 }], "taxRatePercent": "0" }
+      ],
+      "invoiceDiscount": { "type": "Amount", "value": "0.01" },
+      "expected": {
+        "lines": [
+          { "gross": "5.00", "lineDiscount": "0.00", "invoiceDiscountShare": "0.01", "discountExTax": "0.01", "net": "4.99", "tax": "0.00", "total": "4.99" },
+          { "gross": "5.00", "lineDiscount": "0.00", "invoiceDiscountShare": "0.00", "discountExTax": "0.00", "net": "5.00", "tax": "0.00", "total": "5.00" }
+        ],
+        "gross": "10.00", "lineDiscounts": "0.00", "invoiceDiscount": "0.01", "net": "9.99", "tax": "0.00", "total": "9.99", "discountPercent": "0.10"
+      }
+    },
+    {
+      "name": "A tax of exactly half a piaster rounds up: 0.125 is 0.13 (US-06-05 edge case)",
+      "pricesIncludeTax": false,
+      "lines": [{ "parts": [{ "unitPrice": "1.2500", "quantity": 1 }], "taxRatePercent": "10" }],
+      "expected": {
+        "lines": [{ "gross": "1.25", "lineDiscount": "0.00", "invoiceDiscountShare": "0.00", "discountExTax": "0.00", "net": "1.25", "tax": "0.13", "total": "1.38" }],
+        "gross": "1.25", "lineDiscounts": "0.00", "invoiceDiscount": "0.00", "net": "1.25", "tax": "0.13", "total": "1.38", "discountPercent": "0.00"
+      }
+    },
+    {
+      "name": "100% discount with prices including tax (US-06-05 edge case)",
+      "pricesIncludeTax": true,
+      "lines": [{ "parts": [{ "unitPrice": "11.4000", "quantity": 1 }], "taxRatePercent": "14" }],
+      "invoiceDiscount": { "type": "Percent", "value": "100" },
+      "expected": {
+        "lines": [{ "gross": "11.40", "lineDiscount": "0.00", "invoiceDiscountShare": "11.40", "discountExTax": "10.00", "net": "0.00", "tax": "0.00", "total": "0.00" }],
+        "gross": "11.40", "lineDiscounts": "0.00", "invoiceDiscount": "11.40", "net": "0.00", "tax": "0.00", "total": "0.00", "discountPercent": "100.00"
+      }
+    },
+    {
+      "name": "Two batch prices in one cart line become two lines; an amount discount is shared by gross (BR-06-033)",
+      "pricesIncludeTax": false,
+      "lines": [{ "parts": [{ "unitPrice": "9.5000", "quantity": 20 }, { "unitPrice": "9.0000", "quantity": 10 }], "taxRatePercent": "0", "discount": { "type": "Amount", "value": "10.00" } }],
+      "expected": {
+        "lines": [
+          { "gross": "190.00", "lineDiscount": "6.79", "invoiceDiscountShare": "0.00", "discountExTax": "6.79", "net": "183.21", "tax": "0.00", "total": "183.21" },
+          { "gross": "90.00", "lineDiscount": "3.21", "invoiceDiscountShare": "0.00", "discountExTax": "3.21", "net": "86.79", "tax": "0.00", "total": "86.79" }
+        ],
+        "gross": "280.00", "lineDiscounts": "10.00", "invoiceDiscount": "0.00", "net": "270.00", "tax": "0.00", "total": "270.00", "discountPercent": "3.58"
+      }
+    },
+    {
+      "name": "Two batch prices with a percent discount: the percentage applies to both lines (BR-06-033)",
+      "pricesIncludeTax": false,
+      "lines": [{ "parts": [{ "unitPrice": "9.5000", "quantity": 20 }, { "unitPrice": "9.0000", "quantity": 10 }], "taxRatePercent": "0", "discount": { "type": "Percent", "value": "5" } }],
+      "expected": {
+        "lines": [
+          { "gross": "190.00", "lineDiscount": "9.50", "invoiceDiscountShare": "0.00", "discountExTax": "9.50", "net": "180.50", "tax": "0.00", "total": "180.50" },
+          { "gross": "90.00", "lineDiscount": "4.50", "invoiceDiscountShare": "0.00", "discountExTax": "4.50", "net": "85.50", "tax": "0.00", "total": "85.50" }
+        ],
+        "gross": "280.00", "lineDiscounts": "14.00", "invoiceDiscount": "0.00", "net": "266.00", "tax": "0.00", "total": "266.00", "discountPercent": "5.00"
+      }
+    }
+  ],
+  "discountOverride": [
+    { "cartId": "0193a1c2-0000-7000-8000-00000000000a", "approvedPercent": "10", "text": "DiscountAboveLimit|0193a1c2-0000-7000-8000-00000000000a|10.00", "hash": "94fce8a30382827624eb2278a650e71f6c0f2f7b164ef891d734047ad8f57328" },
+    { "cartId": "0193a1c2-0000-7000-8000-00000000000a", "approvedPercent": "7.5", "text": "DiscountAboveLimit|0193a1c2-0000-7000-8000-00000000000a|7.50", "hash": "47b14e876f9974f1cec3175577d3ad19c6695db6ca0eb9a0fe9374673a587071" }
+  ]
+}
