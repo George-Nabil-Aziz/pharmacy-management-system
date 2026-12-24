@@ -29,6 +29,7 @@
     <Project Path="tests/Pharmacy.IntegrationTests/Pharmacy.IntegrationTests.csproj" />
     <Project Path="tests/Pharmacy.Modules.Identity.Tests/Pharmacy.Modules.Identity.Tests.csproj" />
     <Project Path="tests/Pharmacy.Modules.Patients.Tests/Pharmacy.Modules.Patients.Tests.csproj" />
+    <Project Path="tests/Pharmacy.Modules.Prescriptions.Tests/Pharmacy.Modules.Prescriptions.Tests.csproj" />
     <Project Path="tests/Pharmacy.Modules.Procurement.Tests/Pharmacy.Modules.Procurement.Tests.csproj" />
     <Project Path="tests/Pharmacy.Modules.Catalog.Tests/Pharmacy.Modules.Catalog.Tests.csproj" />
     <Project Path="tests/Pharmacy.TestKit/Pharmacy.TestKit.csproj" />

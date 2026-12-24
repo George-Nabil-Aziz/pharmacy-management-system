@@ -1,0 +1,22 @@
+using Pharmacy.BuildingBlocks.Domain;
+
+namespace Pharmacy.Modules.Prescriptions.Infrastructure;
+
+/// <summary>Error catalog of the module (SPEC-08 §12). Errors of a single request field are field errors of a 400 instead.</summary>
+internal static class PrescriptionErrors
+{
+    public static readonly Error NotFound = new("PRESCRIPTIONS.NOT_FOUND", "The record was not found.", ErrorKind.NotFound);
+    public static readonly Error InvalidStatus = new("PRESCRIPTIONS.INVALID_STATUS_TRANSITION", "This is not possible in the current status.", ErrorKind.Conflict);
+    public static readonly Error ImmutableAfterDispensing = new("PRESCRIPTIONS.IMMUTABLE_AFTER_DISPENSING", "The prescription cannot change after something was dispensed.", ErrorKind.Conflict);
+    public static readonly Error DateInFuture = Unprocessable("DATE_IN_FUTURE", "The prescription date is in the future.");
+    public static readonly Error AlreadyExpired = Unprocessable("ALREADY_EXPIRED", "The prescription is no longer valid.");
+    public static readonly Error PrescriberInvalid = Unprocessable("PRESCRIBER_INVALID", "The prescriber was not found or is not active.");
+    public static readonly Error PatientInvalid = Unprocessable("PATIENT_INVALID", "The patient was not found or is not active.");
+    public static readonly Error MedicineInvalid = Unprocessable("MEDICINE_INVALID", "The medicine was not found or is not active.");
+    public static readonly Error ItemLimitReached = Unprocessable("ITEM_LIMIT_REACHED", "A prescription can have at most 30 items.");
+
+    /// <summary>The code of the Patients module, because it is the same refusal.</summary>
+    public static readonly Error AccessLogUnavailable = new("PATIENTS.ACCESS_LOG_UNAVAILABLE", "Medical data cannot be shown because the access could not be recorded.", ErrorKind.Unavailable);
+
+    private static Error Unprocessable(string name, string message) => new("PRESCRIPTIONS." + name, message, ErrorKind.Unprocessable);
+}
