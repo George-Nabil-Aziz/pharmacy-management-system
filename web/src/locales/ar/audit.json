@@ -45,7 +45,9 @@
     "Supplier": "مورد",
     "SupplierContact": "جهة اتصال لمورد",
     "Patient": "مريض",
-    "PatientAllergy": "حساسية مريض"
+    "PatientAllergy": "حساسية مريض",
+    "Medicine": "دواء",
+    "TaxCategory": "فئة ضريبة"
   },
   "fields": {
     "fullName": "الاسم الكامل",
@@ -83,6 +85,20 @@
     "permission": "الصلاحية",
     "contextType": "نوع العملية",
     "approvedBy": "معرّف من وافق",
-    "refusal": "سبب الرفض"
+    "refusal": "سبب الرفض",
+    "tradeNameEn": "الاسم التجاري بالإنجليزية",
+    "prescriptionClass": "التصنيف",
+    "packSize": "حجم العبوة",
+    "packPrice": "سعر العبوة",
+    "baseUnitPrice": "سعر الوحدة",
+    "barcodes": "الباركودات",
+    "ratePercent": "نسبة الضريبة",
+    "requiresReview": "تحتاج مراجعة",
+    "isDefault": "الافتراضية",
+    "isActive": "نشط",
+    "deactivationReason": "سبب الإيقاف",
+    "onHand": "الكمية بالمخزون",
+    "format": "نوع الباركود",
+    "isPrimary": "الأساسي"
   }
 }

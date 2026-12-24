@@ -45,7 +45,9 @@
     "Supplier": "Supplier",
     "SupplierContact": "Supplier contact",
     "Patient": "Patient",
-    "PatientAllergy": "Patient allergy"
+    "PatientAllergy": "Patient allergy",
+    "Medicine": "Medicine",
+    "TaxCategory": "Tax category"
   },
   "fields": {
     "fullName": "Full name",
@@ -83,6 +85,20 @@
     "permission": "Permission",
     "contextType": "Kind of operation",
     "approvedBy": "Approver ID",
-    "refusal": "Reason refused"
+    "refusal": "Reason refused",
+    "tradeNameEn": "Trade name in English",
+    "prescriptionClass": "Classification",
+    "packSize": "Pack size",
+    "packPrice": "Pack price",
+    "baseUnitPrice": "Unit price",
+    "barcodes": "Barcodes",
+    "ratePercent": "Tax rate",
+    "requiresReview": "Needs review",
+    "isDefault": "Default",
+    "isActive": "Active",
+    "deactivationReason": "Reason for deactivation",
+    "onHand": "Quantity in stock",
+    "format": "Kind of barcode",
+    "isPrimary": "Primary"
   }
 }

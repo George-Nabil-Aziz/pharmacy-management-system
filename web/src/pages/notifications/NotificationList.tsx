@@ -23,7 +23,7 @@ export function NotificationList({ rows }: { rows: Notification[] }) {
       <ul className="divide-y divide-line">
         {rows.map((n) => {
           const { title, body } = text(n);
-          const page = entityPath(n.entity);
+          const page = entityPath(n.entity, n.branchId);
           return (
             <li key={n.id} className="space-y-2 p-4">
               <p className="flex flex-wrap items-center gap-2">

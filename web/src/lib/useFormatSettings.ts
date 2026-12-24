@@ -21,6 +21,12 @@ export function useOrganizationSettings() {
   return useQuery({ queryKey: ORGANIZATION_SETTINGS, queryFn: () => apiFetchWithEtag<{ items: Setting[] }>('/settings/organization') });
 }
 
+/** One setting of the organization, or `fallback` until the settings are there. */
+export function useOrganizationSetting<T>(key: string, fallback: T): T {
+  const items = useOrganizationSettings().data?.data.items;
+  return (items?.find((i) => i.key === key)?.value as T | undefined) ?? fallback;
+}
+
 /** How to show dates, numbers and money to this user: pass it to the functions of lib/format. */
 export function useFormatSettings(): FormatSettings {
   const language = usePreferences((s) => s.language);

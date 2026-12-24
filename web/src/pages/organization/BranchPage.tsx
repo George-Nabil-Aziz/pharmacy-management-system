@@ -11,7 +11,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { ContactFields } from './ContactFields';
 import { contactFields, filled, optional } from './profile';
-import { RecordForm } from './RecordForm';
+import { RecordForm } from '../../ui/RecordForm';
 
 const TIME_ZONES = Intl.supportedValuesOf('timeZone');
 

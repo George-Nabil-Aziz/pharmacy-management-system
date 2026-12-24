@@ -3,22 +3,20 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { apiFetch } from '../../api/client';
 import { useApiForm } from '../../lib/useApiForm';
-import { SelectField, TextAreaField } from '../../ui/Field';
+import { SelectField } from '../../ui/Field';
 import { FormDialog } from '../../ui/FormDialog';
-
-const reason = z.string().trim().min(3, 'IDENTITY.REASON_REQUIRED').max(500, 'IDENTITY.REASON_REQUIRED');
+import { ReasonDialog } from '../../ui/ReasonDialog';
 
 export function DeactivateDialog({ userId, onDone, onClose }: { userId: string; onDone: () => void; onClose: () => void }) {
   const { t } = useTranslation('users');
-  const { register, onSubmit, errorOf, failure, busy } = useApiForm(z.object({ reason }), { reason: '' }, async (body) => {
-    await apiFetch(`/users/${userId}/deactivate`, { method: 'POST', body });
+  const deactivate = async (reason: string) => {
+    await apiFetch(`/users/${userId}/deactivate`, { method: 'POST', body: { reason } });
     onDone();
-  });
+  };
   return (
-    <FormDialog title={t('deactivate')} onSubmit={onSubmit} failure={failure} busy={busy} onClose={onClose} submitLabel={t('deactivate')} danger>
+    <ReasonDialog title={t('deactivate')} rule={{ min: 3, max: 500, code: 'IDENTITY.REASON_REQUIRED' }} onSubmit={deactivate} onClose={onClose} danger>
       <p>{t('deactivateHelp')}</p>
-      <TextAreaField label={t('reason')} maxLength={500} error={errorOf('reason')} {...register('reason')} />
-    </FormDialog>
+    </ReasonDialog>
   );
 }
 

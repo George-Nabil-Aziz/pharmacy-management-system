@@ -22,6 +22,11 @@ const OrganizationSettingsPage = lazyPage(() => import('./pages/settings/Setting
 const BranchSettingsPage = lazyPage(() => import('./pages/settings/SettingsPages'), 'BranchSettingsPage');
 const AuditPage = lazyPage(() => import('./pages/audit/AuditPage'), 'AuditPage');
 const NotificationsPage = lazyPage(() => import('./pages/notifications/NotificationsPage'), 'NotificationsPage');
+const MedicinesPage = lazyPage(() => import('./pages/catalog/MedicinesPage'), 'MedicinesPage');
+const NewMedicinePage = lazyPage(() => import('./pages/catalog/NewMedicinePage'), 'NewMedicinePage');
+const MedicinePage = lazyPage(() => import('./pages/catalog/MedicinePage'), 'MedicinePage');
+const EditMedicinePage = lazyPage(() => import('./pages/catalog/EditMedicinePage'), 'EditMedicinePage');
+const ReferenceDataPage = lazyPage(() => import('./pages/catalog/ReferenceDataPage'), 'ReferenceDataPage');
 
 /** A page for users with one permission. */
 const only = (permission: string, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
@@ -48,6 +53,11 @@ export const routes: RouteObject[] = [
             children: [
               { path: '/', element: <HomePage /> },
               { path: '/settings/account', element: <AccountPage /> },
+              only('catalog.medicines.read', '/catalog/medicines', <MedicinesPage />),
+              only('catalog.medicines.create', '/catalog/medicines/new', <NewMedicinePage />),
+              only('catalog.medicines.read', '/catalog/medicines/:medicineId', <MedicinePage />),
+              only('catalog.medicines.update', '/catalog/medicines/:medicineId/edit', <EditMedicinePage />),
+              only('catalog.medicines.read', '/catalog/reference-data/:list', <ReferenceDataPage />),
               only('identity.users.read', '/settings/users', <UsersPage />),
               only('identity.users.create', '/settings/users/new', <NewUserPage />),
               only('identity.users.read', '/settings/users/:userId', <UserPage />),

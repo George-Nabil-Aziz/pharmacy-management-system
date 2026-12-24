@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { apiFetch } from '../../api/client';
-import { useSession, type Me } from '../../auth/session';
+import { useCan, useSession, type Me } from '../../auth/session';
 import { toWesternDigits } from '../../lib/format';
+import type { Page } from '../../ui/DataTable';
 
 export interface Role {
   id: string;
@@ -38,6 +40,19 @@ export const OWNER = 'OWNER';
 
 export function useRoles(enabled = true) {
   return useQuery({ queryKey: ['org', 'roles'], queryFn: () => apiFetch<Role[]>('/roles'), enabled });
+}
+
+/** The users to choose from in a filter; undefined for someone who may not see users. */
+export function useUserList(): User[] | undefined {
+  const enabled = useCan('identity.users.read');
+  return useQuery({ queryKey: [...USERS, 'names'], queryFn: () => apiFetch<Page<User>>('/users?pageSize=100'), enabled }).data?.items;
+}
+
+/** The name of a user by id; null for someone who may not see users. */
+export function useUserNames(): ((id: string) => string) | null {
+  const { t } = useTranslation('users');
+  const users = useUserList();
+  return users ? (id) => users.find((u) => u.id === id)?.fullName ?? t('unknownUser') : null;
 }
 
 /** The roles this user may offer: only an owner makes another owner. The server also refuses a role with more access than one's own. */

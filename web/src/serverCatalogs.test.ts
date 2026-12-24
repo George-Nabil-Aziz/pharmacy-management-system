@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import i18n from './i18n';
 import { GOVERNORATES } from './pages/organization/profile';
 import { NOTIFICATION_TYPES } from './pages/notifications/notifications';
+import { CLASSES, STORAGE, STRENGTH_UNITS } from './pages/catalog/catalog';
 import { AREAS } from './pages/settings/settings';
 
 // Lists the server owns and this application translates, read from its source so that neither side can forget the other.
-const files = import.meta.glob<string>(['../../src/Modules/{Identity,Organization,Platform}/**/*.cs', '../../src/BuildingBlocks/**/*.cs', '!**/obj/**'], { eager: true, query: '?raw', import: 'default' });
+const files = import.meta.glob<string>(['../../src/Modules/{Identity,Organization,Platform,Catalog}/**/*.cs', '../../src/BuildingBlocks/**/*.cs', '!**/obj/**'], { eager: true, query: '?raw', import: 'default' });
 const source = (name: string) => files[Object.keys(files).find((path) => path.endsWith(`/${name}`))!];
 const all = (text: string, pattern: RegExp) => [...new Set([...text.matchAll(pattern)].map((m) => m[1]))];
 const untranslated = (ns: string, keys: string[]) => keys.filter((key) => !i18n.exists(key, { ns, lng: 'ar', fallbackLng: [], keySeparator: false }));
@@ -19,7 +20,7 @@ describe('server lists have names here', () => {
   });
 
   it('error codes', () => {
-    const codes = all(Object.values(files).join('\n'), /"((?:COMMON|IDENTITY|ORG|SETTINGS|AUDIT|NOTIFICATIONS)\.[A-Z_]+)"/g).filter((code) => !auditEvents.includes(code));
+    const codes = all(Object.values(files).join('\n'), /"((?:COMMON|IDENTITY|ORG|SETTINGS|AUDIT|NOTIFICATIONS|CATALOG)\.[A-Z_]+)"/g).filter((code) => !auditEvents.includes(code));
     expect(codes.length).toBeGreaterThan(50);
     expect(untranslated('errors', codes)).toEqual([]);
   });
@@ -42,6 +43,14 @@ describe('server lists have names here', () => {
       const used = all(i18n.t(`notifications:${name}.body`, { skipInterpolation: true }), /\{\{(\w+)\}\}/g);
       expect(all(parameters, /"(\w+)"/g), name).toEqual(expect.arrayContaining(used));
     }
+  });
+
+  it('choices of a medicine', () => {
+    const values = source('MedicineValues.cs').split('class StorageCondition');
+    expect(all(values[0], /const string \w+ = "(\w+)"/g)).toEqual([...CLASSES]);
+    expect(all(values[1], /const string \w+ = "(\w+)"/g)).toEqual([...STORAGE]);
+    expect(all(source('Composition.cs').split('StrengthUnits')[1].split('];')[0], /"([^"]+)"/g)).toEqual([...STRENGTH_UNITS]);
+    expect([...CLASSES.map((c) => `classes.${c}`), ...STORAGE.map((s) => `storages.${s}`)].filter((key) => !i18n.exists(`catalog:${key}`))).toEqual([]);
   });
 
   it('governorates and permission areas', () => {
