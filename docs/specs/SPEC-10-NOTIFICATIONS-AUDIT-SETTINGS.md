@@ -344,6 +344,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 66 | `IDENTITY.INVITATION_RESENT` | SPEC-01 | Invitation link sent again (revoking an invitation is `IDENTITY.USER_DEACTIVATED`) | user id | SEC |
 | 67 | `IDENTITY.OVERRIDE_GRANTED` / `IDENTITY.OVERRIDE_DENIED` | SPEC-01 | Manager override requested at the POS | override id, approver id, permission, context type, refusal reason | SEC |
 | 68 | `IDENTITY.OVERRIDE_CONSUMED` | SPEC-01 | Manager override used by a document | override id, approver id, permission, document type and id | SEC |
+| 69 | `SALES.CASH_SESSION_OPENED` | SPEC-06 | Cash session opened | session id, opening float | FIN |
 
 Owner specs may add events; any addition must be registered here (via change to this spec) before it can be written (FR-10-006).
 
