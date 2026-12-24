@@ -28,11 +28,14 @@ public sealed class ReceiptReader(Db db, ICatalogQueries catalog)
 
     /// <summary>
     /// Locks the receipt until the transaction ends, so that changes, posting and reversal of one receipt run one after the
-    /// other, and returns it as it is then. Null when the branch has no such receipt.
+    /// other, and returns it as it is then. The supplier keeps its status until then. Null when the branch has no such receipt.
     /// </summary>
     internal async Task<ReceiptView?> LockAsync(DbSession s, Actor actor, Guid branchId, Guid id)
     {
-        await s.ExecuteAsync("SELECT 1 FROM procurement.goods_receipts WHERE organization_id = @o AND branch_id = @b AND id = @id FOR UPDATE", ("o", actor.OrganizationId), ("b", branchId), ("id", id));
+        await s.ExecuteAsync("""
+            SELECT 1 FROM procurement.goods_receipts r JOIN procurement.suppliers s ON s.organization_id = r.organization_id AND s.id = r.supplier_id
+            WHERE r.organization_id = @o AND r.branch_id = @b AND r.id = @id FOR UPDATE OF r FOR SHARE OF s
+            """, ("o", actor.OrganizationId), ("b", branchId), ("id", id));
         return await ReadAsync(s, actor, branchId, id);
     }
 }

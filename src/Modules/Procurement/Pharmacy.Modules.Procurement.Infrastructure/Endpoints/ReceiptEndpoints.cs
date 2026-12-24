@@ -34,6 +34,12 @@ public static class ReceiptEndpoints
         receipts.MapPost("{id:guid}/validate", async (Guid branchId, Guid id, HttpContext http, ReceiptDraftService drafts, CancellationToken ct)
             => http.Reply(await drafts.ValidateAsync(http.Actor(), branchId, id, ct))).RequirePermission(Create);
 
+        receipts.MapPost("{id:guid}/post", async (Guid branchId, Guid id, HttpContext http, ReceiptPostingService posting, CancellationToken ct)
+            => http.Reply(await posting.PostAsync(http.Actor(), branchId, id, http.IfMatch(), http.IdempotentRequest(), ct), r => r.Etag)).RequirePermission("procurement.receipts.post").RequireIdempotencyKey();
+
+        receipts.MapPost("{id:guid}/reverse", async (Guid branchId, Guid id, ReasonRequest body, HttpContext http, ReceiptPostingService posting, CancellationToken ct)
+            => http.Reply(await posting.ReverseAsync(http.Actor(), branchId, id, body.Reason, http.IdempotentRequest(), ct), r => r.Etag)).RequirePermission("procurement.receipts.reverse").RequireIdempotencyKey();
+
         return app;
     }
 }

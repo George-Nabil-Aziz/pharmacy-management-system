@@ -14,7 +14,8 @@ public static class ProcurementModule
             .AddSingleton<SupplierService>()
             .AddSingleton<SupplierContactService>()
             .AddSingleton<ReceiptReader>()
-            .AddSingleton<ReceiptDraftService>();
+            .AddSingleton<ReceiptDraftService>()
+            .AddSingleton<ReceiptPostingService>();
 
     public static IEndpointRouteBuilder MapProcurementEndpoints(this IEndpointRouteBuilder app)
         => app.MapSupplierEndpoints().MapReceiptEndpoints();
