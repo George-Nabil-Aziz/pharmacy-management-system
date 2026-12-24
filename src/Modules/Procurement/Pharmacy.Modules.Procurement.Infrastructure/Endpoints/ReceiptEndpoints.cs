@@ -17,6 +17,18 @@ public static class ReceiptEndpoints
     {
         var receipts = app.MapGroup("/api/v1/branches/{branchId}/goods-receipts");
 
+        receipts.MapGet("", async (Guid branchId, [AsParameters] ReceiptFilter filter, HttpContext http, ReceiptQueries queries, CancellationToken ct) =>
+        {
+            var page = await queries.ListAsync(http.Actor(), branchId, filter, ct);
+            return page.IsSuccess ? page.Value!.ToResult() : http.Problem(page.Error!);
+        }).RequirePermission(Read);
+
+        app.MapGet("/api/v1/branches/{branchId}/purchase-history", (Guid branchId, [AsParameters] PurchaseHistoryFilter filter, HttpContext http, PurchaseHistory history, CancellationToken ct)
+            => HistoryAsync(branchId, filter, http, history, ct)).RequirePermission(Read);
+
+        app.MapGet("/api/v1/purchase-history", ([AsParameters] PurchaseHistoryFilter filter, HttpContext http, PurchaseHistory history, CancellationToken ct)
+            => HistoryAsync(null, filter, http, history, ct)).RequirePermission(Read);
+
         receipts.MapGet("{id:guid}", async (Guid branchId, Guid id, HttpContext http, ReceiptReader reader, CancellationToken ct)
             => http.Reply(await reader.GetAsync(http.Actor(), branchId, id, ct), r => r.Etag)).RequirePermission(Read);
 
@@ -41,5 +53,11 @@ public static class ReceiptEndpoints
             => http.Reply(await posting.ReverseAsync(http.Actor(), branchId, id, body.Reason, http.IdempotentRequest(), ct), r => r.Etag)).RequirePermission("procurement.receipts.reverse").RequireIdempotencyKey();
 
         return app;
+    }
+
+    private static async Task<IResult> HistoryAsync(Guid? branchId, PurchaseHistoryFilter filter, HttpContext http, PurchaseHistory history, CancellationToken ct)
+    {
+        var page = await history.ListAsync(http.Actor(), branchId, filter, ct);
+        return page.IsSuccess ? page.Value!.ToResult() : http.Problem(page.Error!);
     }
 }

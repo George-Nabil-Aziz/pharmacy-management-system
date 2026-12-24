@@ -8,8 +8,15 @@ namespace Pharmacy.Modules.Procurement.Infrastructure.Receipts;
 /// <summary>Reads one goods receipt of a branch.</summary>
 public sealed class ReceiptReader(Db db, ICatalogQueries catalog)
 {
+    /// <summary>For reads of several statements without a lock: all of them see the same moment, so an edit in between cannot mix two versions.</summary>
+    internal const string OneSnapshot = "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ";
+
     public Task<Result<ReceiptView>> GetAsync(Actor actor, Guid branchId, Guid id, CancellationToken ct)
-        => db.TransactAsync(async s => await ReadAsync(s, actor, branchId, id) is { } receipt ? Result<ReceiptView>.Success(receipt) : Result<ReceiptView>.Failure(ReceiptErrors.NotFound), ct);
+        => db.TransactAsync(async s =>
+        {
+            await s.ExecuteAsync(OneSnapshot);
+            return await ReadAsync(s, actor, branchId, id) is { } receipt ? Result<ReceiptView>.Success(receipt) : Result<ReceiptView>.Failure(ReceiptErrors.NotFound);
+        }, ct);
 
     /// <summary>The receipt, or null. Works in a transaction, so that the catalog reads on the same connection.</summary>
     internal async Task<ReceiptView?> ReadAsync(DbSession s, Actor actor, Guid branchId, Guid id)
