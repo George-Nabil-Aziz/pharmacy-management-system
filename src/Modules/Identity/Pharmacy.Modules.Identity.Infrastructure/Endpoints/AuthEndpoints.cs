@@ -113,6 +113,7 @@ public static class AuthEndpoints
         app.MapRoleEndpoints();
         app.MapUserEndpoints();
         app.MapInvitationEndpoints();
+        app.MapSessionEndpoints();
 
         return app;
     }
@@ -128,6 +129,6 @@ public static class AuthEndpoints
             IsEssential = true,
         });
 
-    private static void ClearRefreshCookie(HttpContext http)
+    internal static void ClearRefreshCookie(HttpContext http)
         => http.Response.Cookies.Delete(RefreshCookie, new CookieOptions { HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = CookiePath });
 }

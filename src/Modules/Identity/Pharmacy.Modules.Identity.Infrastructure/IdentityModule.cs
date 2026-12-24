@@ -42,6 +42,7 @@ public static class IdentityModule
         services.AddSingleton<UserStatus>();
         services.AddSingleton(sp => ActivatorUtilities.CreateInstance<Invitations>(sp, publicUrl));
         services.AddSingleton<LoginHistory>();
+        services.AddSingleton<SessionManagement>();
         services.AddSingleton(sp => ActivatorUtilities.CreateInstance<PasswordResets>(sp, publicUrl));
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
