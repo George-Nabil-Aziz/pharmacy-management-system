@@ -1,11 +1,11 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Npgsql;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Identity.Domain;
 using Pharmacy.Modules.Identity.Infrastructure;
+using Pharmacy.Modules.Organization.Domain;
 
 namespace Pharmacy.Host.Bootstrap;
 
@@ -25,11 +25,8 @@ public sealed record ProvisioningResult(Guid OrganizationId, Guid BranchId, Guid
 /// organization, so a second one is refused unless explicitly allowed (ADR-011, DEFERRED-SCOPE D-01).
 /// Settings are not written: absent rows mean the registry defaults apply.
 /// </summary>
-public sealed partial class OrganizationProvisioner(string connectionString, TimeProvider clock)
+public sealed class OrganizationProvisioner(string connectionString, TimeProvider clock)
 {
-    [GeneratedRegex("^[A-Z0-9]{3,8}$")]
-    private static partial Regex BranchCodePattern();
-
     public async Task<Result<ProvisioningResult>> ProvisionAsync(ProvisioningDefinition definition, bool allowAdditionalOrganization, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -112,8 +109,8 @@ public sealed partial class OrganizationProvisioner(string connectionString, Tim
 
         if (string.IsNullOrWhiteSpace(definition.Organization.Name)) Add("organization.name", "COMMON.REQUIRED");
         if (string.IsNullOrWhiteSpace(definition.Branch.Name)) Add("branch.name", "COMMON.REQUIRED");
-        if (!BranchCodePattern().IsMatch(definition.Branch.Code ?? string.Empty)) Add("branch.code", "ORG.BRANCH_CODE_INVALID");
-        if (!IsKnownTimeZone(definition.Branch.TimeZone)) Add("branch.timeZone", "ORG.TIME_ZONE_INVALID");
+        if (!ProfileRules.IsBranchCode(definition.Branch.Code)) Add("branch.code", "ORG.BRANCH_CODE_INVALID");
+        if (!ProfileRules.IsTimeZone(definition.Branch.TimeZone)) Add("branch.timeZone", "ORG.TIME_ZONE_INVALID");
         if (string.IsNullOrWhiteSpace(definition.Owner.FullName)) Add("owner.fullName", "COMMON.REQUIRED");
         var email = EmailAddress.Normalize(definition.Owner.Email);
         if (email.Length is < 3 or > 254 || !email.Contains('@', StringComparison.Ordinal)) Add("owner.email", "COMMON.EMAIL_INVALID");
@@ -125,24 +122,5 @@ public sealed partial class OrganizationProvisioner(string connectionString, Tim
         return errors.Count == 0
             ? null
             : new Error("COMMON.VALIDATION_FAILED", "Validation failed.", ErrorKind.Validation, errors.ToDictionary(e => e.Key, e => e.Value.ToArray()));
-    }
-
-    private static bool IsKnownTimeZone(string? id)
-    {
-        // Accept IANA ids only (e.g. Africa/Cairo); Windows ids and free text such as "Cairo" are refused.
-        if (string.IsNullOrWhiteSpace(id) || !id.Contains('/', StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        try
-        {
-            TimeZoneInfo.FindSystemTimeZoneById(id);
-            return true;
-        }
-        catch (TimeZoneNotFoundException)
-        {
-            return false;
-        }
     }
 }

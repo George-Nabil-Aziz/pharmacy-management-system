@@ -1,143 +1,209 @@
+using System.Data.Common;
+using System.Reflection;
 using System.Text.Json;
 using FluentAssertions;
-using Npgsql;
-using Pharmacy.BuildingBlocks.Domain;
+using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.BuildingBlocks.Application;
+using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.Modules.Identity.Domain;
+using Pharmacy.Modules.Organization.Contracts;
 using Pharmacy.Modules.Organization.Infrastructure.Settings;
-using Pharmacy.TestKit;
 
 namespace Pharmacy.IntegrationTests;
 
-public sealed class SettingsTests(PostgreSqlFixture db) : IClassFixture<PostgreSqlFixture>
+/// <summary>US-10-17, US-10-18, US-10-19, US-02-05-AC5, US-02-07.</summary>
+public sealed class SettingsTests(TestPharmacy pharmacy) : IClassFixture<TestPharmacy>, IAsyncLifetime
 {
-    private readonly Guid _org = Guid.CreateVersion7();
-    private readonly Guid _branch = Guid.CreateVersion7();
-    private readonly Guid _actor = Guid.CreateVersion7();
+    private const string Organization = "/api/v1/settings/organization";
 
-    private SettingsService Service => new(db.ConnectionString);
+    private string Branch => $"/api/v1/branches/{pharmacy.BranchId}/settings";
 
-    private static JsonElement J<T>(T value) => JsonSerializer.SerializeToElement(value);
+    private ISettingsReader Reader => pharmacy.Factory.Services.GetRequiredService<ISettingsReader>();
 
-    [Fact] // FR-10-038: default -> organization -> branch
-    public async Task Effective_value_falls_back_from_branch_to_organization_to_default()
+    public async Task InitializeAsync() // every test starts from the defaults
     {
-        var service = Service;
-
-        var initial = (await service.GetAsync(_org, _branch, "NearExpiryThresholdDays")).Value!;
-        initial.Source.Should().Be(SettingSource.Default);
-        initial.Value.GetInt32().Should().Be(90);
-
-        (await service.SetBranchAsync(_org, _branch, _actor, "NearExpiryThresholdDays", J(60))).IsSuccess.Should().BeTrue();
-        var branch = (await service.GetAsync(_org, _branch, "NearExpiryThresholdDays")).Value!;
-        branch.Source.Should().Be(SettingSource.Branch);
-        branch.Value.GetInt32().Should().Be(60);
-
-        (await service.RemoveBranchOverrideAsync(_org, _branch, _actor, "NearExpiryThresholdDays")).IsSuccess.Should().BeTrue();
-        (await service.GetAsync(_org, _branch, "NearExpiryThresholdDays")).Value!.Source.Should().Be(SettingSource.Default);
+        await pharmacy.ExecuteAsync("DELETE FROM org.branch_settings");
+        await pharmacy.ExecuteAsync("DELETE FROM org.organization_settings");
     }
 
-    [Fact]
-    public async Task Organization_value_applies_to_every_branch_until_overridden()
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private static object Values(params (string Key, object? Value)[] values) => new { values = values.ToDictionary(v => v.Key, v => v.Value) };
+
+    private static JsonElement Item(ApiResponse view, string key) => view["items"].EnumerateArray().Single(i => i.GetProperty("key").GetString() == key);
+
+    /// <summary>Sends a change with the current ETag.</summary>
+    private static async Task<ApiResponse> PatchAsync(TestUser user, string url, params (string Key, object? Value)[] values)
+        => await user.PatchAsync(url, Values(values), (await user.GetAsync(url)).ETag);
+
+    private Task<T> ReadAsync<T>(Setting<T> setting, Guid? branch) => Reader.GetAsync(setting, pharmacy.OrganizationId, branch, CancellationToken.None);
+
+    [Fact] // US-02-07-AC1, TS-02-037
+    public async Task A_new_branch_has_the_documented_defaults()
     {
-        var service = Service;
-        (await service.SetOrganizationAsync(_org, _actor, "ReturnWindowDays", J(30))).IsSuccess.Should().BeTrue();
+        var view = await pharmacy.Owner.GetAsync(Branch);
 
-        var effective = (await service.GetAsync(_org, _branch, "ReturnWindowDays")).Value!;
-
-        effective.Source.Should().Be(SettingSource.Organization);
-        effective.Value.GetInt32().Should().Be(30);
+        view.Status.Should().Be(200);
+        view.ETag.Should().NotBeNull();
+        Item(view, "NearExpiryThresholdDays").GetProperty("value").GetInt32().Should().Be(90);
+        Item(view, "DoNotSellWindowDays").GetProperty("value").GetInt32().Should().Be(0);
+        Item(view, "AdjustmentApprovalThresholdAmount").GetProperty("value").GetString().Should().Be("1000.00");
+        Item(view, "ReceiptFooterAr").GetProperty("value").GetString().Should().BeEmpty();
+        Item(view, "ReceiptFooterEn").GetProperty("value").GetString().Should().BeEmpty();
+        Item(view, "DefaultTaxCategoryId").GetProperty("value").ValueKind.Should().Be(JsonValueKind.Null);
+        Item(view, "PricesIncludeTax").GetProperty("value").GetBoolean().Should().BeTrue();
+        Item(view, "PricesIncludeTax").GetProperty("overridable").GetBoolean().Should().BeFalse();
+        Item(view, "TransfersOutEnabled").GetProperty("value").GetBoolean().Should().BeTrue();
+        Item(view, "TransfersInEnabled").GetProperty("value").GetBoolean().Should().BeTrue();
+        view["items"].EnumerateArray().Should().OnlyContain(i => i.GetProperty("source").GetString() == "Default");
     }
 
-    [Fact]
-    public async Task Unknown_key_is_rejected()
+    [Fact] // FR-10-038, FR-10-042, US-10-18-AC1, US-10-19-AC1, TS-10-090, TS-10-094
+    public async Task The_branch_value_wins_over_the_organization_value_and_can_be_removed()
     {
-        var result = await Service.SetOrganizationAsync(_org, _actor, "NoSuchSetting", J(1));
+        (await PatchAsync(pharmacy.Owner, Organization, ("NearExpiryThresholdDays", 100))).Status.Should().Be(200);
+        var inherited = Item(await pharmacy.Owner.GetAsync(Branch), "NearExpiryThresholdDays");
+        inherited.GetProperty("value").GetInt32().Should().Be(100);
+        inherited.GetProperty("source").GetString().Should().Be("Organization");
 
-        result.Error!.Code.Should().Be("SETTINGS.UNKNOWN_KEY");
+        var changed = await PatchAsync(pharmacy.Owner, Branch, ("NearExpiryThresholdDays", 60));
+        var own = Item(changed, "NearExpiryThresholdDays");
+        own.GetProperty("value").GetInt32().Should().Be(60);
+        own.GetProperty("source").GetString().Should().Be("Branch");
+        own.GetProperty("inheritedValue").GetInt32().Should().Be(100);
+        (await ReadAsync(PharmacySettings.NearExpiryThresholdDays, pharmacy.BranchId)).Should().Be(60);
+        (await ReadAsync(PharmacySettings.NearExpiryThresholdDays, pharmacy.OtherBranchId)).Should().Be(100);
+        (await ReadAsync(PharmacySettings.NearExpiryThresholdDays, null)).Should().Be(100);
+
+        (await pharmacy.Owner.DeleteAsync($"{Branch}/NearExpiryThresholdDays")).Status.Should().Be(204);
+        (await pharmacy.Owner.DeleteAsync($"{Branch}/NearExpiryThresholdDays")).Status.Should().Be(204, "removing is repeatable");
+        (await ReadAsync(PharmacySettings.NearExpiryThresholdDays, pharmacy.BranchId)).Should().Be(100);
+        (await pharmacy.Owner.DeleteAsync($"{Branch}/Currency")).Status.Should().Be(400);
     }
 
-    [Theory]
-    [InlineData("ReturnWindowDays", "\"thirty\"")] // wrong type
-    [InlineData("ReturnWindowDays", "400")] // above 365
-    [InlineData("ReturnWindowDays", "-1")]
-    [InlineData("DefaultLanguage", "\"fr\"")] // not in the enum
-    [InlineData("EnforcePrescriptionForRxOnly", "\"yes\"")] // not a boolean
-    public async Task Invalid_values_are_rejected_and_nothing_is_stored(string key, string json)
+    [Fact] // US-02-07-AC2, US-02-05-AC5, FR-10-039, TS-02-028, TS-02-038
+    public async Task A_change_is_audited_with_the_old_and_new_value()
     {
-        var service = Service;
+        var manager = await pharmacy.UserAsync(SystemRoles.Manager);
+        (await PatchAsync(manager, Branch, ("NearExpiryThresholdDays", 120))).Status.Should().Be(200);
+        (await PatchAsync(pharmacy.Owner, Organization, ("DefaultLanguage", "en"))).Status.Should().Be(200);
 
-        var result = await service.SetOrganizationAsync(_org, _actor, key, JsonDocument.Parse(json).RootElement.Clone());
-
-        result.Error!.Code.Should().Be("SETTINGS.INVALID_VALUE");
-        (await service.GetAsync(_org, null, key)).Value!.Source.Should().Be(SettingSource.Default);
+        (await ReadAsync(PharmacySettings.NearExpiryThresholdDays, pharmacy.BranchId)).Should().Be(120);
+        const string Sql = "SELECT (before_json ->> @k) || '>' || (after_json ->> @k) FROM platform.audit_logs WHERE action = @a AND entity_id = @e AND after_json ? @k ORDER BY occurred_at DESC LIMIT 1";
+        (await pharmacy.ScalarAsync<string>(Sql, ("a", "SETTINGS.BRANCH_SETTING_CHANGED"), ("e", pharmacy.BranchId), ("k", "NearExpiryThresholdDays"))).Should().Be("90>120");
+        (await pharmacy.ScalarAsync<string>(Sql, ("a", "SETTINGS.ORGANIZATION_SETTING_CHANGED"), ("e", pharmacy.OrganizationId), ("k", "DefaultLanguage"))).Should().Be("ar>en");
     }
 
-    [Fact] // a Branch-scope key cannot be written at organization level, and an Organization-scope key not per branch
-    public async Task Scope_rules_are_enforced()
+    [Theory] // US-10-18-AC2, US-10-19-AC2, US-02-07-AC3, TS-10-091, TS-10-095, TS-02-039
+    [InlineData(false, "ReturnWindowDays", "\"thirty\"", "SETTINGS.INVALID_VALUE")]
+    [InlineData(false, "ReturnWindowDays", "400", "SETTINGS.INVALID_VALUE")]
+    [InlineData(false, "ReturnWindowDays", "1.5", "SETTINGS.INVALID_VALUE")]
+    [InlineData(false, "DefaultLanguage", "\"fr\"", "SETTINGS.INVALID_VALUE")]
+    [InlineData(false, "Currency", "\"USD\"", "SETTINGS.INVALID_VALUE")]
+    [InlineData(false, "EnforcePrescriptionForRxOnly", "\"yes\"", "SETTINGS.INVALID_VALUE")]
+    [InlineData(false, "RoleDiscountLimits", "{\"CASHIER\":5}", "SETTINGS.INVALID_VALUE")] // every role is needed
+    [InlineData(false, "RoleDiscountLimits", "{\"OWNER\":101,\"MANAGER\":20,\"PHARMACIST\":10,\"CASHIER\":5,\"ACCOUNTANT\":0,\"INVENTORY\":0}", "SETTINGS.INVALID_VALUE")]
+    [InlineData(false, "NoSuchSetting", "1", "SETTINGS.UNKNOWN_KEY")]
+    [InlineData(false, "CashVarianceTolerance", "\"5.00\"", "SETTINGS.READ_ONLY")] // exists per branch only
+    [InlineData(true, "PricesIncludeTax", "false", "SETTINGS.NOT_OVERRIDABLE")]
+    [InlineData(true, "NearExpiryThresholdDays", "0", "SETTINGS.INVALID_VALUE")]
+    [InlineData(true, "DoNotSellWindowDays", "100", "ORG.SETTING_CONFLICT")] // above the near-expiry threshold of 90
+    [InlineData(true, "AdjustmentApprovalThresholdAmount", "\"-1\"", "SETTINGS.INVALID_VALUE")]
+    [InlineData(true, "AdjustmentApprovalThresholdAmount", "1000.00", "SETTINGS.INVALID_VALUE")] // money is a string
+    [InlineData(true, "AdjustmentApprovalThresholdAmount", "\"1.005\"", "SETTINGS.INVALID_VALUE")]
+    [InlineData(true, "DefaultTaxCategoryId", "\"0193a0aa-1111-7000-8000-000000000001\"", "COMMON.REFERENCE_NOT_FOUND")]
+    public async Task An_invalid_value_is_refused_and_nothing_is_stored(bool branch, string key, string json, string code)
     {
-        var service = Service;
+        var url = branch ? Branch : Organization;
 
-        (await service.SetOrganizationAsync(_org, _actor, "TimeZone", J("Africa/Cairo"))).Error!.Code.Should().Be("SETTINGS.SCOPE_NOT_ALLOWED");
-        (await service.SetBranchAsync(_org, _branch, _actor, "Currency", J("EGP"))).Error!.Code.Should().Be("SETTINGS.SCOPE_NOT_ALLOWED");
+        var response = await PatchAsync(pharmacy.Owner, url, (key, JsonSerializer.Deserialize<JsonElement>(json)), (branch ? "AutoPrintReceipt" : "CollectNationalId", branch ? false : true));
+
+        response.Status.Should().Be(400);
+        response["errors"].GetProperty(key)[0].GetString().Should().Be(code);
+        (await pharmacy.Owner.GetAsync(url))["items"].EnumerateArray().Should().OnlyContain(i => i.GetProperty("source").GetString() == "Default");
     }
 
-    [Fact] // FR-10-039: audit entry with key, before and after
-    public async Task Every_change_is_audited_with_before_and_after()
+    [Fact] // BR-02-022: the rule also holds when the two values come from different levels
+    public async Task The_do_not_sell_window_stays_within_the_near_expiry_threshold_of_every_branch()
     {
-        var service = Service;
-        await service.SetOrganizationAsync(_org, _actor, "ReturnWindowDays", J(21));
-        await service.SetOrganizationAsync(_org, _actor, "ReturnWindowDays", J(28));
+        (await PatchAsync(pharmacy.Owner, Branch, ("DoNotSellWindowDays", 60))).Status.Should().Be(200);
 
-        await using var connection = new NpgsqlConnection(db.ConnectionString);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(
-            "SELECT action, before_json::text, after_json::text FROM platform.audit_logs WHERE organization_id = @o AND entity_type = 'Setting' ORDER BY occurred_at, id", connection);
-        command.Parameters.AddWithValue("o", _org);
-        var rows = new List<(string Action, string? Before, string After)>();
-        await using (var reader = await command.ExecuteReaderAsync())
+        var organization = await PatchAsync(pharmacy.Owner, Organization, ("NearExpiryThresholdDays", 30));
+        organization["errors"].GetProperty("DoNotSellWindowDays")[0].GetString().Should().Be("ORG.SETTING_CONFLICT");
+
+        (await PatchAsync(pharmacy.Owner, Branch, ("DoNotSellWindowDays", 100), ("NearExpiryThresholdDays", 120))).Status.Should().Be(200, "E-11: the final values of one request count");
+        (await pharmacy.Owner.DeleteAsync($"{Branch}/NearExpiryThresholdDays")).Status.Should().Be(400);
+        (await ReadAsync(PharmacySettings.NearExpiryThresholdDays, pharmacy.BranchId)).Should().Be(120);
+    }
+
+    [Fact] // VR-10-023, FR-10-039
+    public async Task Updates_need_the_current_etag_and_parallel_updates_have_one_winner()
+    {
+        (await pharmacy.Owner.PatchAsync(Branch, Values(("AutoPrintReceipt", false)))).Status.Should().Be(428);
+        (await pharmacy.Owner.PatchAsync(Branch, Values(), (await pharmacy.Owner.GetAsync(Branch)).ETag)).Status.Should().Be(400);
+
+        var etag = (await pharmacy.Owner.GetAsync(Branch)).ETag;
+        var responses = await Task.WhenAll(Enumerable.Range(1, 6).Select(i => pharmacy.Owner.PatchAsync(Branch, Values(("NearExpiryThresholdDays", 100 + i)), etag)));
+
+        responses.Select(r => r.Status).Should().BeEquivalentTo([200, 412, 412, 412, 412, 412]);
+        var winner = responses.Single(r => r.Status == 200);
+        winner.ETag.Should().NotBe(etag).And.Be((await pharmacy.Owner.GetAsync(Branch)).ETag);
+    }
+
+    [Fact] // US-10-18-AC3, US-10-19-AC3, US-02-07-AC6, TS-02-041, TS-10-092, TS-10-096
+    public async Task Everyone_reads_settings_but_only_the_right_roles_change_them()
+    {
+        var cashier = await pharmacy.UserAsync(SystemRoles.Cashier);
+        (await cashier.GetAsync(Organization)).Status.Should().Be(200);
+        (await cashier.GetAsync(Branch)).Status.Should().Be(200);
+        (await cashier.GetAsync("/api/v1/settings/definitions")).Status.Should().Be(200);
+        (await cashier.PatchAsync(Branch, Values(("AutoPrintReceipt", false)), "\"x\"")).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+
+        var manager = await pharmacy.UserAsync(SystemRoles.Manager);
+        (await manager.PatchAsync(Organization, Values(("DigitStyle", "Arab")), "\"x\"")).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+        (await manager.PatchAsync($"/api/v1/branches/{pharmacy.OtherBranchId}/settings", Values(("AutoPrintReceipt", false)), "\"x\"")).Code.Should().Be("IDENTITY.BRANCH_ACCESS_DENIED");
+    }
+
+    private sealed class OneTaxCategory(Guid id) : ITaxCategoryCheck
+    {
+        public Task<bool> IsActiveAsync(DbTransaction transaction, Guid organizationId, Guid taxCategoryId, CancellationToken cancellationToken) => Task.FromResult(taxCategoryId == id);
+    }
+
+    [Fact] // US-02-07-AC4; Catalog registers the real check
+    public async Task The_default_tax_category_must_be_an_active_category()
+    {
+        var category = Guid.CreateVersion7();
+        var service = new SettingsService(new Db(pharmacy.ConnectionString), [new OneTaxCategory(category)]);
+        var actor = new Actor(pharmacy.OwnerId, pharmacy.OrganizationId, Guid.NewGuid(), "Owner", new HashSet<string>(), new HashSet<string>(), true, [], false);
+        async Task<string?> SetAsync(Guid? id)
         {
-            while (await reader.ReadAsync())
-            {
-                rows.Add((reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1), reader.GetString(2)));
-            }
+            var etag = (await service.ViewAsync(pharmacy.OrganizationId, pharmacy.BranchId, CancellationToken.None)).ETag;
+            var values = new Dictionary<string, JsonElement> { ["DefaultTaxCategoryId"] = JsonSerializer.SerializeToElement(id) };
+            return (await service.UpdateAsync(actor, pharmacy.BranchId, values, etag, CancellationToken.None)).Error?.FieldErrors!["DefaultTaxCategoryId"][0];
         }
 
-        rows.Should().HaveCount(2);
-        rows.Should().OnlyContain(r => r.Action == "SETTINGS.ORGANIZATION_SETTING_CHANGED");
-        rows[0].Before.Should().BeNull();
-        rows[0].After.Should().Contain("21");
-        rows[1].Before.Should().Contain("21");
-        rows[1].After.Should().Contain("28");
+        (await SetAsync(Guid.CreateVersion7())).Should().Be("COMMON.REFERENCE_NOT_FOUND");
+        (await SetAsync(category)).Should().BeNull();
+        (await ReadAsync(PharmacySettings.DefaultTaxCategoryId, pharmacy.BranchId)).Should().Be(category);
+        (await SetAsync(null)).Should().BeNull();
+        (await ReadAsync(PharmacySettings.DefaultTaxCategoryId, pharmacy.BranchId)).Should().BeNull();
     }
 
-    [Fact] // FR-10-039: optimistic concurrency (412)
-    public async Task A_stale_version_is_rejected_with_precondition_failed()
+    [Fact] // FR-10-037: each typed key exists, and its default is valid and has the declared type
+    public async Task Every_typed_setting_can_be_read()
     {
-        var service = Service;
-        var first = (await service.SetOrganizationAsync(_org, _actor, "ReturnWindowDays", J(10))).Value!;
-        await service.SetOrganizationAsync(_org, _actor, "ReturnWindowDays", J(11), expectedVersion: first.Version);
+        SettingsRegistry.All.Values.Should().OnlyContain(d => d.IsValid(d.Default));
 
-        var stale = await service.SetOrganizationAsync(_org, _actor, "ReturnWindowDays", J(12), expectedVersion: first.Version);
+        var keys = typeof(PharmacySettings).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => f.GetValue(null)!).ToList();
+        keys.Select(k => (string)((dynamic)k).Key).Should().BeEquivalentTo(SettingsRegistry.All.Keys);
+        foreach (dynamic key in keys)
+        {
+            await ReadAsync(key, pharmacy.BranchId);
+        }
 
-        stale.Error!.Kind.Should().Be(ErrorKind.PreconditionFailed);
-        stale.Error.Code.Should().Be("COMMON.CONCURRENCY_CONFLICT");
-        (await service.GetAsync(_org, null, "ReturnWindowDays")).Value!.Value.GetInt32().Should().Be(11);
-    }
-
-    [Fact]
-    public async Task GetAll_returns_every_registered_setting_with_its_source()
-    {
-        var all = await Service.GetAllAsync(_org, _branch);
-
-        all.Select(s => s.Key).Should().Contain(["Currency", "DefaultLanguage", "NearExpiryThresholdDays", "TimeZone", "PricesIncludeTax"]);
-        all.Should().OnlyContain(s => s.Source == SettingSource.Default);
-    }
-
-    [Fact] // settings of one organization never leak into another (kept for when a second organization exists)
-    public async Task Settings_are_stored_per_organization()
-    {
-        var service = Service;
-        await service.SetOrganizationAsync(_org, _actor, "ReturnWindowDays", J(5));
-
-        (await service.GetAsync(Guid.CreateVersion7(), null, "ReturnWindowDays")).Value!.Source.Should().Be(SettingSource.Default);
+        (await ReadAsync(PharmacySettings.RoleDiscountLimits, null))["CASHIER"].Should().Be(5m);
+        (await ReadAsync(PharmacySettings.CashVarianceTolerance, pharmacy.BranchId)).Should().Be(5.00m);
+        await PatchAsync(pharmacy.Owner, Branch, ("CashVarianceTolerance", "7.50"));
+        (await ReadAsync(PharmacySettings.CashVarianceTolerance, pharmacy.BranchId)).Should().Be(7.50m);
     }
 }

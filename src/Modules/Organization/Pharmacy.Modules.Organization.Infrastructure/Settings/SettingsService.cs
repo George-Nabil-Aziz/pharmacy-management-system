@@ -1,239 +1,193 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
-using Npgsql;
-using NpgsqlTypes;
+using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Audit;
+using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.BuildingBlocks.Web;
+using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Organization.Infrastructure.Settings;
 
-public sealed record EffectiveSetting(string Key, JsonElement Value, SettingSource Source, int Version);
+/// <param name="InheritedValue">The value that applies when this one is removed.</param>
+/// <param name="Overridable">False when the setting can only be changed for the whole organization.</param>
+public sealed record EffectiveSetting(string Key, JsonElement Value, string Source, JsonElement InheritedValue, bool Overridable);
+
+/// <summary>All settings of the organization (BranchId null) or of one branch. One ETag protects them together.</summary>
+public sealed record SettingsView(Guid? BranchId, string ETag, IReadOnlyList<EffectiveSetting> Items);
 
 /// <summary>
-/// Reads and writes settings (FR-10-037…039). Effective value = branch override, then organization value, then the
-/// registry default. Every change is validated against the registry, audited in the same transaction and protected by
-/// an optimistic version. Values are read from the database on every call, so a change takes effect immediately.
+/// Reads and writes settings (FR-10-037…042). Effective value = branch value, then organization value, then the registry
+/// default. Every change is validated against the registry and audited in the same transaction. Values are read from the
+/// database on every call, so a change takes effect immediately.
 /// </summary>
-public sealed class SettingsService(string connectionString)
+public sealed class SettingsService(Db db, IEnumerable<ITaxCategoryCheck> taxCategories) : ISettingsReader
 {
-    private const string OrganizationChanged = "SETTINGS.ORGANIZATION_SETTING_CHANGED";
-    private const string BranchChanged = "SETTINGS.BRANCH_SETTING_CHANGED";
-    private const string OrganizationTable = "org.organization_settings";
-    private const string BranchTable = "org.branch_settings";
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public async Task<Result<EffectiveSetting>> GetAsync(Guid organizationId, Guid? branchId, string key, CancellationToken cancellationToken = default)
+    private sealed record Row(string Key, JsonElement Value, string Version);
+
+    public async Task<T> GetAsync<T>(Setting<T> setting, Guid organizationId, Guid? branchId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(setting);
+        await using var s = await db.OpenAsync(cancellationToken);
+        var stored = await s.ScalarAsync<string>("""
+            SELECT COALESCE((SELECT value FROM org.branch_settings WHERE organization_id = @o AND branch_id = @b AND key = @k),
+                            (SELECT value FROM org.organization_settings WHERE organization_id = @o AND key = @k))::text
+            """, ("o", organizationId), ("b", branchId), ("k", setting.Key));
+        return stored is null ? SettingsRegistry.All[setting.Key].Default.Deserialize<T>(Json)! : JsonSerializer.Deserialize<T>(stored, Json)!;
+    }
+
+    public async Task<SettingsView> ViewAsync(Guid organizationId, Guid? branchId, CancellationToken cancellationToken)
+    {
+        await using var s = await db.OpenAsync(cancellationToken);
+        return await ViewAsync(s, organizationId, branchId);
+    }
+
+    /// <summary>Sets the given values for the organization, or for one branch when <paramref name="branchId"/> is given. Other settings stay as they are.</summary>
+    public async Task<Result<SettingsView>> UpdateAsync(Actor actor, Guid? branchId, IReadOnlyDictionary<string, JsonElement>? values, string ifMatch, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        if (values is null || values.Count == 0)
+        {
+            return Result<SettingsView>.Failure(Errors.Validation(("values", "COMMON.REQUIRED")));
+        }
+
+        var errors = values.Select(v => (v.Key, Code: Check(v.Key, v.Value, branchId))).Where(e => e.Code is not null).Select(e => (e.Key, e.Code!)).ToArray();
+        if (errors.Length > 0)
+        {
+            return Result<SettingsView>.Failure(Errors.Validation(errors));
+        }
+
+        return await db.TransactAsync(async s =>
+        {
+            await LockAsync(s, actor.OrganizationId);
+            var before = await ViewAsync(s, actor.OrganizationId, branchId);
+            if (before.ETag != ifMatch)
+            {
+                return Result<SettingsView>.Failure(Errors.Concurrency);
+            }
+
+            if (values.TryGetValue(SettingsRegistry.DefaultTaxCategory, out var category) && category.ValueKind != JsonValueKind.Null
+                && !await IsActiveTaxCategoryAsync(s, actor.OrganizationId, category.GetGuid()))
+            {
+                return Result<SettingsView>.Failure(Errors.Validation((SettingsRegistry.DefaultTaxCategory, "COMMON.REFERENCE_NOT_FOUND")));
+            }
+
+            foreach (var (key, value) in values)
+            {
+                await s.ExecuteAsync(branchId is null
+                    ? """
+                      INSERT INTO org.organization_settings (organization_id, key, value, updated_by) VALUES (@o, @k, @v::jsonb, @u)
+                      ON CONFLICT (organization_id, key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()
+                      """
+                    : """
+                      INSERT INTO org.branch_settings (organization_id, branch_id, key, value, updated_by) VALUES (@o, @b, @k, @v::jsonb, @u)
+                      ON CONFLICT (organization_id, branch_id, key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()
+                      """, ("o", actor.OrganizationId), ("b", branchId), ("k", key), ("v", value.GetRawText()), ("u", actor.UserId));
+                await AuditAsync(s, actor, branchId, key, before.Items.Single(i => i.Key == key).Value, value);
+            }
+
+            return await HasWindowConflictAsync(s, actor.OrganizationId)
+                ? Result<SettingsView>.Failure(WindowConflict)
+                : Result<SettingsView>.Success(await ViewAsync(s, actor.OrganizationId, branchId));
+        }, cancellationToken);
+    }
+
+    /// <summary>Removes a branch value, so the branch inherits again. Succeeds when there is nothing to remove.</summary>
+    public async Task<Result> RemoveOverrideAsync(Actor actor, Guid branchId, string key, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        if (!SettingsRegistry.All.TryGetValue(key, out var definition) || !definition.AllowsBranch)
+        {
+            return Result.Failure(Errors.Validation(("key", definition is null ? "SETTINGS.UNKNOWN_KEY" : "SETTINGS.NOT_OVERRIDABLE")));
+        }
+
+        return await db.TransactAsync(async s =>
+        {
+            await LockAsync(s, actor.OrganizationId);
+            var before = (await ViewAsync(s, actor.OrganizationId, branchId)).Items.Single(i => i.Key == key);
+            if (await s.ExecuteAsync("DELETE FROM org.branch_settings WHERE organization_id = @o AND branch_id = @b AND key = @k", ("o", actor.OrganizationId), ("b", branchId), ("k", key)) == 0)
+            {
+                return Result.Success();
+            }
+
+            await AuditAsync(s, actor, branchId, key, before.Value, before.InheritedValue);
+            return await HasWindowConflictAsync(s, actor.OrganizationId) ? Result.Failure(WindowConflict) : Result.Success();
+        }, cancellationToken);
+    }
+
+    private static Error WindowConflict => Errors.Validation((SettingsRegistry.DoNotSell, "ORG.SETTING_CONFLICT"));
+
+    private static string? Check(string key, JsonElement value, Guid? branchId)
     {
         if (!SettingsRegistry.All.TryGetValue(key, out var definition))
         {
-            return Result<EffectiveSetting>.Failure(Unknown(key));
-        }
-
-        await using var connection = await OpenAsync(cancellationToken);
-        return Result<EffectiveSetting>.Success(await ResolveAsync(connection, organizationId, branchId, definition, cancellationToken));
-    }
-
-    public async Task<IReadOnlyList<EffectiveSetting>> GetAllAsync(Guid organizationId, Guid? branchId, CancellationToken cancellationToken = default)
-    {
-        await using var connection = await OpenAsync(cancellationToken);
-        var list = new List<EffectiveSetting>();
-        foreach (var definition in SettingsRegistry.All.Values.OrderBy(d => d.Key, StringComparer.Ordinal))
-        {
-            list.Add(await ResolveAsync(connection, organizationId, branchId, definition, cancellationToken));
-        }
-
-        return list;
-    }
-
-    public Task<Result<EffectiveSetting>> SetOrganizationAsync(Guid organizationId, Guid actor, string key, JsonElement value, int? expectedVersion = null, CancellationToken cancellationToken = default)
-        => SetAsync(organizationId, null, actor, key, value, expectedVersion, cancellationToken);
-
-    public Task<Result<EffectiveSetting>> SetBranchAsync(Guid organizationId, Guid branchId, Guid actor, string key, JsonElement value, int? expectedVersion = null, CancellationToken cancellationToken = default)
-        => SetAsync(organizationId, branchId, actor, key, value, expectedVersion, cancellationToken);
-
-    public async Task<Result> RemoveBranchOverrideAsync(Guid organizationId, Guid branchId, Guid actor, string key, CancellationToken cancellationToken = default)
-    {
-        if (!SettingsRegistry.All.TryGetValue(key, out var definition))
-        {
-            return Result.Failure(Unknown(key));
-        }
-
-        if (definition.Scope != SettingScope.OrgWithBranchOverride)
-        {
-            return Result.Failure(ScopeNotAllowed(key));
-        }
-
-        await using var connection = await OpenAsync(cancellationToken);
-        await using var tx = await connection.BeginTransactionAsync(cancellationToken);
-        var before = await ReadRowAsync(connection, tx, BranchTable, organizationId, branchId, key, forUpdate: true, cancellationToken);
-        if (before is null)
-        {
-            return Result.Success();
-        }
-
-        await using (var delete = new NpgsqlCommand("DELETE FROM org.branch_settings WHERE organization_id = @o AND branch_id = @b AND key = @k", connection, tx))
-        {
-            delete.Parameters.AddWithValue("o", organizationId);
-            delete.Parameters.AddWithValue("b", branchId);
-            delete.Parameters.AddWithValue("k", key);
-            await delete.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        await AuditAsync(connection, tx, organizationId, branchId, actor, BranchChanged, key, before.Value.Json, null, cancellationToken);
-        await tx.CommitAsync(cancellationToken);
-        return Result.Success();
-    }
-
-    private async Task<Result<EffectiveSetting>> SetAsync(Guid organizationId, Guid? branchId, Guid actor, string key, JsonElement value, int? expectedVersion, CancellationToken cancellationToken)
-    {
-        if (!SettingsRegistry.All.TryGetValue(key, out var definition))
-        {
-            return Result<EffectiveSetting>.Failure(Unknown(key));
+            return "SETTINGS.UNKNOWN_KEY";
         }
 
         if (branchId is null ? !definition.AllowsOrganization : !definition.AllowsBranch)
         {
-            return Result<EffectiveSetting>.Failure(ScopeNotAllowed(key));
+            return branchId is null ? "SETTINGS.READ_ONLY" : "SETTINGS.NOT_OVERRIDABLE";
         }
 
-        var problem = definition.Validate(value);
-        if (problem is not null)
+        return definition.IsValid(value) ? null : "SETTINGS.INVALID_VALUE";
+    }
+
+    /// <summary>One settings change at a time per organization: a setting without a row has nothing else to lock.</summary>
+    private static Task<int> LockAsync(DbSession s, Guid organizationId)
+        => s.ExecuteAsync("SELECT 1 FROM org.organizations WHERE id = @o FOR NO KEY UPDATE", ("o", organizationId));
+
+    private async Task<bool> IsActiveTaxCategoryAsync(DbSession s, Guid organizationId, Guid id)
+    {
+        foreach (var check in taxCategories)
         {
-            return Result<EffectiveSetting>.Failure(new Error(
-                "SETTINGS.INVALID_VALUE",
-                $"{key} {problem}.",
-                ErrorKind.Validation,
-                new Dictionary<string, string[]> { [key] = ["SETTINGS.INVALID_VALUE"] }));
-        }
-
-        var table = branchId is null ? OrganizationTable : BranchTable;
-        await using var connection = await OpenAsync(cancellationToken);
-        await using var tx = await connection.BeginTransactionAsync(cancellationToken);
-
-        var before = await ReadRowAsync(connection, tx, table, organizationId, branchId, key, forUpdate: true, cancellationToken);
-        if (expectedVersion is not null && (before?.Version ?? 0) != expectedVersion)
-        {
-            return Result<EffectiveSetting>.Failure(new Error("COMMON.CONCURRENCY_CONFLICT", "The setting was changed by someone else.", ErrorKind.PreconditionFailed));
-        }
-
-        var json = value.GetRawText();
-        var sql = branchId is null
-            ? """
-              INSERT INTO org.organization_settings (organization_id, key, value, version, updated_by)
-              VALUES (@o, @k, @v, 1, @u)
-              ON CONFLICT (organization_id, key) DO UPDATE SET value = EXCLUDED.value,
-                  version = org.organization_settings.version + 1, updated_by = EXCLUDED.updated_by, updated_at = now()
-              RETURNING version
-              """
-            : """
-              INSERT INTO org.branch_settings (organization_id, branch_id, key, value, version, updated_by)
-              VALUES (@o, @b, @k, @v, 1, @u)
-              ON CONFLICT (organization_id, branch_id, key) DO UPDATE SET value = EXCLUDED.value,
-                  version = org.branch_settings.version + 1, updated_by = EXCLUDED.updated_by, updated_at = now()
-              RETURNING version
-              """;
-
-        int version;
-        await using (var upsert = new NpgsqlCommand(sql, connection, tx))
-        {
-            upsert.Parameters.AddWithValue("o", organizationId);
-            if (branchId is not null)
+            if (await check.IsActiveAsync(s.Transaction!, organizationId, id, s.Ct))
             {
-                upsert.Parameters.AddWithValue("b", branchId.Value);
-            }
-
-            upsert.Parameters.AddWithValue("k", key);
-            upsert.Parameters.Add(new NpgsqlParameter("v", NpgsqlDbType.Jsonb) { Value = json });
-            upsert.Parameters.AddWithValue("u", actor);
-            version = (int)(await upsert.ExecuteScalarAsync(cancellationToken))!;
-        }
-
-        await AuditAsync(connection, tx, organizationId, branchId, actor, branchId is null ? OrganizationChanged : BranchChanged, key, before?.Json, json, cancellationToken);
-        await tx.CommitAsync(cancellationToken);
-
-        var source = branchId is null ? SettingSource.Organization : SettingSource.Branch;
-        return Result<EffectiveSetting>.Success(new EffectiveSetting(key, value.Clone(), source, version));
-    }
-
-    private static Task AuditAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid organizationId, Guid? branchId, Guid actor, string action, string key, string? beforeJson, string? afterJson, CancellationToken cancellationToken)
-    {
-        var entry = new AuditEntry(
-            organizationId,
-            branchId,
-            actor,
-            action,
-            "Setting",
-            Guid.CreateVersion7(),
-            Wrap(key, beforeJson),
-            Wrap(key, afterJson),
-            Guid.NewGuid().ToString("N"));
-        return AuditWriter.WriteAsync(connection, tx, entry, cancellationToken);
-    }
-
-    private static string? Wrap(string key, string? valueJson)
-    {
-        if (valueJson is null)
-        {
-            return null;
-        }
-
-        using var document = JsonDocument.Parse(valueJson);
-        return JsonSerializer.Serialize(new { key, value = document.RootElement });
-    }
-
-    private static async Task<EffectiveSetting> ResolveAsync(NpgsqlConnection connection, Guid organizationId, Guid? branchId, SettingDefinition definition, CancellationToken cancellationToken)
-    {
-        if (branchId is not null && definition.AllowsBranch)
-        {
-            var branchRow = await ReadRowAsync(connection, null, BranchTable, organizationId, branchId, definition.Key, forUpdate: false, cancellationToken);
-            if (branchRow is not null)
-            {
-                return new EffectiveSetting(definition.Key, Parse(branchRow.Value.Json), SettingSource.Branch, branchRow.Value.Version);
+                return true;
             }
         }
 
-        if (definition.AllowsOrganization)
+        return false;
+    }
+
+    /// <summary>BR-02-022: in every branch the do-not-sell window is at most the near-expiry threshold, whichever level the two values come from.</summary>
+    private static async Task<bool> HasWindowConflictAsync(DbSession s, Guid organizationId)
+    {
+        var rows = (await s.QueryAsync("""
+            SELECT NULL::uuid, key, value::text FROM org.organization_settings WHERE organization_id = @o AND key IN ('NearExpiryThresholdDays', 'DoNotSellWindowDays')
+            UNION ALL
+            SELECT branch_id, key, value::text FROM org.branch_settings WHERE organization_id = @o AND key IN ('NearExpiryThresholdDays', 'DoNotSellWindowDays')
+            """, r => (Branch: r.IsDBNull(0) ? Guid.Empty : r.GetGuid(0), Key: r.GetString(1), Days: int.Parse(r.GetString(2), System.Globalization.CultureInfo.InvariantCulture)),
+            ("o", organizationId))).ToDictionary(r => (r.Branch, r.Key), r => r.Days);
+        int Days(Guid branch, string key) => rows.TryGetValue((branch, key), out var own) ? own
+            : rows.TryGetValue((Guid.Empty, key), out var inherited) ? inherited
+            : SettingsRegistry.All[key].Default.GetInt32();
+        return rows.Keys.Select(k => k.Branch).Append(Guid.Empty).Any(b => Days(b, SettingsRegistry.DoNotSell) > Days(b, SettingsRegistry.NearExpiry));
+    }
+
+    private static Task AuditAsync(DbSession s, Actor actor, Guid? branchId, string key, JsonElement before, JsonElement after)
+        => s.AuditAsync(actor, branchId is null ? "SETTINGS.ORGANIZATION_SETTING_CHANGED" : "SETTINGS.BRANCH_SETTING_CHANGED", "Setting", branchId ?? actor.OrganizationId,
+            new Dictionary<string, JsonElement> { [key] = before }, new Dictionary<string, JsonElement> { [key] = after }, branchId);
+
+    private static async Task<SettingsView> ViewAsync(DbSession s, Guid organizationId, Guid? branchId)
+    {
+        static Row Map(Npgsql.NpgsqlDataReader r) => new(r.GetString(0), JsonSerializer.Deserialize<JsonElement>(r.GetString(1)), r.GetString(2));
+        var organization = await s.QueryAsync("SELECT key, value::text, xmin::text FROM org.organization_settings WHERE organization_id = @o ORDER BY key", Map, ("o", organizationId));
+        var branch = branchId is null ? [] : await s.QueryAsync("SELECT key, value::text, xmin::text FROM org.branch_settings WHERE organization_id = @o AND branch_id = @b ORDER BY key", Map, ("o", organizationId), ("b", branchId));
+
+        var items = SettingsRegistry.All.Values.Where(d => branchId is not null || d.AllowsOrganization).Select(d =>
         {
-            var organizationRow = await ReadRowAsync(connection, null, OrganizationTable, organizationId, null, definition.Key, forUpdate: false, cancellationToken);
-            if (organizationRow is not null)
-            {
-                return new EffectiveSetting(definition.Key, Parse(organizationRow.Value.Json), SettingSource.Organization, organizationRow.Value.Version);
-            }
-        }
+            var organizationRow = organization.Find(r => r.Key == d.Key);
+            var branchRow = branch.Find(r => r.Key == d.Key);
+            var inherited = branchId is null ? d.Default : organizationRow?.Value ?? d.Default;
+            var source = branchRow is not null ? SettingSource.Branch : organizationRow is not null ? SettingSource.Organization : SettingSource.Default;
+            return new EffectiveSetting(d.Key, branchRow?.Value ?? organizationRow?.Value ?? d.Default, source.ToString(), inherited, branchId is null || d.AllowsBranch);
+        }).ToList();
 
-        return new EffectiveSetting(definition.Key, definition.Default, SettingSource.Default, 0);
+        // The ETag covers the rows this level owns. xmin also changes when a removed value is set again.
+        var versions = string.Join(',', (branchId is null ? organization : branch).Select(r => $"{r.Key}:{r.Version}"));
+        return new SettingsView(branchId, $"\"{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(versions)))[..16]}\"", items);
     }
-
-    private static JsonElement Parse(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        return document.RootElement.Clone();
-    }
-
-    private static async Task<(string Json, int Version)?> ReadRowAsync(NpgsqlConnection connection, NpgsqlTransaction? tx, string table, Guid organizationId, Guid? branchId, string key, bool forUpdate, CancellationToken cancellationToken)
-    {
-        var where = branchId is null ? "organization_id = @o AND key = @k" : "organization_id = @o AND branch_id = @b AND key = @k";
-        var sql = $"SELECT value::text, version FROM {table} WHERE {where}{(forUpdate ? " FOR UPDATE" : string.Empty)}";
-#pragma warning disable CA2100 // Table names and clauses are constants of this class; values are parameters.
-        await using var command = new NpgsqlCommand(sql, connection, tx);
-#pragma warning restore CA2100
-        command.Parameters.AddWithValue("o", organizationId);
-        if (branchId is not null)
-        {
-            command.Parameters.AddWithValue("b", branchId.Value);
-        }
-
-        command.Parameters.AddWithValue("k", key);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        return await reader.ReadAsync(cancellationToken) ? (reader.GetString(0), reader.GetInt32(1)) : null;
-    }
-
-    private async Task<NpgsqlConnection> OpenAsync(CancellationToken cancellationToken)
-    {
-        var connection = new NpgsqlConnection(connectionString);
-        await connection.OpenAsync(cancellationToken);
-        return connection;
-    }
-
-    private static Error Unknown(string key) => new("SETTINGS.UNKNOWN_KEY", $"Unknown setting '{key}'.", ErrorKind.Validation);
-
-    private static Error ScopeNotAllowed(string key) => new("SETTINGS.SCOPE_NOT_ALLOWED", $"Setting '{key}' cannot be changed at this level.", ErrorKind.Validation);
 }
