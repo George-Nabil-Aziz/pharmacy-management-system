@@ -121,7 +121,7 @@
   "ownPrice": "سعر خاص بالفرع",
   "organizationPrice": "سعر المنشأة",
   "setBranchPrice": "تحديد سعر للفرع",
-  "setBranchPriceOf": "تحديد سعر خاص: {{name}}",
+  "setBranchPriceOf": "تحديد سعر للفرع: {{name}}",
   "removeBranchPrice": "إزالة السعر الخاص",
   "removeBranchPriceOf": "إزالة السعر الخاص: {{name}}",
   "removeBranchPriceHelp": "سيبيع الفرع بسعر المنشأة.",

@@ -121,7 +121,7 @@
   "ownPrice": "The branch's own price",
   "organizationPrice": "Organization price",
   "setBranchPrice": "Set a price for the branch",
-  "setBranchPriceOf": "Set a separate price: {{name}}",
+  "setBranchPriceOf": "Set a price for the branch: {{name}}",
   "removeBranchPrice": "Remove the separate price",
   "removeBranchPriceOf": "Remove the separate price: {{name}}",
   "removeBranchPriceHelp": "The branch will sell at the organization price.",

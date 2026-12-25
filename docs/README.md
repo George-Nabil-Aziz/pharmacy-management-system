@@ -15,7 +15,7 @@ Software design documents of the Pharmacy Management System (ASP.NET Core .NET 1
 3. [roadmap/RELEASE-PLAN.md](roadmap/RELEASE-PLAN.md) for MVP / V1 / Future, then [roadmap/IMPLEMENTATION-ROADMAP.md](roadmap/IMPLEMENTATION-ROADMAP.md).
 4. [superpowers/plans/2026-11-10-implementation-execution-plan.md](superpowers/plans/2026-11-10-implementation-execution-plan.md) for the task breakdown, and [phase-0-foundation](superpowers/plans/2026-11-10-phase-0-foundation.md) for the first tasks step by step.
 5. To write code: [IMPLEMENTATION-CONVENTIONS.md](IMPLEMENTATION-CONVENTIONS.md) and [architecture/SYSTEM-ARCHITECTURE.md](architecture/SYSTEM-ARCHITECTURE.md) §0.
-6. To see progress: [roadmap/STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) (criteria named by a test), [roadmap/SDD-GAPS.md](roadmap/SDD-GAPS.md) (what is missing) and [test-plans/MANUAL-CHECKS.md](test-plans/MANUAL-CHECKS.md) (what a person checks before go-live).
+6. To see progress: [roadmap/STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) (criteria named by a test), [roadmap/SDD-GAPS.md](roadmap/SDD-GAPS.md) (what is missing) and [test-plans/MANUAL-CHECKS.md](test-plans/MANUAL-CHECKS.md) (what a person checks before go-live). Results of security and accessibility: [test-plans/SECURITY-AND-ACCESSIBILITY-RESULTS.md](test-plans/SECURITY-AND-ACCESSIBILITY-RESULTS.md).
 
 7. To run the server: [operations/RUNBOOK.md](operations/RUNBOOK.md) (start, stop, update, restore, faults), [operations/GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md) and [operations/RESTORE-PROOF.md](operations/RESTORE-PROOF.md) (evidence). Questions for the owner: [roadmap/OWNER-QUESTIONS-OPS.md](roadmap/OWNER-QUESTIONS-OPS.md).
 
