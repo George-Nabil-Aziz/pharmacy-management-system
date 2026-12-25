@@ -106,6 +106,8 @@ MVP stories stay as written, also where a decision takes one criterion out of th
 | US-03-19-AC3, US-04-02-AC7 | D-13 and [ASSUMPTIONS-AND-OPEN-DECISIONS.md](../ASSUMPTIONS-AND-OPEN-DECISIONS.md) §2 (2026-12-24) | No outbox, and the events are not published because nothing subscribes to them |
 | US-04-07-AC2, US-04-26-AC2 | D-17 | No stock transfers, so nothing is in transit |
 | US-04-04-AC9, US-05-02-AC3 | §2.D: supplier returns, payments and the ledger are V1 (US-05-16 to US-05-23); for the allocation also ASSUMPTIONS-AND-OPEN-DECISIONS.md §2 (2026-12-24, "FEFO allocation serves sales only") | The operations do not exist |
+| US-06-01-AC5, US-06-02-AC4 | [RELEASE-PLAN.md](RELEASE-PLAN.md) §2: P2 is Future; both criteria are marked P2 | No alternatives at the point of sale, and barcodes are read without the batch of GS1 data |
+| US-08-06-AC2 | D-06 (named by the amended criterion) | There is no link that could expire: every download needs a valid access token |
 | US-05-07-AC3, US-05-07-AC4 | §2.D: purchase orders and supplier invoices are V1 (US-05-09 to US-05-15) | A receipt has no order and no invoice |
 
 <!-- END:CRITERIA -->

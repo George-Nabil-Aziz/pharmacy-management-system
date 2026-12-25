@@ -146,7 +146,7 @@ describe('cash differences', () => {
         id: 'c1', userId: 'u2', userName: 'علي حسن', status: 'Closed', openedAt: session.openedAt, openingBusinessDate: '2026-11-09', openingFloat: 500,
         closing: { type: 'Normal', closedAt: session.closedAt, closedByName: 'علي حسن', countedCash: 725, denominations: null, expectedCash: 730, variance: -5, varianceNote: null, forceCloseReason: null },
       },
-      sales: { saleCount: 2, totalAmount: 594, voidCount: 1, voidAmount: 50, returnCount: 1, returnTotalAmount: 100, netSalesAmount: 480, payments: [{ method: 'Cash', received: 530, voided: 50, refunded: 100 }, { method: 'Card', received: 114, voided: 0, refunded: 0 }] },
+      sales: { saleCount: 2, grossAmount: 600, discountAmount: 20, taxes: [], totalAmount: 594, voidCount: 1, voidAmount: 50, returnCount: 1, returnTotalAmount: 100, netSalesAmount: 480, payments: [{ method: 'Cash', received: 530, voided: 50, refunded: 100 }, { method: 'Card', received: 114, voided: 0, refunded: 0 }] },
     };
     api.on(`GET ${API}/cash-reconciliation`, () => page([difference], { ...difference, session: undefined }));
     api.on(`GET ${API}/cash-sessions/c1`, () => ({ body: z }));

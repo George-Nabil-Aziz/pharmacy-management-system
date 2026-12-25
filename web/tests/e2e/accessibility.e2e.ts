@@ -17,9 +17,6 @@ async function audit(page: Page): Promise<string[]> {
   });
 }
 
-/** Faults in pages that are being corrected elsewhere (OWNER-QUESTIONS-OPS.md, "For the other Claude"). Remove a line with its correction. */
-const REPORTED = [/^pos \((light|dark)\): definition-list /];
-
 /** Tab through the page: every stop must show the focus, and the focus must leave the page again. */
 async function tabThrough(page: Page): Promise<string[]> {
   const problems = new Set<string>();
@@ -70,7 +67,7 @@ test('the pages of sales, patients, prescriptions, cash and reports', async ({ j
   test.setTimeout(300_000);
   const owner = await journey.user('OWNER');
   await journey.signIn(owner.email);
-  expect((await check(journey, page, await otherPages(owner.token), ['light', 'dark'])).filter((v) => !REPORTED.some((r) => r.test(v))).join('\n')).toBe('');
+  expect((await check(journey, page, await otherPages(owner.token), ['light', 'dark'])).join('\n')).toBe('');
 });
 
 test('the same pages on a phone', async ({ journey, page }) => {
@@ -79,7 +76,7 @@ test('the same pages on a phone', async ({ journey, page }) => {
   const owner = await journey.user('OWNER');
   await journey.signIn(owner.email);
   const list = { ...(await pages()), ...(await otherPages(owner.token)) };
-  expect((await check(journey, page, list, ['light'])).filter((v) => !REPORTED.some((r) => r.test(v))).join('\n')).toBe('');
+  expect((await check(journey, page, list, ['light'])).join('\n')).toBe('');
 });
 
 test('the pages before the sign-in', async ({ journey, page }) => {

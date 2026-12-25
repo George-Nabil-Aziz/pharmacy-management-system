@@ -52,9 +52,9 @@ public sealed class TwoPharmacies : IAsyncLifetime
 
         var category = (await Post(CatalogData.Categories, new { nameEn = "Their category" })).Id;
         var form = (await Outsider.GetAsync("/api/v1/catalog/dosage-forms"))["items"][0].GetProperty("id").GetGuid();
-        var medicine = (await Post(CatalogData.Medicines, new { tradeNameEn = "Their medicine", packSize = 10, baseUnitNameEn = "tablet", allowSplitPack = true, price = new { packPrice = 10 }, categoryId = category, dosageFormId = form })).Id;
+        var medicine = (await Post(CatalogData.Medicines, new { tradeNameEn = "Their medicine", packSize = 10, baseUnitNameEn = "tablet", allowSplitPack = true, prescriptionClass = "OTC", price = new { packPrice = 10 }, categoryId = category, dosageFormId = form })).Id;
         var balances = $"/api/v1/branches/{OutsiderBranch}/inventory/opening-balances";
-        var draft = (await Post(balances, new { lines = new[] { new { medicineId = medicine, batchNumber = "OB1", expiry = "05/2031", unitCost = 5, units = 10 } } })).Id;
+        var draft = (await Post(balances, new { lines = new[] { new { medicineId = medicine, batchNumber = "OB1", expiry = "05/2031", unitCost = 5, units = 100 } } })).Id;
         await Post($"{balances}/{draft}/post");
         return (medicine, await Pharmacy.ScalarAsync<Guid>("SELECT id FROM inventory.batches WHERE organization_id = (SELECT organization_id FROM identity.users WHERE id = @u)", ("u", Outsider.Id)));
     }
@@ -235,7 +235,8 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
     }
 
     /* US-02-01-AC3, US-02-06-AC8, US-03-01-AC7, US-03-07-AC4, US-10-04-AC6, US-10-09-AC4, US-10-13-AC4 (TS-02-003, TS-02-036, TS-03-007, TS-03-053, TS-10-025,
-       TS-10-057, TS-10-073); the part about another organization of US-04-07-AC5, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7 */
+       TS-10-057, TS-10-073); the part about another organization of US-04-07-AC5, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7,
+       US-06-16-AC5, US-06-17-AC4, US-06-18-AC5 (their other parts are in AuthorizationTests), and US-08-06-AC5 */
     [Fact]
     public async Task Ids_of_another_pharmacy_answer_like_ids_that_nobody_has()
     {
@@ -269,7 +270,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
             """, ("o", Pharmacy.OrganizationId), ("u", two.Outsider.Id))).Should().Be(0);
     }
 
-    [Fact] // US-02-10-AC2, US-03-08-AC4, US-10-17-AC4, US-10-19-AC4, TS-02-054, TS-03-057, TS-10-089, TS-10-097
+    [Fact] // US-02-10-AC2, US-03-08-AC4, US-10-17-AC4, US-10-19-AC4, US-09-01-AC7, US-09-10-AC4, US-09-18-AC4, TS-02-054, TS-03-057, TS-10-089, TS-10-097
     public async Task A_branch_of_another_pharmacy_does_not_exist()
     {
         var wrong = new List<string>();
@@ -288,6 +289,26 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
             }
         });
         string.Join("\n", wrong).Should().BeEmpty();
+    }
+
+    [Fact] // US-06-25-AC5, and the part about another organization of US-06-12-AC8
+    public async Task A_sale_cannot_name_a_medicine_or_patient_of_another_pharmacy()
+    {
+        var patient = await Pharmacy.ScalarAsync<Guid>("SELECT id FROM patients.patients WHERE organization_id = @o LIMIT 1", ("o", Pharmacy.OrganizationId));
+        var medicine = await Pharmacy.ScalarAsync<Guid>("SELECT id FROM catalog.medicines WHERE organization_id = @o LIMIT 1", ("o", Pharmacy.OrganizationId));
+        var opened = await two.Outsider.PostAsync($"/api/v1/branches/{two.OutsiderBranch}/cash-sessions", new { openingFloat = 0 }, key: CashDrawer.NewKey());
+        opened.Status.Should().Be(201, opened.Text);
+        Task<ApiResponse> Sell(Guid sold, Guid? to) => two.Outsider.PostAsync($"/api/v1/branches/{two.OutsiderBranch}/sales",
+            new { cashSessionId = opened.Id, patientId = to, lines = new[] { Line(sold) }, payments = new[] { Cash(10) }, expectedTotal = 10 }, key: CashDrawer.NewKey());
+
+        var (byMedicine, byPatient) = (await Sell(medicine, null), await Sell(two.OutsiderMedicine, patient));
+
+        (byMedicine.Status, byMedicine.Code).Should().Be((422, "SALES.MEDICINE_NOT_SELLABLE"), byMedicine.Text);
+        var unknown = await Sell(two.OutsiderMedicine, Guid.NewGuid());
+        (byPatient.Status, byPatient.Code).Should().Be((404, "PATIENTS.NOT_FOUND"), byPatient.Text).And.Be((unknown.Status, unknown.Code));
+        byPatient.Text.Should().NotContain("Hidden");
+        (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM sales.sales WHERE cash_session_id = @c", ("c", opened.Id))).Should().Be(0);
+        Completed(await Sell(two.OutsiderMedicine, null)); // the same sale without the foreign ids
     }
 
     [Fact] // CS-08 for lists: nothing of the other pharmacy appears, not even an id

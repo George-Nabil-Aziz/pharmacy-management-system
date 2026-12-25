@@ -14,5 +14,7 @@ Written on the branch `work/ops`. Nothing was decided or changed for these; the 
 
 ## For the other Claude
 
+**Both corrected on 2026-12-25**, with tests; the exceptions in the two suites are gone.
+
 1. **Prescriptions: a server error for a list with an empty entry.** `POST /branches/{id}/prescriptions` with `{"items":[null]}` answers 500 instead of 400. Found by `HostileRequestTests.Hostile_bodies_are_refused_without_a_server_error`; the line in `Reported` of that test goes away with the correction. All other endpoints of your modules pass.
 2. **Point of sale: the total has a role that a list does not allow.** In `web/src/pages/pos/Totals.tsx` the `<dd role="status">` breaks the list for screen readers (axe: `definition-list`, serious). Put the status inside the `<dd>`: `<dd><span role="status">…</span></dd>`. The line in `REPORTED` of `web/tests/e2e/accessibility.e2e.ts` goes away with the correction. All other pages of yours pass.

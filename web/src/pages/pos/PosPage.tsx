@@ -18,6 +18,7 @@ import { useErrorText } from '../../ui/useErrorText';
 
 import { cashKey, useOwnSession, type CashSession } from '../cash/cash';
 import { OpenForm } from '../cash/OwnSession';
+import { prescriptionsKey } from '../prescriptions/prescriptions';
 import { salesPage, salesPath, type Sale } from '../sales/sales';
 import { useInvoicePrinting } from '../sales/useInvoicePrinting';
 import { patientBody, useAllergyCheck } from './allergyCheck';
@@ -163,6 +164,7 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
     try {
       const recorded = await apiFetch<Sale>(salesPath(branchId), { method: 'POST', body: sale.body, idempotencyKey: sale.key, signal: AbortSignal.timeout(TIMEOUT) });
       changeCart(cartOf, (c) => (c.pending?.key === sale.key ? newCart() : c));
+      void queries.invalidateQueries({ queryKey: prescriptionsKey(branchId) }); // less remains to be dispensed
       if (!mounted.current) return;
       setCompleted(recorded);
       setDialog(null);

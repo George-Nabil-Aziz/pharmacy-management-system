@@ -30,6 +30,7 @@ const env = {
   ASPNETCORE_URLS: API_URL,
   ConnectionStrings__Default: CONNECTION_STRING,
   App__PublicUrl: WEB_URL,
+  RateLimits__RequestsPerUserPerMinute: '3000', // the owner prepares the data of every journey
   Files__RootPath: path.join(files, 'files'),
 };
 const run = (...args: string[]) => {

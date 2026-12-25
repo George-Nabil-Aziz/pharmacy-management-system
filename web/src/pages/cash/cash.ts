@@ -38,6 +38,9 @@ export interface CashReport {
   /** Voided sales are only in the figures of the voids. Returns belong to the session that paid the refund. */
   sales: {
     saleCount: number;
+    /** Before discounts, as on the receipts: with tax when the prices include it. */
+    grossAmount: number;
+    discountAmount: number;
     /** With tax, before returns. */
     totalAmount: number;
     voidCount: number;
@@ -47,6 +50,8 @@ export interface CashReport {
     returnTotalAmount: number;
     /** Without tax, after returns. */
     netSalesAmount: number;
+    /** Of the sales; the returned tax is separate, not subtracted. */
+    taxes: { ratePercent: number; netAmount: number; taxAmount: number; returnedNetAmount: number; returnedTaxAmount: number }[];
     payments: { method: string; received: number; voided: number; refunded: number }[];
   };
 }

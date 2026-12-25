@@ -5,7 +5,7 @@ import path from 'node:path';
 import pg from 'pg';
 import { DATABASE, OWNER, PASSWORD, postgres, WEB_URL } from './environment.ts';
 
-type Language = 'ar' | 'en';
+export type Language = 'ar' | 'en';
 type Texts = { [key: string]: string | Texts };
 
 export interface User {
@@ -22,7 +22,7 @@ export const address = () => `10.${randomInt(1, 250)}.${randomInt(1, 250)}.${ran
 export const unique = () => randomInt(1e8, 1e9).toString();
 
 /** A last name that no other journey uses; names of people have no digits. */
-const lastName = () => Array.from({ length: 8 }, () => String.fromCharCode(randomInt(97, 123))).join('').replace(/^./, (c) => c.toUpperCase());
+export const lastName = () => Array.from({ length: 8 }, () => String.fromCharCode(randomInt(97, 123))).join('').replace(/^./, (c) => c.toUpperCase());
 
 /** Calls the API, to prepare a journey and to check what it did. */
 export async function api<T = Record<string, never>>(token: string | null, method: string, url: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
@@ -154,20 +154,25 @@ export class Journey {
   }
 }
 
+/** Prepares a new page for a journey in this language. `errors` collects what must not happen on it. */
+export async function openJourney(page: Page, language: Language): Promise<{ journey: Journey; errors: string[] }> {
+  await page.context().setExtraHTTPHeaders({ 'X-Forwarded-For': address() });
+  await page.addInitScript((value) => {
+    if (!localStorage.getItem('pms-preferences')) localStorage.setItem('pms-preferences', value);
+  }, JSON.stringify({ state: { language, theme: 'light' }, version: 0 }));
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) errors.push(message.text());
+  });
+  return { journey: new Journey(page, language), errors };
+}
+
 /** Every journey runs once in Arabic and once in English (E2E-TEST-PLAN §1). */
 export const test = base.extend<{ journey: Journey }>({
   journey: async ({ page }, run, info) => {
-    const language = info.project.name as Language;
-    await page.context().setExtraHTTPHeaders({ 'X-Forwarded-For': address() });
-    await page.addInitScript((value) => {
-      if (!localStorage.getItem('pms-preferences')) localStorage.setItem('pms-preferences', value);
-    }, JSON.stringify({ state: { language, theme: 'light' }, version: 0 }));
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-      if (message.text().includes('Content Security Policy')) errors.push(message.text());
-    });
-    await run(new Journey(page, language));
+    const { journey, errors } = await openJourney(page, info.project.name as Language);
+    await run(journey);
     expect(errors, 'errors of the page').toEqual([]);
   },
 });

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n';
 import { api, openAs, stubApi } from '../../test/app';
+import { prescriptionKey } from '../prescriptions/prescriptions';
 import type { Invoice, Sale, SaleLine, SaleListItem } from './sales';
 
 stubApi();
@@ -173,7 +174,8 @@ describe('voiding a sale', () => {
       api.on(`GET ${SALES}/s1`, () => ({ body: { ...sale, status: 'Voided', void: { voidedAt: '2026-11-09T14:00:00Z', reason: 'Wrong customer cart' } } }));
       return { body: sale };
     });
-    openAs(`${PAGE}/s1`, { permissions: [...seller, 'sales.sales.void'] });
+    const { queries } = openAs(`${PAGE}/s1`, { permissions: [...seller, 'sales.sales.void'] });
+    queries.setQueryData(prescriptionKey('b1', 'rx1'), { data: { status: 'FullyDispensed' }, etag: '1' });
     await userEvent.click(await screen.findByRole('button', { name: 'Void the sale' }));
     expect(dialog().getByText(/Reverse it on the card terminal/)).toBeInTheDocument();
     await userEvent.type(dialog().getByLabelText('Reason'), 'short');
@@ -183,6 +185,7 @@ describe('voiding a sale', () => {
     await userEvent.click(dialog().getByRole('button', { name: 'Void the sale' }));
     expect(await screen.findByText('The sale was voided.')).toBeInTheDocument();
     expect(api.sent(`POST ${SALES}/s1/void`)[0].body).toEqual({ reason: 'short - wrong customer cart', overrideId: null });
+    expect(queries.getQueryState(prescriptionKey('b1', 'rx1'))!.isInvalidated).toBe(true); // more remains to be dispensed again
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Void the sale' })).not.toBeInTheDocument());
   });
 
