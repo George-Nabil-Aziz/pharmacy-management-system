@@ -18,9 +18,6 @@ namespace Pharmacy.IntegrationTests;
 /// <summary>The parts of the security suites S1, S3, S4 and S5 that run over every endpoint (SECURITY-TEST-PLAN). Only against this host in memory.</summary>
 public sealed partial class HostileRequestTests(TestPharmacy pharmacy) : IClassFixture<TestPharmacy>
 {
-    /// <summary>Faults in modules that are being corrected elsewhere (OWNER-QUESTIONS-OPS.md, "For the other Claude"). Remove a line with its correction.</summary>
-    private static readonly string[] Reported = ["POST /api/v1/branches/{branchId}/prescriptions [body 11]"];
-
     private const string Injection = "' OR 1=1; DROP TABLE org.branches; --";
 
     [GeneratedRegex(@"\{(\w+)[^}]*\}")]
@@ -76,7 +73,7 @@ public sealed partial class HostileRequestTests(TestPharmacy pharmacy) : IClassF
             }
         });
         (await pharmacy.ScalarAsync<long>("SELECT count(*) FROM org.branches")).Should().Be(2, "nothing was dropped or added");
-        return string.Join('\n', wrong.Where(w => !Reported.Any(r => w.StartsWith(r, StringComparison.Ordinal))).Order());
+        return string.Join('\n', wrong.Order());
     }
 
     [Fact] // SEC-I-01, SEC-I-09: every parameter of every list
