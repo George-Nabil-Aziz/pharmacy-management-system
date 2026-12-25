@@ -62,7 +62,7 @@
   "refundedWith": "طريقة الرد",
   "amount": "المبلغ",
   "approve": "الموافقة ورد المبلغ",
-  "approveHelp": "تدفع {{amount}} من درجك أنت.",
+  "approveHelp": "ترد {{amount}}. النقدي يخرج من درجك أنت.",
   "reject": "رفض المرتجع",
   "print": "طباعة الإيصال",
   "reprint": "طباعة نسخة",

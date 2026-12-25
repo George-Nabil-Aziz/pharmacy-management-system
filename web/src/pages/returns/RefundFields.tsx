@@ -3,10 +3,10 @@ import { formatMoney, toWesternDigits } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { TextField } from '../../ui/Field';
 import { piastres } from '../pos/pos';
-import type { RefundInput } from './returns';
+import { isReference, type RefundInput } from './returns';
 
 /** How the money goes back: in cash, and what is left on the card (US-06-23). */
-export function RefundFields({ total, value, onChange }: { total: number; value: RefundInput; onChange: (value: RefundInput) => void }) {
+export function RefundFields({ total, value, checked, onChange }: { total: number; value: RefundInput; checked: boolean; onChange: (value: RefundInput) => void }) {
   const { t } = useTranslation('returns');
   const format = useFormatSettings();
   const cash = value.cash.trim() === '' ? 0 : piastres(value.cash);
@@ -22,6 +22,7 @@ export function RefundFields({ total, value, onChange }: { total: number; value:
           dir="ltr"
           autoComplete="off"
           maxLength={40}
+          error={!checked || isReference(value.reference) ? undefined : value.reference === '' ? 'SALES.CARD_REFERENCE_REQUIRED' : 'SALES.CARD_REFERENCE_INVALID'}
           value={value.reference}
           onChange={(e) => onChange({ ...value, reference: clean(e.target.value) })}
         />

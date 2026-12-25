@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
@@ -45,6 +46,12 @@ function PatientForm({ record, onReload }: { record?: Versioned<Patient>; onRelo
     await navigate(`/patients/${id}`, { state: { message: record ? 'saved' : 'created' } });
   });
   const birthKind = useWatch({ control: form.control, name: 'birthKind' });
+  // A wrong value in a field that is no longer shown could not be corrected.
+  useEffect(() => {
+    if (birthKind !== 'date') form.resetField('dateOfBirth');
+    if (birthKind !== 'year') form.resetField('birthYear');
+    if (birthKind !== 'age') form.resetField('approximateAgeYears');
+  }, [birthKind, form]);
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-4xl space-y-4">
       <ErrorAlert error={failure} onReload={onReload} />

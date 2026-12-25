@@ -84,21 +84,23 @@ export interface Cart {
   invoiceDiscount: Discount | null;
   discountReason: string;
   approval: Approval | null;
-  /** The customer, when they are a known patient. Allergies are never kept here. */
+  /** The customer, when they are a known patient. In the browser only the id is stored; the name is empty after a page load. */
   patient: { id: string; name: string } | null;
   acknowledgements: Acknowledgement[];
   /** Somebody who may acknowledge allergies approved exactly the acknowledgements with this hash. */
   allergyApproval: { overrideId: string; contextHash: string; expiresAt: string; by: string } | null;
   pending: PendingSale | null;
+  /** The last sale was refused after a card was charged on the terminal. Kept until the next one is sent, whatever happens to the page. */
+  cardCharged: boolean;
 }
 
 export const MAX_LINES = 200;
 const MAX_QUANTITY = 9_999;
 
-export const newCart = (): Cart => ({ id: crypto.randomUUID(), lines: [], invoiceDiscount: null, discountReason: '', approval: null, patient: null, acknowledgements: [], allergyApproval: null, pending: null });
+export const newCart = (): Cart => ({ id: crypto.randomUUID(), lines: [], invoiceDiscount: null, discountReason: '', approval: null, patient: null, acknowledgements: [], allergyApproval: null, pending: null, cardCharged: false });
 
 /** Why a change was not made as asked: the most that can be sold of the medicine or remains of the prescription, or no more lines. */
-export type CartNotice = { kind: 'limited' | 'outOfStock'; medicine: PosMedicine } | { kind: 'prescribed'; medicine: PosMedicine; remaining: number } | { kind: 'tooManyLines' };
+export type CartNotice = { kind: 'limited' | 'outOfStock'; medicine: PosMedicine } | { kind: 'prescribed'; medicine: PosMedicine; remaining: number } | { kind: 'tooManyLines' | 'tooMany' };
 type Change = { cart: Cart; notice?: CartNotice };
 
 export const baseUnits = (line: Pick<CartLine, 'unit' | 'quantity' | 'medicine'>) => (line.unit === 'Pack' ? line.quantity * line.medicine.packSize : line.quantity);
@@ -163,6 +165,7 @@ export function setUnit(cart: Cart, key: string, unit: Unit): Change {
   if (line.unit === unit || (unit === 'BaseUnit' && !line.medicine.allowSplitPack)) return { cart };
   const { packSize } = line.medicine;
   const quantity = unit === 'BaseUnit' ? line.quantity * packSize : line.quantity % packSize === 0 ? line.quantity / packSize : 1;
+  if (quantity > MAX_QUANTITY) return { cart, notice: { kind: 'tooMany' } };
   const changed = replace(cart, { ...line, unit });
   if (limitOf(changed, { ...line, unit }) < 1) return { cart, notice: { kind: 'limited', medicine: line.medicine } };
   return setQuantity(changed, key, quantity);
@@ -235,9 +238,10 @@ function read(key: string): Cart {
   }
 }
 
+/** Without names and medical data (SPEC-06 §17.7): allergies are asked again after a page load. Only a sale without a known result keeps its own body. */
 function write(key: string, cart: Cart): boolean {
   try {
-    localStorage.setItem(key, JSON.stringify(cart));
+    localStorage.setItem(key, JSON.stringify({ ...cart, patient: cart.patient && { id: cart.patient.id, name: '' }, acknowledgements: [], allergyApproval: null }));
     return true;
   } catch {
     return false;

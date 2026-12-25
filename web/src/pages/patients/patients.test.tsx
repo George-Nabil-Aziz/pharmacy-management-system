@@ -67,6 +67,22 @@ describe('patient form', () => {
   });
 });
 
+describe('birth of a patient', () => {
+  it('forgets a wrong year when another way is chosen', async () => {
+    serve();
+    api.on('POST /patients', () => ({ status: 400, body: { code: 'COMMON.VALIDATION_FAILED', errors: { mobilePhone: ['PATIENTS.INVALID_PHONE'] } } }));
+    openAs('/patients/new', { permissions: pharmacist });
+    await userEvent.type(await screen.findByLabelText('Full name'), 'Hala Mahmoud');
+    await userEvent.type(screen.getByLabelText('Mobile number'), '123');
+    const birth = screen.getByLabelText<HTMLSelectElement>('Birth');
+    await userEvent.selectOptions(birth, 'year');
+    await userEvent.type(screen.getByLabelText(/Year/i), '80');
+    await userEvent.selectOptions(birth, 'none');
+    await userEvent.click(screen.getByRole('button', { name: 'Add the patient' }));
+    await waitFor(() => expect(api.sent('POST /patients')).toHaveLength(1));
+  });
+});
+
 describe('patient page', () => {
   it('reads medical data only when the user opens it, and names the branch', async () => {
     serve();

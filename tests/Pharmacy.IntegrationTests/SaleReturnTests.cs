@@ -316,6 +316,21 @@ public sealed class SaleReturnTests(TestPharmacy pharmacy) : InventoryTest(pharm
         Completed(await drawer.ReturnAsync(small.Id, [small.Back(10)]))["approval"].ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null, "1,000.00 is not above the limit");
     }
 
+    [Fact] // FR-06-050, US-06-23-AC1
+    public async Task A_waiting_return_says_how_the_sale_was_paid()
+    {
+        var (drawer, medicine) = (await Pharmacy.DrawerAsync(), await Pharmacy.InStockAsync(30, packPrice: 1200));
+        var sale = Completed(await drawer.SellAsync(2400, [Line(medicine, 2)], [Card(2100, cardLast4: "4242"), Cash(300)]));
+        var waiting = Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(10)]));
+
+        var shown = await Pharmacy.Owner.GetAsync(Pharmacy.ReturnUrl($"/{waiting.Id}"));
+
+        shown["suggestedRefunds"].EnumerateArray().Select(r => (r.GetProperty("method").GetString(), r.GetProperty("amount").GetDecimal(), r.GetProperty("cardLast4").GetString()))
+            .Should().Equal(("Cash", 300m, null), ("Card", 900m, "4242"));
+        (await Pharmacy.Owner.RejectAsync(waiting.Id)).Status.Should().Be(200);
+        (await Pharmacy.Owner.GetAsync(Pharmacy.ReturnUrl($"/{waiting.Id}"))).Body.TryGetProperty("suggestedRefunds", out _).Should().BeFalse();
+    }
+
     [Fact] // US-06-22-AC2, AC3, TS-06-131, TS-06-132 (CS-11)
     public async Task A_large_return_waits_and_the_approver_pays_it()
     {

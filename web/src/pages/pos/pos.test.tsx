@@ -453,6 +453,19 @@ describe('payment', () => {
     expect(quantity()).toBeEnabled(); // nothing was recorded, so the cart can be changed
   });
 
+  // US-06-13-AC5, CS-09
+  it('still says to reverse the card when the cash session was closed meanwhile', async () => {
+    server.answer = { status: 409, code: 'SALES.CASH_SESSION_NOT_OPEN' };
+    await openPos();
+    await readyToPay();
+    await userEvent.click(dialog().getByRole('button', { name: 'Add a card' }));
+    await userEvent.type(dialog().getByLabelText('Terminal reference'), 'A1B2C3D4');
+    api.on('GET /branches/b1/cash-sessions/current', () => ({ status: 404, body: { code: 'COMMON.NOT_FOUND' } }));
+    await enter();
+    expect(await screen.findByRole('button', { name: 'Open the session' })).toBeInTheDocument();
+    expect(screen.getByText(/reverse the card transaction on the terminal/)).toBeInTheDocument();
+  });
+
   // US-06-02 edge case
   it('ignores the scanner while the payment is open', async () => {
     await openPos();
@@ -528,6 +541,22 @@ describe('a sale whose answer never arrived', () => {
   });
 
   // US-06-14-AC7
+  it('can be repeated after the cash session was closed', async () => {
+    server.answer = 'lost';
+    const app = await openPos();
+    await readyToPay();
+    await payCash();
+    await screen.findByText(unknown);
+    app.unmount();
+    api.on('GET /branches/b1/cash-sessions/current', () => ({ status: 404, body: { code: 'COMMON.NOT_FOUND' } }));
+    openAs('/b/b1/pos', { permissions: cashier });
+    server.answer = null;
+    api.on(`GET ${SALES}/s1`, () => ({ body: [...server.sales.values()][0].sale }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Check again and complete' }));
+    expect(await screen.findByRole('heading', { name: 'CAI01-INV-2026-000001' })).toBeInTheDocument();
+    expect(new Set(keysSent()).size).toBe(1);
+  });
+
   it('unlocks the cart when the server refuses the repeated sale, and a changed cart has a new key', async () => {
     await openPos();
     await readyToPay();

@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -23,6 +24,8 @@ export function PatientPanel({ cart, disabled, onChange }: Props) {
   const { t } = useTranslation('pos');
   const [canFind, canAdd] = [useCan('patients.profiles.read'), useCan('patients.profiles.manage')];
   const [adding, setAdding] = useState(false);
+  const { id, name } = cart.patient ?? { id: '', name: '' };
+  const loaded = useQuery({ queryKey: ['org', 'patients', 'name', id], queryFn: () => patientChoices.load(id), enabled: canFind && id !== '' && name === '', gcTime: 0 });
   if (!canFind && !cart.patient) return null;
   const fixed = patientIsPrescribed(cart);
   return (
@@ -31,7 +34,7 @@ export function PatientPanel({ cart, disabled, onChange }: Props) {
         <>
           <p className="text-sm text-muted">{t('patient.title')}</p>
           <p className="font-semibold">
-            <bdi>{cart.patient.name}</bdi>
+            <bdi>{name || loaded.data}</bdi>
           </p>
           {fixed ? (
             <p className="text-sm text-muted">{t('patient.ofPrescription')}</p>

@@ -46,6 +46,8 @@ export interface SalesReturn extends ReturnListItem {
   lines: ReturnLine[];
   refunds: { id: string; method: (typeof METHODS)[number]; amount: number; terminalReference: string | null }[];
   prints: { copyNumber: number }[];
+  /** Of a return that waits: how the sale was paid. */
+  suggestedRefunds?: ReturnQuote['refunds'];
 }
 
 export interface Returnable {
@@ -107,11 +109,16 @@ export interface RefundInput {
   reference: string;
 }
 
+/** The part of the suggested refunds that is paid in cash; the reference of the card is typed. */
+export const suggestedInput = (refunds: ReturnQuote['refunds']): RefundInput => ({ cash: poundsText(Math.round(refunds.filter((r) => r.method === 'Cash').reduce((sum, r) => sum + r.amount, 0) * 100)), reference: '' });
+
+export const isReference = (reference: string) => /^[A-Za-z0-9]{4,40}$/.test(reference);
+
 /** The refunds for a total in piastres; null while they are not complete. */
 export function refundsOf(total: number, { cash, reference }: RefundInput): { method: string; amount: string; terminalReference?: string }[] | null {
   const inCash = cash.trim() === '' ? 0 : piastres(cash);
   if (inCash === null || inCash > total) return null;
   const onCard = total - inCash;
-  if (onCard > 0 && !/^[A-Za-z0-9]{4,40}$/.test(reference)) return null;
+  if (onCard > 0 && !isReference(reference)) return null;
   return [...(inCash > 0 ? [{ method: 'Cash', amount: poundsText(inCash) }] : []), ...(onCard > 0 ? [{ method: 'Card', amount: poundsText(onCard), terminalReference: reference }] : [])];
 }

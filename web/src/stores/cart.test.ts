@@ -29,6 +29,14 @@ describe('lines of the cart', () => {
     expect(only(setUnit(setQuantity(units, key, 7).cart, key, 'Pack').cart).quantity).toBe(1);
   });
 
+  // FR-06-008, US-06-03-AC2
+  it('keeps packs that are more than 9,999 units', () => {
+    const cart = cartOf(medicine('Z', { allowSplitPack: true, sellableQuantity: 50_000 }));
+    const { cart: full } = setQuantity(cart, only(cart).key, 1000);
+    const { cart: after, notice } = setUnit(full, only(full).key, 'BaseUnit');
+    expect([only(after).unit, only(after).quantity, notice?.kind]).toEqual(['Pack', 1000, 'tooMany']);
+  });
+
   // US-06-03-AC2, TS-06-014
   it('reads only whole quantities from 1 to 9,999', () => {
     for (const wrong of ['0', '-1', '2.5', '10000', '', 'abc', '1e3']) expect(readQuantity(wrong), wrong).toBeNull();
@@ -105,6 +113,18 @@ describe('the cart in the browser', () => {
     forgetCarts();
     openCart(key);
     expect(lines()).toHaveLength(0);
+  });
+
+  // SPEC-06 §17.7, SECURITY-ARCHITECTURE §10.2
+  it('writes neither the name nor the allergies of a patient into the browser', () => {
+    changeCart(key, () => ({
+      ...cartOf(A), patient: { id: 'p1', name: 'Mona Adel' }, acknowledgements: [{ medicineId: 'A', allergyId: 'secret-allergy', reasonCode: 'Other', reasonText: 'Took it before' }],
+      allergyApproval: { overrideId: 'o1', contextHash: 'h', expiresAt: '2030-01-01T00:00:00Z', by: 'Boss' },
+    }));
+    expect(useCart.getState().cart.patient?.name).toBe('Mona Adel');
+    for (const secret of ['Mona', 'secret-allergy', 'Took it before', 'o1']) expect(localStorage.getItem(key)).not.toContain(secret);
+    reload();
+    expect(useCart.getState().cart).toMatchObject({ patient: { id: 'p1' }, acknowledgements: [], allergyApproval: null });
   });
 
   it('keeps a sale with an unknown result also after a sign-out', () => {

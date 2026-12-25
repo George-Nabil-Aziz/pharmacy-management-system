@@ -6,6 +6,7 @@ import { apiFetch, withQuery } from '../../api/client';
 import { formatDate, formatNumber } from '../../lib/format';
 import { localName } from '../../lib/localName';
 import { useFormatSettings } from '../../lib/useFormatSettings';
+import { useMedicineNames } from '../../lib/useMedicineNames';
 import { useUrlFilters } from '../../lib/useUrlFilters';
 import { Badge } from '../../ui/Badge';
 import { DataTable, Pagination, type Page } from '../../ui/DataTable';
@@ -21,6 +22,7 @@ export function InspectionPage() {
   const { t } = useTranslation('returns');
   const { branchId } = useParams() as { branchId: string };
   const format = useFormatSettings();
+  const nameOf = useMedicineNames();
   const { get, set } = useUrlFilters();
   const [open, setOpen] = useState<Inspection | null>(null);
   const queue = useQuery({
@@ -71,7 +73,7 @@ export function InspectionPage() {
                     </>
                   ),
                 },
-                { header: t('common:actions'), cell: (i) => <InspectButtons returnId={i.returnId} lineId={i.lineId} name={i.medicineNameEn} onOpen={setOpen} /> },
+                { header: t('common:actions'), cell: (i) => <InspectButtons returnId={i.returnId} lineId={i.lineId} name={nameOf({ tradeNameEn: i.medicineNameEn, tradeNameAr: i.medicineNameAr }).primary} onOpen={setOpen} /> },
               ]}
             />
             <Pagination page={page} onPage={(next) => set({ page: String(next) })} />
