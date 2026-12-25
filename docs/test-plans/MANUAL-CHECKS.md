@@ -43,9 +43,9 @@ Covers NFR-G-05. The database and the folder `Files:RootPath` belong together: a
 | Step | Expected |
 |---|---|
 | 1. Register a prescription with a picture and complete a sale. Note the invoice number | — |
-| 2. Wait for the scheduled backup, or start it: `pg_dump --format=custom` of the database, then a copy of the folder | Both files are in the backup place, which is not on the disk of the server |
-| 3. On another computer create an empty database, `pg_restore` into it, and copy the folder back | No error |
-| 4. Start the same version of the application with this database and folder. Sign in | Works |
+| 2. Wait for the scheduled backup, or start it with `backup.ps1` | A new folder `pharmacy-<time>` is in the backup place, which is not on the disk of the server |
+| 3. On another computer install the same version (`install.ps1`), then run `restore.ps1 -GoLive` with this backup ([RUNBOOK](../operations/RUNBOOK.md), "The server itself is lost") | "… tables and all totals equal" |
+| 4. Sign in there | Works |
 | 5. Open the invoice, the prescription and its picture. Compare the number of sales, medicines and patients with the server | Everything is there and equal |
 | 6. Note the age of the newest data and the time from step 3 to step 5 | Within the limits of NFR-G-05 |
 
@@ -74,6 +74,27 @@ Covers US-01-06, US-01-11, US-01-03-AC2. Needs `Email:*` and `App:PublicUrl`.
 | 4. Ask for a new password with "Forgot password" and use the link | As steps 1 to 3. A second e-mail says that the password was changed |
 | 5. Stop the mail server (or give a wrong port), ask for a new password, wait 5 minutes and correct it | The application goes on working. The e-mail arrives after the correction |
 
+MC-07 (a real ClamAV) is in [DEPLOYMENT-ARCHITECTURE](../architecture/DEPLOYMENT-ARCHITECTURE.md).
+
+## MC-08 A real barcode scanner and a real receipt printer
+
+Covers NFR-06 (point of sale), US-06-16. Needs the scanner and the 80 mm printer of the pharmacy.
+
+| Step | Expected |
+|---|---|
+| 1. At the point of sale scan 20 boxes quickly, with the keyboard language Arabic and then English | Every box is in the cart once; no code appears in another field |
+| 2. Scan while the payment window is open | "The scan was not accepted" |
+| 3. Print a receipt of three lines with Arabic names | Everything is readable, nothing is cut off, the paper is cut after the footer |
+
+## MC-09 A screen reader
+
+Covers NFR for accessibility (WCAG 2.2 AA); `axe` and the keyboard are tested by a program. Needs NVDA with an Arabic voice.
+
+| Step | Expected |
+|---|---|
+| 1. Sign in, open the medicines and search, with the screen off | The names of all fields and the number of results are spoken in Arabic |
+| 2. Sell one medicine for cash | The total, the change and "the sale was recorded" are spoken |
+
 ## Results
 
 | Check | Date | Version | Who | Result and remarks |
@@ -84,3 +105,6 @@ Covers US-01-06, US-01-11, US-01-03-AC2. Needs `Email:*` and `App:PublicUrl`.
 | MC-04 | | | | |
 | MC-05 | | | | |
 | MC-06 | | | | |
+| MC-07 | | | | |
+| MC-08 | | | | |
+| MC-09 | | | | |

@@ -317,7 +317,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 2 | `IDENTITY.LOGIN_FAILED` | SPEC-01 | Failed login (recorded in `login_attempts` instead, BR-10-003) | normalized login identifier (SHA-256 if no matching user), reason code (`InvalidCredentials`, `Locked`, `Deactivated`), attempt count | SEC |
 | 3 | `IDENTITY.ACCOUNT_LOCKED` | SPEC-01 | Lockout threshold reached | user id, lockout end | SEC |
 | 4 | `IDENTITY.PASSWORD_RESET_REQUESTED` | SPEC-01 | Forgot-password request | user id (if exists), delivery channel | SEC |
-| 5 | `IDENTITY.PASSWORD_RESET_COMPLETED` | SPEC-01 | Reset via token or by admin (`identity.users.reset-password`) | target user id, performed by self/admin | SEC |
+| 5 | `IDENTITY.PASSWORD_RESET_COMPLETED` | SPEC-01 | Reset via token or by admin (`identity.users.reset-password`) | target user id, performed by self/admin/operator of the server | SEC |
 | 6 | `IDENTITY.PASSWORD_CHANGED` | SPEC-01 | User changes own password | user id | SEC |
 | 7 | `IDENTITY.USER_CREATED` | SPEC-01 | User invited/created | user id, roles, branches | SEC |
 | 8 | `IDENTITY.USER_UPDATED` | SPEC-01 | Profile fields changed | diff (excluding secrets) | SEC |

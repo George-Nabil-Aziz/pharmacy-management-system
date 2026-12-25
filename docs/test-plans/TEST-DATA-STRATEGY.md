@@ -63,6 +63,23 @@ The demo seeder posts everything through application commands, so ledgers, audit
 
 To keep generation time reasonable, it uses bulk `COPY`. Afterwards a consistency pass recomputes `BatchBalance` and `BalanceAfter` from movements, rebuilds the audit hash chain, and runs the reconciliation job, which must report zero drift. Generation is scripted and versioned with the schema.
 
+### 5.1 MVP profile (as built 2026-12-25)
+
+One organization with one branch (D-17), one year of work that ends yesterday, created by `node tools/perf/generate.mjs` in one to two minutes.
+
+| Entity | Count |
+|---|---|
+| Medicines / barcodes | 10,000 / 15,000 |
+| Batches | 41,000; 20 medicines have 50 more that can be sold, for PT-05 |
+| Stock movements | 411,000 |
+| Sales | 111,000 (about 300 a day) with 365,000 lines; 1,000 of them in one cash session, for PT-10 |
+| Returns / voids | 2,170 / 1,100 |
+| Goods receipts, opening balances | 720 and 3 documents |
+| Patients / prescriptions | 20,000 / 10,900, of which 7,900 were dispensed with a sale |
+| Audit entries / notifications | 131,000 / 10,000 for one user |
+
+It is loaded with SQL and not through application commands, and then checked by `verify.mjs`: 17 rules (ledger, balances, totals, payments, drawers, dispensing, document numbers without gaps) and every foreign key. Options change the volume: `--sales 250000` is the data set of NFR-09-001. Simplifications: a sale line takes from one batch only, no sale of a controlled medicine, no discount on a whole invoice.
+
 ## 6. Anonymization (if ever needed)
 
 Production data must not be copied to lower environments by default. If a production defect needs production-shaped data, use the anonymization procedure:

@@ -15,6 +15,9 @@ internal static class Owners
     public static Task LockAsync(DbSession s, Guid organizationId)
         => s.ExecuteAsync("SELECT 1 FROM identity.roles WHERE organization_id = @o AND system_code = 'OWNER' FOR NO KEY UPDATE", ("o", organizationId));
 
+    public static Task<bool> IsOwnerAsync(DbSession s, Guid userId)
+        => s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM identity.user_roles ur JOIN identity.roles r ON r.id = ur.role_id WHERE ur.user_id = @u AND r.system_code = 'OWNER')", ("u", userId));
+
     public static Task<bool> AnotherIsActiveAsync(DbSession s, Guid organizationId, Guid userId, DateTime now)
         => s.ScalarAsync<bool>($"""
             SELECT EXISTS (SELECT 1 FROM identity.users u JOIN identity.user_roles ur ON ur.user_id = u.id JOIN identity.roles r ON r.id = ur.role_id

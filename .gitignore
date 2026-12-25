@@ -23,3 +23,6 @@ tools/db-local/.pgdata/
 
 # Uploaded files of the development host (Files:RootPath)
 /.files/
+
+# Releases made by scripts/server/publish.ps1
+/artifacts/

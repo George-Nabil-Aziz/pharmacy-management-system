@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -82,5 +83,32 @@ public sealed class InvalidInputTests(TestPharmacy pharmacy, TestingFactory host
         logs.CreateLogger("Microsoft.AspNetCore.Hosting.Diagnostics").IsEnabled(LogLevel.Information).Should().BeFalse();
         logs.CreateLogger("Microsoft.AspNetCore.Hosting.Diagnostics").IsEnabled(LogLevel.Warning).Should().BeTrue();
         logs.CreateLogger("Pharmacy.Anything").IsEnabled(LogLevel.Information).Should().BeTrue();
+    }
+
+    [Fact] // SPEC-04 §17, US-04-10: imports and exports 10 times per user and hour
+    public async Task Files_are_limited_to_ten_an_hour_for_each_user()
+    {
+        await using var factory = pharmacy.Factory.WithWebHostBuilder(b => b.UseSetting("RateLimits:FilesPerUserPerHour", "10"));
+        using var client = factory.CreateClient();
+        var token = factory.Services.GetRequiredService<Pharmacy.Modules.Identity.Infrastructure.TokenService>();
+        async Task<HttpResponseMessage> ImportAsync(Guid user, string list)
+        {
+            var session = await pharmacy.ScalarAsync<Guid>("SELECT id FROM identity.sessions WHERE user_id = @u AND revoked_at IS NULL LIMIT 1", ("u", user));
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{Branch}/inventory/{list}/import") { Content = new StringContent("x") };
+            request.Headers.Authorization = new("Bearer", token.CreateAccessToken(user, pharmacy.OrganizationId, session));
+            return await client.SendAsync(request);
+        }
+
+        for (var i = 0; i < 10; i++)
+        {
+            ((int)(await ImportAsync(pharmacy.OwnerId, "opening-balances")).StatusCode).Should().Be(400);
+        }
+
+        var refused = await ImportAsync(pharmacy.OwnerId, "opening-balances");
+        ((int)refused.StatusCode).Should().Be(429);
+        refused.Headers.RetryAfter!.Delta!.Value.TotalMinutes.Should().BeInRange(50, 60);
+        (await TestUser.ReadAsync(refused)).Code.Should().Be("COMMON.RATE_LIMITED");
+        ((int)(await ImportAsync(pharmacy.OwnerId, "reorder-settings")).StatusCode).Should().Be(400, "each kind of file has its own limit");
+        ((int)(await ImportAsync((await pharmacy.UserAsync("MANAGER")).Id, "opening-balances")).StatusCode).Should().Be(400, "and each user");
     }
 }

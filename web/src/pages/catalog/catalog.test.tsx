@@ -136,7 +136,7 @@ describe('medicine page', () => {
 
     // The price of the organization belongs to users of all branches; the price of a branch does not.
     openAs('/catalog/medicines/m1', { ...manager, allBranches: false });
-    expect(await screen.findByRole('button', { name: /^Set a separate price/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Set a price for the branch/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Change the price' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Change the classification' })).not.toBeInTheDocument();
   });

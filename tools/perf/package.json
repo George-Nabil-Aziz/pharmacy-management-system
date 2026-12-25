@@ -1,0 +1,17 @@
+{
+  "name": "pharmacy-perf",
+  "private": true,
+  "type": "module",
+  "description": "Performance measurements and the rehearsal of the opening balance import (docs/test-plans/PERFORMANCE-RESULTS.md).",
+  "scripts": {
+    "generate": "node generate.mjs",
+    "verify": "node verify.mjs",
+    "measure": "node measure.mjs",
+    "contention": "node contention.mjs",
+    "returns-index": "node returns-index.mjs",
+    "rehearse": "node rehearse-import.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}

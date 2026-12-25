@@ -31,6 +31,7 @@ const env = {
   ConnectionStrings__Default: CONNECTION_STRING,
   App__PublicUrl: WEB_URL,
   RateLimits__RequestsPerUserPerMinute: '3000', // the owner prepares the data of every journey
+  RateLimits__FilesPerUserPerHour: '1000', // the same owner imports in several journeys
   Files__RootPath: path.join(files, 'files'),
 };
 const run = (...args: string[]) => {

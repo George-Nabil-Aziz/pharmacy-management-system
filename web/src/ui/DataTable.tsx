@@ -29,10 +29,22 @@ interface Props<T extends { id: string }> {
   onSort?: (sort: string) => void;
 }
 
+/** A table wider than the screen is a stop for the Tab key, because without a link in it the arrow keys could not reach its other columns. */
+function scrollWithKeyboard(box: HTMLDivElement | null): (() => void) | undefined {
+  if (!box || typeof ResizeObserver === 'undefined') return;
+  const observer = new ResizeObserver(() => {
+    if (box.scrollWidth > box.clientWidth) box.tabIndex = 0;
+    else box.removeAttribute('tabindex');
+  });
+  observer.observe(box);
+  observer.observe(box.firstElementChild!);
+  return () => observer.disconnect();
+}
+
 export function DataTable<T extends { id: string }>({ caption, columns, rows, empty, totalLabel, sort = '', onSort }: Props<T>) {
   if (rows.length === 0) return <p className="rounded-md border border-line bg-surface p-6 text-center text-muted">{empty}</p>;
   return (
-    <div className="overflow-x-auto rounded-md border border-line bg-surface">
+    <div ref={scrollWithKeyboard} className="overflow-x-auto rounded-md border border-line bg-surface">
       <table className="w-full border-collapse">
         <caption className="sr-only">{caption}</caption>
         <thead>

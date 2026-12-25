@@ -29,7 +29,7 @@ public static class ReorderEndpoints
         {
             var imported = await settings.ImportAsync(http.Actor(), branchId, http.Request, ct);
             return imported.IsSuccess ? Results.Ok(new { imported = imported.Value }) : http.Problem(imported.Error!);
-        }).RequirePermission(Manage);
+        }).RequirePermission(Manage).LimitPerUserAndHour();
 
         app.MapGet(BatchEndpoints.BranchPath + "/low-stock", async (Guid branchId, HttpContext http, ReorderSettings settings, CancellationToken ct)
             => Results.Ok(new { items = await settings.LowStockAsync(http.Actor(), branchId, ct) })).RequirePermission(Read);

@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, ScrollRestoration } from 'react-router';
 import { signOut } from '../auth/actions';
 import { chooseTheme } from '../auth/preferences';
 import { useActiveBranch, useCan, useSession } from '../auth/session';
@@ -23,6 +23,7 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen flex-col print:block print:min-h-0">
+      <ScrollRestoration /> {/* a new page starts at its top; going back returns to the place in the list */}
       <a href="#content" className="sr-only focus:not-sr-only focus:p-3">
         {t('skip')}
       </a>

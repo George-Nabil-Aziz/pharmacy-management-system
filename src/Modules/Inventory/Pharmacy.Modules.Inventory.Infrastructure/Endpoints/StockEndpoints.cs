@@ -32,7 +32,7 @@ public static class StockEndpoints
         {
             var file = await card.ExportAsync(http.Actor(), branchId, medicineId, filter, arabic: lang == "ar", ct);
             return file.IsSuccess ? Results.File(file.Value!, "text/csv; charset=utf-8", "stock-card.csv") : http.Problem(file.Error!);
-        }).RequirePermission("inventory.movements.read");
+        }).RequirePermission("inventory.movements.read").LimitPerUserAndHour();
         return app;
     }
 

@@ -301,7 +301,7 @@ The SPEC-10 codes are used; the names `identity.*` proposed in earlier versions 
 | `IDENTITY.ACCOUNT_LOCKED`, `IDENTITY.ACCOUNT_UNLOCKED` | Lockout; early unlock by an administrator |
 | `IDENTITY.PASSWORD_CHANGED` | Own password changed |
 | `IDENTITY.PASSWORD_RESET_REQUESTED` | Reset link requested by the user or by an administrator (mode `email`) |
-| `IDENTITY.PASSWORD_RESET_COMPLETED` | Reset by link, or by an administrator (mode `temporaryPassword`) |
+| `IDENTITY.PASSWORD_RESET_COMPLETED` | Reset by link, or by an administrator (mode `temporaryPassword`), or of an owner by the operator of the server (`by: operator`, actor type `System`; amended 2026-12-25) |
 | `IDENTITY.SESSION_REVOKED` | A session ended by the user or an administrator, or all sessions (reason and count) |
 | `IDENTITY.REFRESH_TOKEN_REUSE_DETECTED` | CS-12 |
 | `IDENTITY.OVERRIDE_GRANTED`, `IDENTITY.OVERRIDE_DENIED`, `IDENTITY.OVERRIDE_CONSUMED` | Manager override; the denial holds the reason that the caller does not see |
