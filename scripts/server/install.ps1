@@ -149,6 +149,7 @@ try {
     } { Invoke-Sql $PgBin "DROP ROLE $Database;" 'postgres' | Out-Null }
     Step "create the database $Database" {
         Invoke-Sql $PgBin "CREATE DATABASE $Database OWNER $Database ENCODING 'UTF8' TEMPLATE template0;" 'postgres' | Out-Null
+        Invoke-Sql $PgBin "ALTER DATABASE $Database SET max_parallel_workers_per_gather = 0;" 'postgres' | Out-Null # starting workers costs more than it saves on Windows (PERFORMANCE-RESULTS 4)
         Invoke-Sql $PgBin "REVOKE CONNECT ON DATABASE $Database FROM PUBLIC;" 'postgres' | Out-Null
     } { Invoke-Sql $PgBin "DROP DATABASE $Database WITH (FORCE);" 'postgres' | Out-Null }
 

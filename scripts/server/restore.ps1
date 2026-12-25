@@ -63,6 +63,7 @@ try {
     # 3. Database, then files
     Invoke-Sql $server.pgBin "CREATE DATABASE $Database ENCODING 'UTF8' TEMPLATE template0;" 'postgres' | Out-Null
     Invoke-Sql $server.pgBin "REVOKE CONNECT ON DATABASE $Database FROM PUBLIC;" 'postgres' | Out-Null
+    Invoke-Sql $server.pgBin "ALTER DATABASE $Database SET max_parallel_workers_per_gather = 0;" 'postgres' | Out-Null # as install.ps1 does; a backup does not contain it
     Write-Host "Restoring the database into $Database ..."
     Invoke-Program (Join-Path $server.pgBin 'pg_restore.exe') @('--no-password', '--exit-on-error', '--no-owner', '--no-privileges', '--jobs=2', "--dbname=$Database", $dump) | Out-Null
     Invoke-Sql $server.pgBin 'ANALYZE;' $Database | Out-Null
