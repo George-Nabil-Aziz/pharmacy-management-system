@@ -1,6 +1,7 @@
 {
   "appTitle": "Pharmacy Management System",
   "loading": "Loading…",
+  "serverUnavailable": "The server does not answer now. Wait a minute and try again.",
   "retry": "Try again",
   "reload": "Reload",
   "loadMore": "Show more",

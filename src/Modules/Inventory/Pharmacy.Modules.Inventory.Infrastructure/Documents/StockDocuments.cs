@@ -115,9 +115,10 @@ public sealed class StockDocuments(Db db, ICatalogQueries catalog)
                 }
 
                 await s.ExecuteAsync("""
-                    UPDATE inventory.stock_documents SET note = @note, write_off_type = @writeOff WHERE organization_id = @o AND id = @id;
+                    UPDATE inventory.stock_documents SET note = @note, write_off_type = @writeOff,
+                        edited_by = CASE WHEN @u = ANY(edited_by) THEN edited_by ELSE edited_by || @u END WHERE organization_id = @o AND id = @id;
                     DELETE FROM inventory.stock_document_lines WHERE organization_id = @o AND document_id = @id;
-                    """, ("note", note), ("writeOff", writeOffType), ("o", actor.OrganizationId), ("id", documentId));
+                    """, ("note", note), ("writeOff", writeOffType), ("u", actor.UserId), ("o", actor.OrganizationId), ("id", documentId));
             }
 
             await s.ExecuteAsync("""

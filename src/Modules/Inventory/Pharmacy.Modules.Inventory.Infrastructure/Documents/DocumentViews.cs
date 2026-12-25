@@ -41,6 +41,9 @@ public sealed record StockDocumentView
     public decimal? Value { get; init; }
     public required DateTimeOffset CreatedAt { get; init; }
     public required Guid CreatedBy { get; init; }
+
+    /// <summary>Everybody who changed the draft after it was created: they may not approve it.</summary>
+    public required IReadOnlyList<Guid> EditedBy { get; init; }
     public DateTimeOffset? SubmittedAt { get; init; }
     public Guid? SubmittedBy { get; init; }
     public DateTimeOffset? ApprovedAt { get; init; }
@@ -70,6 +73,7 @@ public sealed record StockDocumentView
         Value = withCosts ? r.Get<decimal>("value_amount") : null,
         CreatedAt = r.Get<DateTimeOffset>("created_at"),
         CreatedBy = r.Get<Guid>("created_by"),
+        EditedBy = r.Get<Guid[]>("edited_by")!,
         SubmittedAt = r.Get<DateTimeOffset?>("submitted_at"),
         SubmittedBy = r.Get<Guid?>("submitted_by"),
         ApprovedAt = r.Get<DateTimeOffset?>("approved_at"),

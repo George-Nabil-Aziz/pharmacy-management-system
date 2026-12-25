@@ -1,4 +1,4 @@
-import { apiFetch } from '../api/client';
+import { ApiError, apiFetch } from '../api/client';
 import { FROM_APP } from '../api/config';
 import { loadPreferences, savePreferences } from './preferences';
 import { forgetCarts } from '../stores/cart';
@@ -17,15 +17,19 @@ export async function loadMe(): Promise<void> {
   savePreferences();
 }
 
-/** After a page load: continue the session if the refresh cookie is still valid. */
+/**
+ * After a page load: continue the session if the refresh cookie is still valid. Only the server can say that it has ended;
+ * when it does not answer, the user can try again instead of signing in once more.
+ */
 export async function restoreSession(): Promise<void> {
   try {
     if (await refreshAccessToken()) {
       await loadPreferences();
       await loadMe();
     } else clearSession(false);
-  } catch {
-    clearSession(false);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) clearSession(false);
+    else useSession.setState({ status: 'unavailable' });
   }
 }
 

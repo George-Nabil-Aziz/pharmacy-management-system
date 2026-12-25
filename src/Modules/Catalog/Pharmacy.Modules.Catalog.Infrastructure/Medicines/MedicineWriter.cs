@@ -43,18 +43,22 @@ internal static class MedicineWriter
     public static async Task ReplaceIngredientsAsync(DbSession s, Actor actor, Guid medicineId, IReadOnlyList<IngredientInput> rows)
     {
         await s.ExecuteAsync("DELETE FROM catalog.medicine_ingredients WHERE organization_id = @o AND medicine_id = @m", ("o", actor.OrganizationId), ("m", medicineId));
+        rows = InOrder(rows);
         for (var i = 0; i < rows.Count; i++)
         {
             await s.ExecuteAsync("""
                 INSERT INTO catalog.medicine_ingredients (organization_id, medicine_id, active_ingredient_id, strength_value, strength_unit, sort_order)
                 VALUES (@o, @m, @a, @value, @unit, @sort)
-                """, ("o", actor.OrganizationId), ("m", medicineId), ("a", rows[i].ActiveIngredientId), ("value", rows[i].StrengthValue), ("unit", rows[i].StrengthUnit), ("sort", rows[i].SortOrder ?? i + 1));
+                """, ("o", actor.OrganizationId), ("m", medicineId), ("a", rows[i].ActiveIngredientId), ("value", rows[i].StrengthValue), ("unit", rows[i].StrengthUnit), ("sort", i + 1));
         }
     }
 
+    /// <summary>Display order. Rows with the same position keep the order of the request; stored as 1, 2, 3 they are read in the same order again.</summary>
+    private static List<IngredientInput> InOrder(IReadOnlyList<IngredientInput> rows) => [.. rows.Select((r, i) => (Row: r, Order: r.SortOrder ?? i + 1)).OrderBy(x => x.Order).Select(x => x.Row)];
+
     /// <summary>Strengths in display order.</summary>
     public static IReadOnlyList<Strength> Strengths(IReadOnlyList<IngredientInput> rows)
-        => [.. rows.Select((r, i) => (Row: r, Order: r.SortOrder ?? i + 1)).OrderBy(x => x.Order).Select(x => new Strength(x.Row.StrengthValue!.Value, x.Row.StrengthUnit!))];
+        => [.. InOrder(rows).Select(r => new Strength(r.StrengthValue!.Value, r.StrengthUnit!))];
 
     public static IReadOnlyList<Strength> Strengths(MedicineDetail medicine) => [.. medicine.Ingredients.Select(i => new Strength(i.StrengthValue, i.StrengthUnit))];
 

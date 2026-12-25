@@ -4,6 +4,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 
 namespace Pharmacy.IntegrationTests;
@@ -74,6 +75,31 @@ public sealed partial class TenancyTests(TestPharmacy pharmacy, TestingFactory w
             "identity.login_attempts", "identity.login_locks", // before the sign-in there is only an e-mail address
             "identity.refresh_tokens", "identity.password_history", // parts of a session and of a user
         ]);
+    }
+
+    [Theory] // US-02-10-AC5, TS-02-056: the branch exists, but in another organization
+    [InlineData("batches", "'id', gen_random_uuid()", "fk_batches_branch")]
+    [InlineData("batch_balances", "'batch_id', @copy::uuid", "fk_batch_balances_batch")]
+    [InlineData("stock_movements", "'id', gen_random_uuid(), 'batch_sequence', 2, 'position', 1000000", "fk_stock_movements_batch")]
+    public async Task Stock_cannot_be_stored_for_a_branch_of_another_organization(string table, string changes, string constraint)
+    {
+        var (organization, branch, copy) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        await pharmacy.ExecuteAsync("""
+            INSERT INTO org.organizations (id, name, created_at) VALUES (@o, 'Another pharmacy', now());
+            INSERT INTO org.branches (id, organization_id, code, name) VALUES (@b, @o, 'GIZ01', 'Giza')
+            """, ("o", organization), ("b", branch));
+        var batch = await pharmacy.BatchAsync((await pharmacy.MedicineAsync()).Id, 5);
+        var key = table == "batches" ? "id" : "batch_id";
+
+        // First a correct batch in the same transaction: it must disappear too.
+        var insert = () => pharmacy.ExecuteAsync($"""
+            INSERT INTO inventory.batches SELECT (jsonb_populate_record(b, jsonb_build_object('id', @copy, 'batch_number', 'COPY'))).* FROM inventory.batches b WHERE id = @batch;
+            INSERT INTO inventory.{table} OVERRIDING SYSTEM VALUE SELECT (jsonb_populate_record(t, jsonb_build_object('branch_id', @branch, {changes}))).* FROM inventory.{table} t WHERE {key} = @batch;
+            """, ("copy", copy), ("batch", batch), ("branch", branch));
+
+        var refused = (await insert.Should().ThrowAsync<PostgresException>()).Which;
+        (refused.SqlState, refused.ConstraintName).Should().Be((PostgresErrorCodes.ForeignKeyViolation, constraint));
+        (await pharmacy.ScalarAsync<long>("SELECT count(*) FROM inventory.batches WHERE id = @copy OR branch_id = @branch", ("copy", copy), ("branch", branch))).Should().Be(0);
     }
 
     [GeneratedRegex(@"\b(?:FROM|JOIN|UPDATE|INTO)\s+(?:org(?!\.organizations)|catalog|inventory|procurement|patients|prescriptions|sales|platform)\.\w+")]

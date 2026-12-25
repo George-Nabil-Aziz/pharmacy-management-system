@@ -7,6 +7,32 @@ public sealed class CatalogTaxCategoryTests(TestPharmacy pharmacy) : IClassFixtu
 {
     private const string Url = "/api/v1/catalog/tax-categories";
 
+    [Fact] // US-06-05-AC3
+    public async Task A_new_rate_applies_to_new_quotes_and_not_to_a_completed_sale()
+    {
+        var tax = await pharmacy.TaxAsync(14);
+        var medicine = await pharmacy.InStockAsync(100, packPrice: 11.4m, taxCategoryId: tax);
+        var drawer = await pharmacy.DrawerAsync();
+        var sale = await drawer.SoldAsync(11.4m, SaleData.Line(medicine));
+        var before = await pharmacy.Owner.GetAsync($"{Url}/{tax}");
+        var changed = await pharmacy.Owner.PutAsync($"{Url}/{tax}", new { code = before["code"].GetString(), nameEn = before["nameEn"].GetString(), ratePercent = 10 }, before.ETag);
+        changed.Status.Should().Be(200, changed.Text);
+
+        var line = (await drawer.User.GetAsync(pharmacy.Url($"/{sale.Id}")))["lines"][0];
+        (line.GetProperty("taxRatePercent").GetDecimal(), line.GetProperty("taxAmount").GetDecimal()).Should().Be((14m, 1.4m));
+        var quote = await drawer.User.PostAsync($"/api/v1/branches/{pharmacy.BranchId}/pos/quote", new { lines = new[] { SaleData.Line(medicine) } });
+        quote.Status.Should().Be(200, quote.Text);
+        quote["lines"][0].GetProperty("taxRatePercent").GetDecimal().Should().Be(10);
+    }
+
+    [Fact] // US-06-05-AC4: the sale has no code for it, because no medicine can be without one
+    public async Task A_medicine_cannot_be_without_a_tax_category()
+    {
+        var medicine = await pharmacy.InStockAsync(0);
+        var remove = () => pharmacy.ExecuteAsync("UPDATE catalog.medicines SET tax_category_id = NULL WHERE id = @m", ("m", medicine));
+        (await remove.Should().ThrowAsync<Npgsql.PostgresException>()).Which.SqlState.Should().Be(Npgsql.PostgresErrorCodes.NotNullViolation);
+    }
+
     private Task<ApiResponse> CreateAsync(string code, object rate) => pharmacy.Owner.PostAsync(Url, new { code, nameEn = $"Tax {code}", nameAr = "ضريبة", ratePercent = rate });
 
     [Fact] // US-03-03-AC1, AC2, TS-03-015, TS-03-016

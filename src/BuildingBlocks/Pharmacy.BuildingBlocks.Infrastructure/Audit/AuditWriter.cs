@@ -53,9 +53,10 @@ public static class AuditWriter
         {
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
-        catch (PostgresException ex) when (ex.SqlState is not (PostgresErrorCodes.LockNotAvailable or PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure))
+        catch (PostgresException ex) when (ex.SqlState is not (PostgresErrorCodes.LockNotAvailable or PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure
+            or PostgresErrorCodes.CharacterNotInRepertoire or PostgresErrorCodes.UntranslatableCharacter))
         {
-            throw new AuditWriteException(entry.Action, ex); // the others are temporary and handled where the transaction is
+            throw new AuditWriteException(entry.Action, ex); // the others are temporary, or a wrong character in the request
         }
     }
 }

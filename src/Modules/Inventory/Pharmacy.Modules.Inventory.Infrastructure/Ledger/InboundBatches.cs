@@ -49,6 +49,20 @@ internal static class InboundBatches
         return Result<IReadOnlyDictionary<BatchKey, Guid>>.Success(batches);
     }
 
+    /// <summary>The keys of batches in stock that are sold at another price than the wanted one. Their price is changed there (US-04-14).</summary>
+    public static async Task<IReadOnlyList<BatchKey>> FindPriceConflictsAsync(DbSession s, StockContext context, IReadOnlyDictionary<BatchKey, decimal> prices)
+    {
+        if (prices.Count == 0)
+        {
+            return [];
+        }
+
+        var known = await FindAsync(s, context, [.. prices.Keys]);
+        var stored = (await s.QueryAsync("SELECT id, selling_price_override FROM inventory.batches WHERE organization_id = @o AND id = ANY(@ids)",
+            r => (Id: r.GetGuid(0), Price: r.Get<decimal?>("selling_price_override")), ("o", context.OrganizationId), ("ids", known.Values.ToArray()))).ToDictionary(b => b.Id, b => b.Price);
+        return [.. prices.Where(p => known.TryGetValue(p.Key, out var id) && stored[id] != p.Value).Select(p => p.Key)];
+    }
+
     /// <summary>The keys whose batch number is known with another expiry date.</summary>
     public static async Task<IReadOnlyList<BatchKey>> FindExpiryMismatchesAsync(DbSession s, StockContext context, IReadOnlyCollection<BatchKey> keys)
     {

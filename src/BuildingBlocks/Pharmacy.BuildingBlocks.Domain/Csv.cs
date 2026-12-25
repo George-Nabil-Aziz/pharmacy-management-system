@@ -20,19 +20,23 @@ public static class Csv
     /// The fields of every line that is not empty. The separator is the comma, or the semicolon that Excel writes when the
     /// comma is the decimal separator of the computer; the first line decides. Null when a quoted field never ends.
     /// </summary>
-    public static IReadOnlyList<IReadOnlyList<string>>? Parse(string text)
+    public static IReadOnlyList<IReadOnlyList<string>>? Parse(string text) => ParseRows(text)?.Select(r => r.Fields).ToList();
+
+    /// <summary>Like <see cref="Parse"/>, with the number of the row as a spreadsheet shows it: empty rows count, a line break inside a field does not.</summary>
+    public static IReadOnlyList<(int Row, IReadOnlyList<string> Fields)>? ParseRows(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         var header = text.AsSpan(0, text.IndexOf('\n', StringComparison.Ordinal) is >= 0 and var end ? end : text.Length);
         var separator = header.Contains(';') && !header.Contains(',') ? ';' : ',';
-        var (lines, fields, field, quoted) = (new List<IReadOnlyList<string>>(), new List<string>(), new StringBuilder(), false);
+        var (lines, fields, field, quoted, row) = (new List<(int, IReadOnlyList<string>)>(), new List<string>(), new StringBuilder(), false, 0);
         void EndLine()
         {
             fields.Add(field.ToString());
             field.Clear();
+            row++;
             if (fields.Exists(f => f.Trim().Length > 0))
             {
-                lines.Add(fields);
+                lines.Add((row, fields));
             }
 
             fields = [];

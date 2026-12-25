@@ -89,6 +89,11 @@ public sealed class Reconciliation(Db db, StockBranches branches, IDomainEventPu
                     new Dictionary<string, object?> { ["batchCount"] = branch.Select(d => d.BatchId).Distinct().Count(), ["businessDate"] = active.Single(c => c.BranchId == branch.Key).BusinessDate }), s.Ct);
             }
 
+            if (actor is not null)
+            {
+                await s.AuditAsync(actor, "INVENTORY.RECONCILIATION_REQUESTED", "ReconciliationRun", run.Id, after: new { run.BatchesChecked, run.OpenFindings, newFindings = news.Count });
+            }
+
             if (news.Count > 0)
             {
                 await AuditWriter.WriteAsync(s.Connection, s.Transaction!, new AuditEntry(organizationId, null, actor?.UserId ?? Guid.Empty, "INVENTORY.RECONCILIATION_DRIFT_DETECTED", "ReconciliationRun", run.Id, null,

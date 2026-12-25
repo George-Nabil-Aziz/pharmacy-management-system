@@ -217,6 +217,7 @@
   "INVENTORY.SELF_APPROVAL_NOT_ALLOWED": "Another person has to decide about your document.",
   "INVENTORY.INVALID_STATE_TRANSITION": "This is not possible in the present status. Reload the page.",
   "INVENTORY.IMPORT_FILE_INVALID": "The file cannot be imported. Check its type and columns.",
+  "INVENTORY.IMPORT_COLUMN_COUNT": "The row has more cells than the file has columns. Write decimals with a point: 12.50",
   "INVENTORY.IMPORT_VALIDATION_FAILED": "Some rows are not valid. Nothing was imported.",
   "INVENTORY.EXPORT_TOO_LARGE": "The export has more than 100,000 rows. Choose a shorter period.",
   "INVENTORY.DOCUMENT_LINES_INVALID": "Check the number of lines and that no line is repeated.",
@@ -301,5 +302,7 @@
   "COMMON.DUPLICATE": "This value is repeated.",
   "IDENTITY.ORIGIN_NOT_ALLOWED": "The request did not come from the pharmacy application. Open it at its usual address and try again.",
   "COMMON.METHOD_NOT_ALLOWED": "This is not possible here.",
+  "COMMON.PAYLOAD_TOO_LARGE": "The file or the data is larger than allowed.",
+  "COMMON.UNSUPPORTED_MEDIA_TYPE": "The server does not accept this kind of data.",
   "AUDIT.WRITE_FAILED": "The change was not saved because it could not be recorded in the audit log. Tell the person who looks after the system."
 }

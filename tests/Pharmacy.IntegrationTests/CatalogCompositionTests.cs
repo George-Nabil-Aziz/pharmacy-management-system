@@ -65,4 +65,14 @@ public sealed class CatalogCompositionTests(TestPharmacy pharmacy) : IClassFixtu
         (await pharmacy.Owner.DeleteAsync($"{ActiveIngredients}/{used}")).Code.Should().Be("CATALOG.REFERENCE_DATA_IN_USE");
         (await pharmacy.Owner.DeleteAsync($"{ActiveIngredients}/{unused}")).Status.Should().Be(204);
     }
+
+    [Fact] // US-03-05-AC2: rows with the same position keep the order of the request, so the composed text is recognised later
+    public async Task Rows_with_the_same_position_do_not_freeze_the_strength_text()
+    {
+        var (first, second) = (await pharmacy.IngredientAsync($"Zinc {Guid.NewGuid():N}"), await pharmacy.IngredientAsync($"Aspirin {Guid.NewGuid():N}"));
+        var composed = await PutAsync(await pharmacy.MedicineAsync(), Row(first, 500, sortOrder: 1), Row(second, 65, sortOrder: 1));
+        composed["strengthText"].GetString().Should().Be("500 mg / 65 mg");
+
+        (await PutAsync(composed, Row(second, 100)))["strengthText"].GetString().Should().Be("100 mg");
+    }
 }

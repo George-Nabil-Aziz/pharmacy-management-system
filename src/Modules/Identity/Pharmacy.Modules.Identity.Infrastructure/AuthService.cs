@@ -128,6 +128,7 @@ public sealed class AuthService(string connectionString, TokenService tokens, Ti
             }
 
             await Sessions.RevokeAllAsync(s, userId, "PasswordChanged", now, except: currentSessionId);
+            await UserTokens.InvalidateAsync(s, userId, UserTokens.PasswordReset, now); // a link that was asked for before
             await s.AuditOwnAsync(user.OrganizationId, userId, "IDENTITY.PASSWORD_CHANGED", correlationId);
             await IdentityEmails.QueuePasswordChangedAsync(s, user, now);
             return Result<bool>.Success(true);
