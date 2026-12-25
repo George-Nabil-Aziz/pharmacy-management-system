@@ -215,6 +215,10 @@ public sealed class PatientsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         response.Text.Should().Contain("PATIENTS.SEARCH_TERM_TOO_SHORT");
     }
 
+    [Fact] // VR-07-009: PostgreSQL refuses words of more than 2,046 bytes
+    public async Task A_search_term_longer_than_any_name_is_refused()
+        => (await pharmacy.Owner.GetAsync($"{Url}?q={new string('a', 2100)}")).FieldError("q").Should().Be("COMMON.TOO_LONG");
+
     [Fact] // US-07-02-AC7, TS-07-015
     public async Task Inactive_patients_only_on_request_and_merged_or_anonymized_never()
     {

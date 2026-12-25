@@ -59,12 +59,12 @@ public sealed class PrescriptionItemService(PrescriptionChanges changes, ICatalo
                 return error;
             }
 
-            // The text that a resolved item came from is kept as long as the item keeps its medicine.
+            // The text of the doctor is kept with every medicine that is chosen for it; who resolved it only as long as the medicine stays.
             var keepsResolution = before.Resolved && item.MedicineId == before.Input.MedicineId;
             await s.ExecuteAsync("""
                 UPDATE prescriptions.prescription_items SET medicine_id = @medicine, prescribed_quantity_base_units = @base, dosage = @dosage, frequency = @frequency, duration_days = @days,
                     route = @route, instructions = @instructions, prescribed_quantity = @quantity, prescribed_unit = @unit,
-                    free_text_medicine_name = CASE WHEN @keep THEN free_text_medicine_name ELSE @text END,
+                    free_text_medicine_name = CASE WHEN @medicine::uuid IS NOT NULL THEN free_text_medicine_name ELSE @text END,
                     resolved_by = CASE WHEN @keep THEN resolved_by END, resolved_at = CASE WHEN @keep THEN resolved_at END
                 WHERE organization_id = @o AND id = @id
                 """, [("o", access.Actor.OrganizationId), ("id", itemId), ("keep", keepsResolution), .. Values(item, medicine)]);

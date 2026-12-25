@@ -329,6 +329,28 @@ public sealed class DispensingTests(TestPharmacy pharmacy) : InventoryTest(pharm
         await pharmacist.SoldAsync(30, rx.Dispense(medicine, 3));
     }
 
+    [Fact] // FR-08-007, BR-08-011: the dispensing records and the register keep the patient and the medicine of the prescription
+    public async Task A_prescription_that_was_dispensed_stays_unchanged_after_the_void()
+    {
+        var (pharmacist, medicine) = (await Pharmacy.DrawerAsync(SystemRoles.Pharmacist), await Pharmacy.InStockAsync(50));
+        var rx = await Pharmacy.VerifiedAsync(await Pharmacy.PatientAsync(), PrescriptionData.Item(medicine));
+        var sale = await pharmacist.SoldAsync(20, rx.Dispense(medicine, 2));
+        (await Pharmacy.VoidAsync(await Pharmacy.UserAsync(SystemRoles.Manager), sale.Id)).Status.Should().Be(200);
+        var before = await Pharmacy.PrescriptionNowAsync(rx.Id);
+        before["status"].GetString().Should().Be("Verified");
+        var (url, item) = ($"{Pharmacy.Prescriptions()}/{rx.Id}", before["items"][0].GetProperty("id").GetGuid());
+
+        ApiResponse[] edits =
+        [
+            await Pharmacy.Owner.PatchAsync(url, new { patientId = await Pharmacy.PatientAsync("Other Patient") }, before.ETag),
+            await Pharmacy.Owner.PatchAsync($"{url}/items/{item}", new { medicineId = await Pharmacy.InStockAsync(10) }, before.ETag),
+        ];
+
+        edits.Select(e => (e.Status, e.Code)).Should().AllBeEquivalentTo((409, "PRESCRIPTIONS.IMMUTABLE_AFTER_DISPENSING"));
+        (await Pharmacy.PrescriptionNowAsync(rx.Id)).Text.Should().Be(before.Text);
+        await pharmacist.SoldAsync(20, rx.Dispense(medicine, 2));
+    }
+
     [Theory] // US-08-14-AC2, TS-08-082
     [InlineData("Expired")]
     [InlineData("Cancelled")]

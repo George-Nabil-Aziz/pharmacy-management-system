@@ -17,6 +17,8 @@ public sealed class PatientSearch(Db db, TimeProvider clock) : IDisposable
 {
     public const int SearchesPerMinute = 60;
 
+    private const int MaxLength = 150; // of a name
+
     private static readonly Error RateLimited = new("COMMON.RATE_LIMITED", "Too many searches. Please wait a minute.", ErrorKind.TooManyRequests);
 
     // Makes collecting patients by trying phone endings slow (SPEC-07 §17). In memory: there is one server (ADR-011).
@@ -39,12 +41,13 @@ public sealed class PatientSearch(Db db, TimeProvider clock) : IDisposable
         var fullPhone = PatientPhone.Normalize(phone);
         var phoneEnd = fullPhone is null ? PatientPhone.Suffix(phone) : null;
 
-        var tooShort = new List<(string, string)>();
-        if (q is not null && words.Count == 0 || (q ?? phone ?? code) is null) tooShort.Add(("q", "PATIENTS.SEARCH_TERM_TOO_SHORT"));
-        if (phone is not null && fullPhone is null && phoneEnd is null) tooShort.Add(("phone", "PATIENTS.SEARCH_TERM_TOO_SHORT"));
-        if (tooShort.Count > 0)
+        var invalid = new List<(string, string)>();
+        if (q?.Length > MaxLength) invalid.Add(("q", "COMMON.TOO_LONG"));
+        else if (q is not null && words.Count == 0 || (q ?? phone ?? code) is null) invalid.Add(("q", "PATIENTS.SEARCH_TERM_TOO_SHORT"));
+        if (phone is not null && fullPhone is null && phoneEnd is null) invalid.Add(("phone", "PATIENTS.SEARCH_TERM_TOO_SHORT"));
+        if (invalid.Count > 0)
         {
-            return Result<Page<PatientListItem>>.Failure(Errors.Validation([.. tooShort]));
+            return Result<Page<PatientListItem>>.Failure(Errors.Validation([.. invalid]));
         }
 
         const string where = """
