@@ -65,12 +65,13 @@ public sealed class PrescriptionsTests(TestPharmacy pharmacy) : IClassFixture<Te
             prescriber = new { fullName = " " },
             prescriptionDate = (string?)null,
             notes = new string('n', 1001),
-            items = new object[] { new { freeTextMedicineName = "Augmentin", prescribedQuantity = 1, prescribedUnit = "Pack" }, new { route = "Magic", prescribedQuantity = 0 } },
+            items = new object?[] { new { freeTextMedicineName = "Augmentin", prescribedQuantity = 1, prescribedUnit = "Pack" }, new { route = "Magic", prescribedQuantity = 0 }, null },
         });
         response.FieldError("prescriber.fullName").Should().Be("PRESCRIPTIONS.PRESCRIBER_NAME_REQUIRED");
         response.FieldError("prescriptionDate").Should().Be("COMMON.REQUIRED");
         response.FieldError("notes").Should().Be("PRESCRIPTIONS.FIELD_TOO_LONG");
         response.FieldError("items[0].prescribedQuantity").Should().BeNull();
+        response.FieldError("items[2].medicineId").Should().Be("PRESCRIPTIONS.ITEM_MEDICINE_XOR_TEXT", "an empty entry is an item without values");
         response.FieldError("items[1].medicineId").Should().Be("PRESCRIPTIONS.ITEM_MEDICINE_XOR_TEXT");
         response.FieldError("items[1].route").Should().Be("PRESCRIPTIONS.ROUTE_INVALID");
         response.FieldError("items[1].prescribedQuantity").Should().Be("PRESCRIPTIONS.QUANTITY_INVALID");

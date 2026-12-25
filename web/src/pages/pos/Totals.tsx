@@ -43,8 +43,8 @@ export function Totals({ cart, quote, current, error, payable, busy, onPay, onDi
         <Row label={t('tax')}>{quote && money(quote.taxAmount)}</Row>
         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-2">
           <dt className="font-semibold">{t('total')}</dt>
-          <dd role="status" className="text-3xl font-semibold tabular-nums">
-            {quote && money(quote.totalAmount)}
+          <dd className="text-3xl font-semibold tabular-nums">
+            <span role="status">{quote && money(quote.totalAmount)}</span>
           </dd>
         </div>
       </dl>

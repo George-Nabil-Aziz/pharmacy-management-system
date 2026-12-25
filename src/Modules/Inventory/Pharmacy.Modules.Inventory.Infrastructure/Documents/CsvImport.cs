@@ -20,15 +20,27 @@ internal sealed class CsvImport
     private readonly Dictionary<string, int> _columns;
     private readonly List<RowError> _errors = [];
 
-    private CsvImport(Dictionary<string, int> columns, IReadOnlyList<IReadOnlyList<string>> rows) => (_columns, Rows) = (columns, rows);
+    private readonly IReadOnlyList<int> _numbers; // the rows of the file
 
-    /// <summary>The data rows; row <c>i</c> here is row <c>i + 2</c> of the file.</summary>
+    private CsvImport(Dictionary<string, int> columns, IReadOnlyList<(int Row, IReadOnlyList<string> Fields)> rows)
+        => (_columns, _numbers, Rows) = (columns, [.. rows.Select(r => r.Row)], [.. rows.Select(r => r.Fields)]);
+
+    /// <summary>The data rows, without empty ones.</summary>
     public IReadOnlyList<IReadOnlyList<string>> Rows { get; }
 
     /// <summary>Reads the form field <c>file</c>. Columns may be in any order; an unknown one is refused, so that no data is lost silently.</summary>
     public static async Task<Result<CsvImport>> ReadAsync(HttpRequest request, IReadOnlyList<string> required, IReadOnlyList<string> optional, CancellationToken ct)
     {
-        var file = request.HasFormContentType ? (await request.ReadFormAsync(ct)).Files.GetFile("file") : null;
+        IFormFile? file;
+        try
+        {
+            file = request.HasFormContentType ? (await request.ReadFormAsync(ct)).Files.GetFile("file") : null;
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException)
+        {
+            return Invalid("The upload is not complete.");
+        }
+
         if (file is null || file.Length is 0 or > MaxBytes)
         {
             return Invalid(file is null || file.Length == 0 ? "The file is missing or empty." : "The file is larger than 5 MB.");
@@ -46,12 +58,12 @@ internal sealed class CsvImport
             return Invalid("The file is not a CSV file in UTF-8.");
         }
 
-        if (text.Contains('\0', StringComparison.Ordinal) || Csv.Parse(text) is not { Count: > 0 } lines)
+        if (text.Contains('\0', StringComparison.Ordinal) || Csv.ParseRows(text) is not { Count: > 0 } lines)
         {
             return Invalid("The file is not a CSV file in UTF-8.");
         }
 
-        var header = lines[0].Select(h => h.Trim()).ToList();
+        var header = lines[0].Fields.Select(h => h.Trim()).ToList();
         var known = required.Concat(optional).ToList();
         var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < header.Count; i++)
@@ -67,7 +79,19 @@ internal sealed class CsvImport
             return Invalid($"The column '{missing}' is missing.");
         }
 
-        return lines.Count - 1 is < 1 or > MaxRows ? Invalid("The file must have 1 to 5,000 data rows.") : Result<CsvImport>.Success(new CsvImport(columns, [.. lines.Skip(1)]));
+        if (lines.Count - 1 is < 1 or > MaxRows)
+        {
+            return Invalid("The file must have 1 to 5,000 data rows.");
+        }
+
+        var import = new CsvImport(columns, [.. lines.Skip(1)]);
+        for (var row = 0; row < import.Rows.Count; row++)
+        {
+            // 12,50 without quotes is two cells, and everything after it is in the wrong column.
+            import.AddIf(import.Rows[row].Where((cell, i) => cell.Trim().Length > 0 && !columns.ContainsValue(i)).Any(), row, "", "INVENTORY.IMPORT_COLUMN_COUNT");
+        }
+
+        return Result<CsvImport>.Success(import);
     }
 
     /// <summary>The trimmed text of a cell with 0–9 digits; empty when the cell or the column is missing.</summary>
@@ -85,7 +109,7 @@ internal sealed class CsvImport
     {
         if (invalid)
         {
-            _errors.Add(new RowError(row + 2, column, code));
+            _errors.Add(new RowError(_numbers[row], column, code));
         }
     }
 

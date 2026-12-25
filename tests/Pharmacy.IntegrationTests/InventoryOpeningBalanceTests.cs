@@ -222,6 +222,32 @@ public sealed class InventoryOpeningBalanceTests(TestPharmacy pharmacy, Xunit.Ab
         (await PostDraftAsync(Guid.NewGuid())).Code.Should().Be("COMMON.NOT_FOUND");
         (await Pharmacy.Owner.GetAsync($"/api/v1/branches/{Pharmacy.OtherBranchId}/inventory/opening-balances/{draft.Id}")).Status.Should().Be(404);
     }
+
+    [Fact] // FR-04-034, US-04-10-AC2: 12,50 without quotes moves every value after it one column on
+    public async Task A_row_with_more_cells_than_columns_is_refused_with_its_row_in_the_file()
+    {
+        var code = await CodeAsync((await Pharmacy.MedicineAsync()).Id);
+
+        var refused = await ImportAsync($"medicineCode,batchNumber,expiry,unitCost,quantity\n{code},A0,03/2031,4,5,\n,,,,\n{code},A1,03/2031,12,50,100\n{code},A2,03/2031,4,-5");
+
+        refused.Status.Should().Be(422, refused.Text);
+        refused["rowErrors"].EnumerateArray().Select(e => (e.GetProperty("row").GetInt32(), e.GetProperty("code").GetString()))
+            .Should().Equal((4, "INVENTORY.IMPORT_COLUMN_COUNT"), (5, "INVENTORY.INVALID_QUANTITY"));
+    }
+
+    [Fact] // FR-04-032: the price of a batch in stock is changed there (US-04-14), so another one here would be lost silently
+    public async Task Another_price_for_a_batch_in_stock_is_reported()
+    {
+        var medicine = (await Pharmacy.MedicineAsync()).Id;
+        var first = await DraftAsync(Line(medicine, "P1", price: 90));
+        var waiting = await DraftAsync(Line(medicine, "P1", price: 95));
+        (await Pharmacy.Owner.PostAsync($"{Path}/{first.Id}/post", key: Guid.NewGuid().ToString())).Status.Should().Be(200);
+
+        (await Pharmacy.Owner.PostAsync(Path, new { lines = new[] { Line(medicine, "P1", price: 95) } })).FieldError("lines[0].sellingPriceOverride").Should().Be("INVENTORY.SELLING_PRICE_INVALID");
+        var posted = await Pharmacy.Owner.PostAsync($"{Path}/{waiting.Id}/post", key: Guid.NewGuid().ToString());
+        (posted.Status, posted.FieldError("lines[0].sellingPriceOverride")).Should().Be((400, "INVENTORY.SELLING_PRICE_INVALID"));
+        (await Pharmacy.Owner.PostAsync(Path, new { lines = new[] { Line(medicine, "P1"), } })).Status.Should().Be(201, "without a price the one in stock stays");
+    }
 }
 
 /// <summary>Locking is final, so it needs its own pharmacy.</summary>

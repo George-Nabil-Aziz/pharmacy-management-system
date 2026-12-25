@@ -12,6 +12,6 @@ public static class OutgoingEmails
         return s.ExecuteAsync("""
             INSERT INTO platform.emails (id, organization_id, recipient, subject, body, next_attempt_at, created_at)
             VALUES (@id, @o, @to, @subject, @body, @now, @now)
-            """, ("id", Guid.CreateVersion7()), ("o", organizationId), ("to", recipient), ("subject", subject), ("body", body), ("now", now));
+            """, ("id", Guid.CreateVersion7()), ("o", organizationId), ("to", recipient), ("subject", subject.ReplaceLineEndings(" ")), ("body", body), ("now", now));
     }
 }

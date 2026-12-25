@@ -1,6 +1,6 @@
 # Test Cases — EPIC-06 Sales & Point of Sale
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-24 from the story files in `docs/stories/EPIC-06-SALES-POS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-25 from the story files in `docs/stories/EPIC-06-SALES-POS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -4599,7 +4599,7 @@
 1. the sale is submitted
 
 *Expected results*
-1. the response is 404 `COMMON.NOT_FOUND` and nothing is persisted (CS-08)
+1. the response is 404 `PATIENTS.NOT_FOUND`, as for an id that nobody has, and nothing is persisted (CS-08) (amended 2026-12-25: code of the module)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 

@@ -66,6 +66,7 @@ public sealed class UserCreation(Db db, IBranchDirectory branches, TimeProvider 
         }
 
         var user = new Account(Guid.CreateVersion7(), actor.OrganizationId, email, fullName!, language, temporaryPassword is null ? null : UserPasswords.Hash(temporaryPassword), status, temporaryPassword is not null);
+        await Credentials.ClearLockAsync(s, email); // attempts before the account existed
         try
         {
             await s.ExecuteAsync("""

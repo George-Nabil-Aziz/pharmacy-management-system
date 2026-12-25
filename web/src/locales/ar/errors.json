@@ -217,6 +217,7 @@
   "INVENTORY.SELF_APPROVAL_NOT_ALLOWED": "يجب أن يراجع مستندك شخص آخر.",
   "INVENTORY.INVALID_STATE_TRANSITION": "لا يمكن تنفيذ ذلك في الحالة الحالية. أعد تحميل الصفحة.",
   "INVENTORY.IMPORT_FILE_INVALID": "لا يمكن استيراد الملف. راجع نوعه وأعمدته.",
+  "INVENTORY.IMPORT_COLUMN_COUNT": "في الصف خانات أكثر من الأعمدة. اكتب الكسور بالنقطة: 12.50",
   "INVENTORY.IMPORT_VALIDATION_FAILED": "بعض الصفوف غير صحيحة. لم يتم استيراد أي شيء.",
   "INVENTORY.EXPORT_TOO_LARGE": "التصدير يتجاوز 100,000 صف. اختر فترة أقصر.",
   "INVENTORY.DOCUMENT_LINES_INVALID": "راجع عدد البنود وتأكد من عدم تكرار أي بند.",
@@ -301,5 +302,7 @@
   "COMMON.DUPLICATE": "هذه القيمة مكررة.",
   "IDENTITY.ORIGIN_NOT_ALLOWED": "لم يصل الطلب من تطبيق الصيدلية. افتح التطبيق من عنوانه المعتاد وحاول مرة أخرى.",
   "COMMON.METHOD_NOT_ALLOWED": "هذه العملية غير ممكنة هنا.",
+  "COMMON.PAYLOAD_TOO_LARGE": "الملف أو البيانات أكبر من المسموح.",
+  "COMMON.UNSUPPORTED_MEDIA_TYPE": "نوع البيانات المرسلة غير مقبول.",
   "AUDIT.WRITE_FAILED": "لم يُحفظ التغيير لأنه تعذّر تسجيله في سجل التدقيق. أبلغ المسؤول عن النظام."
 }

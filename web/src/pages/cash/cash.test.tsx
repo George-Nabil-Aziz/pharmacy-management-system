@@ -17,7 +17,7 @@ const closed: CashSession = {
   closing: { type: 'Normal', closedAt: '2026-12-24T16:00:00Z', closedByName: 'منى عادل', countedCash: 1824, denominations: [{ denomination: 200, count: 9 }], expectedCash: 1826.03, variance: -2.03, varianceNote: null, forceCloseReason: null },
 };
 const report = (s: CashSession): CashReport => ({ type: s.closing ? 'Z' : 'X', session: s, openingFloat: 500, cashSales: 1326.03, cashVoids: 0, cashRefunds: 0, cashIn: 0, cashOut: 0, expectedCash: 1826.03,
-  sales: { saleCount: 14, totalAmount: 1440.03, voidCount: 1, voidAmount: 50, returnCount: 2, returnTotalAmount: 70, netSalesAmount: 1201.75, payments: [{ method: 'Cash', received: 1326.03, voided: 0, refunded: 0 }, { method: 'Card', received: 114, voided: 0, refunded: 0 }] },
+  sales: { saleCount: 14, grossAmount: 1490.03, discountAmount: 50, taxes: [{ ratePercent: 14, netAmount: 285.71, taxAmount: 40, returnedNetAmount: 20, returnedTaxAmount: 2.8 }, { ratePercent: 0, netAmount: 1114.32, taxAmount: 0, returnedNetAmount: 0, returnedTaxAmount: 0 }], totalAmount: 1440.03, voidCount: 1, voidAmount: 50, returnCount: 2, returnTotalAmount: 70, netSalesAmount: 1201.75, payments: [{ method: 'Cash', received: 1326.03, voided: 0, refunded: 0 }, { method: 'Card', received: 114, voided: 0, refunded: 0 }] },
 });
 
 function serve(s: CashSession) {
@@ -79,7 +79,12 @@ describe('own session', () => {
     serve(closed);
     await userEvent.type(screen.getByLabelText('Explanation of the difference'), 'Gave wrong change');
     await userEvent.click(screen.getByRole('button', { name: 'Close the session' }));
-    expect(await screen.findByRole('article', { name: 'Cash closing report (Z)' })).toHaveTextContent(/2\.03 missing/);
+    const z = await screen.findByRole('article', { name: 'Cash closing report (Z)' });
+    expect(z).toHaveTextContent(/2\.03 missing/);
+    // US-06-10-AC5
+    for (const [label, text] of [['Sales before discounts', 'EGP 1,490.03'], ['Discounts', 'EGP 50.00'], ['Sales at 14%', 'EGP 40.00'], ['Returns at 14%', 'EGP 2.80'], ['Sales at 0%', 'EGP 0.00']]) {
+      expect(within(z).getByText(label).nextElementSibling, label).toHaveTextContent(text);
+    }
     const sent = api.sent(`POST ${PATH}/c1/close`);
     expect(sent[0].body).toEqual({ countedCash: '1800.75', denominations: [{ denomination: '200.00', count: 9 }, { denomination: '0.25', count: 3 }], varianceNote: null, reason: null });
     expect(sent[1].headers.get('Idempotency-Key')).not.toBe(sent[0].headers.get('Idempotency-Key')); // other data, another operation

@@ -97,6 +97,14 @@ public sealed class InventoryReconciliationTests(TestPharmacy pharmacy) : Invent
         (await Pharmacy.BalanceAsync(clean)).OnHand.Should().Be(93);
     }
 
+    [Fact] // SPEC-04 §17: a run that somebody asked for is audited, also when it finds nothing
+    public async Task A_run_on_demand_is_audited()
+    {
+        await Pharmacy.BatchAsync((await Pharmacy.MedicineAsync()).Id, 1);
+        var run = await RunAsync();
+        (await Pharmacy.AuditCountAsync("INVENTORY.RECONCILIATION_REQUESTED", run.Id)).Should().Be(1);
+    }
+
     [Fact] // US-04-18-AC6, AC7, TS-04-129, TS-04-130
     public async Task Only_one_run_at_a_time_and_only_for_the_whole_organization()
     {

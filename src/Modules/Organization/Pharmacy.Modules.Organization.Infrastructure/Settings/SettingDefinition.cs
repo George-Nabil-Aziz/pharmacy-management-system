@@ -45,7 +45,7 @@ public sealed partial record SettingDefinition(
     int? MaxLength = null,
     IReadOnlyList<string>? Values = null)
 {
-    [GeneratedRegex(@"^[0-9]{1,17}(\.[0-9]{1,2})?$")]
+    [GeneratedRegex(@"^[0-9]{1,17}(\.[0-9]{1,2})?\z")]
     private static partial Regex MoneyPattern();
 
     public bool AllowsOrganization => Scope is SettingScope.Organization or SettingScope.OrgWithBranchOverride;
@@ -58,7 +58,7 @@ public sealed partial record SettingDefinition(
         SettingType.Boolean => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
         SettingType.WholeNumber => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var whole) && InRange(whole),
         SettingType.Money => value.ValueKind == JsonValueKind.String && MoneyPattern().IsMatch(value.GetString()!) && InRange(decimal.Parse(value.GetString()!, CultureInfo.InvariantCulture)),
-        SettingType.Text => value.ValueKind == JsonValueKind.String && value.GetString()!.Length <= MaxLength,
+        SettingType.Text => value.ValueKind == JsonValueKind.String && value.GetString()!.Length <= MaxLength && !value.GetString()!.Contains('\0', StringComparison.Ordinal),
         SettingType.Enum => value.ValueKind == JsonValueKind.String && Values!.Contains(value.GetString()!, StringComparer.Ordinal),
         SettingType.PercentPerRole => value.ValueKind == JsonValueKind.Object
             && value.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).SequenceEqual(Default.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal))
