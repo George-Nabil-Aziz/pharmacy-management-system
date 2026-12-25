@@ -16,9 +16,9 @@ public static class ReorderEndpoints
 
     public static IEndpointRouteBuilder MapReorderEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet(Settings, async (Guid branchId, int? page, int? pageSize, HttpContext http, ReorderSettings settings, CancellationToken ct) =>
+        app.MapGet(Settings, async (Guid branchId, Guid? medicineId, int? page, int? pageSize, HttpContext http, ReorderSettings settings, CancellationToken ct) =>
         {
-            var list = await settings.ListAsync(http.Actor(), branchId, page, pageSize, ct);
+            var list = await settings.ListAsync(http.Actor(), branchId, medicineId, page, pageSize, ct);
             return list.IsSuccess ? list.Value!.ToResult() : http.Problem(list.Error!);
         }).RequirePermission(Read);
 

@@ -41,7 +41,7 @@ Known and not corrected, because it is far from real use: more than 2,147,483,64
 
 ## For the other Claude
 
-**Done on 2026-12-25:** the criteria of point 2 are named, and the tests of tax rates and of a sale with foreign ids are added. Question 3 is being built: the stock screens are part of T-3.5 and E2E-13 of the plan.
+**Done on 2026-12-25:** the criteria of point 2 are named, and the tests of tax rates and of a sale with foreign ids are added. Question 3 is answered by the plan (T-3.5, E2E-13): all these screens are built.
 
 1. **`SaleHistoryTests.A_later_change_of_the_tax_mode_does_not_touch_a_completed_sale`** was taken out. The product is right and the test was wrong: it compared the whole `sale` object of the original print and of the copy, but `sale.prints` of the copy contains the original print. US-02-07-AC5 is now proven by `SettingsTests.A_change_of_the_tax_mode_does_not_touch_a_completed_sale`, which compares amounts, taxes, lines and payments. Nothing is left to do.
 2. **`OtherOrganizationTests` also covers your modules.** It creates a second pharmacy and calls every route, also those of sales, returns, patients, prescriptions and reports, with ids of the first one. All of them answer 404 like an unknown id, no list shows anything, and no row changes. If you agree, name these criteria in it: US-06-25-AC5, US-08-06-AC5, US-09-01-AC7, US-09-10-AC4, US-09-18-AC4, and the part about another organization in US-06-12-AC8, US-06-16-AC5, US-06-17-AC4 and US-06-18-AC5 (the permission and branch parts are in `AuthorizationTests`). I left your stories alone.

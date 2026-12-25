@@ -83,7 +83,17 @@ test('E2E-04 goods with two batches are received and are on the stock card', asy
   await expect(journey.text('receipts:messages.posted')).toBeVisible();
   for (const { batch } of batches) await expect(page.getByText(batch).first()).toBeVisible();
 
-  // The first release has no screen for the stock card.
+  await journey.menu('stockLevels').click();
+  await journey.field('stock:search').fill(medicine.name);
+  await page.getByRole('table').getByRole('link', { name: medicine.name }).click();
+  const rows = page.getByRole('table', { name: journey.t('stock:card.title') }).locator('tbody tr');
+  await expect(rows).toHaveCount(2);
+  for (const [i, units] of ['+240', '+120'].entries()) {
+    await expect(rows.nth(i)).toContainText(journey.t('stock:types.Receipt'));
+    await expect(rows.nth(i)).toContainText(units);
+    await expect(rows.nth(i)).toContainText(batches[i].batch);
+  }
+
   const inventory = `/branches/${await branchId()}/inventory`;
   const card = await api<{ items: { type: string; quantityDelta: number; balanceAfter: number }[] }>(keeper.token, 'GET', `${inventory}/medicines/${medicine.id}/stock-card`);
   expect(card.items.map((m) => [m.type, m.quantityDelta])).toEqual([['Receipt', 240], ['Receipt', 120]]);

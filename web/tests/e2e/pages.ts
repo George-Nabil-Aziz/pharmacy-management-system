@@ -21,6 +21,7 @@ export async function pages(): Promise<Record<string, string>> {
   const pending = await api<{ id: string }>(token, 'POST', `${inventory}/adjustments`, adjustment);
   await api(token, 'POST', `${inventory}/adjustments/${pending.id}/submit`, undefined, { 'Idempotency-Key': crypto.randomUUID() });
   const writeOff = await api<{ id: string }>(token, 'POST', `${inventory}/write-offs`, { type: 'Damaged', lines: [{ batchId: items[0].id, quantity: 1, note: 'Broken during delivery' }] });
+  await api(token, 'PUT', `${inventory}/reorder-settings/${medicine.id}`, { minQuantity: 500, maxQuantity: 900 });
   const { userId } = await api<{ userId: string }>(token, 'GET', '/auth/me');
   return {
     home: '/',
@@ -52,6 +53,13 @@ export async function pages(): Promise<Record<string, string>> {
     pendingAdjustment: `/b/${branch}/inventory/adjustments/${pending.id}`,
     writeOffs: `/b/${branch}/inventory/write-offs`,
     draftWriteOff: `/b/${branch}/inventory/write-offs/${writeOff.id}`,
+    stockLevels: `/b/${branch}/stock`,
+    stockCard: `/b/${branch}/stock/medicines/${medicine.id}`,
+    batches: `/b/${branch}/stock/batches`,
+    batch: `/b/${branch}/stock/batches/${items[0].id}`,
+    lowStock: `/b/${branch}/stock/low-stock`,
+    reorderLevels: `/b/${branch}/stock/reorder-settings`,
+    reconciliation: '/stock/reconciliation',
     users: '/settings/users',
     newUser: '/settings/users/new',
     user: `/settings/users/${userId}`,

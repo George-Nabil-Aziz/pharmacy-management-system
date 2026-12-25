@@ -27,7 +27,8 @@ public sealed class ReorderSettings(Db db, StockContexts contexts, ReorderLevels
 
     private sealed record Row(Guid MedicineId, int Min, int Max, bool IsActive, DateTimeOffset UpdatedAt, Guid UpdatedBy, string Etag);
 
-    public async Task<Result<Page<ReorderSettingView>>> ListAsync(Actor actor, Guid branchId, int? page, int? pageSize, CancellationToken ct)
+    /// <param name="medicineId">Only the setting of this medicine, to change it with its ETag.</param>
+    public async Task<Result<Page<ReorderSettingView>>> ListAsync(Actor actor, Guid branchId, Guid? medicineId, int? page, int? pageSize, CancellationToken ct)
     {
         var paging = Paging.From(page, pageSize);
         if (!paging.IsSuccess)
@@ -35,12 +36,13 @@ public sealed class ReorderSettings(Db db, StockContexts contexts, ReorderLevels
             return Result<Page<ReorderSettingView>>.Failure(paging.Error!);
         }
 
+        const string OfMedicine = " AND (@m::uuid IS NULL OR medicine_id = @m)";
         List<Row> rows;
         long total;
         await using (var s = await db.OpenAsync(ct))
         {
-            total = await s.ScalarAsync<long>("SELECT count(*) FROM inventory.reorder_settings WHERE organization_id = @o AND branch_id = @b", ("o", actor.OrganizationId), ("b", branchId));
-            rows = await s.QueryAsync(Select + " ORDER BY updated_at DESC, medicine_id LIMIT @limit OFFSET @offset", Map, ("o", actor.OrganizationId), ("b", branchId), ("limit", paging.Value!.Size), ("offset", paging.Value.Offset));
+            total = await s.ScalarAsync<long>("SELECT count(*) FROM inventory.reorder_settings WHERE organization_id = @o AND branch_id = @b" + OfMedicine, ("o", actor.OrganizationId), ("b", branchId), ("m", medicineId));
+            rows = await s.QueryAsync(Select + OfMedicine + " ORDER BY updated_at DESC, medicine_id LIMIT @limit OFFSET @offset", Map, ("o", actor.OrganizationId), ("b", branchId), ("m", medicineId), ("limit", paging.Value!.Size), ("offset", paging.Value.Offset));
         }
 
         var medicines = await catalog.GetMedicinesAsync(actor.OrganizationId, null, [.. rows.Select(r => r.MedicineId)], null, ct);
