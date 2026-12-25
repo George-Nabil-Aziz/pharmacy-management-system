@@ -1,4 +1,4 @@
-# Web server of the pharmacy (DEPLOYMENT-ARCHITECTURE 4.1). install.ps1 fills in __ADDRESS__ and __ROOT__.
+# Web server of the pharmacy (DEPLOYMENT-ARCHITECTURE 4.1). install.ps1 fills in the address, the folder and the port of the API.
 {
 	storage file_system "__ROOT__/caddy"
 	admin off
@@ -18,7 +18,7 @@ __ADDRESS__ {
 
 	# Address and headers for the API: Caddy keeps Host and sets X-Forwarded-For and X-Forwarded-Proto itself.
 	handle /api/* {
-		reverse_proxy 127.0.0.1:5080
+		reverse_proxy 127.0.0.1:__API_PORT__
 	}
 
 	handle {

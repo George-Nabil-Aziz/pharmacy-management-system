@@ -4,112 +4,140 @@
 
 .DESCRIPTION
   <backupPath>\pharmacy-<time>\database.dump   pg_dump, custom format
-  <backupPath>\pharmacy-<time>\files.csv       the uploaded files that belong to this backup
-  <backupPath>\pharmacy-<time>\backup.json     rows of every table, totals and the checksum; restore.ps1 compares them
-  <backupPath>\files                           the uploaded files themselves. A file never changes, so each is copied once
+  <backupPath>\pharmacy-<time>\files.csv       the uploaded files that belong to this backup: name, size, SHA-256
+  <backupPath>\pharmacy-<time>\backup.json     rows of every table, totals and checksums; restore.ps1 compares them
+  <backupPath>\files                           the uploaded files themselves. A file never changes, so each is copied once.
+                                               Copy this folder too when you copy a backup to another place.
 
   A backup is complete when its folder has no ".partial" at the end. On a failure the script writes the reason to
-  logs\server.log and to the Windows event log (source "Pharmacy") and ends with code 1.
+  logs\server.log and to the Windows event log (source "Pharmacy").
+  Exit codes: 0 complete; 1 no backup was made; 2 complete, but the server itself has lost or damaged an uploaded file.
 
-  Retention: every backup of the last keepAllHours, then the last one of each day for keepDays (config\server.json).
+  Retention, only after a complete backup: every backup of the last keepAllHours, the last one of each day for keepDays, and
+  always the newest 10, whatever the clock says (config\server.json).
+
+  The backups contain health data and are not encrypted by this script: use an encrypted disk (BitLocker).
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File C:\Pharmacy\scripts\backup.ps1
 #>
-param([string]$Root = 'C:\Pharmacy')
+param([string]$Root = 'C:\Pharmacy', [int]$WaitMinutes = 5)
 . (Join-Path $PSScriptRoot 'common.ps1')
+$Root = Get-FullPath $Root
 
 $lock = $null
 $snapshot = $null
 $partial = $null
+$name = $null
 try {
     $server = Get-Server $Root
     $target = $server.backupPath
+    if (-not (Test-Path -LiteralPath $target)) { throw "The backup place $target cannot be reached. Is the disk connected?" }
+    Assert-PgTools $server.pgBin
+    $lock = Get-Lock (Join-Path $target '.lock') $WaitMinutes 'Another backup or restore is still running.'
     $started = Get-Date
-    if (-not (Test-Path $target)) { throw "The backup place $target cannot be reached. Is the disk connected?" }
-    try { $lock = [IO.File]::Open((Join-Path $target '.lock'), 'OpenOrCreate', 'ReadWrite', 'None') } catch { throw 'Another backup is still running.' }
 
     Set-PgEnvironment $server.Settings.ConnectionStrings.Default
-    $name = 'pharmacy-{0:yyyyMMdd-HHmmss}' -f $started
-    Get-ChildItem $target -Directory -Filter '*.partial' | Remove-Item -Recurse -Force # of an interrupted run
-    $partial = Join-Path $target "$name.partial"
+    $folderName = 'pharmacy-{0:yyyyMMdd-HHmmss}' -f $started
+    Get-ChildItem -LiteralPath $target -Directory -Filter 'pharmacy-*.partial' | Remove-Item -Recurse -Force # of an interrupted run
+    $partial = Join-Path $target "$folderName.partial"
     New-Item -ItemType Directory $partial | Out-Null
 
     # 1. Database. psql keeps a snapshot open, so the counted rows are exactly the rows in the dump while people go on selling.
-    $info = New-Object Diagnostics.ProcessStartInfo (Join-Path $server.pgBin 'psql.exe'), '-X -A -t -q -v ON_ERROR_STOP=1'
+    $info = New-Object Diagnostics.ProcessStartInfo (Join-Path $server.pgBin 'psql.exe'), '-X -w -A -t -q -v ON_ERROR_STOP=1'
     $info.UseShellExecute = $false
     $info.RedirectStandardInput = $true
     $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
     $snapshot = [Diagnostics.Process]::Start($info)
-    $snapshot.StandardInput.WriteLine('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY; SELECT pg_export_snapshot();')
-    $id = $snapshot.StandardOutput.ReadLine()
-    if (-not $id) { throw "The database $env:PGDATABASE cannot be reached at ${env:PGHOST}:$env:PGPORT." }
+    $messages = $snapshot.StandardError.ReadToEndAsync()
+    $snapshot.StandardInput.WriteLine('SET idle_in_transaction_session_timeout = 0;')
+    $snapshot.StandardInput.WriteLine('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;')
+    $snapshot.StandardInput.WriteLine('SELECT pg_export_snapshot();')
+    $answer = $snapshot.StandardOutput.ReadLineAsync()
+    if (-not $answer.Wait(60000)) { throw 'The database did not answer within a minute.' }
+    if (-not $answer.Result) { throw "The database $env:PGDATABASE cannot be read at ${env:PGHOST}:${env:PGPORT}: $($messages.Result.Trim())" }
     $dump = Join-Path $partial 'database.dump'
-    Invoke-Program (Join-Path $server.pgBin 'pg_dump.exe') @('--format=custom', "--snapshot=$id", "--file=$dump") | Out-Null
+    Invoke-Program (Join-Path $server.pgBin 'pg_dump.exe') @('--no-password', '--format=custom', '--lock-wait-timeout=60s', "--snapshot=$($answer.Result)", "--file=$dump") | Out-Null
     $snapshot.StandardInput.WriteLine($FiguresSql)
-    $snapshot.StandardInput.WriteLine('\echo ids')
-    $snapshot.StandardInput.WriteLine("SELECT replace(file_id::text, '-', '') FROM prescriptions.prescription_attachments WHERE file_deleted_at IS NULL;")
+    $snapshot.StandardInput.WriteLine('\echo files')
+    $snapshot.StandardInput.WriteLine("SELECT replace(file_id::text, '-', '') || ',' || size_bytes || ',' || sha256 FROM prescriptions.prescription_attachments WHERE file_deleted_at IS NULL ORDER BY 1;")
     $snapshot.StandardInput.Close()
     $lines = @($snapshot.StandardOutput.ReadToEnd() -split "`r?`n" | Where-Object { $_ })
     $snapshot.WaitForExit()
-    if ($snapshot.ExitCode -ne 0) { throw 'The rows of the database could not be counted.' }
-    $split = [array]::IndexOf($lines, 'ids')
+    if ($snapshot.ExitCode -ne 0) { throw "The rows of the database could not be counted: $($messages.Result.Trim())" }
+    $split = [array]::IndexOf($lines, 'files')
+    if ($split -lt 1) { throw 'The rows of the database could not be counted.' }
     $figures = @($lines[0..($split - 1)])
     $known = @($lines | Select-Object -Skip ($split + 1))
     Invoke-Program (Join-Path $server.pgBin 'pg_restore.exe') @('--list', $dump) | Out-Null # the dump can be read
 
-    # 2. Files, after the database: every file the dump knows is there by now.
+    # 2. Files that the dump knows. The application stores a file before the row, so all of them are there by now.
     $store = Join-Path $target 'files'
-    New-Item -ItemType Directory $store -Force | Out-Null
-    $present = @{}
-    $list = New-Object Collections.Generic.List[string]
-    foreach ($file in @(Get-ChildItem $server.FilesPath -Recurse -File)) {
-        $copy = Join-Path $store "$($file.Name.Substring(0, 2))\$($file.Name)"
-        if (-not (Test-Path $copy) -or (Get-Item $copy).Length -ne $file.Length) {
+    $lost = @()
+    $list = @()
+    foreach ($line in $known) {
+        $file, $size, $hash = $line.Split(',')
+        $copy = Join-Path $store "$($file.Substring(0, 2))\$file"
+        $source = Join-Path $server.FilesPath "$($file.Substring(0, 2))\$file"
+        $isLost = -not (Test-Path -LiteralPath $source)
+        if ($isLost) { $lost += $file }
+        if (-not (Test-Path -LiteralPath $copy) -or (Get-Item -LiteralPath $copy).Length -ne [long]$size) {
+            if ($isLost) { continue }
             New-Item -ItemType Directory (Split-Path $copy) -Force | Out-Null
-            Copy-Item $file.FullName "$copy.new"
-            Move-Item "$copy.new" $copy -Force
+            Copy-Item -LiteralPath $source "$copy.new" -Force
+            if ((Get-FileHash -LiteralPath "$copy.new" -Algorithm SHA256).Hash -ne $hash) { Remove-Item -LiteralPath "$copy.new"; $lost += $file; continue }
+            Move-Item -LiteralPath "$copy.new" $copy -Force
         }
-        $present[$file.Name] = $true
-        $list.Add("$($file.Name),$($file.Length)")
+        $list += $line
     }
-    Write-Utf8 (Join-Path $partial 'files.csv') ($list -join "`n")
-    $missing = @($known | Where-Object { -not $present[$_] })
+    $csv = Join-Path $partial 'files.csv'
+    Write-Utf8 $csv ($list -join "`n")
 
     # 3. Complete: only now it gets its final name.
     $manifest = [ordered]@{
-        createdAt = $started.ToUniversalTime().ToString('o'); database = $env:PGDATABASE; version = "$(Get-Content (Join-Path $Root 'config\current.txt'))".Trim()
-        sha256 = (Get-FileHash $dump -Algorithm SHA256).Hash; files = $list.Count; missingFiles = $missing; figures = $figures
+        createdAt = $started.ToUniversalTime().ToString('o'); database = $env:PGDATABASE; version = Get-CurrentVersion $Root
+        sha256 = (Get-FileHash -LiteralPath $dump -Algorithm SHA256).Hash; filesSha256 = (Get-FileHash -LiteralPath $csv -Algorithm SHA256).Hash
+        files = $list.Count; lostFiles = $lost; figures = $figures
     }
     Write-Utf8 (Join-Path $partial 'backup.json') ($manifest | ConvertTo-Json)
-    Rename-Item $partial $name
+    Rename-Item -LiteralPath $partial $folderName
+    $name = $folderName
     $partial = $null
 
-    # 4. Retention. The newest backup always stays; names are times, so they sort.
+    # 4. Retention. Names are times, so they sort. The newest 10 stay in any case: after a wrong clock everything may look old.
     $day = ''
+    $number = 0
     $kept = @()
-    foreach ($folder in @(Get-ChildItem $target -Directory -Filter 'pharmacy-????????-??????' | Sort-Object Name -Descending)) {
-        $time = [datetime]::ParseExact($folder.Name.Substring(9), 'yyyyMMdd-HHmmss', $null)
+    foreach ($folder in @(Get-ChildItem -LiteralPath $target -Directory | Where-Object { $_.Name -match '^pharmacy-\d{8}-\d{6}$' } | Sort-Object Name -Descending)) {
+        $time = [datetime]::ParseExact($folder.Name.Substring(9), 'yyyyMMdd-HHmmss', [Globalization.CultureInfo]::InvariantCulture)
         $isLastOfDay = $folder.Name.Substring(9, 8) -ne $day
         $day = $folder.Name.Substring(9, 8)
-        if ($time -ge $started.AddHours(-$server.keepAllHours) -or ($isLastOfDay -and $time -ge $started.AddDays(-$server.keepDays))) { $kept += $folder }
-        else { Remove-Item $folder.FullName -Recurse -Force }
+        $number++
+        if ($folder.Name -eq $name -or $number -le 10 -or $time -ge $started.AddHours(-$server.keepAllHours) -or ($isLastOfDay -and $time -ge $started.AddDays(-$server.keepDays))) { $kept += $folder }
+        else { Remove-Item -LiteralPath $folder.FullName -Recurse -Force }
     }
-    $needed = @{}
-    foreach ($folder in $kept) { foreach ($line in [IO.File]::ReadAllLines((Join-Path $folder.FullName 'files.csv'))) { $needed[$line.Split(',')[0]] = $true } }
-    Get-ChildItem $store -Recurse -File | Where-Object { -not $needed[$_.Name] } | Remove-Item -Force
+    if (Test-Path -LiteralPath $store) {
+        $needed = @{}
+        foreach ($folder in $kept) { foreach ($line in [IO.File]::ReadAllLines((Join-Path $folder.FullName 'files.csv'))) { $needed[$line.Split(',')[0]] = $true } } # a list that cannot be read stops here, and nothing is deleted
+        Get-ChildItem -LiteralPath $store -Recurse -File | Where-Object { -not $needed[$_.Name] } | Remove-Item -Force
+    }
 
-    if ($missing.Count -gt 0) { throw "Backup $name is complete, but $($missing.Count) uploaded file(s) that the database knows are not in $($server.FilesPath). First: $($missing[0])" }
-    $size = [math]::Round((Get-Item (Join-Path $target "$name\database.dump")).Length / 1MB, 1)
+    $size = [math]::Round((Get-Item -LiteralPath (Join-Path $target "$name\database.dump")).Length / 1MB, 1)
     Write-ServerLog $Root ("Backup $name complete: database $size MB, $($list.Count) files, {0:n0} seconds" -f ((Get-Date) - $started).TotalSeconds)
+    if ($lost.Count -gt 0) {
+        Write-ServerLog $Root "Backup $name is complete, but $($lost.Count) uploaded file(s) are missing or damaged in $($server.FilesPath). First: $($lost[0]). See `"Lost file`" in the runbook." -Failure
+        exit 2
+    }
 }
 catch {
-    Write-ServerLog $Root "BACKUP FAILED: $($_.Exception.Message)" -Failure
+    if ($name) { Write-ServerLog $Root "Backup $name is complete, but old backups could not be tidied up: $($_.Exception.Message)" -Failure }
+    else { Write-ServerLog $Root "BACKUP FAILED: $($_.Exception.Message)" -Failure }
     if ($snapshot -and -not $snapshot.HasExited) { $snapshot.Kill() }
-    if ($partial -and (Test-Path $partial)) { Remove-Item $partial -Recurse -Force }
-    exit 1
+    if ($partial -and (Test-Path -LiteralPath $partial)) { Remove-Item -LiteralPath $partial -Recurse -Force -ErrorAction SilentlyContinue }
+    exit $(if ($name) { 2 } else { 1 })
 }
 finally {
     if ($lock) { $lock.Dispose() }
-    $env:PGPASSWORD = $null
+    Clear-PgEnvironment
 }
