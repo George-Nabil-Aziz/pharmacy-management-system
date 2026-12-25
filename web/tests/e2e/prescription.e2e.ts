@@ -1,5 +1,5 @@
 import { cash, expect, figure, ingredient, line, medicine, ok, openDrawer, patient, PICTURE, prescriptionById, registerOf, saleById, stock, test, traces, trySale, verifiedPrescription, type Counter, type Medicine } from './counter.ts';
-import { Journey, ownerToken, unique, uniqueWord } from './pharmacy.ts';
+import { Journey, ownerToken, unique, lastName } from './pharmacy.ts';
 
 // CS-04, US-08-03-AC2, US-08-12-AC2, US-06-25-AC3, US-06-27-AC2, US-06-27-AC3, US-07-07-AC5; the second visit is on the same day
 test('E2E-11 a prescription with a picture is registered, verified and dispensed in two visits to a patient with an allergy', async ({ journey, page, counter, colleague }) => {
@@ -18,7 +18,7 @@ test('E2E-11 a prescription with a picture is registered, verified and dispensed
   await journey.link('prescriptions:new').click();
   await (await counter.find(journey.field('prescriptions:patientOptional'), person.name)).click();
   await journey.field('prescriptions:prescriberKind').selectOption('new');
-  const doctor = `Dr. Mona Adel ${uniqueWord()}`;
+  const doctor = `Dr. Mona Adel ${lastName()}`;
   await journey.field('prescriptions:prescribers.fullName').fill(doctor);
   await (await counter.find(journey.field('prescriptions:item.medicine'), m.name)).click();
   await journey.field('prescriptions:item.quantity').fill('60');

@@ -88,7 +88,7 @@ npm run e2e -- --project=ar sale    # one file in one language
 npm run e2e -- -g "E2E-C" --repeat-each=20   # gate G8 for the concurrency journeys
 ```
 
-A run builds the API and the web application, creates its database again, sets the pharmacy up with the provisioning command, and stops both servers at the end. Two runs on one computer need ports and a database of their own: `PHARMACY_E2E_API_PORT` (5091), `PHARMACY_E2E_WEB_PORT` (5191) and `PHARMACY_E2E_DATABASE` (`pharmacy_e2e`; the name has to start like this, because the database is dropped). A failure leaves its trace in `web/node_modules/.tmp/e2e`.
+A run builds the API and the web application, creates its database again, sets the pharmacy up with the provisioning command, and stops both servers at the end. Two runs on one computer need ports and a database of their own: `PHARMACY_E2E_API_PORT` (5091), `PHARMACY_E2E_WEB_PORT` (5191) and `PHARMACY_E2E_DATABASE` (`pharmacy_e2e`; the name has to contain `e2e`, because every run drops the database). `PHARMACY_E2E_BUILT=1` uses the API and the web application that are already built. A failure leaves its trace in `web/node_modules/.tmp/e2e`.
 
 ### 5.2 Writing a journey
 

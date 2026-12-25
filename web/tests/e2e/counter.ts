@@ -2,7 +2,7 @@ import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { DATABASE, postgres, WEB_URL } from './environment.ts';
-import { branchId, expect, Journey, openJourney, ownerToken, test as base, unique, uniqueWord, type Language, type User } from './pharmacy.ts';
+import { branchId, expect, Journey, openJourney, ownerToken, gtin, lastName, test as base, unique, type Language, type User } from './pharmacy.ts';
 
 // What the journeys at the counter share: data prepared and checked through the API, and the point of sale as a cashier uses it.
 
@@ -77,13 +77,6 @@ export interface Medicine {
   name: string;
   arabicName: string;
   barcode: string;
-}
-
-/** A barcode with a correct check digit. */
-function gtin(): string {
-  const digits = `622${unique()}`;
-  const sum = [...digits].reduce((total, digit, i) => total + Number(digit) * (i % 2 === 0 ? 1 : 3), 0);
-  return `${digits}${(10 - (sum % 10)) % 10}`;
 }
 
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
@@ -219,7 +212,7 @@ export interface Patient {
 
 /** Medical data needs the consent of the patient. */
 export async function patient(pharmacist: User, allergyTo?: string): Promise<Patient> {
-  const name = `Mona ${uniqueWord()}`;
+  const name = `Mona ${lastName()}`;
   const { id } = await ok<{ id: string }>(pharmacist.token, 'POST', '!/patients', { fullName: name, mobilePhone: `010${unique().slice(1)}` });
   if (allergyTo) {
     await ok(pharmacist.token, 'POST', `!/patients/${id}/consents`, { purpose: 'MedicalDataStorage', status: 'Granted', method: 'Verbal' });
@@ -261,7 +254,7 @@ export async function verifiedPrescription(pharmacist: User, patientId: string, 
   const { token } = pharmacist;
   const { id } = await ok<Prescription>(token, 'POST', '/prescriptions', {
     patientId,
-    prescriber: { fullName: `Dr. Samir ${uniqueWord()}`, licenseNumber: '12345' },
+    prescriber: { fullName: `Dr. Samir ${lastName()}`, licenseNumber: '12345' },
     prescriptionDate: day(0),
     items: [{ medicineId: m.id, prescribedQuantity: units, prescribedUnit: 'BaseUnit' }],
   });

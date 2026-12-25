@@ -21,8 +21,8 @@ const address = () => `10.${randomInt(1, 250)}.${randomInt(1, 250)}.${randomInt(
 /** Something that no other journey uses. */
 export const unique = () => randomInt(1e8, 1e9).toString();
 
-/** The same as letters: names of people have no digits. */
-export const uniqueWord = () => unique().replace(/\d/g, (digit) => 'abcdefghij'[Number(digit)]);
+/** A last name that no other journey uses; names of people have no digits. */
+export const lastName = () => Array.from({ length: 8 }, () => String.fromCharCode(randomInt(97, 123))).join('').replace(/^./, (c) => c.toUpperCase());
 
 /** Calls the API, to prepare a journey and to check what it did. */
 export async function api<T = Record<string, never>>(token: string | null, method: string, url: string, body?: unknown): Promise<T> {
@@ -43,6 +43,42 @@ export const ownerToken = () => (owner ??= signInByApi(OWNER.email, PASSWORD));
 
 export async function branchId(): Promise<string> {
   return (await api<{ branches: { id: string }[] }>(await ownerToken(), 'GET', '/auth/me')).branches[0].id;
+}
+
+/** A barcode with a correct check digit. */
+export function gtin(): string {
+  const digits = `622${unique()}`;
+  const sum = [...digits].reduce((total, digit, i) => total + Number(digit) * (i % 2 === 0 ? 1 : 3), 0);
+  return `${digits}${(10 - (sum % 10)) % 10}`;
+}
+
+/** A barcode scanner is a keyboard: it types the code into the field with the focus and presses Enter. */
+export async function scan(page: Page, code: string): Promise<void> {
+  await page.keyboard.type(code);
+  await page.keyboard.press('Enter');
+}
+
+export interface Medicine {
+  id: string;
+  name: string;
+  barcode: string;
+}
+
+/** A medicine of its own category; `values` replace the defaults of the request (POST /catalog/medicines). */
+export async function createMedicine(values: Record<string, unknown> = {}): Promise<Medicine> {
+  const token = await ownerToken();
+  const [name, barcode] = [`Medicine ${unique()}`, gtin()];
+  const { id: categoryId } = await api<{ id: string }>(token, 'POST', '/catalog/categories', { nameEn: `Category ${unique()}` });
+  const { items: forms } = await api<{ items: { id: string }[] }>(token, 'GET', '/catalog/dosage-forms');
+  const request = { tradeNameEn: name, categoryId, dosageFormId: forms[0].id, packSize: 20, baseUnitNameEn: 'tablet', allowSplitPack: true, price: { packPrice: 100 }, barcodes: [{ code: barcode, format: 'Gtin' }], ...values };
+  const { id } = await api<{ id: string }>(token, 'POST', '/catalog/medicines', request);
+  return { id, name: request.tradeNameEn, barcode };
+}
+
+export async function createSupplier(): Promise<{ id: string; name: string }> {
+  const name = `Supplier ${unique()}`;
+  const { id } = await api<{ id: string }>(await ownerToken(), 'POST', '/suppliers', { nameEn: name });
+  return { id, name };
 }
 
 /** The newest e-mail to this address. It waits in the database, because no mail server is configured. */
@@ -89,7 +125,7 @@ export class Journey {
     const token = await ownerToken();
     const roles = await api<{ id: string; systemCode: string }[]>(token, 'GET', '/roles');
     const email = `${role.toLowerCase()}${unique()}@example.eg`;
-    const fullName = `Test ${role} ${uniqueWord()}`;
+    const fullName = `Test ${role[0]}${role.slice(1).toLowerCase()} ${lastName()}`;
     const created = await api<{ id: string; temporaryPassword: string }>(token, 'POST', '/users', {
       email,
       fullName,
