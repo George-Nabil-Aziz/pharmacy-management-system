@@ -2,6 +2,38 @@
 
 > **Amended 2026-11-11 (scope decision, [ADR-011](decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** there is **no Docker, Compose, Dockerfile or container registry** in the first release (D-05). PostgreSQL 17 is installed directly; the API runs as a Windows service or Linux systemd service; the web build is served by the same host or any static web server. MinIO (D-06), Redis/multi-instance (D-07), container CI stages (D-08) and OpenTelemetry (D-14) are deferred. Backup/restore, monitoring-by-logs and release/rollback sections still apply with the container-specific parts omitted. Full add-back procedure: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
 
+## 0. As built: one Windows server without containers (2026-12-25)
+
+What really runs in the first release. Where the sections below describe containers, a cloud or row-level security, they are the target for later, and this section wins.
+
+```mermaid
+flowchart LR
+    U[Browser in the pharmacy] -->|HTTPS| C[Service PharmacyWeb: Caddy]
+    C -->|files| W[C:/Pharmacy/web]
+    C -->|/api on 127.0.0.1:5080| A[Service PharmacyApi]
+    A --> P[(PostgreSQL on the same computer)]
+    A --> F[C:/Pharmacy/files]
+    T[Task Pharmacy backup, every 10 minutes] --> P
+    T --> F
+    T --> B[(Another disk)]
+```
+
+| Script in `scripts/server` | What it does |
+|---|---|
+| `publish.ps1` | On the development computer: a package `pharmacy-<version>.zip` with the API (with its .NET runtime), the web application and the scripts, and its checksum |
+| `install.ps1` | Folders, access rights, database with a login of its own, settings with a new signing key, pharmacy and owner, two services, firewall rule, two tasks. `-DryRun` lists all of it and changes nothing. What a failed run created is removed |
+| `update.ps1` | Checksum, stop, backup, migrate, start, health check. After a failure the version before runs again. `-BackTo` goes back to an installed version; the last three stay |
+| `backup.ps1` | Database and uploaded files together, with the rows of every table counted in the same snapshot, checksums and retention |
+| `restore.ps1` | Into a new database and a new folder only, and compares every count and total. `-GoLive` lets the application use them |
+| `status.ps1` | Services, backup age, disk space, jobs, stock differences, e-mails, errors in the log. Exit code 1 on any problem |
+| `reset-owner-password.ps1` | A temporary password for an owner who cannot sign in |
+
+- **Way back after a migration.** The database is never turned back. Every migration script is one transaction, so a failed one leaves nothing, but the scripts of the same release that ran before it stay. The version before must work with them (§7); no test checks this rule. When it does not, the way back is the backup that `update.ps1` made while the application was stopped, and what was entered since is lost.
+- **Account of the application.** One login owns the database and also runs the migrations; it is no administrator of PostgreSQL. Separate roles come with D-02. The audit log is protected by triggers.
+- **Tests.** `scripts/server/tests/run-tests.ps1` (one to two minutes) tests the logic, `rehearse.ps1` a whole life with a real release. Services, access rights, firewall, tasks and Caddy were only read and dry-run; they are open lines of the [checklist](../operations/GO-LIVE-CHECKLIST.md).
+
+Procedures: [RUNBOOK.md](../operations/RUNBOOK.md). Evidence: [RESTORE-PROOF.md](../operations/RESTORE-PROOF.md).
+
 ## 1. Purpose and deployment principles
 
 This document defines environment topology and the operational lifecycle for the Pharmacy Management System (PMS). The product is a .NET 10 modular monolith with a React SPA, PostgreSQL 17, private S3-compatible file storage, and Hangfire background processing. The same application image supports combined, API-only, and worker-only roles.
@@ -204,11 +236,11 @@ The local PostgreSQL bootstrap creates separate migration-owner and application 
 
 A missing required key stops the start with a clear message. As environment variables the keys use two underscores, for example `Auth__SigningKeyPem`.
 
-**Commands:** `Pharmacy.Host migrate` applies the database migrations and exits; run it before each new version starts. `Pharmacy.Host provision <file.json>` creates the pharmacy, its branch and the Owner (US-02-04; sample in `tools/provision.sample.json`).
+**Commands:** `Pharmacy.Host migrate` applies the database migrations and exits; run it before each new version starts. `Pharmacy.Host provision <file.json>` creates the pharmacy, its branch and the Owner (US-02-04; sample in `tools/provision.sample.json`). `Pharmacy.Host reset-owner-password <e-mail>` gives an owner a temporary password; it is audited. On the server use the scripts of §0, which call these commands with the right settings.
 
 ### 4.1 Web server of the first release
 
-One web server on the pharmacy computer serves the files of `web/dist` over HTTPS and passes `/api` on to the API, so both have the same origin. It must:
+`install.ps1` sets up Caddy with `scripts/server/Caddyfile`, which is written to fulfil this list; any other web server may do the same. One web server on the pharmacy computer serves the files of `web/dist` over HTTPS and passes `/api` on to the API, so both have the same origin. It must:
 
 1. send `index.html` for every path that is neither a file nor under `/api`;
 2. keep the `Host` header when it passes a request on, or `App:PublicUrl` must be the address that users open. Otherwise refresh and logout answer 403 `IDENTITY.ORIGIN_NOT_ALLOWED`;
@@ -347,6 +379,10 @@ Dashboards cover request rate/error/latency by endpoint class, sale p95/p99, POS
 
 ## 9. Backup and restore
 
+**As built (2026-12-25):** `backup.ps1` makes a full `pg_dump` every 10 minutes and copies new uploaded files, to another disk. The loss is at most 10 minutes and the duration of one backup. There is no archive of the write-ahead log and so no restore to an exact moment; the owner decides whether this is enough ([OWNER-QUESTIONS-OPS.md](../roadmap/OWNER-QUESTIONS-OPS.md) 1). All backups of the last 48 hours stay, then the last one of each day for 35 days, and always the newest 10. The script does not encrypt them: the backup disk must be encrypted. Settings are not in a backup, because they hold passwords.
+
+The target below also covers hosted environments.
+
 Production data protection target (NFR-G-05):
 
 - Take a PostgreSQL base backup at least daily and archive WAL continuously to support point-in-time recovery. Alert if WAL archive freshness reaches 10 minutes; the recovery point objective is **RPO ≤15 minutes**.
@@ -380,6 +416,8 @@ Production data protection target (NFR-G-05):
 **Data residency:** REG-04 and REG-10 flag personal/health-data location and third-party processing as professional-review items. Choose the database, object-storage, backup, logging, and telemetry region per deployment after that review. The product architecture supports on-premises MinIO and S3-compatible providers, but that is not a statement of legal compliance, residency suitability, or regulatory approval.
 
 ## 11. Release, rollback, and operational ownership
+
+As built: "Update" and "Update failed" in the [runbook](../operations/RUNBOOK.md). The procedure below is the target for hosted environments.
 
 **Release procedure**
 

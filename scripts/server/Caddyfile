@@ -4,6 +4,20 @@
 	admin off
 }
 
+(page_headers) {
+	header {
+		Content-Security-Policy "frame-ancestors 'none'"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Resource-Policy "same-origin"
+		-Server
+	}
+}
+
 __ADDRESS__ {
 	# Certificate of a private authority. Install caddy/pki/authorities/local/root.crt on every computer of the pharmacy,
 	# or delete this line when the address is a public domain name.
@@ -21,24 +35,21 @@ __ADDRESS__ {
 		reverse_proxy 127.0.0.1:__API_PORT__
 	}
 
+	# Files with a hash in their name never change. A missing one is an error and not the start page.
+	handle /assets/* {
+		root * "__ROOT__/web"
+		header Cache-Control "public, max-age=31536000, immutable"
+		import page_headers
+		encode zstd gzip
+		file_server
+	}
+
 	handle {
 		root * "__ROOT__/web"
+		header Cache-Control "no-cache"
+		import page_headers
 		encode zstd gzip
 		try_files {path} /index.html
 		file_server
-
-		header {
-			Content-Security-Policy "frame-ancestors 'none'"
-			Strict-Transport-Security "max-age=31536000; includeSubDomains"
-			X-Content-Type-Options "nosniff"
-			X-Frame-Options "DENY"
-			Referrer-Policy "no-referrer"
-			Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
-			Cross-Origin-Opener-Policy "same-origin"
-			Cross-Origin-Resource-Policy "same-origin"
-			Cache-Control "no-cache"
-			-Server
-		}
-		header /assets/* Cache-Control "public, max-age=31536000, immutable"
 	}
 }

@@ -43,9 +43,9 @@ Covers NFR-G-05. The database and the folder `Files:RootPath` belong together: a
 | Step | Expected |
 |---|---|
 | 1. Register a prescription with a picture and complete a sale. Note the invoice number | — |
-| 2. Wait for the scheduled backup, or start it: `pg_dump --format=custom` of the database, then a copy of the folder | Both files are in the backup place, which is not on the disk of the server |
-| 3. On another computer create an empty database, `pg_restore` into it, and copy the folder back | No error |
-| 4. Start the same version of the application with this database and folder. Sign in | Works |
+| 2. Wait for the scheduled backup, or start it with `backup.ps1` | A new folder `pharmacy-<time>` is in the backup place, which is not on the disk of the server |
+| 3. On another computer install the same version (`install.ps1`), then run `restore.ps1 -GoLive` with this backup ([RUNBOOK](../operations/RUNBOOK.md), "The server itself is lost") | "… tables and all totals equal" |
+| 4. Sign in there | Works |
 | 5. Open the invoice, the prescription and its picture. Compare the number of sales, medicines and patients with the server | Everything is there and equal |
 | 6. Note the age of the newest data and the time from step 3 to step 5 | Within the limits of NFR-G-05 |
 

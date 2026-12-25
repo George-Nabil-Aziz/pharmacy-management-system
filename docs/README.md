@@ -17,6 +17,8 @@ Software design documents of the Pharmacy Management System (ASP.NET Core .NET 1
 5. To write code: [IMPLEMENTATION-CONVENTIONS.md](IMPLEMENTATION-CONVENTIONS.md) and [architecture/SYSTEM-ARCHITECTURE.md](architecture/SYSTEM-ARCHITECTURE.md) §0.
 6. To see progress: [roadmap/STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) (criteria named by a test), [roadmap/SDD-GAPS.md](roadmap/SDD-GAPS.md) (what is missing) and [test-plans/MANUAL-CHECKS.md](test-plans/MANUAL-CHECKS.md) (what a person checks before go-live).
 
+7. To run the server: [operations/RUNBOOK.md](operations/RUNBOOK.md) (start, stop, update, restore, faults), [operations/GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md) and [operations/RESTORE-PROOF.md](operations/RESTORE-PROOF.md) (evidence). Questions for the owner: [roadmap/OWNER-QUESTIONS-OPS.md](roadmap/OWNER-QUESTIONS-OPS.md).
+
 Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD.md`, `3. Specs & Stories Roadmap.md`, `4. Superpowers Workflow Prompt.md`.
 
 ## Tooling
@@ -30,6 +32,7 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 | `node scripts/docs/gen-scope-notes.mjs` | Writes the single-pharmacy *Scope note* into every spec (§4.1) and affected story; idempotent |
 | `node scripts/docs/gen-test-cases.mjs` | Regenerates the detailed test-case catalog [test-cases/](test-cases/README.md) (one case per TS scenario) from the stories |
 | `node scripts/docs/story-coverage.mjs` | Shows which acceptance criteria are named by a test; `--missing` lists those that are not, `--write` regenerates [STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) |
+| `powershell -ExecutionPolicy Bypass -File scripts/server/tests/run-tests.ps1` | Tests the server scripts in one to two minutes. Needs `dotnet build` and tools/db-local, changes nothing on the computer |
 
 ## Key numbers (verified by the validation script)
 

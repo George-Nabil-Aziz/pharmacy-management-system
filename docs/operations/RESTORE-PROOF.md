@@ -4,7 +4,7 @@
 
 This page is written by `scripts/server/tests/rehearse.ps1` from the output of the run; do not edit it. How to restore: [RUNBOOK.md](RUNBOOK.md).
 
-- Date: 2026-12-25 02:54
+- Date: 2026-12-25 02:59
 - Computer: development computer, Microsoft Windows 11 Pro, 11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz, 4 logical processors, 16 GB. Other programs were running.
 - PostgreSQL server: 18.4
 - psql, pg_dump, pg_restore: **stand-ins, not the real programs**
@@ -13,8 +13,8 @@ This page is written by `scripts/server/tests/rehearse.ps1` from the output of t
 
 | Step | Exit code | Time | Last lines of the output |
 |---|---|---|---|
-| install.ps1 -NoServices with the real release | 0 | 10 s | Provisioned organization 01a2aab1-4b29-7cee-b9be-5cbfb2835431, branch 01a2aab1-4b29-7ea8-bdb0-073cd630071b, owner 01a2aab1-4b31-79a5-8fde-20110ad3054e. The owner must change the temporary password at first sign-in.<br>start the application on port 5480 of this computer<br>2026-12-25 02:54:40 ok Version 1.0.0 installed. Address: https://pharmacy.test<br>Now delete <server>\definition.json : it contains the temporary password of the owner. |
-| backup.ps1 while sales are being made | 0 | 3 s | 2026-12-25 02:54:48 ok Backup pharmacy-20261225-025446 complete: database 0.1 MB, 0 files, 2 seconds |
+| install.ps1 -NoServices with the real release | 0 | 22 s | Provisioned organization 01a2aab6-2efa-7030-84ce-6074cff3e7ec, branch 01a2aab6-2efa-7e08-b407-1b95eaa182cb, owner 01a2aab6-2f06-72cb-85ac-8182c4cc7ddc. The owner must change the temporary password at first sign-in.<br>start the application on port 5480 of this computer<br>2026-12-25 03:00:03 ok Version 1.0.0 installed. Address: https://pharmacy.test<br>Now delete <server>\definition.json : it contains the temporary password of the owner. |
+| backup.ps1 while sales are being made | 0 | 5 s | 2026-12-25 03:00:14 ok Backup pharmacy-20261225-030011 complete: database 0.1 MB, 0 files, 4 seconds |
 | Sales went on during the backup | yes | |  |
 | Data entered through the API | yes | | 60 medicines with stock, 150 sales, 5 prescriptions with a picture |
 
@@ -22,9 +22,9 @@ This page is written by `scripts/server/tests/rehearse.ps1` from the output of t
 
 | Step | Exit code | Time | Last lines of the output |
 |---|---|---|---|
-| restore.ps1 of the backup made while selling | 0 | 7 s | Restoring the database into ops_rehearsal_busy ...<br>Copying 0 uploaded file(s) into <server>\files busy ...<br>  total stock on hand (base units): 28060<br>  total stock ledger (base units): 28060<br>  total stock value at cost: 21045.00<br>  total sales: 7548.00<br>  total payments: 7548.00<br>  total cash movements: 7748.00<br>  newest audit entry: 2026-12-25 00:54:46.452052+00<br>  migrations: 48, newest applied 2026-12-25 00:54:35.482982+00<br>  batches whose balance differs from the ledger: 0<br>2026-12-25 02:54:56 ok Restore of pharmacy-20261225-025446 into ops_rehearsal_busy and <server>\files busy: 78 tables and all totals equal, 0 files, 6 seconds. Age of the backup: 0 minutes |
-| backup.ps1 with the application stopped | 0 | 2 s | 2026-12-25 02:54:58 ok Backup pharmacy-20261225-025457 complete: database 0.2 MB, 5 files, 1 seconds |
-| restore.ps1 into a new database and folder | 0 | 6 s | Restoring the database into ops_rehearsal_quiet ...<br>Copying 5 uploaded file(s) into <server>\files quiet ...<br>  total stock on hand (base units): 25500<br>  total stock ledger (base units): 25500<br>  total stock value at cost: 19125.00<br>  total sales: 17185.00<br>  total payments: 17185.00<br>  total cash movements: 17385.00<br>  newest audit entry: 2026-12-25 00:54:49.587377+00<br>  migrations: 48, newest applied 2026-12-25 00:54:35.482982+00<br>  batches whose balance differs from the ledger: 0<br>2026-12-25 02:55:03 ok Restore of pharmacy-20261225-025457 into ops_rehearsal_quiet and <server>\files quiet: 78 tables and all totals equal, 5 files, 5 seconds. Age of the backup: 0 minutes |
+| restore.ps1 of the backup made while selling | 0 | 7 s | Restoring the database into ops_rehearsal_busy ...<br>Copying 0 uploaded file(s) into <server>\files busy ...<br>  total stock on hand (base units): 27930<br>  total stock ledger (base units): 27930<br>  total stock value at cost: 20947.50<br>  total sales: 7804.00<br>  total payments: 7804.00<br>  total cash movements: 8004.00<br>  newest audit entry: 2026-12-25 01:00:11.531758+00<br>  migrations: 48, newest applied 2026-12-25 00:59:55.812439+00<br>  batches whose balance differs from the ledger: 0<br>2026-12-25 03:00:22 ok Restore of pharmacy-20261225-030011 into ops_rehearsal_busy and <server>\files busy: 78 tables and all totals equal, 0 files, 6 seconds. Age of the backup: 0 minutes |
+| backup.ps1 with the application stopped | 0 | 2 s | 2026-12-25 03:00:25 ok Backup pharmacy-20261225-030023 complete: database 0.2 MB, 5 files, 2 seconds |
+| restore.ps1 into a new database and folder | 0 | 7 s | Restoring the database into ops_rehearsal_quiet ...<br>Copying 5 uploaded file(s) into <server>\files quiet ...<br>  total stock on hand (base units): 25500<br>  total stock ledger (base units): 25500<br>  total stock value at cost: 19125.00<br>  total sales: 17185.00<br>  total payments: 17185.00<br>  total cash movements: 17385.00<br>  newest audit entry: 2026-12-25 01:00:15.92599+00<br>  migrations: 48, newest applied 2026-12-25 00:59:55.812439+00<br>  batches whose balance differs from the ledger: 0<br>2026-12-25 03:00:32 ok Restore of pharmacy-20261225-030023 into ops_rehearsal_quiet and <server>\files quiet: 78 tables and all totals equal, 5 files, 6 seconds. Age of the backup: 0 minutes |
 | Every row of every table is equal (table below) | yes | |  |
 | Every uploaded file is equal (SHA-256) | yes | | 5 files |
 
@@ -32,30 +32,31 @@ This page is written by `scripts/server/tests/rehearse.ps1` from the output of t
 
 | Step | Exit code | Time | Last lines of the output |
 |---|---|---|---|
-| Restore into an existing database | 1 | 1 s | 2026-12-25 02:55:05 ERROR RESTORE FAILED: The database ops_rehearsal exists already. This script only restores into a new one; give another name. |
-| Restore into a folder with files | 1 | 1 s | 2026-12-25 02:55:06 ERROR RESTORE FAILED: <server>\Pharmacy\files is not empty. Give a new folder. |
-| One changed bit in the dump | 1 | 1 s | 2026-12-25 02:55:07 ERROR RESTORE FAILED: <server>\bad\pharmacy-20261225-025457\database.dump is damaged: its checksum is not the one of the backup. Use another backup. |
-| One uploaded file is missing in the backup | 1 | 1 s | 2026-12-25 02:55:07 ERROR RESTORE FAILED: The uploaded file 01a2aab1810f7f028bd7a6799f0edc94 is missing in <server>\bad\files. That folder belongs to the backup. |
-| Backup place cannot be reached | 1 | 1 s | 2026-12-25 02:55:08 ERROR BACKUP FAILED: The backup place <server>\Backup cannot be reached. Is the disk connected? |
+| Restore into an existing database | 1 | 2 s | 2026-12-25 03:00:34 ERROR RESTORE FAILED: The database ops_rehearsal exists already. This script only restores into a new one; give another name. |
+| Restore into a folder with files | 1 | 1 s | 2026-12-25 03:00:35 ERROR RESTORE FAILED: <server>\Pharmacy\files is not empty. Give a new folder. |
+| One changed bit in the dump | 1 | 1 s | 2026-12-25 03:00:36 ERROR RESTORE FAILED: <server>\bad\pharmacy-20261225-030023\database.dump is damaged: its checksum is not the one of the backup. Use another backup. |
+| One uploaded file is missing in the backup | 1 | 1 s | 2026-12-25 03:00:36 ERROR RESTORE FAILED: The uploaded file 01a2aab67b5e7185bb59b33a5b5c4b3c is missing in <server>\bad\files. That folder belongs to the backup. |
+| Backup place cannot be reached | 1 | 1 s | 2026-12-25 03:00:37 ERROR BACKUP FAILED: The backup place <server>\Backup cannot be reached. Is the disk connected? |
 | Nothing was created by the refused restores | yes | |  |
 
 ## Update, failure and way back
 
 | Step | Exit code | Time | Last lines of the output |
 |---|---|---|---|
-| update.ps1 to the next release | 0 | 22 s | 2026-12-25 02:55:21 ok Backup pharmacy-20261225-025520 complete: database 0.2 MB, 5 files, 1 seconds<br>2026-12-25 02:55:35 ok Version 1.0.1 runs (before: 1.0.0) |
-| update.ps1 -BackTo the version before | 0 | 15 s | 2026-12-25 02:55:50 ok Version 1.0.0 runs (before: 1.0.1). The database was not changed. |
-| update.ps1 with a migration that fails (0003_PlatformNotifications.sql) | 1 | 33 s | 2026-12-25 02:56:01 ok Backup pharmacy-20261225-025559 complete: database 0.2 MB, 5 files, 2 seconds<br>2026-12-25 02:56:17 ERROR UPDATE FAILED: Pharmacy.Host.exe failed with code -532462766: Unhandled exception. Npgsql.PostgresException (0x80004005): 42P07: relation "notifications" already exists    at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)    at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)    at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)    at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)    at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)    at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)    at Npgsql.NpgsqlCommand.ExecuteNonQuery(Boolean async, CancellationToken cancellationToken)    at Pharmacy.BuildingBlocks.Infrastructure.Database.SqlMigrator.ApplyLockedAsync(NpgsqlConnection connection, IEnumerable`1 scripts, CancellationToken cancellationToken) in D:\AzmSquad\9017-B\ops\src\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Database\SqlMigrator.cs:line 79    at Pharmacy.BuildingBlocks.Infrastructure.Database.SqlMigrator.ApplyLockedAsync(NpgsqlConnection connection, IEnumerable`1 scripts, CancellationToken cancellationToken) in D:\AzmSquad\9017-B\ops\src\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Database\SqlMigrator.cs:line 79    at Pharmacy.BuildingBlocks.Infrastructure.Database.SqlMigrator.ApplyLockedAsync(NpgsqlConnection connection, IEnumerable`1 scripts, CancellationToken cancellationToken) in D:\AzmSquad\9017-B\ops\src\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Database\SqlMigrator.cs:line 88    at Pharmacy.BuildingBlocks.Infrastructure.Database.SqlMigrator.ApplyLockedAsync(NpgsqlConnection connection, IEnumerable`1 scripts, CancellationToken cancellationToken) in D:\AzmSquad\9017-B\ops\src\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Database\SqlMigrator.cs:line 88    at Pharmacy.BuildingBlocks.Infrastructure.Database.SqlMigrator.ApplyAsync(String connectionString, IEnumerable`1 scripts, CancellationToken cancellationToken) in D:\AzmSquad\9017-B\ops\src\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Database\SqlMigrator.cs:line 48    at Pharmacy.BuildingBlocks.Infrastructure.Database.SqlMigrator.ApplyAsync(String connectionString, IEnumerable`1 scripts, CancellationToken cancellationToken) in D:\AzmSquad\9017-B\ops\src\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Database\SqlMigrator.cs:line 54    at Pharmacy.BuildingBlocks.Infrastructure.Database.SqlMigrator.ApplyAsync(String connectionString, IEnumerable`1 scripts, CancellationToken cancellationToken) in D:\AzmSquad\9017-B\ops\src\BuildingBlocks\Pharmacy.BuildingBlocks.Infrastructure\Database\SqlMigrator.cs:line 54    at Pharmacy.Host.Modules.MigrateAsync(String connectionString) in D:\AzmSquad\9017-B\ops\src\Host\Pharmacy.Host\Modules.cs:line 40    at Program.<Main>$(String[] args) in D:\AzmSquad\9017-B\ops\src\Host\Pharmacy.Host\Program.cs:line 78    at Program.<Main>(String[] args)   Exception data:     Severity: ERROR     SqlState: 42P07     MessageText: relation "notifications" already exists     File: heap.c     Line: 1193     Routine: heap_create_with_catalog<br>2026-12-25 02:56:24 ok Version 1.0.0 runs again. The database may already have some migrations of the new version. Check a sale and a search now; if something fails, restore the newest backup. |
+| update.ps1 to the next release | 0 | 25 s | 2026-12-25 03:00:53 ok Backup pharmacy-20261225-030050 complete: database 0.2 MB, 5 files, 3 seconds<br>2026-12-25 03:01:05 ok Version 1.0.1 runs (before: 1.0.0) |
+| update.ps1 -BackTo the version before | 0 | 12 s | 2026-12-25 03:01:20 ok Version 1.0.0 runs (before: 1.0.1). The database was not changed. |
+| update.ps1 with a migration that fails (0003_PlatformNotifications.sql) | 1 | 27 s | 2026-12-25 03:01:37 ok Backup pharmacy-20261225-030132 complete: database 0.2 MB, 5 files, 5 seconds<br>2026-12-25 03:01:41 ERROR UPDATE FAILED: Pharmacy.Host.exe failed with code 1: The migration 0003_PlatformNotifications.sql failed and left nothing; those before it are applied. relation "notifications" already exists (42P07)<br>2026-12-25 03:01:48 ok Version 1.0.0 runs again. The database may already have some migrations of the new version. Check a sale and a search now; if something fails, restore the newest backup. |
 | The version before runs and answers | yes | | version 1.0.0 |
 
 ## Go live with restored data
 
 | Step | Exit code | Time | Last lines of the output |
 |---|---|---|---|
-| restore.ps1 -GoLive | 0 | 11 s | 2026-12-25 02:56:35 ok Version 1.0.0 runs with ops_rehearsal_live and <server>\Pharmacy\files live. What was entered after 2026-12-25T00:54:57.0479773Z is only in the old database. Old settings: <server>\Pharmacy\config\appsettings.Production.before-20261225-025629.json |
+| restore.ps1 -GoLive | 0 | 13 s | 2026-12-25 03:02:01 ok Version 1.0.0 runs with ops_rehearsal_live and <server>\Pharmacy\files live. What was entered after 2026-12-25T01:00:23.4900666Z is only in the old database. Old settings: <server>\Pharmacy\config\appsettings.Production.before-20261225-030155.json |
 | The owner signs in and opens the picture of a prescription | yes | | its SHA-256 is the one of the upload |
-| reset-owner-password gives a password that works once | yes | | the owner must change it |
-| status.ps1 (the disk of this computer is nearly full, so it reports that) | 1 | 1 s | 2026-12-25 02:56:38 ERROR The disk D:\ has only 6% free space. \| The disk D:\ has only 6% free space. |
+| reset-owner-password.ps1 for somebody who is no owner | 1 | 2 s | NOT CHANGED: Pharmacy.Host.exe failed with code 1: There is no active owner with this e-mail address. |
+| reset-owner-password.ps1 gives the owner a password that works and must be changed | yes | |  |
+| status.ps1 (the disk of this computer is nearly full, so it reports that) | 1 | 1 s | 2026-12-25 03:02:08 ERROR The disk D:\ has only 5% free space. |
 
 ## Every table, original and restored
 
