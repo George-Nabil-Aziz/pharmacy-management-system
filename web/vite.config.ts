@@ -1,3 +1,4 @@
+import { Agent } from 'node:http';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
@@ -21,7 +22,8 @@ export default defineConfig({
   // Same origin for the page and the API, so the SameSite=Strict refresh cookie works in development as in production.
   server: {
     // The Host header stays that of the page, because the API compares it with the origin (ADR-005 §4.4).
-    proxy: { '/api': { target: process.env.PHARMACY_API_URL ?? 'http://localhost:5080', changeOrigin: false } },
+    // Connections are kept, because Node 24.15 on Windows sometimes crashes when it opens thousands of them (E2E-TEST-PLAN §5.1).
+    proxy: { '/api': { target: process.env.PHARMACY_API_URL ?? 'http://localhost:5080', changeOrigin: false, agent: new Agent({ keepAlive: true }) } },
     // serverCatalogs.test.ts compares the translations with lists in the C# source.
     fs: process.env.VITEST ? { allow: ['..'] } : {},
   },

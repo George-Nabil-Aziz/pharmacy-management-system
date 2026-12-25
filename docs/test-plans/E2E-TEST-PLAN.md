@@ -90,6 +90,8 @@ npm run e2e -- -g "E2E-C" --repeat-each=20   # gate G8 for the concurrency journ
 
 A run builds the API and the web application, creates its database again, sets the pharmacy up with the provisioning command, and stops both servers at the end. Two runs on one computer need ports and a database of their own: `PHARMACY_E2E_API_PORT` (5091), `PHARMACY_E2E_WEB_PORT` (5191) and `PHARMACY_E2E_DATABASE` (`pharmacy_e2e`; the name has to contain `e2e`, because every run drops the database). `PHARMACY_E2E_BUILT=1` uses the API and the web application that are already built. A failure leaves its trace in `web/node_modules/.tmp/e2e`.
 
+On Windows use Node 24.24 or later. Node 24.15 sometimes ends without a message (exit code 3221226505, `0xC0000409`) when it opens many connections; then a journey fails with "worker process exited unexpectedly" or every later one with "fetch failed". It happens without the application too: 1,500 HTTP requests in a small script ended like this in 3 of 36 processes, and in none of 120 with Node 24.24.
+
 ### 5.2 Writing a journey
 
 - `web/tests/e2e/pharmacy.ts` has the sign-in, the users and the texts; `counter.ts` has the data and the screens of selling. Each journey creates its own medicines, stock and users through the API.
