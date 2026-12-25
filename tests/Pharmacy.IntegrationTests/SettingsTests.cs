@@ -188,7 +188,7 @@ public sealed class SettingsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         (await ReadAsync(PharmacySettings.CashVarianceTolerance, pharmacy.BranchId)).Should().Be(7.50m);
     }
 
-    [Fact] // US-02-07-AC5, TS-02-040
+    [Fact] // US-02-07-AC5, US-06-05-AC5, TS-02-040
     public async Task A_change_of_the_tax_mode_does_not_touch_a_completed_sale()
     {
         var drawer = await pharmacy.DrawerAsync();

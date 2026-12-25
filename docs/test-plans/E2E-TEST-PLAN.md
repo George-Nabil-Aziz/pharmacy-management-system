@@ -75,7 +75,45 @@
 - **G8:** 100% of §2.1 journeys pass in both `ar` and `en` on the release candidate. A flaky journey blocks release until fixed.
 - E2E-C1 and E2E-C2 must pass 20 consecutive runs on the release candidate.
 
-## 5. Manual exploratory and UAT sessions
+## 5. As built (2026-12-25)
+
+### 5.1 Running the journeys
+
+The PostgreSQL server of `tools/db-local` has to run. Then, in `web`:
+
+```powershell
+npm ci
+npx playwright install chromium     # once
+npm run e2e                         # everything, in Arabic and English
+npm run e2e -- -g E2E-05            # one journey
+npm run e2e -- --project=ar sale    # one file in one language
+npm run e2e -- -g "E2E-C" --repeat-each=20   # gate G8 for the concurrency journeys
+```
+
+A run builds the API and the web application, creates its database again, sets the pharmacy up with the provisioning command, and stops both servers at the end. Two runs on one computer need ports and a database of their own: `PHARMACY_E2E_API_PORT` (5091), `PHARMACY_E2E_WEB_PORT` (5191) and `PHARMACY_E2E_DATABASE` (`pharmacy_e2e`; the name has to contain `e2e`, because every run drops the database). `PHARMACY_E2E_BUILT=1` uses the API and the web application that are already built. A failure leaves its trace in `web/node_modules/.tmp/e2e`.
+
+On Windows use Node 24.24 or later. Node 24.15 sometimes ends without a message (exit code 3221226505, `0xC0000409`) when it opens many connections; then a journey fails with "worker process exited unexpectedly" or every later one with "fetch failed". It happens without the application too: 1,500 HTTP requests in a small script ended like this in 3 of 36 processes, and in none of 120 with Node 24.24.
+
+### 5.2 Writing a journey
+
+- `web/tests/e2e/pharmacy.ts` has the sign-in, the users and the texts; `counter.ts` has the data and the screens of selling. Each journey creates its own medicines, stock and users through the API.
+- A journey that sells or returns takes `test` from `counter.ts`. The daily sales report has no filter, so E2E-15 waits until nobody else sells, and the others wait for it.
+- Any error of a page and any violation of its content security policy fails the journey. The application is the built one, because only that has the policy.
+- `window.print` is replaced by a counter. The element `.print-area` is read with the look it has on paper.
+
+### 5.3 Differences from this plan
+
+| Plan | First release | Decision |
+|---|---|---|
+| Docker Compose stack, demo dataset seeded every night (header, §3) | Local servers and an empty, provisioned pharmacy for every run; each journey prepares its own data | D-05, D-08 |
+| WebKit and Firefox on the release candidate (§1) | Chromium | D-16 |
+| Test-only endpoint that moves the clock (§3) | Not built: tests put no hooks into the application (decision of 2026-12-24 about injected failures). In E2E-11 another pharmacist dispenses the second half on the same day. The integration tests cover the second visit (US-08-12-AC3) and, with their own clock, the business dates | ASSUMPTIONS-AND-OPEN-DECISIONS §2 |
+| E2E-07: stock that may not be sold | Only expired stock. Nothing can quarantine a batch before US-04-17 (V1), and the do-not-sell window is a setting of the whole branch; the integration tests cover both | US-04-17, D-17 |
+| E2E-12: controlled medicine by a cashier, also while `EnforcePrescriptionForRxOnly` is off (US-06-26-AC4) | Only while it is on: the setting belongs to the whole organization, and the journeys run side by side. The integration tests cover the other case | D-01 |
+| E2E-15: totals of the seeded data | The figures of the reference period in SPEC-09 §6.3, with everything on one day. Profit, stock value and expiring stock are read for a category of the journey; of the daily sales, what was there before is taken off | D-05 |
+| E2E-14: the Z-report of US-06-10-AC5 with tax by rate | The printed report has no tax by rate; the answer of the server has it. The journey checks what is printed | — (open) |
+
+## 6. Manual exploratory and UAT sessions
 
 Before each release, a pharmacist SME runs 2-hour exploratory sessions in Arabic covering the following, with findings logged as defects:
 - dispensing;

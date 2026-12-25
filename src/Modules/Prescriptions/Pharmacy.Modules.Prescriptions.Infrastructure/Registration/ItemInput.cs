@@ -14,6 +14,9 @@ public sealed record ItemInput(
     int? PrescribedQuantity,
     string? PrescribedUnit)
 {
+    /// <summary>Stands for a null in a list, so that it is refused with field errors.</summary>
+    internal static readonly ItemInput Empty = new(null, null, null, null, null, null, null, null, null);
+
     private static readonly string[] Routes = ["Oral", "Topical", "Injection", "Inhalation", "Ophthalmic", "Otic", "Nasal", "Rectal", "Vaginal", "Other"];
 
     internal ItemInput Clean() => this with

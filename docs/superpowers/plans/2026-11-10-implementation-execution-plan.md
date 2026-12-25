@@ -42,9 +42,9 @@ Updated 2026-12-25. Which acceptance criteria have a test is measured by `node s
 | 2 | T-2.1 to T-2.7 | — |
 | 3 | T-3.1 to T-3.10 | — |
 | 4 | T-4.1 to T-4.4 | — |
-| 5 | T-5.1 to T-5.10 with all screens | end-to-end tests of T-5.10 (E2E-05 to E2E-10, E2E-14) |
-| 6 | T-6.1 to T-6.7 | end-to-end tests E2E-11, E2E-12 |
-| 7 | T-7.1 to T-7.5 with their screens | end-to-end test E2E-15 |
+| 5 | T-5.1 to T-5.10 with all screens and journeys (E2E-05 to E2E-10, E2E-14, E2E-C1, E2E-C2) | — |
+| 6 | T-6.1 to T-6.7 with E2E-11 and E2E-12 | — |
+| 7 | T-7.1 to T-7.5 with their screens and E2E-15 | — |
 | 8 | T-8.1 to T-8.3 | — |
 | 9 | — | all |
 

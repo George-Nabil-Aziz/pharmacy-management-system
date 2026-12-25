@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cartKey, forgetCarts, type PosMedicine } from '../../stores/cart';
 import { api, openAs, stubApi } from '../../test/app';
+import { prescriptionKey } from '../prescriptions/prescriptions';
 import type { AllergyCheck, AllergyMatch } from './allergyCheck';
 import { isRefusal } from './pos';
 import { ApiError } from '../../api/client';
@@ -271,6 +272,16 @@ describe('prescription', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Give the whole pack: 8 units more than remain' }));
     await pay('200');
     expect(sale()).toMatchObject({ patientId: 'p1', lines: [{ medicineId: 'm2', quantity: 3, prescriptionItemId: 'i1', roundingReason: null }, { medicineId: 'm3', quantity: 1, prescriptionItemId: 'i2', roundingReason: 'PackRounding' }] });
+  });
+
+  // US-08-12-AC2: the page of the prescription may not show what was there before the sale
+  it('makes the prescription be read again after the sale', async () => {
+    const { queries } = openAs('/b/b1/pos?prescription=rx1', { permissions: pharmacist });
+    queries.setQueryData(prescriptionKey('b1', 'rx1'), { data: { status: 'Verified' }, etag: '1' }); // as its page leaves it
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to the cart' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Strip 14' }));
+    await pay('100');
+    expect(queries.getQueryState(prescriptionKey('b1', 'rx1'))!.isInvalidated).toBe(true);
   });
 
   // US-06-26-AC5: one sale, one patient

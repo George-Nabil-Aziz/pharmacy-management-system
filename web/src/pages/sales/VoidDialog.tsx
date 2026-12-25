@@ -6,6 +6,7 @@ import { useIdempotencyKey } from '../../lib/useIdempotencyKey';
 import { OverrideDialog, type RequiredOverride } from '../../ui/OverrideDialog';
 import { ReasonDialog } from '../../ui/ReasonDialog';
 import { cashKey } from '../cash/cash';
+import { prescriptionsKey } from '../prescriptions/prescriptions';
 import { salesKey, salesPath, type Sale } from './sales';
 
 const REASON = { min: 10, max: 250, code: 'SALES.REASON_REQUIRED' };
@@ -30,7 +31,7 @@ export function VoidDialog({ branchId, sale, onVoided, onClose }: { branchId: st
       if (hasCode(error, 'SALES.SALE_NOT_VOIDABLE')) setWhy(WHY.find((w) => w === error.extensions.reason) ?? null);
       throw error;
     }
-    await Promise.all([salesKey(branchId), cashKey(branchId)].map((queryKey) => queries.invalidateQueries({ queryKey })));
+    await Promise.all([salesKey(branchId), cashKey(branchId), prescriptionsKey(branchId)].map((queryKey) => queries.invalidateQueries({ queryKey })));
     onVoided();
   };
   const explained = why && <p>{t(`void.why.${why}`)}</p>;
