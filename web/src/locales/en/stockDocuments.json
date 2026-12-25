@@ -123,7 +123,7 @@
     "approved": "Approved and posted. Stock has changed.",
     "rejected": "Rejected. Stock has not changed."
   },
-  "waiting": "Waits for the approval of another person. Stock has not changed yet.",
+  "waiting": "Waits for the approval of a second person. Stock has not changed yet.",
   "ownDocument": "You wrote, changed or submitted this document, so another person has to approve or reject it.",
   "approve": {
     "open": "Approve",

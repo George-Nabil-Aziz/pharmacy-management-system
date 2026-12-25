@@ -64,14 +64,16 @@ export function LineRow({ kind, branchId, index, line, control, field: fieldOf, 
         </div>
         <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {kind === 'adjustments' && !isNew && (
-            <SelectField label={t('line.action')} {...field('action')}>
-              <option value="">{t('common:choose')}</option>
-              {(['Decrease', 'Increase', 'Reclassify'] as const).map((a) => (
-                <option key={a} value={a}>
-                  {t(`actions.${a}`)}
-                </option>
-              ))}
-            </SelectField>
+            <div className="col-span-full sm:col-span-1 lg:col-span-2">
+              <SelectField label={t('line.action')} {...field('action')}>
+                <option value="">{t('common:choose')}</option>
+                {(['Decrease', 'Increase', 'Reclassify'] as const).map((a) => (
+                  <option key={a} value={a}>
+                    {t(`actions.${a}`)}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
           )}
           {(isNew || reclassified) && (
             <>
@@ -98,7 +100,7 @@ export function LineRow({ kind, branchId, index, line, control, field: fieldOf, 
             </SelectField>
           )}
           {!isOpening && (
-            <div className="col-span-full lg:col-span-3">
+            <div className="col-span-full lg:col-span-2">
               <TextField label={t('line.note')} dir="auto" autoComplete="off" maxLength={REASON.max} {...field('note')} />
             </div>
           )}

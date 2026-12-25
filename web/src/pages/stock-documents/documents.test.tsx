@@ -285,7 +285,7 @@ describe('adjustments', () => {
     });
     await submit('Submit', 'Submit the adjustment');
     expect(await screen.findByRole('heading', { name: pending.number! })).toBeInTheDocument();
-    expect(screen.getByText(/Waits for the approval of another person/)).toBeInTheDocument();
+    expect(screen.getByText(/Waits for the approval of a second person/)).toBeInTheDocument();
     expect(lastBody(`POST ${API}/${ADJUSTMENTS}`)).toEqual({ note: '', lines: [{ batchId: 'x1', direction: 'Decrease', quantity: 4, reasonCode: 'TheftOrLoss', note: null }] });
     expect(api.sent(`POST ${API}/${ADJUSTMENTS}/d1/submit`)[0].headers.get('Idempotency-Key')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
@@ -511,7 +511,7 @@ describe('write-offs', () => {
       return { body: server.document };
     });
     await submit('Submit', 'Submit the write-off');
-    expect(await screen.findByText(/Waits for the approval of another person/)).toBeInTheDocument();
+    expect(await screen.findByText(/Waits for the approval of a second person/)).toBeInTheDocument();
     expect(api.sent(`POST ${API}/${WRITE_OFFS}/d1/submit`)).toHaveLength(2);
   });
 
