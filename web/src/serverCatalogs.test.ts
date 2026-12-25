@@ -10,6 +10,8 @@ import { PRESETS, STOCK_CLASSES } from './pages/reports/reports';
 import { STATUSES as RECEIPT_STATUSES } from './pages/receipts/receipts';
 import { FORMATS, METHODS, STATUSES as SALE_STATUSES } from './pages/sales/sales';
 import { AREAS } from './pages/settings/settings';
+import { REASONS, RECLASSIFICATION, STATUSES as DOCUMENT_STATUSES, WRITE_OFF_TYPES } from './pages/stock-documents/documents';
+import { COLUMNS as IMPORT_COLUMNS } from './pages/stock-documents/importColumns';
 
 // Lists the server owns and this application translates, read from its source so that neither side can forget the other.
 const files = import.meta.glob<string>(['../../src/Modules/{Identity,Organization,Platform,Catalog,Procurement,Patients,Sales,Prescriptions,Inventory,Finance}/**/*.cs', '../../src/BuildingBlocks/**/*.cs', '!**/obj/**'], { eager: true, query: '?raw', import: 'default' });
@@ -90,6 +92,18 @@ describe('server lists have names here', () => {
   it('statuses of a goods receipt', () => {
     expect(all(source('ReceiptQueries.cs').match(/Status is not \(null or (.*?)\)/)![1], /"(\w+)"/g)).toEqual([...RECEIPT_STATUSES]);
     expect(RECEIPT_STATUSES.filter((s) => !i18n.exists(`receipts:statuses.${s}`))).toEqual([]);
+  });
+
+  it('statuses, reasons and import columns of the stock documents', () => {
+    expect(all(source('DocumentViews.cs').split('class DocumentStatus')[1].split('}')[0], /const string \w+ = "(\w+)"/g)).toEqual([...DOCUMENT_STATUSES]);
+    const reasons = source('Approval.cs').split('All { get; } =')[1].split('];')[0];
+    expect([...all(reasons, /"(\w+)"/g), 'Other']).toEqual([...REASONS]);
+    expect(source('Approval.cs')).toContain(`Reclassification = "${RECLASSIFICATION}"`);
+    expect(all(source('CorrectionDrafts.cs').match(/input\.Type is not \((.*?)\)/)![1], /"(\w+)"/g)).toEqual([...WRITE_OFF_TYPES]);
+    const columns = source('OpeningBalanceImport.cs').split('private const string Medicine')[1].split('public async')[0];
+    expect(all(columns, /"(\w+)"/g)).toEqual([...IMPORT_COLUMNS]);
+    const keys = [...DOCUMENT_STATUSES.map((s) => `statuses.${s}`), ...[...REASONS, RECLASSIFICATION].map((r) => `reasons.${r}`), ...WRITE_OFF_TYPES.map((x) => `types.${x}`), ...IMPORT_COLUMNS.map((c) => `import.meanings.${c}`)];
+    expect(keys.filter((key) => !i18n.exists(`stockDocuments:${key}`))).toEqual([]);
   });
 
   it('statuses, payment methods and paper of a sale', () => {

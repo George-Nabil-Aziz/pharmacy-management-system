@@ -10,7 +10,7 @@ export interface NavigationItem {
 }
 
 /** In the order of the menu. */
-export const GROUPS = ['reports', 'administration'] as const;
+export const GROUPS = ['stock', 'reports', 'administration'] as const;
 
 export const NAVIGATION: NavigationItem[] = [
   { path: '/', label: 'home' },
@@ -25,6 +25,9 @@ export const NAVIGATION: NavigationItem[] = [
   { path: '/b/:branchId/procurement/receipts', label: 'goodsReceipts', permission: 'procurement.receipts.read' },
   { path: '/suppliers', label: 'suppliers', permission: 'procurement.suppliers.read' },
   { path: '/notifications', label: 'notifications', permission: 'notifications.read' },
+  { path: '/b/:branchId/inventory/adjustments', label: 'stockAdjustments', permission: 'inventory.movements.read', group: 'stock' },
+  { path: '/b/:branchId/inventory/write-offs', label: 'writeOffs', permission: 'inventory.write-offs.create', group: 'stock' },
+  { path: '/b/:branchId/inventory/opening-balances', label: 'openingBalances', permission: 'inventory.opening-balances.manage', group: 'stock' },
   { path: '/b/:branchId/reports/sales', label: 'dailySales', permission: 'reports.sales.read', group: 'reports' },
   { path: '/b/:branchId/reports/profit', label: 'grossProfit', permission: 'reports.finance.read', group: 'reports' },
   { path: '/b/:branchId/reports/cash-sessions', label: 'cashDifferences', permission: 'reports.finance.read', group: 'reports' },

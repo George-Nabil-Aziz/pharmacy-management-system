@@ -34,6 +34,9 @@ const SupplierPage = lazyPage(() => import('./pages/suppliers/SupplierPage'), 'S
 const ReceiptsPage = lazyPage(() => import('./pages/receipts/ReceiptsPage'), 'ReceiptsPage');
 const ReceiptPage = lazyPage(() => import('./pages/receipts/ReceiptPage'), 'ReceiptPage');
 const PurchaseHistoryPage = lazyPage(() => import('./pages/receipts/PurchaseHistoryPage'), 'PurchaseHistoryPage');
+const DocumentsPage = lazyPage(() => import('./pages/stock-documents/DocumentsPage'), 'DocumentsPage');
+const DocumentPage = lazyPage(() => import('./pages/stock-documents/DocumentPage'), 'DocumentPage');
+const ImportPage = lazyPage(() => import('./pages/stock-documents/ImportPage'), 'ImportPage');
 const PatientsPage = lazyPage(() => import('./pages/patients/PatientsPage'), 'PatientsPage');
 const NewPatientPage = lazyPage(() => import('./pages/patients/PatientForm'), 'NewPatientPage');
 const EditPatientPage = lazyPage(() => import('./pages/patients/PatientForm'), 'EditPatientPage');
@@ -98,6 +101,13 @@ export const routes: RouteObject[] = [
               only('procurement.receipts.read', '/b/:branchId/procurement/receipts', <ReceiptsPage />),
               only('procurement.receipts.read', '/b/:branchId/procurement/receipts/:receiptId', <ReceiptPage />),
               only('procurement.receipts.read', '/b/:branchId/procurement/purchase-history', <PurchaseHistoryPage />),
+              only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances', <DocumentsPage key="openingBalances" kind="openingBalances" />),
+              only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances/import', <ImportPage />),
+              only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances/:documentId', <DocumentPage key="openingBalances" kind="openingBalances" />),
+              only('inventory.movements.read', '/b/:branchId/inventory/adjustments', <DocumentsPage key="adjustments" kind="adjustments" />),
+              only('inventory.movements.read', '/b/:branchId/inventory/adjustments/:documentId', <DocumentPage key="adjustments" kind="adjustments" />),
+              only('inventory.write-offs.create', '/b/:branchId/inventory/write-offs', <DocumentsPage key="writeOffs" kind="writeOffs" />),
+              only('inventory.write-offs.create', '/b/:branchId/inventory/write-offs/:documentId', <DocumentPage key="writeOffs" kind="writeOffs" />),
               only('patients.profiles.read', '/patients', <PatientsPage />),
               only('patients.profiles.manage', '/patients/new', <NewPatientPage />),
               only('patients.profiles.read', '/patients/:patientId', <PatientPage />),
