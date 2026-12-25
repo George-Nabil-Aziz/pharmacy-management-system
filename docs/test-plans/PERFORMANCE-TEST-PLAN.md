@@ -2,6 +2,8 @@
 
 > **Amended 2026-11-11 (scope decision, [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** the k6 load profile is reduced to the single pharmacy (about 5 cashiers, one server); the 50-branch targets and soak/spike runs are deferred (D-16). Targets PT-01…PT-05 still apply at the single-pharmacy volume. Full add-back procedure: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
 
+> **As built 2026-12-25 (T-9.2):** no k6 (D-16). The tools are Node scripts in `tools/perf`: `generate.mjs` creates the MVP data profile ([TEST-DATA-STRATEGY](TEST-DATA-STRATEGY.md) §5.1), `measure.mjs` compares the API with the limits of §2 with 5 cashiers in one branch, `contention.mjs` is the test of §6 with 20 cashiers in one branch, the density of 200 in 10. Results, commands and what is not measured: [PERFORMANCE-RESULTS](PERFORMANCE-RESULTS.md). PT-07 names a goods receipt of 5,000 lines, but its source TS-04-065 is the posting of an opening balance; a receipt has at most 500 lines (NFR-05-001). Both are measured.
+
 **Version:** 1.0 (2026-11-10) · **Parent:** [MASTER-TEST-STRATEGY.md](MASTER-TEST-STRATEGY.md) · **Targets:** NFR-G-01…NFR-G-05, NFR-G-09 ([DOCUMENTATION-CONVENTIONS §7.1](../DOCUMENTATION-CONVENTIONS.md)) and module NFRs in each spec
 
 ## 1. Objectives
