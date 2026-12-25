@@ -75,7 +75,16 @@ if (migrateOnly || app.Configuration.GetValue("Database:MigrateOnStartup", false
 {
     var connectionString = app.Configuration.GetConnectionString("Default")
         ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
-    await Modules.MigrateAsync(connectionString);
+    try
+    {
+        await Modules.MigrateAsync(connectionString);
+    }
+    catch (Exception ex) when (migrateOnly && (ex is InvalidOperationException or Npgsql.NpgsqlException))
+    {
+        await Console.Error.WriteLineAsync(ex.Message); // read by update.ps1
+        Environment.ExitCode = 1;
+    }
+
     if (migrateOnly)
     {
         return;

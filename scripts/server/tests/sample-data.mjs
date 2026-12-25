@@ -30,7 +30,7 @@ const forms = await call('GET', '/catalog/dosage-forms');
 const dosageFormId = (forms.items ?? forms)[0].id;
 const ids = [];
 for (let i = 1; i <= Number(medicines); i++) {
-  ids.push((await call('POST', '/catalog/medicines', { tradeNameEn: `Sample medicine ${i}`, tradeNameAr: `دواء تجريبي ${i}`, categoryId: category, dosageFormId, packSize: 10, baseUnitNameEn: 'tablet', allowSplitPack: true, price: { packPrice: 10 + i } })).id);
+  ids.push((await call('POST', '/catalog/medicines', { tradeNameEn: `Sample medicine ${i}`, tradeNameAr: `دواء تجريبي ${i}`, categoryId: category, dosageFormId, prescriptionClass: 'OTC', packSize: 10, baseUnitNameEn: 'tablet', allowSplitPack: true, price: { packPrice: 10 + i } })).id);
 }
 
 const lines = ids.map((medicineId, i) => ({ medicineId, batchNumber: `B${i + 1}`, expiry: '12/2031', unitCost: 0.75, units: 500 }));

@@ -76,7 +76,14 @@ public static class SqlMigrator
             await using (var run = new NpgsqlCommand(script.Sql, connection, tx))
 #pragma warning restore CA2100
             {
-                await run.ExecuteNonQueryAsync(cancellationToken);
+                try
+                {
+                    await run.ExecuteNonQueryAsync(cancellationToken);
+                }
+                catch (PostgresException ex)
+                {
+                    throw new InvalidOperationException($"The migration {script.Name} failed and left nothing; those before it are applied. {ex.MessageText} ({ex.SqlState})", ex);
+                }
             }
 
             await using (var record = new NpgsqlCommand("INSERT INTO public.schema_migrations (name) VALUES (@n)", connection, tx))

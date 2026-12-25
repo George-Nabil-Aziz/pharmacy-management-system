@@ -35,9 +35,9 @@ try {
         }
     }
 
-    foreach ($path in $Root, $server.backupPath) {
-        if ($path.StartsWith('\\') -or -not (Test-Path -LiteralPath $path)) { continue } # the free space of a network folder is not known here
-        $disk = New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($path))
+    $disks = $Root, $server.backupPath | Where-Object { -not $_.StartsWith('\\') -and (Test-Path -LiteralPath $_) } | ForEach-Object { [IO.Path]::GetPathRoot($_) } | Select-Object -Unique # not known for a network folder
+    foreach ($name in $disks) {
+        $disk = New-Object IO.DriveInfo $name
         $free = 100 * $disk.AvailableFreeSpace / $disk.TotalSize
         if ($free -lt $server.minimumFreePercent) { $problems.Add(('The disk {0} has only {1:n0}% free space.' -f $disk.Name, $free)) }
     }

@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Identity.Domain;
 using Pharmacy.Modules.Identity.Infrastructure;
 
@@ -56,13 +57,25 @@ public sealed class OperatorTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         (await pharmacy.LoginAsync(owner.Email)).Status.Should().Be(200);
     }
 
+    [Fact] // docs/operations/RUNBOOK.md "Update failed"
+    public async Task A_failed_migration_names_itself_and_leaves_nothing_but_those_before_it()
+    {
+        SqlScript[] scripts = [new("9001_Good.sql", "CREATE TABLE public.good (id int)"), new("9002_Bad.sql", "CREATE TABLE public.bad (id int); SELECT 1 / 0")];
+
+        var failure = await FluentActions.Awaiting(() => SqlMigrator.ApplyAsync(pharmacy.ConnectionString, scripts)).Should().ThrowAsync<InvalidOperationException>();
+
+        failure.Which.Message.Should().Contain("9002_Bad.sql").And.Contain("division by zero");
+        (await pharmacy.ScalarAsync<string>("SELECT string_agg(name, ',') || ' ' || (to_regclass('public.good') IS NOT NULL) || ' ' || (to_regclass('public.bad') IS NOT NULL) FROM public.schema_migrations WHERE name LIKE '9%'"))
+            .Should().Be("9001_Good.sql true false");
+    }
+
     [Fact] // docs/operations/RUNBOOK.md "Audit log": the reason must be in the log file, because the user only sees a general message
     public async Task A_failed_audit_entry_is_an_error_in_the_log_file()
     {
         var folder = Directory.CreateTempSubdirectory("pms-log-").FullName;
         try
         {
-            using (var factory = pharmacy.Factory.WithWebHostBuilder(b => b.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?>
+            await using (var factory = pharmacy.Factory.WithWebHostBuilder(b => b.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Serilog:Using:0"] = "Serilog.Sinks.File", // the settings that install.ps1 writes
                 ["Serilog:WriteTo:0:Name"] = "File",
@@ -84,13 +97,21 @@ public sealed class OperatorTests(TestPharmacy pharmacy) : IClassFixture<TestPha
                 });
             }
 
-            var log = await File.ReadAllTextAsync(Directory.GetFiles(folder).Should().ContainSingle().Subject);
+            await using var file = new FileStream(Directory.GetFiles(folder).Should().ContainSingle().Subject, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var log = await new StreamReader(file).ReadToEndAsync();
             log.Split('\n').Should().Contain(l => l.Contains("\"@l\":\"Error\"", StringComparison.Ordinal) && l.Contains("IDENTITY.PASSWORD_RESET_COMPLETED", StringComparison.Ordinal)
                 && l.Contains("injected fault", StringComparison.Ordinal));
         }
         finally
         {
-            Directory.Delete(folder, recursive: true);
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (IOException)
+            {
+                // The host may hold its log a moment longer; the folder is a temporary one.
+            }
         }
     }
 }
