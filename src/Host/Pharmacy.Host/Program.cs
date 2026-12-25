@@ -26,7 +26,7 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
     .ReadFrom.Configuration(context.Configuration)
     .Enrich.FromLogContext()
     .Enrich.With<RedactingEnricher>()
-    .WriteTo.Console(new CompactJsonFormatter()));
+    .WriteTo.Console(new CompactJsonFormatter()), preserveStaticLogger: true); // every host its own: the tests run several in one process
 
 builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
 

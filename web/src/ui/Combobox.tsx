@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useId, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDelayed } from '../lib/useDelayed';
@@ -39,7 +39,8 @@ export function Combobox({ label, error, hint, value, onChange, queryKey, search
   const [active, setActive] = useState(0);
   const text = useDelayed((typed ?? '').trim());
   const tooShort = text.length < minLength;
-  const found = useQuery({ queryKey: [...queryKey, text], queryFn: () => search(text), enabled: open && !tooShort });
+  // The choices stay until the next ones are there; otherwise a click at that moment is lost.
+  const found = useQuery({ queryKey: [...queryKey, text], queryFn: () => search(text), enabled: open && !tooShort, placeholderData: keepPreviousData });
   const choices = (!tooShort && found.data) || [];
 
   const finish = () => {
@@ -53,7 +54,7 @@ export function Combobox({ label, error, hint, value, onChange, queryKey, search
   };
   const pick = async () => {
     const wanted = latest.current.trim();
-    if (wanted === text) {
+    if (wanted === text && !found.isPlaceholderData) {
       if (choices[active]) choose(choices[active]);
       if (!found.isPending) return;
     }
