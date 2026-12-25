@@ -6,6 +6,8 @@ const PAGES: Record<string, { permission: string; path: (id: string, branchId: s
   Branch: { permission: 'org.branches.read', path: (id) => `/settings/branches/${id}` },
   Organization: { permission: 'org.organization.read', path: () => '/settings/organization' },
   Medicine: { permission: 'catalog.medicines.read', path: (id) => `/catalog/medicines/${id}` },
+  Batch: { permission: 'inventory.batches.read', path: (id, branchId) => `/b/${branchId}/stock/batches/${id}` },
+  ReconciliationRun: { permission: 'inventory.reconciliation.read', path: (id) => `/stock/reconciliation/${id}` },
   Supplier: { permission: 'procurement.suppliers.read', path: (id) => `/suppliers/${id}` },
   GoodsReceipt: { permission: 'procurement.receipts.read', path: (id, branchId) => `/b/${branchId}/procurement/receipts/${id}` },
   Patient: { permission: 'patients.profiles.read', path: (id) => `/patients/${id}` },

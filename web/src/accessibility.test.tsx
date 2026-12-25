@@ -18,6 +18,7 @@ const PERMISSIONS = [
   'catalog.medicines.read', 'catalog.medicines.create', 'identity.users.read', 'identity.users.create', 'identity.roles.read', 'org.branches.read', 'org.organization.read', 'settings.branch.manage',
   'settings.organization.manage', 'notifications.read', 'audit.logs.read', 'procurement.suppliers.read', 'procurement.suppliers.manage', 'patients.profiles.read', 'patients.profiles.manage',
   'prescriptions.prescriptions.read', 'prescriptions.prescriptions.create', 'sales.cash-sessions.open-close', 'sales.cash-sessions.manage',
+  'inventory.stock.read', 'inventory.batches.read', 'inventory.batches.update-metadata', 'inventory.movements.read', 'inventory.reorder-settings.manage', 'inventory.reconciliation.read', 'reports.inventory.read', 'reports.export',
 ];
 
 /** WCAG 2.2 A and AA. Contrast needs a real layout, which jsdom does not have; contrast.test.ts calculates it. */
@@ -34,12 +35,33 @@ function stubData() {
   api.on('GET /notifications/unread-count', () => ({ body: { total: 1, byBranch: { b1: 1 } } }));
   api.on('GET /audit/event-types', () => ({ body: [{ code: 'IDENTITY.USER_UPDATED', category: 'Security' }] }));
   for (const list of ['GET /audit/logs', 'GET /catalog/medicines', 'GET /suppliers', 'GET /patients', 'GET /branches/b1/prescriptions', 'GET /prescribers', 'GET /branches/b1/cash-sessions']) api.on(list, all([]));
+  const m = { id: 'm1', code: 'M1', tradeNameEn: 'Panadol', tradeNameAr: 'بنادول', strengthText: null, packSize: 20 };
+  const movement = {
+    id: 'v1', batchId: 'x1', batchNumber: 'AB1', batchSequence: 1, type: 'Receipt', quantityDelta: 40, balanceAfter: 40, sourceDocumentType: 'GoodsReceipt', sourceDocumentId: 'd1', sourceDocumentNumber: 'CAI01-RCV-2026-000001',
+    occurredAt: '2026-12-24T10:00:00Z', businessDate: '2026-12-24', userId: 'u2', unitCost: 2,
+  };
+  const batch = {
+    id: 'x1', medicine: m, batchNumber: 'AB1', expiryDate: '2027-08-31', supplierId: null, sellingPriceOverride: null, status: 'Active', onHand: 40, reserved: 0, sellable: 0, ineligibleReason: 'DoNotSellWindow', quarantineReason: null,
+    createdAt: '2026-12-24T10:00:00Z', unitCost: 2, onHandValue: 80, movements: [movement],
+  };
+  const stock = '/branches/b1/inventory';
+  api.on('GET /catalog/categories/tree', () => ({ body: [] }));
+  api.on('GET /catalog/medicines/m1', () => ({ body: m }));
+  api.on(`GET ${stock}/stock`, all([{ medicine: m, onHand: 40, reserved: 0, sellable: 0, nearExpiry: 0, expired: 0, quarantined: 0, earliestSellableExpiry: null, reorderMin: 50, isLow: true, onHandValue: 80 }]));
+  api.on(`GET ${stock}/medicines/m1/stock-card`, all([movement]));
+  api.on(`GET ${stock}/batches`, all([batch]));
+  api.on(`GET ${stock}/batches/x1`, () => ({ body: batch, etag: '"1"' }));
+  api.on(`GET ${stock}/low-stock`, all([{ medicine: m, sellable: 0, minQuantity: 50, maxQuantity: 90, suggestedQuantity: 90, suggestedPacks: 5, lowStockSince: null }]));
+  api.on(`GET ${stock}/reorder-settings`, all([{ medicine: m, minQuantity: 50, maxQuantity: 90, isActive: true, updatedAt: '2026-12-24T10:00:00Z', updatedBy: 'u2', etag: '"1"' }]));
+  api.on('GET /inventory/reconciliation-runs', all([{ id: 'r1', businessDate: '2026-12-24', runAt: '2026-12-24T10:00:00Z', requestedBy: null, batchesChecked: 1, openFindings: 1, newFindings: 1 }]));
+  api.on('GET /inventory/reconciliation-runs/r1/findings', all([{ id: 'f1', branchId: 'b1', batchId: 'x1', batchNumber: 'AB1', checkCode: 'ON_HAND_SUM', expectedValue: '40', actualValue: '41', firstDetectedAt: '2026-12-24T10:00:00Z', resolvedAt: null }]));
 }
 
 // Selling, receiving and dispensing are added here with their screens.
 const PAGES = [
   '/', '/settings/account', '/notifications', '/audit', '/catalog/medicines', '/catalog/medicines/new', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
   '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles',
+  '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
 ];
 
 describe.each(['ar', 'en'] as const)('accessibility in %s (US-10-23, FR-10-051, NFR-G-08)', (language) => {
@@ -47,6 +69,7 @@ describe.each(['ar', 'en'] as const)('accessibility in %s (US-10-23, FR-10-051, 
     stubData();
     openAs(path, { permissions: PERMISSIONS } satisfies Partial<Me>, language);
     await screen.findByRole('heading', { level: 1 });
+    if (path.includes('/stock')) await screen.findByRole('table');
     await waitFor(() => expect(document.documentElement).toHaveAttribute('lang', language));
 
     expect(await violations()).toEqual([]);

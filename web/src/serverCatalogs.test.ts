@@ -10,6 +10,7 @@ import { PRESETS, STOCK_CLASSES } from './pages/reports/reports';
 import { STATUSES as RECEIPT_STATUSES } from './pages/receipts/receipts';
 import { FORMATS, METHODS, STATUSES as SALE_STATUSES } from './pages/sales/sales';
 import { AREAS } from './pages/settings/settings';
+import { BATCH_STATUSES, CHECKS, DOCUMENT_TYPES, MOVEMENT_TYPES } from './pages/stock/stock';
 
 // Lists the server owns and this application translates, read from its source so that neither side can forget the other.
 const files = import.meta.glob<string>(['../../src/Modules/{Identity,Organization,Platform,Catalog,Procurement,Patients,Sales,Prescriptions,Inventory,Finance}/**/*.cs', '../../src/BuildingBlocks/**/*.cs', '!**/obj/**'], { eager: true, query: '?raw', import: 'default' });
@@ -104,6 +105,18 @@ describe('server lists have names here', () => {
     expect(all(source('ReportPeriod.cs'), /"(\w+)" => new/g)).toEqual([...PRESETS]);
     expect(all(source('ValuationReport.cs').split('Names = [')[1].split(']')[0], /nameof\((\w+)\)/g)).toEqual([...STOCK_CLASSES]);
     expect([...PRESETS.map((p) => `presets.${p}`), ...STOCK_CLASSES.map((c) => `classes.${c}`)].filter((key) => !i18n.exists(`reports:${key}`))).toEqual([]);
+  });
+
+  it('movements, documents, statuses and checks of the stock', () => {
+    const movements = [...source('MovementType.cs').matchAll(/MovementType \w+ = new\("(\w+)", -?1, "(\w+)"\)/g)];
+    expect(movements.map((m) => m[1])).toEqual([...MOVEMENT_TYPES]);
+    expect([...new Set(movements.map((m) => m[2]))].sort()).toEqual([...DOCUMENT_TYPES].sort());
+    const batch = source('BatchStock.cs');
+    expect(all(batch, /const string \w+ = "(\w+)"/g).sort()).toEqual([...BATCH_STATUSES].sort());
+    expect(all(source('Reconciliation.cs'), /id, '([A-Z_]+)'/g)).toEqual([...CHECKS]);
+    const states = [...BATCH_STATUSES, ...all(batch.split('string? IneligibleReason')[1].split(';')[0], /\? "(\w+)"/g)];
+    const keys = [...MOVEMENT_TYPES.map((m) => `types.${m}`), ...DOCUMENT_TYPES.map((d) => `documents.${d}`), ...states.map((s) => `states.${s}`), ...CHECKS.map((c) => `checks.${c}`)];
+    expect(keys.filter((key) => !i18n.exists(`stock:${key}`))).toEqual([]);
   });
 
   it('governorates and permission areas', () => {

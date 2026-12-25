@@ -54,6 +54,14 @@ const InspectionPage = lazyPage(() => import('./pages/returns/InspectionPage'), 
 const CashSessionsPage = lazyPage(() => import('./pages/cash/CashSessionsPage'), 'CashSessionsPage');
 const CashSessionPage = lazyPage(() => import('./pages/cash/CashSessionPage'), 'CashSessionPage');
 const CloseSessionPage = lazyPage(() => import('./pages/cash/CloseSessionPage'), 'CloseSessionPage');
+const StockPage = lazyPage(() => import('./pages/stock/StockPage'), 'StockPage');
+const StockCardPage = lazyPage(() => import('./pages/stock/StockCardPage'), 'StockCardPage');
+const BatchesPage = lazyPage(() => import('./pages/stock/BatchesPage'), 'BatchesPage');
+const BatchPage = lazyPage(() => import('./pages/stock/BatchPage'), 'BatchPage');
+const LowStockPage = lazyPage(() => import('./pages/stock/LowStockPage'), 'LowStockPage');
+const ReorderPage = lazyPage(() => import('./pages/stock/ReorderPage'), 'ReorderPage');
+const ReconciliationPage = lazyPage(() => import('./pages/stock/ReconciliationPage'), 'ReconciliationPage');
+const FindingsPage = lazyPage(() => import('./pages/stock/FindingsPage'), 'FindingsPage');
 const DailySalesPage = lazyPage(() => import('./pages/reports/DailySalesPage'), 'DailySalesPage');
 const ProfitPage = lazyPage(() => import('./pages/reports/ProfitPage'), 'ProfitPage');
 const CashDifferencesPage = lazyPage(() => import('./pages/reports/CashDifferencesPage'), 'CashDifferencesPage');
@@ -118,6 +126,14 @@ export const routes: RouteObject[] = [
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions', <CashSessionsPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId', <CashSessionPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId/close', <CloseSessionPage />),
+              only('inventory.stock.read', '/b/:branchId/stock', <StockPage />),
+              only('inventory.movements.read', '/b/:branchId/stock/medicines/:medicineId', <StockCardPage />),
+              only('inventory.batches.read', '/b/:branchId/stock/batches', <BatchesPage />),
+              only('inventory.batches.read', '/b/:branchId/stock/batches/:batchId', <BatchPage />),
+              only('inventory.stock.read', '/b/:branchId/stock/low-stock', <LowStockPage />),
+              only('inventory.stock.read', '/b/:branchId/stock/reorder-settings', <ReorderPage />),
+              only('inventory.reconciliation.read', '/stock/reconciliation', <ReconciliationPage />),
+              only('inventory.reconciliation.read', '/stock/reconciliation/:runId', <FindingsPage />),
               only('reports.sales.read', '/b/:branchId/reports/sales', <DailySalesPage />),
               only('reports.finance.read', '/b/:branchId/reports/profit', <ProfitPage />),
               only('reports.finance.read', '/b/:branchId/reports/cash-sessions', <CashDifferencesPage />),

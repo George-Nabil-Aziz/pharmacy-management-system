@@ -2,6 +2,7 @@
   "title": "Medicines",
   "new": "Add a medicine",
   "create": "Add the medicine",
+  "stockCard": "Stock card",
   "edit": "Edit details",
   "search": "Search by name, active ingredient, code or barcode",
   "searchHelp": "The {{limit}} best matches, inactive medicines included. Clear the search to use the filters.",

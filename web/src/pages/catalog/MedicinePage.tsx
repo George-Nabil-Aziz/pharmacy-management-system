@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { apiFetch, apiFetchWithEtag } from '../../api/client';
-import { useCan } from '../../auth/session';
+import { useActiveBranch, useCan } from '../../auth/session';
 import { formatDateTime, formatNumber } from '../../lib/format';
 import { localized } from '../../lib/localName';
 import { useFormatSettings } from '../../lib/useFormatSettings';
@@ -49,6 +49,8 @@ function MedicineView({ medicine, version, onReload, onSaved }: MedicineEditing)
   const { primary, secondary } = useMedicineNames()(medicine.data);
   const paths = categoryPaths(useCategories().data ?? [], format.language);
   const [canUpdate, canClassify, canDeactivate] = [useCan('catalog.medicines.update'), useCan('catalog.medicines.classify'), useCan('catalog.medicines.deactivate')];
+  const branch = useActiveBranch();
+  const canSeeMovements = useCan('inventory.movements.read');
   const [open, setOpen] = useState<Open | null>(null);
   const [message, setMessage] = useState(useHistoryMessage());
 
@@ -97,6 +99,11 @@ function MedicineView({ medicine, version, onReload, onSaved }: MedicineEditing)
           </div>
         }
       >
+        {canSeeMovements && branch && (
+          <ButtonLink to={`/b/${branch.id}/stock/medicines/${m.id}`} variant="secondary">
+            {t('stockCard')}
+          </ButtonLink>
+        )}
         {canUpdate && (
           <ButtonLink to={`${path}/edit`} variant="secondary">
             {t('edit')}
