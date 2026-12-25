@@ -38,7 +38,7 @@ function expand(text) {
   return ids;
 }
 
-const tests = [...walk('tests').filter((f) => f.endsWith('.cs')), ...walk('web/src').filter((f) => /\.test\.tsx?$/.test(f))].map(read).join('\n');
+const tests = [...walk('tests').filter((f) => f.endsWith('.cs')), ...walk('web/src').filter((f) => /\.test\.tsx?$/.test(f)), ...walk('web/tests/e2e').filter((f) => f.endsWith('.e2e.ts'))].map(read).join('\n');
 const mentioned = expand(tests);
 for (const [ts] of tests.matchAll(/TS-\d\d-\d{3}/g)) mentioned.add(ts);
 

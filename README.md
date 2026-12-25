@@ -36,6 +36,8 @@ powershell -ExecutionPolicy Bypass -File scripts/dev/test-all.ps1
 
 Integration tests create a private database per test class on the local server and drop it afterwards. To use another PostgreSQL server, set `PHARMACY_TEST_ADMIN_CONNECTION`.
 
+The end-to-end journeys run apart from these checks: `npm run e2e` in `web`, after `npx playwright install chromium` once. See [E2E-TEST-PLAN §5](docs/test-plans/E2E-TEST-PLAN.md#5-as-built-2026-12-25).
+
 ## Repository layout
 
 | Path | Contents |
