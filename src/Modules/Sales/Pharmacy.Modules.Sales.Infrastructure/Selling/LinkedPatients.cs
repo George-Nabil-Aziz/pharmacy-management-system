@@ -8,7 +8,7 @@ using Pharmacy.Modules.Sales.Infrastructure.Pricing;
 namespace Pharmacy.Modules.Sales.Infrastructure.Selling;
 
 /// <param name="Acknowledgements">What was chosen so far. With one for every match the answer tells which approval the sale needs.</param>
-public sealed record AllergyCheckInput(IReadOnlyList<Guid>? MedicineIds, IReadOnlyList<AllergyAcknowledgement>? Acknowledgements);
+public sealed record AllergyCheckInput(IReadOnlyList<Guid>? MedicineIds, IReadOnlyList<AllergyAcknowledgement?>? Acknowledgements);
 
 /// <param name="CanAcknowledge">False: somebody with the permission must approve with their own credentials (BR-07-011).</param>
 /// <param name="RequiredOverride">What to send to <c>POST /branches/{branchId}/auth/override</c>; null while a match has no acknowledgement or when none is needed.</param>
@@ -35,7 +35,7 @@ public sealed class LinkedPatients(ISalePatients patients, IManagerOverrides ove
             return Result<AllergyCheckView>.Failure(result.Failure!.ToError());
         }
 
-        var given = (input.Acknowledgements ?? []).ToLookup(a => (a.MedicineId, a.AllergyId));
+        var given = (input.Acknowledgements ?? []).OfType<AllergyAcknowledgement>().ToLookup(a => (a.MedicineId, a.AllergyId));
         var chosen = c.Matches.SelectMany(m => given[(m.MedicineId, m.AllergyId)].Take(1)).ToList();
         var mayAcknowledge = actor.Can(Acknowledge);
         return Result<AllergyCheckView>.Success(new AllergyCheckView(

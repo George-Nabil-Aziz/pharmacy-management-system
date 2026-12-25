@@ -67,7 +67,11 @@ public sealed class ReceiptPrinting(Db db, ISettingsReader settings, TimeProvide
 
             return Result<Receipt>.Success(new Receipt(
                 copy, copy > 0 || sale.Void is not null, now, format, language, timeZone, footer, JsonSerializer.Deserialize<SellerProfile>(seller, SaleRows.Json)!,
-                sale with { Payments = [.. sale.Payments.Select(p => p with { TerminalReference = p.TerminalReference?[^4..] })] },
+                sale with
+                {
+                    Payments = [.. sale.Payments.Select(p => p with { TerminalReference = p.TerminalReference?[^4..] })],
+                    Returns = [.. sale.Returns.Select(r => r with { Refunds = Masked(r.Refunds) })],
+                },
                 [.. sale.Lines.GroupBy(l => l.TaxRatePercent).OrderByDescending(g => g.Key).Select(g => new ReceiptTax(g.Key, g.Sum(l => l.NetAmount), g.Sum(l => l.TaxAmount)))]));
         }, ct);
     }
@@ -110,9 +114,11 @@ public sealed class ReceiptPrinting(Db db, ISettingsReader settings, TimeProvide
 
             return Result<ReturnReceipt>.Success(new ReturnReceipt(
                 copy, copy > 0, now, format, language, timeZone, footer, JsonSerializer.Deserialize<SellerProfile>(seller, SaleRows.Json)!,
-                done with { Refunds = [.. done.Refunds.Select(r => r with { TerminalReference = r.TerminalReference?[^4..] })] }));
+                done with { Refunds = Masked(done.Refunds) }));
         }, ct);
     }
+
+    private static IReadOnlyList<SaleRefund> Masked(IReadOnlyList<SaleRefund> refunds) => [.. refunds.Select(r => r with { TerminalReference = r.TerminalReference?[^4..] })];
 
     private async Task<Result<Layout>> LayoutAsync(Actor actor, Guid branchId, PrintInput input, CancellationToken ct)
     {

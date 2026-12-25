@@ -259,6 +259,19 @@ public sealed class ReturnInspectionTests(TestPharmacy pharmacy) : InventoryTest
         (await Print(new { format = "A5" })).FieldError("format").Should().Be("COMMON.VALUE_INVALID");
     }
 
+    [Fact] // SPEC-06 §8.6
+    public async Task The_invoice_shows_only_the_end_of_the_reference_of_a_card_refund()
+    {
+        var (drawer, medicine) = (await Pharmacy.DrawerAsync(), await Pharmacy.InStockAsync(20));
+        var sale = Completed(await drawer.SellAsync(20, [Line(medicine, 2)], [Card(20)]));
+        Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(10)], [CardRefund(10, "REF0A1B2C3D4")]));
+
+        var receipt = await drawer.User.PostAsync(Pharmacy.Url($"/{sale.Id}/prints"), new { }, key: CashDrawer.NewKey());
+
+        receipt.Status.Should().Be(201, receipt.Text);
+        receipt["sale"].GetProperty("returns")[0].GetProperty("refunds")[0].GetProperty("terminalReference").GetString().Should().Be("C3D4");
+    }
+
     [Fact] // SPEC-06 §10
     public async Task The_list_of_returns_is_filtered()
     {

@@ -181,6 +181,19 @@ public sealed class SalePatientTests(TestPharmacy pharmacy, ITestOutputHelper ou
         (await ChecksAsync(patient)).Should().Be(0, "nothing was shown");
     }
 
+    [Fact]
+    public async Task An_empty_acknowledgement_in_the_check_is_not_a_choice()
+    {
+        var (patient, medicine, allergy, _) = await AllergicAsync();
+        var cashier = await Pharmacy.UserAsync(SystemRoles.Cashier);
+
+        var check = await cashier.PostAsync(CheckUrl(patient), new { medicineIds = new[] { medicine }, acknowledgements = new object?[] { null } });
+
+        check.Status.Should().Be(200, check.Text);
+        check["requiredOverride"].ValueKind.Should().Be(JsonValueKind.Null, "the alert has no answer yet");
+        check["matches"][0].GetProperty("allergyId").GetGuid().Should().Be(allergy);
+    }
+
     [Fact] // US-07-07-AC10, TS-07-055 (CS-07)
     public async Task The_check_of_another_branch_is_refused_and_not_logged()
     {
