@@ -41,6 +41,11 @@ export function AllergyPanel({ branchId, cart, allergies, onAcknowledged, onAppr
   }
   if (!check) return <p role="status">{t('allergy.checking')}</p>;
   const unknown = cart.lines.filter((l, i) => check.medicinesWithoutIngredients.includes(l.medicine.id) && cart.lines.findIndex((o) => o.medicine.id === l.medicine.id) === i);
+  const notChecked = (
+    <p>
+      {t('allergy.noIngredients')} <bdi>{unknown.map((l) => medicineName(l.medicine.id)).join(format.language === 'ar' ? '، ' : ', ')}</bdi>
+    </p>
+  );
   return (
     <div className="space-y-3">
       {check.matches.length > 0 && (
@@ -72,11 +77,15 @@ export function AllergyPanel({ branchId, cart, allergies, onAcknowledged, onAppr
         </Alert>
       )}
       {check.unmatchedFreeTextAllergyCount > 0 && <Alert tone="warning">{t('allergy.freeText', { count: check.unmatchedFreeTextAllergyCount, number: formatNumber(check.unmatchedFreeTextAllergyCount, format) })}</Alert>}
-      {unknown.length > 0 && (
-        <p className="text-sm text-muted">
-          {t('allergy.noIngredients')} <bdi>{unknown.map((l) => medicineName(l.medicine.id)).join(format.language === 'ar' ? '، ' : ', ')}</bdi>
-        </p>
-      )}
+      {unknown.length > 0 &&
+        (check.allergyStatus === 'HasAllergies' ? (
+          <Alert tone="warning">
+            <p className="font-semibold">{t('allergy.hasAllergies')}</p>
+            {notChecked}
+          </Alert>
+        ) : (
+          <div className="text-sm text-muted">{notChecked}</div>
+        ))}
       {dialog === 'acknowledge' && <AcknowledgeDialog cart={cart} matches={check.matches} mayAcknowledge={check.canAcknowledge} onClose={() => setDialog(null)} onSave={onAcknowledged} />}
       {dialog === 'approve' && check.requiredOverride && (
         <OverrideDialog

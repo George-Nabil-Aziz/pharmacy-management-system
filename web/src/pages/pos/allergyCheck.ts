@@ -22,6 +22,7 @@ export interface AllergyMatch {
 
 export interface AllergyCheck {
   mode: 'Warn' | 'Block';
+  allergyStatus: 'Unknown' | 'NoKnownAllergies' | 'HasAllergies';
   matches: AllergyMatch[];
   /** Allergies written as text, which nothing compares with the medicines. */
   unmatchedFreeTextAllergyCount: number;
