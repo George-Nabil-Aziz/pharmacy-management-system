@@ -81,11 +81,13 @@ export function stubApi() {
 }
 
 export function renderApp() {
-  return render(
-    <QueryClientProvider client={createQueryClient()}>
+  const queries = createQueryClient();
+  const page = render(
+    <QueryClientProvider client={queries}>
       <App />
     </QueryClientProvider>,
   );
+  return { ...page, queries };
 }
 
 /** Opens a page as a signed-in user with these permissions. */
