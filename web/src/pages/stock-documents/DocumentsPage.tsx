@@ -6,8 +6,9 @@ import { apiFetch, withQuery } from '../../api/client';
 import { useCan } from '../../auth/session';
 import { formatDateTime, formatMoney, formatNumber } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
+import { useHistoryMessage } from '../../lib/useHistoryMessage';
 import { useUrlFilters } from '../../lib/useUrlFilters';
-import { ErrorAlert } from '../../ui/Alert';
+import { Alert, ErrorAlert } from '../../ui/Alert';
 import { Button, ButtonLink } from '../../ui/Button';
 import { DataTable, Pagination, type Page } from '../../ui/DataTable';
 import { SelectField } from '../../ui/Field';
@@ -28,6 +29,7 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
   const seesCosts = useCan(COSTS);
   const isOpening = kind === 'openingBalances';
   const lock = useOpeningLock(branchId, isOpening);
+  const message = useHistoryMessage();
   const { get, set } = useUrlFilters();
   // Opening balances are posted without approval.
   const statuses = STATUSES.filter((s) => KINDS[kind].approve || s === 'Draft' || s === 'Posted');
@@ -55,6 +57,7 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
           </>
         )}
       </PageHeader>
+      <div className="mb-4 empty:hidden">{message && <Alert>{t(`messages.${message}`)}</Alert>}</div>
       {isOpening && <OpeningLockSection branchId={branchId} />}
       <div role="search" className="mb-4 max-w-xs">
         <SelectField label={t('common:status')} value={get('status')} onChange={(e) => set({ status: e.target.value })}>

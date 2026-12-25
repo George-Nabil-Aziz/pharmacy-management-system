@@ -16,6 +16,7 @@ public static class OpeningBalanceEndpoints
     public static IEndpointRouteBuilder MapOpeningBalanceEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapDocumentReads(Path, DocumentType.OpeningBalance, Manage);
+        app.MapDiscard(Path, DocumentType.OpeningBalance, Manage);
 
         app.MapPost(Path, async (Guid branchId, OpeningBalanceInput input, HttpContext http, OpeningBalanceService service, CancellationToken ct)
             => http.ReplyCreated(await service.SaveAsync(http.Actor(), branchId, null, input, null, ct), d => Location(branchId, d), d => d.Etag)).RequirePermission(Manage);
@@ -49,6 +50,11 @@ public static class OpeningBalanceEndpoints
         app.MapGet(path + "/{id:guid}", async (Guid branchId, Guid id, HttpContext http, StockDocuments documents, CancellationToken ct)
             => http.Reply(await documents.GetAsync(http.Actor(), branchId, type, id, ct), d => d.Etag)).RequirePermission(permission);
     }
+
+    /// <summary>Removes a draft (BR-04-033), for whoever may create such a document.</summary>
+    internal static void MapDiscard(this IEndpointRouteBuilder app, string path, string type, string permission)
+        => app.MapDelete(path + "/{id:guid}", async (Guid branchId, Guid id, HttpContext http, StockDocuments documents, CancellationToken ct)
+            => http.Reply(await documents.DiscardAsync(http.Actor(), branchId, type, id, http.IfMatch(), ct))).RequirePermission(permission);
 
     private static string Location(Guid branchId, StockDocumentView document) => $"/api/v1/branches/{branchId}/inventory/opening-balances/{document.Id}";
 }

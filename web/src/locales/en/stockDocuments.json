@@ -46,7 +46,7 @@
     "empty": "No opening balances.",
     "submit": "Post",
     "confirm": "Add to stock",
-    "submitHelp": "The quantities are added to stock. This cannot be undone: later corrections are made with stock adjustments. Check that the same stock is not in another draft."
+    "submitHelp": "The quantities are added to stock. This cannot be undone: later corrections are made with stock adjustments. If the same stock is in another draft, discard that draft, or it can be added twice."
   },
   "adjustments": {
     "title": "Stock adjustments",
@@ -76,7 +76,7 @@
     "close": "Close opening balances",
     "confirm": "Close for good",
     "forGood": "This cannot be undone.",
-    "help": "No opening balance can be entered, imported or posted after this, and drafts that are not posted stay as they are. Stock is then corrected with adjustments.",
+    "help": "No opening balance can be entered, imported or posted after this; drafts that are not posted can only be discarded. Stock is then corrected with adjustments.",
     "closed": "The opening balances of this branch are closed. Correct stock with adjustments."
   },
   "import": {
@@ -121,7 +121,8 @@
     "imported": "The file was imported into this draft. Rows: {{rows}}. Lines: {{lines}}. Joined with an equal line: {{merged}}. Check the draft, then post it.",
     "Posted": "Posted. Stock has changed.",
     "approved": "Approved and posted. Stock has changed.",
-    "rejected": "Rejected. Stock has not changed."
+    "rejected": "Rejected. Stock has not changed.",
+    "discarded": "The draft was deleted."
   },
   "waiting": "Waits for the approval of a second person. Stock has not changed yet.",
   "ownDocument": "You wrote, changed or submitted this document, so another person has to approve or reject it.",
@@ -191,5 +192,9 @@
     "overwrite": "Save what I typed",
     "reload": "Open their version and drop mine"
   },
-  "knownExpiry": "Recorded expiry date of this batch:"
+  "knownExpiry": "Recorded expiry date of this batch:",
+  "discard": {
+    "open": "Discard the draft",
+    "help": "The draft and all its lines are deleted. They never entered stock."
+  }
 }

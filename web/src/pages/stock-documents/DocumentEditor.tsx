@@ -21,6 +21,7 @@ import { useErrorText } from '../../ui/useErrorText';
 import { useMedicineChoices } from '../catalog/useMedicineChoices';
 import { showExpiry } from '../receipts/receipts';
 import { BatchPicker } from './BatchPicker';
+import { DiscardButton } from './DiscardButton';
 import { documentBody, documentSchema, documentValues, newLine, withLines, type DocumentValues, type LineValues } from './documentForm';
 import { batchName, documentsPage, documentsPath, KINDS, WRITE_OFF_TYPES, type Kind, type StockDocument } from './documents';
 import { DocumentStatus } from './DocumentStatus';
@@ -185,7 +186,9 @@ export function DocumentEditor({ kind, branchId, record, onCreated, onSubmitted,
   const linesError = errorOf('lines');
   return (
     <>
-      <PageHeader title={t(server ? `${kind}.edit` : `${kind}.new`)} description={server && <DocumentStatus status="Draft" />} />
+      <PageHeader title={t(server ? `${kind}.edit` : `${kind}.new`)} description={server && <DocumentStatus status="Draft" />}>
+        {server && <DiscardButton kind={kind} branchId={branchId} id={server.data.id} etag={() => etag.current} onReload={onReload} onDiscarded={() => (unsaved.current = false)} />}
+      </PageHeader>
       <form onSubmit={onSubmit} onChange={changed} onKeyDown={onKeyDown} noValidate>
         {kind === 'writeOffs' && (
           <div className="mb-6 max-w-xs">

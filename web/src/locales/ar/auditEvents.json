@@ -45,6 +45,7 @@
   "INVENTORY.ADJUSTMENT_SUBMITTED": "إرسال تسوية مخزنية للموافقة",
   "INVENTORY.BATCH_METADATA_UPDATED": "تعديل بيانات تشغيلة",
   "INVENTORY.BATCH_STATUS_CHANGED": "تغيير حالة تشغيلة",
+  "INVENTORY.DOCUMENT_DRAFT_DISCARDED": "حذف مسودة مستند مخزون",
   "INVENTORY.FEFO_OVERRIDDEN": "تجاوز ترتيب الأقرب انتهاءً",
   "INVENTORY.OPENING_BALANCE_LOCKED": "إغلاق الأرصدة الافتتاحية",
   "INVENTORY.OPENING_BALANCE_POSTED": "ترحيل رصيد افتتاحي",

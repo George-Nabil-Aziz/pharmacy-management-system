@@ -518,16 +518,19 @@ Base: `/api/v1`. Branch-scoped routes prefix `/branches/{branchId}`. All mutatin
 | POST | `/branches/{branchId}/inventory/medicines/{medicineId}/stock-card/export` | Stock card export | `inventory.movements.read` + `reports.export` | – |
 | POST | `/branches/{branchId}/inventory/opening-balances` | Create draft | `inventory.opening-balances.manage` | – |
 | PUT | `/branches/{branchId}/inventory/opening-balances/{id}` | Replace draft lines | `inventory.opening-balances.manage` | – (If-Match) |
+| DELETE | `/branches/{branchId}/inventory/opening-balances/{id}` | Discard a draft (BR-04-033), also after the lock | `inventory.opening-balances.manage` | – (If-Match) |
 | POST | `/branches/{branchId}/inventory/opening-balances/import` | Import file → draft | `inventory.opening-balances.manage` | – |
 | POST | `/branches/{branchId}/inventory/opening-balances/{id}/post` | Post | `inventory.opening-balances.manage` | Required |
 | POST | `/branches/{branchId}/inventory/opening-balances/lock` | Lock opening balances | `inventory.opening-balances.manage` | – |
 | GET/POST | `/branches/{branchId}/inventory/adjustments` | List / create draft | `inventory.adjustments.create` (read: `inventory.movements.read`) | – |
 | GET/PUT | `/branches/{branchId}/inventory/adjustments/{id}` | Detail / update draft | as above | – (If-Match) |
+| DELETE | `/branches/{branchId}/inventory/adjustments/{id}` | Discard a draft (BR-04-033) | `inventory.adjustments.create` | – (If-Match) |
 | POST | `/branches/{branchId}/inventory/adjustments/{id}/submit` | Submit (post or pending) | `inventory.adjustments.create` | Required |
 | POST | `/branches/{branchId}/inventory/adjustments/{id}/approve` | Approve and post | `inventory.adjustments.approve` | Required |
 | POST | `/branches/{branchId}/inventory/adjustments/{id}/reject` | Reject | `inventory.adjustments.approve` | – (If-Match) |
 | GET/POST | `/branches/{branchId}/inventory/write-offs` | List / create draft | `inventory.write-offs.create` | – |
 | POST | `/branches/{branchId}/inventory/write-offs/expired-prefill` | Draft with all expired batches | `inventory.write-offs.create` | – |
+| GET/PUT/DELETE | `/branches/{branchId}/inventory/write-offs/{id}` | Detail / update draft / discard a draft (BR-04-033) | `inventory.write-offs.create` | – (If-Match) |
 | POST | `/branches/{branchId}/inventory/write-offs/{id}/submit` \| `/approve` \| `/reject` | Workflow | `.create` / `.approve` | Required (submit, approve) |
 | GET/PUT | `/branches/{branchId}/inventory/reorder-settings[/{medicineId}]` | List / upsert | `inventory.stock.read` / `inventory.reorder-settings.manage` | – |
 | POST | `/branches/{branchId}/inventory/reorder-settings/import` | CSV import | `inventory.reorder-settings.manage` | – |

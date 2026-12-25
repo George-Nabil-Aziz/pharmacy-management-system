@@ -331,6 +331,91 @@ public sealed class InventoryCorrectionTests(TestPharmacy pharmacy) : InventoryT
         (await Pharmacy.Owner.PostAsync($"{Adjustments}/{draft.Id}/submit")).Code.Should().Be("COMMON.IDEMPOTENCY_KEY_REQUIRED");
     }
 
+    [Theory] // BR-04-033
+    [InlineData("adjustments")]
+    [InlineData("write-offs")]
+    [InlineData("opening-balances")]
+    public async Task A_draft_is_discarded_with_its_lines_and_audited(string kind)
+    {
+        var (path, body) = await DocumentAsync(kind);
+        var draft = await DraftAsync(path, body);
+        var url = $"{path}/{draft.Id}";
+        var (cashier, manager) = (await Pharmacy.UserAsync("CASHIER"), await Pharmacy.UserAsync("MANAGER"));
+
+        Answer(await cashier.DeleteAsync(url, draft.ETag)).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
+        Answer(await manager.DeleteAsync(url.Replace(Pharmacy.BranchId.ToString(), Pharmacy.OtherBranchId.ToString(), StringComparison.Ordinal), draft.ETag)).Should().Be((403, "IDENTITY.BRANCH_ACCESS_DENIED"));
+        Answer(await Pharmacy.Owner.DeleteAsync(url.Replace(Pharmacy.BranchId.ToString(), Pharmacy.OtherBranchId.ToString(), StringComparison.Ordinal), draft.ETag)).Should().Be((404, "COMMON.NOT_FOUND"));
+        Answer(await Pharmacy.Owner.DeleteAsync(url)).Should().Be((428, "COMMON.PRECONDITION_REQUIRED"));
+        var edited = await Pharmacy.Owner.PutAsync(url, body, draft.ETag);
+        Answer(await Pharmacy.Owner.DeleteAsync(url, draft.ETag)).Should().Be((412, "COMMON.CONCURRENCY_CONFLICT"));
+        (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM inventory.stock_document_lines WHERE document_id = @d", ("d", draft.Id))).Should().Be(1);
+
+        (await Pharmacy.Owner.DeleteAsync(url, edited.ETag)).Status.Should().Be(204);
+
+        (await Pharmacy.ScalarAsync<long>("SELECT (SELECT count(*) FROM inventory.stock_document_lines WHERE document_id = @d) + (SELECT count(*) FROM inventory.stock_documents WHERE id = @d)", ("d", draft.Id))).Should().Be(0);
+        (await Pharmacy.AuditCountAsync("INVENTORY.DOCUMENT_DRAFT_DISCARDED", draft.Id)).Should().Be(1);
+        Answer(await Pharmacy.Owner.DeleteAsync(url, edited.ETag)).Should().Be((404, "COMMON.NOT_FOUND"));
+        Answer(await Pharmacy.Owner.PostAsync($"{url}/{(kind == "opening-balances" ? "post" : "submit")}", key: Key())).Should().Be((404, "COMMON.NOT_FOUND"));
+    }
+
+    [Fact] // BR-04-033: after the draft the document only changes its status
+    public async Task Only_a_draft_is_discarded()
+    {
+        var batch = await Pharmacy.BatchAsync(await MedicineAsync(), 10, cost: 2000);
+        var manager = await Pharmacy.UserAsync("MANAGER");
+        var (small, pending, rejected) = (await AdjustAsync(Correct(await Pharmacy.BatchAsync(await MedicineAsync(), 10), 1)), await AdjustAsync(Correct(batch, 1)), await AdjustAsync(Correct(batch, 2)));
+        await SubmitAsync(Adjustments, small.Id);
+        await SubmitAsync(Adjustments, pending.Id);
+        var waiting = await SubmitAsync(Adjustments, rejected.Id);
+        (await manager.SendAsync(HttpMethod.Post, $"{Adjustments}/{rejected.Id}/reject", new { reason = "Recount the shelf first" }, waiting.ETag)).Status.Should().Be(200);
+
+        foreach (var (id, status) in new[] { (small.Id, "Posted"), (pending.Id, "PendingApproval"), (rejected.Id, "Rejected") })
+        {
+            var current = await Pharmacy.Owner.GetAsync($"{Adjustments}/{id}");
+            current["status"].GetString().Should().Be(status);
+            Answer(await Pharmacy.Owner.DeleteAsync($"{Adjustments}/{id}", current.ETag)).Should().Be((409, "INVENTORY.INVALID_STATE_TRANSITION"));
+            (await Pharmacy.Owner.GetAsync($"{Adjustments}/{id}")).Text.Should().Be(current.Text);
+        }
+    }
+
+    [Theory] // BR-04-033: the stock of a discarded draft never enters or leaves the books
+    [InlineData("adjustments")]
+    [InlineData("opening-balances")]
+    public async Task Of_a_discard_and_a_posting_at_the_same_moment_one_succeeds(string kind)
+    {
+        for (var round = 0; round < 10; round++)
+        {
+            var (path, body) = await DocumentAsync(kind);
+            var draft = await DraftAsync(path, body);
+
+            var answers = await Task.WhenAll(Pharmacy.Owner.DeleteAsync($"{path}/{draft.Id}", draft.ETag), Pharmacy.Owner.PostAsync($"{path}/{draft.Id}/{(kind == "opening-balances" ? "post" : "submit")}", key: Key()));
+
+            var (discard, posting) = (Answer(answers[0]), Answer(answers[1]));
+            var movements = await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM inventory.stock_movements WHERE source_document_id = @d", ("d", draft.Id));
+            var documents = await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM inventory.stock_documents WHERE id = @d", ("d", draft.Id));
+            if (discard.Status == 204)
+            {
+                (posting, movements, documents).Should().Be(((404, "COMMON.NOT_FOUND"), 0L, 0L));
+            }
+            else
+            {
+                (discard, posting.Status, movements, documents).Should().Be(((409, "INVENTORY.INVALID_STATE_TRANSITION"), 200, 1L, 1L));
+            }
+        }
+    }
+
+    /// <summary>A small document of each kind with one line.</summary>
+    private async Task<(string Path, object Body)> DocumentAsync(string kind)
+    {
+        var medicine = await MedicineAsync();
+        return ($"{Url}/{kind}", kind switch
+        {
+            "opening-balances" => new { lines = new[] { new { medicineId = medicine, batchNumber = "OB1", expiry = "05/2031", unitCost = 5, units = 10 } } },
+            "write-offs" => new { type = "Damaged", lines = new[] { Damaged(await Pharmacy.BatchAsync(medicine, 10), 1) } },
+            _ => new { lines = new[] { Correct(await Pharmacy.BatchAsync(medicine, 10), 1) } },
+        });
+    }
+
     [Fact] // BR-G-28: whoever wrote the lines, not only who began the draft or sent it
     public async Task Whoever_changed_the_draft_cannot_approve_it()
     {

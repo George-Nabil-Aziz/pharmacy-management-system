@@ -376,6 +376,55 @@ describe('adjustments', () => {
   });
 });
 
+// BR-04-033
+describe('discarding a draft', () => {
+  const discard = async () => {
+    await userEvent.click(button('Discard the draft'));
+    await userEvent.click(dialog().getByRole('button', { name: 'Delete' }));
+  };
+
+  it('deletes the version on the screen after a confirmation and returns to the list', async () => {
+    api.on(`DELETE ${API}/${ADJUSTMENTS}/d1`, () => ({ status: 204 }));
+    await open(ADJUSTMENTS, keeper);
+    await userEvent.click(button('Discard the draft'));
+    expect(api.sent(`DELETE ${API}/${ADJUSTMENTS}/d1`)).toHaveLength(0);
+    await userEvent.click(dialog().getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText('The draft was deleted.')).toBeInTheDocument();
+    expect(window.location.pathname).toBe(`${PAGE}/${ADJUSTMENTS}`);
+    expect(api.sent(`DELETE ${API}/${ADJUSTMENTS}/d1`)[0].headers.get('If-Match')).toBe('1');
+  });
+
+  it('keeps a draft that somebody else changed, and says so', async () => {
+    api.on(`DELETE ${API}/${ADJUSTMENTS}/d1`, () => ({ status: 412, body: { code: 'COMMON.CONCURRENCY_CONFLICT' } }));
+    await open(ADJUSTMENTS, keeper);
+    await discard();
+    expect(await dialog().findByRole('alert')).toBeInTheDocument();
+    expect(window.location.pathname).toBe(`${PAGE}/${ADJUSTMENTS}/d1`);
+  });
+
+  it('is still possible after the opening balances were closed', async () => {
+    server.document = opening;
+    closed = true;
+    api.on(`DELETE ${API}/${OPENING}/d1`, () => ({ status: 204 }));
+    openAs(`${PAGE}/${OPENING}/d1`, { permissions: owner });
+    await screen.findByRole('button', { name: 'Discard the draft' });
+    await discard();
+    await waitFor(() => expect(api.sent(`DELETE ${API}/${OPENING}/d1`)).toHaveLength(1));
+  });
+
+  it('is offered neither for a submitted document nor without the permission to create one', async () => {
+    server.document = pending;
+    const app = openAs(`${PAGE}/${ADJUSTMENTS}/d1`, { permissions: keeper });
+    expect(await screen.findByRole('heading', { name: pending.number! })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Discard the draft' })).not.toBeInTheDocument();
+    app.unmount();
+    server.document = draft;
+    openAs(`${PAGE}/${ADJUSTMENTS}/d1`, { permissions: ['inventory.movements.read'] });
+    expect(await screen.findByRole('heading', { name: /^Draft/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Discard the draft' })).not.toBeInTheDocument();
+  });
+});
+
 describe('approval', () => {
   const APPROVE = `POST ${API}/${ADJUSTMENTS}/d1/approve`;
   const REJECT = `POST ${API}/${ADJUSTMENTS}/d1/reject`;

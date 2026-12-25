@@ -1,5 +1,6 @@
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
+using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Catalog.Contracts;
@@ -55,6 +56,32 @@ public sealed class StockDocuments(Db db, ICatalogQueries catalog)
                 actor.Can(BatchQueries.CostPermission) ? l.UnitCost : null, l.SellingPriceOverride, l.Quantity, l.ReasonCode, l.Note))],
         });
     }
+
+    /// <summary>
+    /// Removes a draft and its lines (BR-04-033). It locks the row like submitting and posting do, so only one of them can succeed.
+    /// Closed opening balances do not prevent it: nothing enters stock.
+    /// </summary>
+    public Task<Result> DiscardAsync(Actor actor, Guid branchId, string type, Guid id, string? ifMatch, CancellationToken ct)
+        => db.TransactAsync(async s =>
+        {
+            var document = await FindAsync(s, actor, branchId, type, id, forUpdate: true);
+            var refused = document is null ? InventoryErrors.NotFound
+                : ifMatch is null ? Errors.PreconditionRequired
+                : document.Status != DocumentStatus.Draft || document.Number is not null ? InventoryErrors.InvalidTransition(document.Status)
+                : ifMatch != document.Etag ? Errors.Concurrency : null;
+            if (refused is not null)
+            {
+                return Result.Failure(refused);
+            }
+
+            await s.ExecuteAsync("""
+                DELETE FROM inventory.stock_document_lines WHERE organization_id = @o AND document_id = @id;
+                DELETE FROM inventory.stock_documents WHERE organization_id = @o AND id = @id;
+                """, ("o", actor.OrganizationId), ("id", id));
+            await s.AuditAsync(actor, "INVENTORY.DOCUMENT_DRAFT_DISCARDED", type, id,
+                before: new { document!.WriteOffType, document.Note, document.LineCount, document.CreatedAt, document.CreatedBy }, branchId: branchId);
+            return Result.Success();
+        }, ct);
 
     /// <summary>The document, or null. <paramref name="forUpdate"/> locks it until the transaction ends.</summary>
     internal static async Task<StockDocumentView?> FindAsync(DbSession s, Actor actor, Guid branchId, string type, Guid id, bool forUpdate = false)

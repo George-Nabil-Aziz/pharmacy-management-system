@@ -45,6 +45,7 @@
   "INVENTORY.ADJUSTMENT_SUBMITTED": "Stock adjustment submitted",
   "INVENTORY.BATCH_METADATA_UPDATED": "Batch details changed",
   "INVENTORY.BATCH_STATUS_CHANGED": "Batch status changed",
+  "INVENTORY.DOCUMENT_DRAFT_DISCARDED": "Draft stock document discarded",
   "INVENTORY.FEFO_OVERRIDDEN": "Expiry order overridden",
   "INVENTORY.OPENING_BALANCE_LOCKED": "Opening balances closed",
   "INVENTORY.OPENING_BALANCE_POSTED": "Opening balance posted",

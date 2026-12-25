@@ -16,6 +16,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { ReasonDialog } from '../../ui/ReasonDialog';
 import { Facts, Section } from '../../ui/Section';
 import { useUserNames } from '../users/users';
+import { DiscardButton } from './DiscardButton';
 import { batchName, documentsPath, KINDS, REASON, useBatch, type DocumentLine, type Kind, type StockDocument } from './documents';
 import { DocumentValue } from './DocumentsPage';
 import { DocumentStatus } from './DocumentStatus';
@@ -38,6 +39,7 @@ export function DocumentView({ kind, branchId, record: { data: d, etag }, onChan
   const userName = useUserNames();
   const names = useMedicineNames();
   const userId = useSession((s) => s.me!.userId);
+  const canCreate = useCan(KINDS[kind].create);
   const mayApprove = useCan(KINDS[kind].approve ?? '');
   const keyFor = useIdempotencyKey();
   const [deciding, setDeciding] = useState<'approve' | 'reject' | null>(null);
@@ -85,6 +87,8 @@ export function DocumentView({ kind, branchId, record: { data: d, etag }, onChan
   return (
     <>
       <PageHeader title={d.number ?? t('draftOf', { date: formatDateTime(d.createdAt, format) })} description={<DocumentStatus status={d.status} />}>
+        {/* A draft is shown here when the opening balances were closed. */}
+        {d.status === 'Draft' && canCreate && <DiscardButton kind={kind} branchId={branchId} id={d.id} etag={() => etag ?? undefined} onReload={onChanged} />}
         {waits && !isOwn && (
           <>
             <Button variant="danger" onClick={() => setDeciding('reject')}>

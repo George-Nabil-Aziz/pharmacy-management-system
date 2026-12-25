@@ -97,7 +97,7 @@ Ledger tables (`stock_movements`, `cash_movements`, `payments`, `refunds`, `supp
 | Category | Policy |
 |---|---|
 | Master data (users, roles, branches, medicines, barcodes, reference data, suppliers, supplier contacts, patients, prescribers, expense categories, tax categories, notification rules) | ⟨S⟩ or a status column (`Inactive`/`Deactivated`). Never hard-deleted once referenced (BR-G-33). Unreferenced rows created in error may be hard-deleted only by a platform maintenance script (not by application users) |
-| Documents (POs, receipts, invoices, returns, sales, transfers, adjustments, write-offs, stocktakes, prescriptions, expenses, cash sessions) | No soft delete. Drafts may be hard-deleted by their creator while `Draft` and never numbered; after leaving `Draft` they are only cancelled/rejected/reversed via status (BR-G-34) |
+| Documents (POs, receipts, invoices, returns, sales, transfers, adjustments, write-offs, stocktakes, prescriptions, expenses, cash sessions) | No soft delete. Drafts may be hard-deleted by whoever may create such a document, while `Draft` and never numbered; after leaving `Draft` they are only cancelled/rejected/reversed via status (BR-G-34) |
 | Ledgers | Append-only; never updated or deleted (BR-G-25) |
 | Operational/transient (idempotency, outbox/inbox, notifications, login attempts, expired tokens, orphan files) | Hard-deleted by cleanup jobs after their retention (SYSTEM-ARCHITECTURE §12) |
 

@@ -39,6 +39,8 @@ public static class CorrectionEndpoints
 
     private static void MapWorkflow(this IEndpointRouteBuilder app, string path, string type, string create, string approve)
     {
+        app.MapDiscard(path, type, create);
+
         app.MapPost(path + "/{id:guid}/submit", async (Guid branchId, Guid id, HttpContext http, DocumentWorkflow workflow, CancellationToken ct)
             => http.Reply(await workflow.SubmitAsync(http.Actor(), branchId, type, id, http.IdempotentRequest(), ct), d => d.Etag)).RequirePermission(create).RequireIdempotencyKey();
 
