@@ -43,6 +43,15 @@ public sealed class InventoryReorderTests(TestPharmacy pharmacy) : InventoryTest
         (await Pharmacy.Owner.PutAsync($"{Url}/reorder-settings/{Guid.NewGuid()}", new { minQuantity = 5, maxQuantity = 40 })).Code.Should().Be("COMMON.NOT_FOUND");
     }
 
+    [Fact] // US-04-16-AC1: changing a setting needs its ETag, so one of hundreds has to be found
+    public async Task The_setting_of_one_medicine_is_found()
+    {
+        var (medicine, _) = (await MedicineAsync(5, 40), await MedicineAsync());
+        async Task<IEnumerable<Guid>> Found(Guid id) => (await Pharmacy.Owner.GetAsync($"{Url}/reorder-settings?medicineId={id}"))["items"].EnumerateArray().Select(s => s.GetProperty("medicine").GetProperty("id").GetGuid());
+        (await Found(medicine)).Should().Equal(medicine);
+        (await Found(Guid.NewGuid())).Should().BeEmpty();
+    }
+
     [Fact] // US-04-16-AC2, AC3, AC4, AC6, TS-04-111 … TS-04-113, TS-04-115, TS-10-054
     public async Task Falling_below_the_minimum_notifies_once_until_the_stock_is_back()
     {

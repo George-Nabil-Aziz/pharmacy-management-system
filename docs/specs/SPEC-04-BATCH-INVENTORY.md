@@ -529,7 +529,7 @@ Base: `/api/v1`. Branch-scoped routes prefix `/branches/{branchId}`. All mutatin
 | GET/POST | `/branches/{branchId}/inventory/write-offs` | List / create draft | `inventory.write-offs.create` | – |
 | POST | `/branches/{branchId}/inventory/write-offs/expired-prefill` | Draft with all expired batches | `inventory.write-offs.create` | – |
 | POST | `/branches/{branchId}/inventory/write-offs/{id}/submit` \| `/approve` \| `/reject` | Workflow | `.create` / `.approve` | Required (submit, approve) |
-| GET/PUT | `/branches/{branchId}/inventory/reorder-settings[/{medicineId}]` | List / upsert | `inventory.stock.read` / `inventory.reorder-settings.manage` | – |
+| GET/PUT | `/branches/{branchId}/inventory/reorder-settings[/{medicineId}]` | List (also of one medicine: `?medicineId=`) / upsert | `inventory.stock.read` / `inventory.reorder-settings.manage` | – |
 | POST | `/branches/{branchId}/inventory/reorder-settings/import` | CSV import | `inventory.reorder-settings.manage` | – |
 | GET | `/branches/{branchId}/inventory/low-stock` | Current Low medicines with suggestions | `inventory.stock.read` | – |
 | GET | `/branches/{branchId}/inventory/near-expiry` | Near-expiry and expired batches | `inventory.stock.read` | – |
