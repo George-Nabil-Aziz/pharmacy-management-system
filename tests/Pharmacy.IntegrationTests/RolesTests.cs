@@ -19,7 +19,7 @@ public sealed class RolesTests(TestPharmacy pharmacy) : IClassFixture<TestPharma
         }
 
         permissions.Where(p => p.GetProperty("isOverrideEligible").GetBoolean()).Select(p => p.GetProperty("code").GetString())
-            .Should().BeEquivalentTo("sales.discounts.override", "sales.sales.void", "sales.returns.approve");
+            .Should().BeEquivalentTo("sales.discounts.override", "sales.sales.void", "sales.returns.approve", "patients.allergy-alerts.acknowledge");
     }
 
     [Fact] // US-01-08-AC2, TS-01-038

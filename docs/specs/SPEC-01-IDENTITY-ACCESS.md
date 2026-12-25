@@ -117,7 +117,7 @@ All permissions below are canonical (DOCUMENTATION-CONVENTIONS §5.2). **No new 
 | `identity.sessions.revoke` | Revoke other users' sessions |
 | `org.branch-assignments.manage` | Replace a user's branch assignments and default branch; set the organization-wide scope (the actor must also be an Owner, BR-01-010) |
 | `sales.pos.sell` | Required for the *requesting* user of a manager override |
-| Override-eligible permissions | `sales.discounts.override`, `sales.sales.void`, `sales.returns.approve` — required for the *overriding* user (set to be confirmed with SPEC-06, OD-01-05) |
+| Override-eligible permissions | `sales.discounts.override`, `sales.sales.void`, `sales.returns.approve`, `patients.allergy-alerts.acknowledge` (BR-07-011, 2026-12-25) — required for the *overriding* user (set to be confirmed with SPEC-06, OD-01-05) |
 
 Every authenticated user may, without any permission: call `/auth/me`, read and set own preferences (SPEC-10), change own password, list/revoke own sessions, log out, manage own MFA.
 
@@ -351,7 +351,7 @@ Issuer and audience are both `pharmacy` in the first release; the audiences `org
 | VR-01-016 | Reset / invitation / verification `token` | Base64url, 43 characters | `IDENTITY.TOKEN_INVALID_OR_EXPIRED` |
 | VR-01-017 | MFA `code` | 6 digits; or recovery code format `XXXXX-XXXXX` (base32) | `IDENTITY.MFA_CODE_INVALID` |
 | VR-01-018 | Override `permission` | Must be override-eligible in the catalog | `IDENTITY.OVERRIDE_PERMISSION_NOT_ELIGIBLE` |
-| VR-01-019 | Override `contextType`, `contextHash`, `reason` | `contextType` one of `DiscountAboveLimit`, `SaleVoid`, `ReturnApproval`, `RefundMethod`; `contextHash` 64 hex characters (SHA-256, SPEC-06 §8.5); `reason` ≤200 characters | `IDENTITY.OVERRIDE_CONTEXT_INVALID`, `COMMON.TOO_LONG` (reason) |
+| VR-01-019 | Override `contextType`, `contextHash`, `reason` | `contextType` one of `DiscountAboveLimit`, `SaleVoid`, `ReturnApproval`, `RefundMethod`, `AllergyAcknowledgement`; `contextHash` 64 hex characters (SHA-256, SPEC-06 §8.5); `reason` ≤200 characters | `IDENTITY.OVERRIDE_CONTEXT_INVALID`, `COMMON.TOO_LONG` (reason) |
 | VR-01-020 | Signup `acceptTerms` | Must be `true` | `IDENTITY.TERMS_NOT_ACCEPTED` |
 | VR-01-021 | Signup organization/branch fields | Delegated to SPEC-02 validation | `ORG.*` codes (SPEC-02) |
 | VR-01-022 | `If-Match` on user/role updates | Required; must equal current ETag | `COMMON.PRECONDITION_REQUIRED` (428), `COMMON.CONCURRENCY_CONFLICT` (412) |
