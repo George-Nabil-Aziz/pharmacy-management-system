@@ -121,11 +121,11 @@ export class Journey {
   menu = (key: string) => this.page.getByRole('navigation').getByRole('link', { name: this.t(`navigation:${key}`), exact: true });
 
   /** A user with one role in the only branch, who has already chosen a password. */
-  async user(role: string): Promise<User> {
+  async user(role: string, name?: string): Promise<User> {
     const token = await ownerToken();
     const roles = await api<{ id: string; systemCode: string }[]>(token, 'GET', '/roles');
     const email = `${role.toLowerCase()}${unique()}@example.eg`;
-    const fullName = `Test ${role[0]}${role.slice(1).toLowerCase()} ${lastName()}`;
+    const fullName = name ?? `Test ${role[0]}${role.slice(1).toLowerCase()} ${lastName()}`;
     const created = await api<{ id: string; temporaryPassword: string }>(token, 'POST', '/users', {
       email,
       fullName,

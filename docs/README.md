@@ -17,7 +17,8 @@ Software design documents of the Pharmacy Management System (ASP.NET Core .NET 1
 5. To write code: [IMPLEMENTATION-CONVENTIONS.md](IMPLEMENTATION-CONVENTIONS.md) and [architecture/SYSTEM-ARCHITECTURE.md](architecture/SYSTEM-ARCHITECTURE.md) §0.
 6. To see progress: [roadmap/STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) (criteria named by a test), [roadmap/SDD-GAPS.md](roadmap/SDD-GAPS.md) (what is missing) and [test-plans/MANUAL-CHECKS.md](test-plans/MANUAL-CHECKS.md) (what a person checks before go-live). Results of security and accessibility: [test-plans/SECURITY-AND-ACCESSIBILITY-RESULTS.md](test-plans/SECURITY-AND-ACCESSIBILITY-RESULTS.md).
 
-7. To run the server: [operations/RUNBOOK.md](operations/RUNBOOK.md) (start, stop, update, restore, faults), [operations/GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md) and [operations/RESTORE-PROOF.md](operations/RESTORE-PROOF.md) (evidence). Questions for the owner: [roadmap/OWNER-QUESTIONS-OPS.md](roadmap/OWNER-QUESTIONS-OPS.md).
+7. To teach the staff: [user-guide/README.md](user-guide/README.md) (Arabic, one chapter for each role). `PHARMACY_E2E_GUIDE=1 npm run e2e -- guide --project ar` in `web` makes its pictures again.
+8. To run the server: [operations/RUNBOOK.md](operations/RUNBOOK.md) (start, stop, update, restore, faults), [operations/GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md) and [operations/RESTORE-PROOF.md](operations/RESTORE-PROOF.md) (evidence). Questions for the owner: [roadmap/OWNER-QUESTIONS-OPS.md](roadmap/OWNER-QUESTIONS-OPS.md).
 
 Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD.md`, `3. Specs & Stories Roadmap.md`, `4. Superpowers Workflow Prompt.md`.
 

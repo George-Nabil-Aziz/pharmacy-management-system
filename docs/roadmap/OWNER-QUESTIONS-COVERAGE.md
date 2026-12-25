@@ -32,6 +32,7 @@ Each has a test that failed before. Most were found by reading, some need a prog
 | A job that timed out stopped all jobs after it | `JobSchedulerTests.A_job_that_times_out_does_not_stop_the_others` |
 | The strength text of a medicine stayed old when two ingredients had the same position | `CatalogCompositionTests.Rows_with_the_same_position_…` |
 | The sign-in page appeared although the session was alive, when the server restarted or refused a renewal (30 page loads in a minute). Now the page says so and offers to try again | `App.test.tsx`, *offers to try again when the session cannot be checked* |
+| A page opened from the menu started where the page before it was scrolled to, so its title was out of sight (corrected on `work/ops`) | `pages.e2e.ts`, *a page opened from the menu starts at its top* |
 | On a phone the menu filled the first screen of every page; now a button opens it | `pages.e2e.ts` opens the 30 pages of these modules in both languages, on a desktop and a phone |
 | A reconciliation run on demand was not audited unless it found something (SPEC-04 §17) | `InventoryReconciliationTests.A_run_on_demand_is_audited` |
 

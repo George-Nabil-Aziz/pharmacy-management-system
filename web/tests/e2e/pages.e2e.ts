@@ -4,6 +4,13 @@ import { address, expect, test } from './pharmacy.ts';
 
 const SCREENS = { desktop: { width: 1280, height: 800 }, phone: { width: 375, height: 812 } };
 
+test('a page opened from the menu starts at its top', async ({ journey, page }) => {
+  await journey.signIn((await journey.user('OWNER')).email);
+  await page.setViewportSize({ width: 1000, height: 500 });
+  await journey.menu('audit').click(); // the last entry, so the page has to scroll
+  await expect(page.getByRole('heading', { name: journey.t('audit:title') })).toBeInViewport();
+});
+
 for (const [screen, viewport] of Object.entries(SCREENS)) {
   test(`every page opens, is translated and fits on a ${screen}`, async ({ journey, page }, info) => {
     test.setTimeout(240_000);

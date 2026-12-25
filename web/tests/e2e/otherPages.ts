@@ -3,10 +3,10 @@ import { api, branchId, createMedicine, gtin, ownerToken } from './pharmacy.ts';
 const key = () => ({ 'Idempotency-Key': crypto.randomUUID() });
 
 /** Stock of a medicine, as an opening balance. */
-export async function stockUp(medicineId: string, units = 200): Promise<void> {
+export async function stockUp(medicineId: string, units = 200, unitCost = 3.5): Promise<void> {
   const token = await ownerToken();
   const url = `/branches/${await branchId()}/inventory/opening-balances`;
-  const line = { medicineId, batchNumber: `OB${gtin().slice(-6)}`, expiry: `06/${new Date().getFullYear() + 2}`, unitCost: 3.5, units };
+  const line = { medicineId, batchNumber: `OB${gtin().slice(-6)}`, expiry: `06/${new Date().getFullYear() + 2}`, unitCost, units };
   const { id } = await api<{ id: string }>(token, 'POST', url, { lines: [line] });
   await api(token, 'POST', `${url}/${id}/post`, undefined, key());
 }
