@@ -34,6 +34,7 @@ Each has a test that failed before. Most were found by reading, some need a prog
 | The sign-in page appeared although the session was alive, when the server restarted or refused a renewal (30 page loads in a minute). Now the page says so and offers to try again | `App.test.tsx`, *offers to try again when the session cannot be checked* |
 | A page opened from the menu started where the page before it was scrolled to, so its title was out of sight (corrected on `work/ops`) | `pages.e2e.ts`, *a page opened from the menu starts at its top* |
 | On a phone the menu filled the first screen of every page (`main` corrected it at the same time; its version is kept) | `pages.e2e.ts` opens the 30 pages of these modules in both languages, on a desktop and a phone |
+| Imports and exports of stock files had no limit; SPEC-04 §17 and US-04-10 ask for 10 an hour per user | `InvalidInputTests.Files_are_limited_to_ten_an_hour_for_each_user` |
 | A reconciliation run on demand was not audited unless it found something (SPEC-04 §17) | `InventoryReconciliationTests.A_run_on_demand_is_audited` |
 
 Known and not corrected, because it is far from real use: more than 2,147,483,647 base units of one medicine overflow, and a branch code that is changed in the same instant as the very first document may leave the old code in that number.

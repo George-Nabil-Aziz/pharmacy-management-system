@@ -74,7 +74,9 @@ Covers US-01-06, US-01-11, US-01-03-AC2. Needs `Email:*` and `App:PublicUrl`.
 | 4. Ask for a new password with "Forgot password" and use the link | As steps 1 to 3. A second e-mail says that the password was changed |
 | 5. Stop the mail server (or give a wrong port), ask for a new password, wait 5 minutes and correct it | The application goes on working. The e-mail arrives after the correction |
 
-## MC-07 A real barcode scanner and a real receipt printer
+MC-07 (a real ClamAV) is in [DEPLOYMENT-ARCHITECTURE](../architecture/DEPLOYMENT-ARCHITECTURE.md).
+
+## MC-08 A real barcode scanner and a real receipt printer
 
 Covers NFR-06 (point of sale), US-06-16. Needs the scanner and the 80 mm printer of the pharmacy.
 
@@ -84,7 +86,7 @@ Covers NFR-06 (point of sale), US-06-16. Needs the scanner and the 80 mm printer
 | 2. Scan while the payment window is open | "The scan was not accepted" |
 | 3. Print a receipt of three lines with Arabic names | Everything is readable, nothing is cut off, the paper is cut after the footer |
 
-## MC-08 A screen reader
+## MC-09 A screen reader
 
 Covers NFR for accessibility (WCAG 2.2 AA); `axe` and the keyboard are tested by a program. Needs NVDA with an Arabic voice.
 
@@ -105,3 +107,4 @@ Covers NFR for accessibility (WCAG 2.2 AA); `axe` and the keyboard are tested by
 | MC-06 | | | | |
 | MC-07 | | | | |
 | MC-08 | | | | |
+| MC-09 | | | | |
