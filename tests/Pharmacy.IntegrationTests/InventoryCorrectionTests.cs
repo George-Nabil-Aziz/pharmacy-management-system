@@ -330,4 +330,19 @@ public sealed class InventoryCorrectionTests(TestPharmacy pharmacy) : InventoryT
         (await SubmitAsync(Adjustments, draft.Id, key))["status"].GetString().Should().Be("Posted");
         (await Pharmacy.Owner.PostAsync($"{Adjustments}/{draft.Id}/submit")).Code.Should().Be("COMMON.IDEMPOTENCY_KEY_REQUIRED");
     }
+
+    [Fact] // BR-G-28: whoever wrote the lines, not only who began the draft or sent it
+    public async Task Whoever_changed_the_draft_cannot_approve_it()
+    {
+        var (keeper, manager, second) = (await Pharmacy.UserAsync("INVENTORY"), await Pharmacy.UserAsync("MANAGER"), await Pharmacy.UserAsync("MANAGER"));
+        var batch = await Pharmacy.BatchAsync(await MedicineAsync(), 100, cost: 480);
+        var draft = await DraftAsync(Adjustments, new { lines = new[] { Correct(batch, 1) } }, keeper);
+        var changed = await manager.PutAsync($"{Adjustments}/{draft.Id}", new { lines = new[] { Correct(batch, 50) } }, draft.ETag);
+        changed.Status.Should().Be(200, changed.Text);
+        changed = await keeper.PutAsync($"{Adjustments}/{draft.Id}", new { lines = new[] { Correct(batch, 51) } }, changed.ETag); // the last change does not hide the one before
+        (await SubmitAsync(Adjustments, draft.Id, user: keeper))["status"].GetString().Should().Be("PendingApproval");
+
+        Answer(await manager.PostAsync($"{Adjustments}/{draft.Id}/approve", key: Key())).Should().Be((403, "INVENTORY.SELF_APPROVAL_NOT_ALLOWED"));
+        (await second.PostAsync($"{Adjustments}/{draft.Id}/approve", key: Key())).Status.Should().Be(200);
+    }
 }

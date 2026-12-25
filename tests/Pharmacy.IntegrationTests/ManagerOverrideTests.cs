@@ -170,4 +170,18 @@ public sealed class ManagerOverrideTests(TestPharmacy pharmacy) : IClassFixture<
         limited.Code.Should().Be("COMMON.RATE_LIMITED");
         (await RequestAsync(await pharmacy.UserAsync(SystemRoles.Cashier), manager)).Code.Should().Be("IDENTITY.OVERRIDE_DENIED", "a locked approver is refused without saying why");
     }
+
+    [Theory] // BR-01-015: the approver is active, holds the permission and is in scope when the approval is used
+    [InlineData("UPDATE identity.users SET status = 'Deactivated' WHERE id = @u")]
+    [InlineData("DELETE FROM identity.user_roles WHERE user_id = @u")]
+    [InlineData("DELETE FROM identity.user_branches WHERE user_id = @u")]
+    public async Task An_approval_ends_with_the_rights_of_the_approver(string change)
+    {
+        var (cashier, manager) = (await pharmacy.UserAsync(SystemRoles.Cashier), await pharmacy.UserAsync(SystemRoles.Manager));
+        var id = (await RequestAsync(cashier, manager))["managerOverrideId"].GetGuid();
+
+        await pharmacy.ExecuteAsync(change, ("u", manager.Id));
+
+        (await ConsumeAsync(Use(cashier, id))).Should().BeNull();
+    }
 }

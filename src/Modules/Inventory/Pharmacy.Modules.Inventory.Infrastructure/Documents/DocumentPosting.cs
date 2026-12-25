@@ -40,15 +40,18 @@ public sealed class DocumentPosting(IMedicineLocks medicineLocks)
         var targets = new Dictionary<Guid, Guid>();
         if (found.Count > 0)
         {
-            BatchKey KeyOf(DocumentLine l) => new(l.MedicineId, l.BatchNumber!, l.ExpiryDate!.Value, l.UnitCost!.Value, null);
-            var prices = found.Where(l => l.SellingPriceOverride is not null).GroupBy(KeyOf).ToDictionary(g => g.Key, g => g.First().SellingPriceOverride!.Value);
-            var created = await InboundBatches.FindOrCreateAsync(s, context, [.. found.Select(KeyOf)], prices);
+            if (await OpeningBalanceService.CheckPricesAsync(s, context, found, "newBatch.sellingPriceOverride") is { } repriced)
+            {
+                return Result<Dictionary<Guid, Guid>>.Failure(repriced);
+            }
+
+            var created = await InboundBatches.FindOrCreateAsync(s, context, [.. found.Select(OpeningBalanceService.KeyOf)], OpeningBalanceService.PricesOf(found));
             if (!created.IsSuccess)
             {
                 return Result<Dictionary<Guid, Guid>>.Failure(created.Error!);
             }
 
-            found.ForEach(l => targets.Add(l.Id, created.Value![KeyOf(l)]));
+            found.ForEach(l => targets.Add(l.Id, created.Value![OpeningBalanceService.KeyOf(l)]));
         }
 
         var moved = lines.Where(l => l.Direction == Direction.Reclassify).ToList();

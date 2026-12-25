@@ -131,6 +131,7 @@ Codes do not change with language. Never echo patient medical values, credential
 | `COMMON.VALIDATION_FAILED` | 400 (422 only where a specification says so) | Generic request validation; `errors` contains field-specific codes. |
 | `COMMON.NOT_FOUND` | 404 | Resource absent or in another organization, or unknown route. |
 | `COMMON.METHOD_NOT_ALLOWED` | 405 | The route exists, but not with this method (added 2026-12-24). |
+| `COMMON.PAYLOAD_TOO_LARGE`, `COMMON.UNSUPPORTED_MEDIA_TYPE` | 413, 415 | Refused by the framework before the endpoint: the body is too large or no JSON (added 2026-12-25). |
 | `COMMON.CONFLICT` | 409 | Generic conflict when no more specific code is registered. |
 | `COMMON.CONCURRENCY_CONFLICT` | 412 | Supplied ETag is stale. |
 

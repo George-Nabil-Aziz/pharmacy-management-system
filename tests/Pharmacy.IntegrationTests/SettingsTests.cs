@@ -213,4 +213,15 @@ public sealed class SettingsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         original["taxes"][0].GetProperty("taxAmount").GetDecimal().Should().Be(1.4m);
         await drawer.SoldAsync(13, SaleData.Line(medicine)); // 11.40 and 14%: the new mode does apply to new sales
     }
+
+    [Theory] // FR-10-037: a value that cannot be read back would stop every operation that needs it
+    [InlineData("CashVarianceTolerance", "5.00\n")]
+    [InlineData("ReceiptFooterAr", "a\0b")]
+    public async Task A_value_that_could_not_be_read_again_is_refused(string key, string value)
+    {
+        var refused = await PatchAsync(pharmacy.Owner, Branch, (key, value));
+
+        refused.Status.Should().Be(400, refused.Text);
+        (await Reader.GetAsync(PharmacySettings.CashVarianceTolerance, pharmacy.OrganizationId, pharmacy.BranchId, CancellationToken.None)).Should().Be(5);
+    }
 }
