@@ -36,9 +36,9 @@ export function Movements({ branchId, caption, empty, rows, withBatch = true }: 
   };
   const source = (m: Movement) => {
     const path = pathOf({ type: m.sourceDocumentType, id: m.sourceDocumentId }, branchId);
-    const name = m.sourceDocumentNumber ? <bdi dir="ltr">{m.sourceDocumentNumber}</bdi> : t(`documents.${m.sourceDocumentType}`);
+    const name = m.sourceDocumentNumber ? <bdi dir="ltr" className="whitespace-nowrap">{m.sourceDocumentNumber}</bdi> : t(`documents.${m.sourceDocumentType}`);
     return path ? (
-      <Link to={path} className="whitespace-nowrap text-accent underline">
+      <Link to={path} className="text-accent underline">
         {name}
       </Link>
     ) : (
