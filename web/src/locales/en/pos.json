@@ -138,6 +138,7 @@
     "pharmacistNext": "A pharmacist must then approve this with their own password.",
     "restricted": "details only for a pharmacist",
     "disclaimer": "Decision support only: exactly the same ingredient, no related substances.",
+    "hasAllergies": "This patient has allergies. Read their record or ask a pharmacist before selling this.",
     "noIngredients": "No ingredient data, so not checked:",
     "freeText_zero": "{{number}} allergies of the patient are written as text and were not compared. A pharmacist must read them in the patient's record.",
     "freeText_one": "{{number}} allergy of the patient is written as text and was not compared. A pharmacist must read it in the patient's record.",

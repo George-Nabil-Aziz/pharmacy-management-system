@@ -32,7 +32,7 @@ Each has a test that failed before. Most were found by reading, some need a prog
 | A job that timed out stopped all jobs after it | `JobSchedulerTests.A_job_that_times_out_does_not_stop_the_others` |
 | The strength text of a medicine stayed old when two ingredients had the same position | `CatalogCompositionTests.Rows_with_the_same_position_…` |
 | The sign-in page appeared although the session was alive, when the server restarted or refused a renewal (30 page loads in a minute). Now the page says so and offers to try again | `App.test.tsx`, *offers to try again when the session cannot be checked* |
-| On a phone the menu filled the first screen of every page; now a button opens it | `pages.e2e.ts` opens the 30 pages of these modules in both languages, on a desktop and a phone |
+| On a phone the menu filled the first screen of every page (`main` corrected it at the same time; its version is kept) | `pages.e2e.ts` opens the 30 pages of these modules in both languages, on a desktop and a phone |
 | A reconciliation run on demand was not audited unless it found something (SPEC-04 §17) | `InventoryReconciliationTests.A_run_on_demand_is_audited` |
 
 Known and not corrected, because it is far from real use: more than 2,147,483,647 base units of one medicine overflow, and a branch code that is changed in the same instant as the very first document may leave the old code in that number.

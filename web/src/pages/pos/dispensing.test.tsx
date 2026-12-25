@@ -38,7 +38,7 @@ beforeEach(() => {
   localStorage.removeItem(cartKey('u1', 'b1'));
   forgetCarts();
   vi.stubGlobal('print', vi.fn());
-  check = { mode: 'Warn', matches: [], unmatchedFreeTextAllergyCount: 0, medicinesWithoutIngredients: [], canAcknowledge: true, requiredOverride: null };
+  check = { mode: 'Warn', allergyStatus: 'Unknown', matches: [], unmatchedFreeTextAllergyCount: 0, medicinesWithoutIngredients: [], canAcknowledge: true, requiredOverride: null };
   api.on('GET /branches/b1/cash-sessions/current', () => ({ body: { id: 'c1', userId: 'u1', userName: 'منى', status: 'Open', openedAt: '2026-12-24T08:00:00Z', openingBusinessDate: '2026-12-24', openingFloat: 0 } }));
   api.on('GET /branches/b1/settings', () => ({ body: { items: [{ key: 'EnforcePrescriptionForRxOnly', value: true }] } }));
   api.on(`GET ${POS}/medicines/search`, ({ url }) => ({ body: { items: url.searchParams.get('q')!.startsWith('con') ? [rxOnly] : [amoxil] } }));
@@ -207,6 +207,17 @@ describe('allergy alert', () => {
     await linkPatient();
     expect(await screen.findByText(/1 allergy of the patient is written as text/)).toBeInTheDocument();
     expect(screen.getByText(/No ingredient data, so not checked/)).toHaveTextContent('Amoxil 500mg');
+    await payable();
+  });
+
+  // Not for every patient: cosmetics have no ingredients, and a warning on each of them would soon be ignored.
+  it('warns clearly about an unchecked medicine when the patient has allergies', async () => {
+    check = { ...check, allergyStatus: 'HasAllergies', medicinesWithoutIngredients: ['m1'] };
+    await open(pharmacist);
+    await add('amo', /Amoxil/);
+    await linkPatient();
+    const text = await screen.findByText(/No ingredient data, so not checked/);
+    expect(text.closest('[role="alert"], [role="status"]')).toHaveTextContent('This patient has allergies.');
     await payable();
   });
 
