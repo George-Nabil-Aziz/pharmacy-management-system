@@ -63,6 +63,8 @@
 
 ## 3. Data and environment
 
+> **As built (2026-12-25).** `npm run e2e` in `web` (once before: `npx playwright install chromium`; the server of `tools/db-local` must be running). It creates the database `pharmacy_e2e` again, provisions the pharmacy with the command of the deployment, builds the web application and the API, and serves the build with `vite preview`, so the content security policy applies. Every journey is one test that runs in the projects `ar` and `en`; an error of the page or a violation of that policy fails it. E2E-01 to E2E-04 exist. `web/tests/e2e/pharmacy.ts` has what a new journey needs: `journey.user(role)`, `journey.signIn`, elements by their text key, `api`, `createMedicine`, `createSupplier`, `scan`, `lastEmail`. The variables of `web/tests/e2e/environment.ts` change ports and database, and `PHARMACY_E2E_BUILT=1` skips both builds. There is no demo dataset and no time travel yet.
+
 - Nightly re-seed of the demo dataset. Each journey creates its own medicines and batches through API helpers, with a unique run suffix, so journeys can run in parallel without collisions.
 - The clock is controlled through a test-only time-travel endpoint, enabled only in E2E builds. It is used for the next-day dispensing in E2E-11 and the nightly jobs in E2E-16.
 - Printing is captured by intercepting the print preview HTML, and assertions are made on content: Arabic text, totals, invoice number, the "COPY" marking.

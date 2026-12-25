@@ -1,20 +1,20 @@
 import { PASSWORD } from './environment.ts';
-import { api, branchId, expect, lastEmail, ownerToken, test, unique } from './pharmacy.ts';
+import { api, branchId, expect, lastEmail, test, unique } from './pharmacy.ts';
 
 test('E2E-01 sign in, go on after a pause, sign out, and a locked account', async ({ journey, page }) => {
   const cashier = await journey.user('CASHIER');
   await journey.signIn(cashier.email);
   await expect(page.locator('html')).toHaveAttribute('dir', journey.language === 'ar' ? 'rtl' : 'ltr');
-  await expect(page.getByText(cashier.fullName)).toBeVisible();
+  await expect(page.getByRole('banner').getByText(cashier.fullName)).toBeVisible();
 
   // After a pause the access token has expired: the server refuses it, and the page gets a new one without a sign-in.
   let refusals = 0;
-  await page.route('**/api/v1/catalog/medicines?*', async (route) => {
+  await page.route(/\/api\/v1\/catalog\/medicines(\?|$)/, async (route) => {
     const headers = route.request().headers();
     await route.continue(refusals++ === 0 ? { headers: { ...headers, authorization: 'Bearer expired' } } : {});
   });
   const refreshed = page.waitForResponse('**/api/v1/auth/refresh');
-  const refused = page.waitForResponse((r) => r.url().includes('/catalog/medicines?') && r.status() === 401);
+  const refused = page.waitForResponse((r) => /\/catalog\/medicines(\?|$)/.test(r.url()) && r.status() === 401);
   await journey.menu('medicines').click();
   await refused;
   expect((await refreshed).status()).toBe(200);
@@ -47,15 +47,16 @@ test('E2E-02 the owner sets up the branch and invites a cashier, who signs in', 
 
   await journey.menu('branchSettings').click();
   const days = journey.field('settings:names.NearExpiryThresholdDays');
-  const wanted = journey.language === 'ar' ? '60' : '75'; // both runs change the only branch
-  await days.fill(wanted);
+  const wanted = Number(await days.inputValue()) === 60 ? 75 : 60; // both runs change the only branch
+  await days.fill(String(wanted));
   await journey.button('common:save').click();
   await expect(journey.text('common:saved')).toBeVisible();
-  await page.reload();
-  await expect(days).toHaveValue(/^\d+$/);
-  const url = `/branches/${await branchId()}/settings`;
-  const audit = await api<{ items: unknown[] }>(await ownerToken(), 'GET', url);
-  expect(JSON.stringify(audit)).toContain('NearExpiryThresholdDays');
+  // The entry of this owner, because the run in the other language may have changed the value again.
+  const day = new Date();
+  const [from, to] = [-1, 1].map((n) => new Date(day.getTime() + n * 86_400_000).toISOString().slice(0, 10));
+  const { items: entries } = await api<{ items: { id: string }[] }>(owner.token, 'GET', `/audit/logs?from=${from}&to=${to}&eventCodes=SETTINGS.BRANCH_SETTING_CHANGED&actorUserId=${owner.id}&branchId=${await branchId()}`);
+  expect(entries).toHaveLength(1);
+  expect(JSON.stringify(await api(owner.token, 'GET', `/audit/logs/${entries[0].id}`))).toContain(String(wanted));
 
   const email = `cashier${unique()}@example.eg`;
   await journey.menu('users').click();
@@ -81,8 +82,10 @@ test('E2E-02 the owner sets up the branch and invites a cashier, who signs in', 
   await expect(journey.text('auth:invitation.done')).toBeVisible();
   await journey.link('auth:login.title').click();
   await journey.submitSignIn(email, 'Delta-Clinic-77');
-  await expect(page.getByText('Mona Cashier')).toBeVisible();
+  await expect(page.getByRole('banner').getByText('Mona Cashier')).toBeVisible();
   await expect(page.getByRole('banner').getByText('الفرع الرئيسي')).toBeVisible();
+  // The language of the invitation is that of the e-mails; the pages start in the language of the pharmacy (FR-10-043).
+  if (journey.language === 'en') await page.getByRole('button', { name: 'English' }).click();
   await expect(journey.menu('pos')).toBeVisible();
   await expect(journey.menu('users')).toHaveCount(0);
 });

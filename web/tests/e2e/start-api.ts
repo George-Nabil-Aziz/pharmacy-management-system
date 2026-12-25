@@ -35,7 +35,7 @@ const env = {
 const run = (...args: string[]) => {
   if (spawnSync('dotnet', args, { cwd: project, env, stdio: 'inherit' }).status !== 0) process.exit(1);
 };
-run('build', '--nologo', '-v', 'q');
+if (!process.env.PHARMACY_E2E_BUILT) run('build', '--nologo', '-v', 'q');
 const host = path.join(project, 'bin/Debug/net10.0/Pharmacy.Host.dll');
 run(host, 'provision', definition);
 const api = spawn('dotnet', [host], { cwd: project, env, stdio: 'inherit' });
