@@ -2,7 +2,20 @@
 
 **Date:** 2026-12-25 · **Covers:** T-9.2, gate G9 at the MVP profile · **Plan:** [PERFORMANCE-TEST-PLAN.md](PERFORMANCE-TEST-PLAN.md) · **Data:** [TEST-DATA-STRATEGY.md](TEST-DATA-STRATEGY.md) §5.1
 
-**Result: gate G9 is not proven yet.** On a computer that was never quiet, 34 of 35 measured limits were met. The sales history search missed its limit (PT-11: 798 ms, limit 500). Under contention nothing was oversold, lost or stored twice and there was no deadlock, but the invoice counter was held longer than the plan allows (estimated 34 ms, limit 20). Repeat section 1 when nothing else runs on the computer, and on the server of the pharmacy, before the gate is closed.
+**Result: every limit was met on the development computer with the database setting that `install.ps1` makes** (section 4), in the calmest run (other programs at 30 to 45% of the processors). Contention: every assertion held, also the invoice counter (12.4 ms, limit 20).
+
+| Calmest run, 2026-12-25, `measure.mjs --full --serial` | Limit p95 ms | p95 ms | Samples |
+|---|---|---|---|
+| POS search / barcode | 300 / 100 | 43 / 24 | 1,794 / 1,747 |
+| Quote / sale, 1 to 7 lines | 300 / 800 | 32 / 72 | 1,063 |
+| FEFO allocation | 50 | 25 | 40 |
+| Stock list | 500 | 309 | 115 |
+| Sales history search (PT-11) | 500 | 238 | 115 |
+| Slowest report of one year | 5,000 | 1,397 | 20 |
+| TS-08-073, extra time for 10 prescription lines | 150 | 28 | 40 pairs |
+| 20 cashiers at once, 20 sales a second | 800 | 34 | 608 |
+
+With the default settings of PostgreSQL, PT-11 missed its limit in every run (section 4). When other programs used all processors, single other limits were missed too. The sections below describe those earlier, disturbed runs. Gate G9 still needs one run on the server of the pharmacy.
 
 ## 1. How to repeat it
 
