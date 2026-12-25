@@ -13,6 +13,14 @@ export async function pages(): Promise<Record<string, string>> {
   const draft = await api<{ id: string }>(token, 'POST', receipts, body);
   const posted = await api<{ id: string }>(token, 'POST', receipts, body);
   await api(token, 'POST', `${receipts}/${posted.id}/post`, undefined, { 'Idempotency-Key': crypto.randomUUID() });
+  const inventory = `/branches/${branch}/inventory`;
+  const opening = await api<{ id: string }>(token, 'POST', `${inventory}/opening-balances`, { lines: [{ medicineId: medicine.id, batchNumber: `C${unique()}`, expiry: line.expiryDate, unitCost: 100, units: 20, sellingPriceOverride: 95 }] });
+  const { items } = await api<{ items: { id: string }[] }>(token, 'GET', `${inventory}/batches?medicineId=${medicine.id}`);
+  const adjustment = { lines: [{ batchId: items[0].id, direction: 'Increase', quantity: 100, reasonCode: 'Other', note: 'Found behind the shelf' }, { newBatch: { medicineId: medicine.id, batchNumber: `D${unique()}`, expiry: line.expiryDate, unitCost: 100 }, quantity: 20, reasonCode: 'FoundStock' }] };
+  const draftAdjustment = await api<{ id: string }>(token, 'POST', `${inventory}/adjustments`, adjustment);
+  const pending = await api<{ id: string }>(token, 'POST', `${inventory}/adjustments`, adjustment);
+  await api(token, 'POST', `${inventory}/adjustments/${pending.id}/submit`, undefined, { 'Idempotency-Key': crypto.randomUUID() });
+  const writeOff = await api<{ id: string }>(token, 'POST', `${inventory}/write-offs`, { type: 'Damaged', lines: [{ batchId: items[0].id, quantity: 1, note: 'Broken during delivery' }] });
   const { userId } = await api<{ userId: string }>(token, 'GET', '/auth/me');
   return {
     home: '/',
@@ -35,6 +43,15 @@ export async function pages(): Promise<Record<string, string>> {
     draftReceipt: `/b/${branch}/procurement/receipts/${draft.id}`,
     postedReceipt: `/b/${branch}/procurement/receipts/${posted.id}`,
     purchaseHistory: `/b/${branch}/procurement/purchase-history`,
+    openingBalances: `/b/${branch}/inventory/opening-balances`,
+    newOpeningBalance: `/b/${branch}/inventory/opening-balances/new`,
+    importOpeningBalance: `/b/${branch}/inventory/opening-balances/import`,
+    draftOpeningBalance: `/b/${branch}/inventory/opening-balances/${opening.id}`,
+    adjustments: `/b/${branch}/inventory/adjustments`,
+    draftAdjustment: `/b/${branch}/inventory/adjustments/${draftAdjustment.id}`,
+    pendingAdjustment: `/b/${branch}/inventory/adjustments/${pending.id}`,
+    writeOffs: `/b/${branch}/inventory/write-offs`,
+    draftWriteOff: `/b/${branch}/inventory/write-offs/${writeOff.id}`,
     users: '/settings/users',
     newUser: '/settings/users/new',
     user: `/settings/users/${userId}`,
