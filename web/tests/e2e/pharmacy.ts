@@ -16,7 +16,7 @@ export interface User {
 }
 
 /** Every journey seems to come from another computer, because sign-ins are limited per address. The API trusts this header from its own computer only. */
-const address = () => `10.${randomInt(1, 250)}.${randomInt(1, 250)}.${randomInt(1, 250)}`;
+export const address = () => `10.${randomInt(1, 250)}.${randomInt(1, 250)}.${randomInt(1, 250)}`;
 
 /** Something that no other journey uses. */
 export const unique = () => randomInt(1e8, 1e9).toString();
@@ -25,10 +25,10 @@ export const unique = () => randomInt(1e8, 1e9).toString();
 export const lastName = () => Array.from({ length: 8 }, () => String.fromCharCode(randomInt(97, 123))).join('').replace(/^./, (c) => c.toUpperCase());
 
 /** Calls the API, to prepare a journey and to check what it did. */
-export async function api<T = Record<string, never>>(token: string | null, method: string, url: string, body?: unknown): Promise<T> {
+export async function api<T = Record<string, never>>(token: string | null, method: string, url: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
   const response = await fetch(`${WEB_URL}/api/v1${url}`, {
     method,
-    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': address(), ...(token && { Authorization: `Bearer ${token}` }) },
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': address(), ...(token && { Authorization: `Bearer ${token}` }), ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await response.text();
