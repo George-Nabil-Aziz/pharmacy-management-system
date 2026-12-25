@@ -4541,7 +4541,8 @@
 1. a pharmacist (with `patients.medical.read`) adds it
 
 *Expected results*
-1. `POST /pos/allergy-check` returns the match, the POS shows a warning that must be acknowledged, the line stores `AllergyWarningAcknowledgedBy`, the read is access-logged, and the sale is not blocked
+1. `POST /pos/allergy-check` returns the match, the POS shows a warning that must be acknowledged, the line stores `AllergyWarningAcknowledgedBy`, the read is access-logged, and the sale is not blocked (amended 2026-12-25: the acknowledgement is required before the sale is recorded and is stored with it, as US-07-07 says
+2. the endpoint is the one of SPEC-07 §10)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -4568,7 +4569,8 @@
 1. the allergy check endpoint is called
 
 *Expected results*
-1. the response is 403 `IDENTITY.PERMISSION_DENIED`, the POS shows "Allergy check requires a pharmacist", and the sale proceeds (amended 2026-12-24: common error codes)
+1. the response is 403 `IDENTITY.PERMISSION_DENIED`, the POS shows "Allergy check requires a pharmacist", and the sale proceeds (amended 2026-12-25: US-07-07-AC4 and AC6 win
+2. the cashier sees the ingredient without details, and the sale proceeds after a pharmacist approved it) (amended 2026-12-24: common error codes)
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 

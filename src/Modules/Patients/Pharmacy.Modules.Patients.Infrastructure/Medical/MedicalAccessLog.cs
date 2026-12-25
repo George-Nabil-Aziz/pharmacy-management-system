@@ -12,7 +12,11 @@ using Pharmacy.Modules.Patients.Contracts;
 namespace Pharmacy.Modules.Patients.Infrastructure.Medical;
 
 /// <summary>Who asks for medical data, from which branch and through which endpoint.</summary>
-public sealed record MedicalAccess(Actor Actor, Guid? BranchId, string Endpoint);
+public sealed record MedicalAccess(Actor Actor, Guid? BranchId, string Endpoint)
+{
+    /// <summary><c>View</c> or <c>AllergyCheck</c>.</summary>
+    public string AccessType { get; init; } = "View";
+}
 
 public sealed record AccessLogQuery(string? Category, Guid? UserId, DateTimeOffset? From, DateTimeOffset? To, string? Cursor, int? Limit);
 
@@ -48,8 +52,8 @@ public sealed partial class MedicalAccessLog(Db db, IBranchDirectory branches, T
         {
             await s.ExecuteAsync("""
                 INSERT INTO patients.patient_access_logs (id, organization_id, patient_id, user_id, user_name, branch_id, access_type, data_categories, endpoint, trace_id, occurred_at)
-                VALUES (@id, @o, @p, @u, @name, @branch, 'View', @categories, @endpoint, @trace, @now)
-                """, ("id", Guid.CreateVersion7()), ("o", actor.OrganizationId), ("p", patientId), ("u", actor.UserId), ("name", actor.FullName), ("branch", access.BranchId),
+                VALUES (@id, @o, @p, @u, @name, @branch, @type, @categories, @endpoint, @trace, @now)
+                """, ("id", Guid.CreateVersion7()), ("o", actor.OrganizationId), ("p", patientId), ("u", actor.UserId), ("name", actor.FullName), ("branch", access.BranchId), ("type", access.AccessType),
                 ("categories", categories), ("endpoint", access.Endpoint), ("trace", actor.CorrelationId), ("now", clock.GetUtcNow()));
             await s.AuditAsync(actor, "PATIENTS.MEDICAL_DATA_READ", "Patient", patientId, after: new { sections = categories }, branchId: access.BranchId); // FR-10-007
             return null;
@@ -64,9 +68,15 @@ public sealed partial class MedicalAccessLog(Db db, IBranchDirectory branches, T
     public async Task<bool> TryRecordAsync(DbTransaction transaction, PrescriptionAccess access, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(access);
-        var none = new HashSet<string>();
-        var actor = new Actor(access.UserId, access.OrganizationId, Guid.Empty, access.UserName, none, none, false, [], false, access.TraceId);
+        var actor = ActorOf(access.OrganizationId, access.UserId, access.UserName, access.TraceId);
         return await WriteAsync(DbSession.Join(transaction, cancellationToken), new MedicalAccess(actor, access.BranchId, access.Endpoint), access.PatientId, Prescriptions) is null;
+    }
+
+    /// <summary>The user another module works for. Only for the log: it has no permissions.</summary>
+    internal static Actor ActorOf(Guid organizationId, Guid userId, string userName, string traceId)
+    {
+        var none = new HashSet<string>();
+        return new Actor(userId, organizationId, Guid.Empty, userName, none, none, false, [], false, traceId);
     }
 
     /// <summary>Entries of one patient, newest first (FR-07-019). Reading them is itself audited.</summary>

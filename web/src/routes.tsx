@@ -42,13 +42,24 @@ const PrescriptionsPage = lazyPage(() => import('./pages/prescriptions/Prescript
 const NewPrescriptionPage = lazyPage(() => import('./pages/prescriptions/NewPrescriptionPage'), 'NewPrescriptionPage');
 const PrescriptionPage = lazyPage(() => import('./pages/prescriptions/PrescriptionPage'), 'PrescriptionPage');
 const VerifyPrescriptionPage = lazyPage(() => import('./pages/prescriptions/VerifyPrescriptionPage'), 'VerifyPrescriptionPage');
+const RegisterPage = lazyPage(() => import('./pages/prescriptions/RegisterPage'), 'RegisterPage');
 const PrescribersPage = lazyPage(() => import('./pages/prescriptions/PrescribersPage'), 'PrescribersPage');
 const PosPage = lazyPage(() => import('./pages/pos/PosPage'), 'PosPage');
 const SalesPage = lazyPage(() => import('./pages/sales/SalesPage'), 'SalesPage');
 const SalePage = lazyPage(() => import('./pages/sales/SalePage'), 'SalePage');
+const NewReturnPage = lazyPage(() => import('./pages/returns/NewReturnPage'), 'NewReturnPage');
+const ReturnsPage = lazyPage(() => import('./pages/returns/ReturnsPage'), 'ReturnsPage');
+const ReturnPage = lazyPage(() => import('./pages/returns/ReturnPage'), 'ReturnPage');
+const InspectionPage = lazyPage(() => import('./pages/returns/InspectionPage'), 'InspectionPage');
 const CashSessionsPage = lazyPage(() => import('./pages/cash/CashSessionsPage'), 'CashSessionsPage');
 const CashSessionPage = lazyPage(() => import('./pages/cash/CashSessionPage'), 'CashSessionPage');
 const CloseSessionPage = lazyPage(() => import('./pages/cash/CloseSessionPage'), 'CloseSessionPage');
+const DailySalesPage = lazyPage(() => import('./pages/reports/DailySalesPage'), 'DailySalesPage');
+const ProfitPage = lazyPage(() => import('./pages/reports/ProfitPage'), 'ProfitPage');
+const CashDifferencesPage = lazyPage(() => import('./pages/reports/CashDifferencesPage'), 'CashDifferencesPage');
+const ClosedSessionPage = lazyPage(() => import('./pages/reports/ClosedSessionPage'), 'ClosedSessionPage');
+const StockValuePage = lazyPage(() => import('./pages/reports/StockValuePage'), 'StockValuePage');
+const ExpiringStockPage = lazyPage(() => import('./pages/reports/ExpiringStockPage'), 'ExpiringStockPage');
 
 /** A page for users with one permission. */
 const only = (permission: string, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
@@ -96,12 +107,23 @@ export const routes: RouteObject[] = [
               only('prescriptions.prescriptions.read', '/b/:branchId/prescriptions/:prescriptionId', <PrescriptionPage />),
               only('prescriptions.prescriptions.verify', '/b/:branchId/prescriptions/:prescriptionId/verify', <VerifyPrescriptionPage />),
               only('prescriptions.prescriptions.read', '/prescribers', <PrescribersPage />),
+              only('prescriptions.controlled-register.read', '/b/:branchId/controlled-register', <RegisterPage />),
               only('sales.pos.sell', '/b/:branchId/pos', <PosPage />),
               only('sales.sales.read', '/b/:branchId/sales', <SalesPage />),
               only('sales.sales.read', '/b/:branchId/sales/:saleId', <SalePage />),
+              only('sales.returns.create', '/b/:branchId/sales/:saleId/return', <NewReturnPage />),
+              only('sales.sales.read', '/b/:branchId/returns', <ReturnsPage />),
+              only('sales.returns.inspect', '/b/:branchId/returns/inspection', <InspectionPage />),
+              only('sales.sales.read', '/b/:branchId/returns/:returnId', <ReturnPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions', <CashSessionsPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId', <CashSessionPage />),
               only('sales.cash-sessions.open-close', '/b/:branchId/cash-sessions/:sessionId/close', <CloseSessionPage />),
+              only('reports.sales.read', '/b/:branchId/reports/sales', <DailySalesPage />),
+              only('reports.finance.read', '/b/:branchId/reports/profit', <ProfitPage />),
+              only('reports.finance.read', '/b/:branchId/reports/cash-sessions', <CashDifferencesPage />),
+              only('reports.finance.read', '/b/:branchId/reports/cash-sessions/:sessionId', <ClosedSessionPage />),
+              only('reports.inventory.read', '/b/:branchId/reports/stock', <StockValuePage />),
+              only('reports.inventory.read', '/b/:branchId/reports/expiry', <ExpiringStockPage />),
               only('identity.users.read', '/settings/users', <UsersPage />),
               only('identity.users.create', '/settings/users/new', <NewUserPage />),
               only('identity.users.read', '/settings/users/:userId', <UserPage />),

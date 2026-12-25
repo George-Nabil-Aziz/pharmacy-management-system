@@ -49,6 +49,8 @@ export interface SaleLine {
   taxAmount: number;
   totalAmount: number;
   returnedQuantityBaseUnits: number;
+  /** The prescription item it was dispensed for, with what remained of it after the sale. */
+  prescription: { itemId: string; prescriptionNumber: string; remainingBaseUnits: number } | null;
   batches: SaleBatch[];
   cogs?: number;
   grossProfit?: number;
@@ -74,6 +76,7 @@ export interface Sale {
   cashierUserId: string;
   cashierName: string;
   cashSessionId: string;
+  patient: { id: string; fullName: string } | null;
   pricesIncludeTax: boolean;
   grossAmount: number;
   lineDiscountTotal: number;
@@ -87,6 +90,8 @@ export interface Sale {
   void: { voidedAt: string; reason: string } | null;
   lines: SaleLine[];
   payments: SalePayment[];
+  /** Also the ones that wait for an approval or were rejected. */
+  returns: { id: string; returnNumber: string | null; status: 'PendingApproval' | 'Completed' | 'Rejected'; businessDate: string; refundTotal: number }[];
   /** `copyNumber` 0 is the original. */
   prints: { copyNumber: number; format: (typeof FORMATS)[number]; language: Language; printedAt: string }[];
   cogs?: number;

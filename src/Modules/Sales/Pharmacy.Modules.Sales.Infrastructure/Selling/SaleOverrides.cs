@@ -2,6 +2,7 @@ using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Identity.Contracts;
+using Pharmacy.Modules.Patients.Contracts;
 using Pharmacy.Modules.Sales.Domain;
 
 namespace Pharmacy.Modules.Sales.Infrastructure.Selling;
@@ -18,6 +19,11 @@ public sealed record SaleOverrideRequest(string Permission, string ContextType, 
 
     internal static SaleOverrideRequest RefundMethod(Guid saleId, IReadOnlyList<Refund> refunds)
         => new(ReturnApprove, OverrideContexts.RefundMethod, SaleOverrideContext.Hash(SaleOverrideContext.RefundText(saleId, refunds)));
+
+    /// <summary>By somebody who may acknowledge allergy alerts: exactly these alerts of this patient, for these reasons.</summary>
+    internal static SaleOverrideRequest Allergies(Guid patientId, IEnumerable<AllergyAcknowledgement> acknowledgements)
+        => new("patients.allergy-alerts.acknowledge", OverrideContexts.AllergyAcknowledgement, SaleOverrideContext.Hash(SaleOverrideContext.AllergyText(
+            patientId, acknowledgements.Select(a => (a.MedicineId, a.AllergyId, a.ReasonCode ?? "", Text.Clean(a.ReasonText))))));
 
     /// <summary>The refusal that tells the POS which approval would help.</summary>
     internal Error AddTo(Error error) => error with { Extensions = new Dictionary<string, object?> { ["requiredOverride"] = this } };

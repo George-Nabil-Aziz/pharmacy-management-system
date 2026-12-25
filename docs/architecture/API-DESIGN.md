@@ -392,6 +392,8 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 | Method | Path | Permission | Idempotent |
 |---|---|---|---|
 | GET | `/api/v1/branches/{branchId}/reports/...`, `/api/v1/reports/...`, `/api/v1/dashboard` | `reports.sales.read`, `reports.inventory.read`, `reports.finance.read`, `reports.organization.read` as specified | No |
+| GET | `/api/v1/branches/{branchId}/reports/{sales/daily,profit,cash-reconciliation,inventory/valuation,inventory/near-expiry}` (as built 2026-12-24; answer `{ meta, items, totals, page, pageSize, totalCount }`, or a CSV file with `format=csv`) | `reports.sales.read`; `reports.finance.read` (profit, cash); `reports.inventory.read` (inventory); CSV also `reports.export` | No |
+| GET | `/api/v1/branches/{branchId}/reports/cash-sessions/{sessionId}` (as built 2026-12-24; the report of SPEC-06) | own closed session: `sales.cash-sessions.open-close`; others: `sales.cash-sessions.manage` or `reports.finance.read` | No |
 | POST, GET | `/api/v1/report-exports[/{exportId}[/{download}]]` | `reports.export` + report permission; requester only for status/download | Optional key on request |
 | GET, POST, PUT | `/api/v1/expense-categories[/{id}]`, `/api/v1/branches/{branchId}/expenses[/{expenseId}/...]` | `finance.expenses.manage`, `finance.cash.manage`, `finance.expenses.approve` | **Yes** for expense create/reverse/approve/reject; ETag on category rename |
 | POST | `/api/v1/branches/{branchId}/reports/projections/rebuild` | `reports.projections.manage` | **Yes** |

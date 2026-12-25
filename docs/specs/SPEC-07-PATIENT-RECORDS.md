@@ -324,7 +324,7 @@ The optional `Idempotency-Key` is not read in the first release. `DELETE` on a p
 | GET | `/api/v1/patients/{patientId}/allergy-acknowledgements` | Acknowledgement history | `patients.medical.read` | — |
 | GET | `/api/v1/patients/{patientId}/timeline` | Interaction timeline (cursor) | `patients.profiles.read` (+ `patients.medical.read` for medical events) | — |
 | GET | `/api/v1/patients/{patientId}/access-logs` | Access log (cursor) | `patients.access-logs.read` | — |
-| POST | `/api/v1/branches/{branchId}/patients/{patientId}/allergy-checks` | Allergy check for medicine ids | `sales.pos.sell` or `prescriptions.dispense` | — |
+| POST | `/api/v1/branches/{branchId}/patients/{patientId}/allergy-checks` | Allergy check for medicine ids; with `acknowledgements` it also returns the `requiredOverride` a sale would need (2026-12-25) | `sales.pos.sell` (dispensing is always a sale) | — |
 | GET | `/api/v1/patients/duplicate-candidates` | Duplicate candidate pairs | `patients.profiles.merge` | — |
 | POST | `/api/v1/patients/{targetPatientId}/merge` | Merge `sourcePatientId` into target | `patients.profiles.merge` | **Required** |
 | POST · GET | `/api/v1/patients/{patientId}/exports` · `/exports/{exportId}` | Request export · status + download URL | `patients.data.export` | **Required** (POST) |

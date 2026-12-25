@@ -50,7 +50,13 @@ const discountBody = (d: Discount | null) => (d ? { type: d.type, value: d.value
 /** The cart as both the quote and the sale send it. */
 export const cartBody = (cart: Cart) => ({
   cartId: cart.id,
-  lines: cart.lines.map((l) => ({ medicineId: l.medicine.id, unit: l.unit, quantity: l.quantity, discount: discountBody(l.discount) })),
+  lines: cart.lines.map((l) => ({
+    medicineId: l.medicine.id,
+    unit: l.unit,
+    quantity: l.quantity,
+    discount: discountBody(l.discount),
+    ...(l.prescription && { prescriptionItemId: l.prescription.itemId, roundingReason: l.prescription.rounding ? 'PackRounding' : null }),
+  })),
   invoiceDiscount: discountBody(cart.invoiceDiscount),
   overrideId: cart.approval?.overrideId ?? null,
   approvedDiscountPercent: cart.approval?.percent ?? null,
@@ -90,7 +96,7 @@ export const isTooOld = (sale: PendingSale) => Date.now() - Date.parse(sale.sent
  */
 export function isRefusal(error: unknown, repeated: boolean): boolean {
   if (!(error instanceof ApiError)) return false;
-  if (error.status === 503 && !repeated) return error.code === 'COMMON.LOCK_TIMEOUT' || error.code === 'COMMON.TRANSIENT_CONFLICT';
+  if (error.status === 503 && !repeated) return ['COMMON.LOCK_TIMEOUT', 'COMMON.TRANSIENT_CONFLICT', 'PATIENTS.ACCESS_LOG_UNAVAILABLE'].includes(error.code);
   if (error.status < 400 || error.status >= 500 || error.code === 'COMMON.UNEXPECTED_RESPONSE') return false;
   return !repeated || !(error.status === 401 || error.status === 429 || error.code.startsWith('IDENTITY.') || error.code.startsWith('ORG.') || error.code === 'COMMON.IDEMPOTENCY_KEY_REUSED');
 }

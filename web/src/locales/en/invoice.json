@@ -27,5 +27,11 @@
   },
   "tendered": "Cash received",
   "change": "Change",
-  "taxIncluded": "Prices include tax."
+  "taxIncluded": "Prices include tax.",
+  "patient": "Patient",
+  "prescription": "Prescription",
+  "remainingTitle": "Remaining to dispense",
+  "returnTitle": "Return receipt",
+  "returnNumber": "Return",
+  "refundTotal": "Refunded"
 }

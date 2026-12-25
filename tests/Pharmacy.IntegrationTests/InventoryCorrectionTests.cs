@@ -194,6 +194,21 @@ public sealed class InventoryCorrectionTests(TestPharmacy pharmacy) : InventoryT
         (rejected["status"].GetString(), rejected["number"].GetString(), rejected["rejectionReason"].GetString()).Should().Be(("Rejected", submitted["number"].GetString(), "Count shows no loss"));
         (await Pharmacy.BalanceAsync(batch)).OnHand.Should().Be(100);
         (await manager.PostAsync($"{Adjustments}/{draft.Id}/approve", key: Key())).Code.Should().Be("INVENTORY.INVALID_STATE_TRANSITION");
+        (await Pharmacy.AuditCountAsync("INVENTORY.ADJUSTMENT_REJECTED", draft.Id)).Should().Be(1);
+    }
+
+    [Fact] // US-10-02-AC3: a write-off has an event of its own
+    public async Task A_rejected_write_off_moves_nothing_and_is_audited()
+    {
+        var batch = await Pharmacy.BatchAsync(await MedicineAsync(), 100, cost: 480);
+        var submitted = await SubmitAsync(WriteOffs, (await DraftAsync(WriteOffs, new { type = "Damaged", lines = new[] { Damaged(batch, 5) } })).Id);
+        submitted["status"].GetString().Should().Be("PendingApproval");
+
+        var rejected = await (await Pharmacy.UserAsync("MANAGER")).PostAsync($"{WriteOffs}/{submitted.Id}/reject", new { reason = "Count shows no loss" }, submitted.ETag);
+
+        rejected["status"].GetString().Should().Be("Rejected");
+        (await Pharmacy.BalanceAsync(batch)).OnHand.Should().Be(100);
+        (await Pharmacy.AuditCountAsync("INVENTORY.WRITE_OFF_REJECTED", submitted.Id)).Should().Be(1);
     }
 
     [Fact] // US-04-12-AC4, TS-04-086
@@ -223,6 +238,7 @@ public sealed class InventoryCorrectionTests(TestPharmacy pharmacy) : InventoryT
         (await Pharmacy.BalanceAsync(batch)).Should().Be((25, 0, 2L, "Active"));
         (await Pharmacy.BalanceAsync(quarantined)).Should().Be((0, 0, 2L, "Quarantined"));
         (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM inventory.stock_movements WHERE source_document_id = @d AND type = 'WriteOffDamaged' AND source_document_type = 'WriteOff'", ("d", posted.Id))).Should().Be(2);
+        (await Pharmacy.AuditCountAsync("INVENTORY.WRITE_OFF_POSTED", posted.Id)).Should().Be(1);
     }
 
     [Fact] // US-04-13-AC2, AC3, AC4, TS-04-090 … TS-04-092

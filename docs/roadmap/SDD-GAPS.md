@@ -21,14 +21,14 @@ Two checks are weaker than a reader may expect:
 
 ## 2. Role grants to decide
 
-The specifications name these grants, but the matrix in the code ([SPEC-01](../specs/SPEC-01-IDENTITY-ACCESS.md) §5.3) does not have them (OD-01-10). Grant, or remove from the specification. `OWNER` has every permission. Granted by the owner on 2026-12-24 and therefore no longer listed: `patients.allergy-alerts.acknowledge` and `sales.returns.inspect` for `PHARMACIST`.
+The specifications name these grants, but the matrix in the code ([SPEC-01](../specs/SPEC-01-IDENTITY-ACCESS.md) §5.3) does not have them (OD-01-10). Grant, or remove from the specification. `OWNER` has every permission. What the owner granted on 2026-12-24 and 2026-12-25 is no longer listed (section 2 of [the decisions](../ASSUMPTIONS-AND-OPEN-DECISIONS.md)).
 
 | Role | Named by a specification, not granted |
 |---|---|
-| `PHARMACIST` | `catalog.reference-data.manage`, `prescriptions.prescribers.manage`, `prescriptions.controlled-register.read`, `prescriptions.interactions.override`, `inventory.batches.override-fefo`, `inventory.batches.quarantine`, `inventory.write-offs.create`, `inventory.stock.read-other-branches`, `procurement.suppliers.read`, `procurement.receipts.read`, `procurement.receipts.create`, `procurement.receipts.post`, `reports.inventory.read` |
-| `CASHIER` | `patients.profiles.manage` |
-| `INVENTORY` | `procurement.supplier-returns.read`, `inventory.reorder-settings.manage`, `inventory.stock.read-other-branches`, `catalog.costs.read` |
-| `ACCOUNTANT` | `procurement.receipts.read`, `procurement.supplier-invoices.read`, `procurement.supplier-returns.read`, `procurement.supplier-ledger.read`, `procurement.supplier-ledger.manage`, `sales.sales.read-cost`, `catalog.costs.read`, `catalog.medicines.export`, `reports.organization.read`, `finance.expenses.approve`, `inventory.batches.read` |
+| `PHARMACIST` | `catalog.reference-data.manage`, `prescriptions.interactions.override`, `inventory.batches.quarantine`, `inventory.write-offs.create`, `inventory.stock.read-other-branches`, `procurement.suppliers.read`, `procurement.receipts.read`, `procurement.receipts.create`, `procurement.receipts.post` |
+| `CASHIER` | — |
+| `INVENTORY` | `procurement.supplier-returns.read`, `inventory.stock.read-other-branches`, `catalog.costs.read` |
+| `ACCOUNTANT` | `procurement.supplier-invoices.read`, `procurement.supplier-returns.read`, `procurement.supplier-ledger.read`, `procurement.supplier-ledger.manage`, `catalog.medicines.export`, `reports.organization.read`, `finance.expenses.approve`, `inventory.batches.read` |
 | `MANAGER` | `catalog.medicines.import`, `catalog.costs.read`, `prescriptions.prescriptions.create`, `prescriptions.prescriptions.cancel`, `prescriptions.prescribers.manage`, `prescriptions.controlled-register.read`, `finance.expenses.approve`, `org.branches.update`, `notifications.customer.manage` |
 
 The matrix also gives some roles more than the specifications name: `MANAGER` has every inventory, procurement and sales permission (for example opening balances and supplier payments) and `patients.medical.read`; `OWNER` can verify prescriptions and dispense controlled medicines.

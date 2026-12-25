@@ -379,6 +379,8 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 52d | `PRESCRIPTIONS.ATTACHMENT_INFECTED` | SPEC-08 | Malware found by the scan; the file is deleted (FR-08-012). Actor: the system | prescription id, attachment id, name of the malware | PHI |
 | 53 | `PRESCRIPTIONS.DISPENSED` | SPEC-08 | Dispensing event | prescription item id, sale line id, batch id, quantity, pharmacist id | PHI |
 | 54 | `PRESCRIPTIONS.CONTROLLED_DISPENSED` | SPEC-08 | Controlled-medicine dispensing (REG-02) | as #53 + register entry id | PHI |
+| 54a | `PRESCRIPTIONS.CONTROLLED_REGISTER_EXPORTED` | SPEC-08 | Register of controlled medicines exported | branch id, period, medicine id?, format, row count | PHI |
+| 54b | `SALES.RX_ONLY_SOLD_WITHOUT_PRESCRIPTION` | SPEC-08 | Prescription-only line sold without a prescription while `EnforcePrescriptionForRxOnly` is off (FR-08-035) | sale id, invoice number, sale line id, medicine id, quantity | PHI |
 | 55 | `PRESCRIPTIONS.OCR_SUGGESTION_ACCEPTED` | SPEC-08 | Pharmacist accepts/edits OCR suggestions | extraction id, fields accepted/modified/rejected counts | PHI |
 | 56 | `SETTINGS.ORGANIZATION_SETTING_CHANGED` / `SETTINGS.BRANCH_SETTING_CHANGED` | SPEC-10 | Settings change | key, before, after, branch id? | CFG |
 | 57 | `NOTIFICATIONS.RULE_CHANGED` | SPEC-10 | Notification rule changed | type, branch id?, diff | CFG |
@@ -449,6 +451,7 @@ Scope: `Organization` (organization only), `Branch` (branch only; default from r
 | `DefaultLanguage` | Organization | enum `ar`,`en` | `ar` | — | SPEC-10 | `settings.organization.manage` |
 | `DigitStyle` | Organization | enum `Latn`,`Arab` | `Latn` | Applies to `ar` UI only | SPEC-10 | `settings.organization.manage` |
 | `DateFormat` | Organization | enum `dd/MM/yyyy`,`yyyy-MM-dd` | `dd/MM/yyyy` | — | SPEC-10 | `settings.organization.manage` |
+| `ReportWeekStartDay` | Organization | enum `Saturday`,`Sunday` | `Saturday` | OD-09-02 | SPEC-09 | `settings.organization.manage` |
 | `TimeFormat` | Organization | enum `H12`,`H24` | `H12` | — | SPEC-10 | `settings.organization.manage` |
 | `MedicineNameDisplay` | Organization | enum `EnglishPrimary`,`UiLanguagePrimary` | `EnglishPrimary` | — | SPEC-10 | `settings.organization.manage` |
 | `EnforcePrescriptionForRxOnly` | Organization | bool | `true` | REG-01 | SPEC-08 | `settings.organization.manage` |

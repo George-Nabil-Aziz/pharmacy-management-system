@@ -59,12 +59,12 @@ Builds medication history (SPEC-07) and provides allergy decision support at the
 ### US-06-25-AC3: Allergy warning with acknowledgement
 - **Given** P has a recorded allergy to "Amoxicillin" and the cart contains a medicine with active ingredient Amoxicillin
 - **When** a pharmacist (with `patients.medical.read`) adds it
-- **Then** `POST /pos/allergy-check` returns the match, the POS shows a warning that must be acknowledged, the line stores `AllergyWarningAcknowledgedBy`, the read is access-logged, and the sale is not blocked
+- **Then** `POST /pos/allergy-check` returns the match, the POS shows a warning that must be acknowledged, the line stores `AllergyWarningAcknowledgedBy`, the read is access-logged, and the sale is not blocked (amended 2026-12-25: the acknowledgement is required before the sale is recorded and is stored with it, as US-07-07 says; the endpoint is the one of SPEC-07 §10)
 
 ### US-06-25-AC4: No medical read permission
 - **Given** a cashier without `patients.medical.read`
 - **When** the allergy check endpoint is called
-- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`, the POS shows "Allergy check requires a pharmacist", and the sale proceeds (amended 2026-12-24: common error codes)
+- **Then** the response is 403 `IDENTITY.PERMISSION_DENIED`, the POS shows "Allergy check requires a pharmacist", and the sale proceeds (amended 2026-12-25: US-07-07-AC4 and AC6 win; the cashier sees the ingredient without details, and the sale proceeds after a pharmacist approved it) (amended 2026-12-24: common error codes)
 
 ### US-06-25-AC5: Patient of another organization
 - **Given** a `patientId` of another organization in the sale request

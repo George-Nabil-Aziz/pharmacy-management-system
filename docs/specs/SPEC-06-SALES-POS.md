@@ -311,7 +311,7 @@ sequenceDiagram
     UI->>UI: Clear cart, print original receipt
 ```
 
-**As built (2026-12-24).** The approval of a manager is locked and used after the batch balances and before the invoice number, because the discount percentage is known only with the prices of the batches; the diagram and the next paragraph show it earlier. It cannot deadlock, since only the owner of the locked cash session can use it. The step "linked prescription items" does not exist yet: prescription-only medicines (while `EnforcePrescriptionForRxOnly` is on) are refused with `SALES.PRESCRIPTION_REQUIRED` and controlled ones with `SALES.CONTROLLED_DISPENSE_FORBIDDEN` until dispensing is built (T-6.7). There is no outbox message.
+**As built (2026-12-24).** The approval of a manager is locked and used after the batch balances and before the invoice number, because the discount percentage is known only with the prices of the batches; the diagram and the next paragraph show it earlier. It cannot deadlock, since only the owner of the locked cash session can use it. After the cash session come the linked prescriptions with their items, then the patient (shared lock) with the allergy check (2026-12-25). The register of controlled medicines is locked after the invoice number, before the stock for its balance is read. There is no outbox message.
 
 **Lock order (all sales-module write operations):** IdempotencyRecord → Sale (void/return only) → CashSession → ManagerOverride → PrescriptionItems (id asc) → BatchBalances (batch id asc) → DocumentSequence. The `DocumentSequence` lock is taken last to minimise the time branch-wide numbering is serialised.
 
@@ -464,8 +464,8 @@ All paths prefixed `/api/v1`. Branch-scoped resources use `/branches/{branchId}`
 | GET | `/branches/{branchId}/pos/medicines/{medicineId}/alternatives` | In-stock alternatives (P2) | `sales.pos.sell` | No |
 | POST | `/branches/{branchId}/pos/quote` | Server pricing quote for a cart (no persistence) | `sales.pos.sell` | No (read-only) |
 | POST | `/branches/{branchId}/auth/override` | Manager re-authentication → single-use override (SPEC-01 §10; replaces `/pos/overrides`) | `sales.pos.sell` (requester) + approver scope permission | No (single-use) |
-| POST | `/branches/{branchId}/pos/allergy-check` | Allergy decision support for patient + medicines | `patients.medical.read` | No |
-| GET | `/branches/{branchId}/pos/prescriptions/{prescriptionId}/dispensable` | Remaining dispensable items for cart loading | `prescriptions.dispense` | No |
+| POST | `/branches/{branchId}/pos/allergy-check` | Not built: `/patients/{patientId}/allergy-checks` of SPEC-07 §10 serves the POS (2026-12-25) | `sales.pos.sell` | No |
+| GET | `/branches/{branchId}/pos/prescriptions/{prescriptionId}/dispensable` | Not built: `/prescriptions/{id}/dispensing-context` of SPEC-08 §10 serves the POS (2026-12-25) | `prescriptions.dispense` | No |
 | POST | `/branches/{branchId}/cash-sessions` | Open own cash session | `sales.cash-sessions.open-close` | Required |
 | GET | `/branches/{branchId}/cash-sessions/current` | Current user's open session (no expected cash) | `sales.cash-sessions.open-close` | No |
 | GET | `/branches/{branchId}/cash-sessions?status=&userId=&from=&to=` | List sessions | `sales.cash-sessions.manage` | No |
@@ -685,7 +685,12 @@ Error messages are localized (ar/en) per ADR-009; the POS shows the localized me
 - **Sale with an unknown result** (no answer within 30 s, lost connection, 5xx, answer without an error code): cart, body and key are stored in the browser before sending. The cart is locked, also after a reload and in other windows, and the sale can only be sent again unchanged with the same key. The server's answer or refusal unlocks it. After 23 hours, when the server is about to forget the key, it is no longer sent. "Give up this sale" empties the cart after pointing to the sales history.
 - **After a sale:** invoice number, total and change in large digits. The receipt prints by itself with `AutoPrintReceipt`, on the paper and in the language of the branch settings.
 - **Sales history** (`/b/{branchId}/sales`) and **sale detail:** lines with batches, payments, prints, and costs when the server sends them; print a copy, or choose paper and language. A PDF is made with the print dialog of the browser.
-- **Not there yet:** void, returns, patient link, allergy check, dispensing (T-5.8, T-5.9, T-6.3, T-6.7), batch choice (US-06-15), alternatives and GS1 data (P2). Prescription-only and controlled medicines can be put in the cart, but not paid for.
+- **Patient** (2026-12-25, US-06-25): search by name, phone or code beside the totals, or a new patient with name and phone. The patient is optional, and fixed while the cart has a prescription of theirs.
+- **Allergy alert** (US-07-07): the medicines are checked whenever patient or medicines change. Payment stays closed until every match has a reason and, for a user who may not acknowledge, a pharmacist approved it with their own password. While the check is not available nothing is sold to the patient. Allergies written as text and medicines without ingredient data are named, but do not stop the sale.
+- **Prescription** (US-06-26, US-06-27): "Dispense a prescription" finds it by number or by the linked patient; the page of a prescription opens the POS with it. The cart gets what remains, at most what is in stock. A quantity cannot exceed the rest, and a whole pack for a smaller rest must be confirmed. A medicine that needs a prescription and has none is marked at once, and payment is closed.
+- **Void** (US-06-20) from the sale detail, with a reason; without the permission a manager approves it there.
+- **Returns** (US-06-21 to US-06-24): a return starts from the sale detail with units per batch. The refund is suggested as it was paid and can be divided between cash and card. A return that needs an approval is approved at the POS or sent to a manager, who finds it under `/b/{branchId}/returns` and pays it from the own drawer. `/b/{branchId}/returns/inspection` is the inspection queue.
+- **Not there yet:** batch choice (US-06-15), alternatives and GS1 data (P2).
 
 ## 17. Security and Privacy Considerations
 

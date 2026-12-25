@@ -1,5 +1,8 @@
+using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.Modules.Inventory.Contracts;
+using Pharmacy.Modules.Patients.Contracts;
+using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Sales.Domain;
 
 namespace Pharmacy.Modules.Sales.Infrastructure.Pricing;
@@ -42,7 +45,16 @@ public sealed record PricedSale(IReadOnlyList<SaleLine> Lines, PricedCart Amount
     }
 }
 
-internal static class StockFailures
+internal static class SaleContexts
 {
+    public static DispensingContext For(this StockContext context, Actor actor)
+        => new(context.OrganizationId, context.BranchId, context.BranchCode, actor.UserId, actor.FullName, actor.CorrelationId, context.At, context.BusinessDate);
+}
+
+/// <summary>The refusals of other modules, whose contracts do not know <see cref="Error"/>.</summary>
+internal static class ModuleFailures
+{
+    public static Error ToError(this PatientFailure failure) => new(failure.Code, failure.Message, Enum.Parse<ErrorKind>(failure.Kind), failure.FieldErrors, failure.Extensions);
+
     public static Error ToError(this StockFailure failure) => new(failure.Code, failure.Message, Enum.Parse<ErrorKind>(failure.Kind.ToString()), failure.FieldErrors, failure.Extensions);
 }

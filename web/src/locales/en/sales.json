@@ -75,5 +75,23 @@
   "reprint": "Print a copy",
   "printAs": "Choose paper and language",
   "printNow": "Print",
-  "pdfHint": "For a PDF, choose \"Save as PDF\" as the printer."
+  "pdfHint": "For a PDF, choose \"Save as PDF\" as the printer.",
+  "patient": "Patient",
+  "prescription": "Prescription",
+  "returns": "Returns",
+  "return": "Return items",
+  "void": {
+    "title": "Void the sale",
+    "help": "The whole sale is cancelled: the stock goes back to its batches and the cash leaves the drawer. What was dispensed of a prescription can be dispensed again. This cannot be undone.",
+    "card": "The card amount is not refunded here. Reverse it on the card terminal.",
+    "done": "The sale was voided.",
+    "approval": "Manager's approval",
+    "approvalHelp": "A manager must approve voiding invoice {{number}}.",
+    "why": {
+      "NotCompleted": "It is already voided.",
+      "OtherBusinessDate": "Only a sale of today can be voided.",
+      "CashSessionClosed": "The cash session of the sale is closed.",
+      "HasReturns": "Items of this sale were already returned."
+    }
+  }
 }

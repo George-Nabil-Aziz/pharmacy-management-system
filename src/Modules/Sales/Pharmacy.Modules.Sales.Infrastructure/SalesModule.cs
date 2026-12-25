@@ -3,9 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
+using Pharmacy.Modules.Prescriptions.Contracts;
+using Pharmacy.Modules.Sales.Contracts;
 using Pharmacy.Modules.Sales.Infrastructure.CashSessions;
 using Pharmacy.Modules.Sales.Infrastructure.Endpoints;
 using Pharmacy.Modules.Sales.Infrastructure.Pricing;
+using Pharmacy.Modules.Sales.Infrastructure.Reporting;
 using Pharmacy.Modules.Sales.Infrastructure.Returns;
 using Pharmacy.Modules.Sales.Infrastructure.Selling;
 
@@ -21,10 +24,14 @@ public static class SalesModule
             .AddSingleton<CashInOut>()
             .AddSingleton<CashSessionCloser>()
             .AddSingleton<CashSessionReports>()
+            .AddSingleton<ISalesReporting, SalesReporting>()
             .AddSingleton<PosMedicines>()
             .AddSingleton<CartReader>()
             .AddSingleton<DiscountApprovals>()
             .AddSingleton<QuoteService>()
+            .AddSingleton<LinkedPatients>()
+            .AddSingleton<PrescriptionCarts>()
+            .AddSingleton<ISaleReturnNumbers, DispensedReturns>()
             .AddSingleton<SaleCompletion>()
             .AddSingleton<SaleVoiding>()
             .AddSingleton<SaleQueries>()

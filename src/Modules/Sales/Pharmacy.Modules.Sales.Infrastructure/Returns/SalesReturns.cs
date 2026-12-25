@@ -198,7 +198,7 @@ public sealed class SalesReturns(
             return Refuse(paid.Error!);
         }
 
-        // Dispensing (T-6.7): reverse what was dispensed of the returned lines here, before any stock is locked.
+        // What was dispensed of a prescription stays dispensed: a return is not undispensing (FR-08-038).
         if (c.Inspected.Count > 0 && await ReturnInspection.ApplyAsync(s, inventory, actor, context, c.ReturnId, c.Inspected, note: null) is { } refused)
         {
             return Refuse(refused);

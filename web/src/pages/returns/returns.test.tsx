@@ -1,0 +1,217 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { api, openAs, stubApi } from '../../test/app';
+import { refundsOf, type InspectionItem, type Returnable, type ReturnQuote, type SalesReturn } from './returns';
+
+stubApi();
+
+const RETURNS = '/branches/b1/sales-returns';
+const SALE = '/branches/b1/sales/s1';
+const cashier = ['sales.pos.sell', 'sales.sales.read', 'sales.returns.create'];
+const manager = [...cashier, 'sales.returns.approve'];
+const pharmacist = [...cashier, 'sales.returns.inspect'];
+const HASH = 'ab'.repeat(32);
+
+const names = { medicineNameEn: 'Panadol', medicineNameAr: 'بنادول', isControlled: false, baseUnitNameEn: 'tablet', baseUnitNameAr: 'قرص' };
+const returnable: Returnable = {
+  invoiceNumber: 'CAI01-INV-2026-000123', returnableUntil: '2027-01-07', outOfWindow: false,
+  lines: [{ ...names, saleLineId: 'l1', batches: [{ allocationId: 'a1', batchNumber: 'B1', expiryDate: '2027-01-31', quantityBaseUnits: 12, returnableQuantityBaseUnits: 12 }, { allocationId: 'a2', batchNumber: 'B2', expiryDate: '2027-04-30', quantityBaseUnits: 8, returnableQuantityBaseUnits: 0 }] }],
+};
+const done: SalesReturn = {
+  id: 'r1', returnNumber: 'CAI01-RET-2026-000004', status: 'Completed', saleId: 's1', invoiceNumber: 'CAI01-INV-2026-000123', businessDate: '2026-12-24', createdByName: 'منى عادل', refundTotal: 50, reason: 'Changed mind', outOfWindow: false, overrideReason: null,
+  taxRefundTotal: 0, createdAt: '2026-12-24T10:00:00Z', createdByUserId: 'u2', completedAt: '2026-12-24T10:00:00Z', rejection: null,
+  lines: [{ ...names, id: 'n1', batchNumber: 'B1', expiryDate: '2027-01-31', quantityBaseUnits: 5, refundAmount: 50, disposition: 'PendingInspection', dispositionNote: null }],
+  refunds: [{ id: 'f1', method: 'Cash', amount: 50, terminalReference: null }], prints: [],
+};
+const waiting: SalesReturn = { ...done, returnNumber: null, status: 'PendingApproval', completedAt: null, refunds: [] };
+let quote: ReturnQuote;
+let stored: SalesReturn;
+
+beforeEach(() => {
+  vi.stubGlobal('print', vi.fn());
+  quote = { refundTotal: 50, refunds: [{ method: 'Cash', amount: 50, cardLast4: null }], approvalReasons: [], requiredOverride: null };
+  stored = done;
+  api.on('GET /branches/b1/cash-sessions/current', () => ({ body: { id: 'c1', userId: 'u1', userName: 'منى', status: 'Open', openedAt: '2026-12-24T08:00:00Z', openingBusinessDate: '2026-12-24', openingFloat: 0 } }));
+  api.on(`GET ${SALE}/returnable`, () => ({ body: returnable }));
+  api.on(`POST ${SALE}/return-quote`, () => ({ body: quote }));
+  api.on(`POST ${RETURNS}`, () => ({ status: 201, body: stored }));
+  api.on(`GET ${RETURNS}/r1`, () => ({ body: stored }));
+  api.on('POST /branches/b1/auth/override', () => ({ body: { managerOverrideId: 'o1', expiresAt: '2030-01-01T00:00:00Z', overridingUser: { fullName: 'Manager' } } }));
+});
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const dialog = () => within(screen.getByRole('dialog'));
+const created = () => api.sent(`POST ${RETURNS}`).map((r) => r.body as Record<string, unknown>);
+const start = async (permissions = cashier) => {
+  openAs('/b/b1/sales/s1/return', { permissions });
+  await userEvent.type(await screen.findByLabelText('Units of Panadol, batch B1'), '5');
+  await waitFor(() => expect(screen.getByLabelText('Reason of the return')).toBeInTheDocument());
+};
+const approve = async () => {
+  await userEvent.type(dialog().getByLabelText("Approver's e-mail"), 'boss@example.eg');
+  await userEvent.type(dialog().getByLabelText("Approver's password"), 'secret-1');
+  await userEvent.click(dialog().getByRole('button', { name: 'Approve' }));
+};
+
+describe('a new return', () => {
+  // US-06-21-AC1, AC2
+  it('refunds what the server calculated for the chosen units', async () => {
+    await start();
+    expect(screen.getByLabelText('Units of Panadol, batch B2')).toBeDisabled();
+    expect(await screen.findByText('EGP 50.00')).toBeInTheDocument();
+    await waitFor(() => expect(button('Complete the return')).toBeEnabled());
+    await userEvent.click(button('Complete the return'));
+    expect(created()).toHaveLength(0); // the reason is missing
+    await userEvent.type(screen.getByLabelText('Reason of the return'), 'Changed mind');
+    await userEvent.click(button('Complete the return'));
+    expect(await screen.findByText('The return is completed.')).toBeInTheDocument();
+    expect(created()).toEqual([{ saleId: 's1', cashSessionId: 'c1', lines: [{ saleLineId: 'l1', allocationId: 'a1', quantityBaseUnits: 5 }], reason: 'Changed mind', overrideReason: null, refunds: [{ method: 'Cash', amount: '50.00' }], approvalOverrideId: null, refundMethodOverrideId: null }]);
+  });
+
+  it('accepts no more than can be returned', async () => {
+    openAs('/b/b1/sales/s1/return', { permissions: cashier });
+    await userEvent.type(await screen.findByLabelText('Units of Panadol, batch B1'), '13');
+    expect(screen.getByText('More than can be returned.')).toBeInTheDocument();
+  });
+
+  // US-06-22-AC1, AC2, AC5, US-06-21-AC5
+  it('of a late sale needs a reason and a manager, now or later', async () => {
+    quote = { ...quote, approvalReasons: ['OutsideWindow'], requiredOverride: { permission: 'sales.returns.approve', contextType: 'ReturnApproval', contextHash: HASH } };
+    await start();
+    await userEvent.type(screen.getByLabelText('Reason of the return'), 'Changed mind');
+    await userEvent.type(await screen.findByLabelText('Why the late return is accepted'), 'Was in hospital');
+    expect(screen.getByText('the time to return the sale has passed')).toBeInTheDocument();
+    await userEvent.click(button('A manager approves now'));
+    await approve();
+    await waitFor(() => expect(created()).toHaveLength(1));
+    expect(created()[0]).toMatchObject({ overrideReason: 'Was in hospital', approvalOverrideId: 'o1' });
+    expect(api.sent('POST /branches/b1/auth/override')[0].body).toMatchObject({ contextType: 'ReturnApproval', contextHash: HASH });
+  });
+
+  // US-06-22-AC2: without a cash session it can still be sent to the manager
+  it('waits for a manager when nobody approves it here', async () => {
+    stored = waiting;
+    api.on('GET /branches/b1/cash-sessions/current', () => ({ status: 404, body: { code: 'COMMON.NOT_FOUND' } }));
+    quote = { ...quote, approvalReasons: ['ControlledMedicine'], requiredOverride: { permission: 'sales.returns.approve', contextType: 'ReturnApproval', contextHash: HASH } };
+    await start();
+    await userEvent.type(screen.getByLabelText('Reason of the return'), 'Changed mind');
+    expect(await screen.findByText('You need an open cash session to pay a refund.')).toBeInTheDocument();
+    await waitFor(() => expect(button('Send for approval')).toBeEnabled());
+    await userEvent.click(button('Send for approval'));
+    expect(await screen.findByText(/waiting for a manager. Nothing was refunded yet/)).toBeInTheDocument();
+    expect(created()[0]).toMatchObject({ cashSessionId: null, refunds: null, approvalOverrideId: null });
+  });
+
+  // US-06-23-AC1, AC4
+  it('asks a manager when more goes to a method than was paid with it', async () => {
+    api.on(`POST ${RETURNS}`, ({ body }) =>
+      (body as { refundMethodOverrideId: string | null }).refundMethodOverrideId
+        ? { status: 201, body: done }
+        : { status: 422, body: { code: 'SALES.REFUND_METHOD_NOT_ALLOWED', requiredOverride: { permission: 'sales.returns.approve', contextType: 'RefundMethod', contextHash: HASH } } },
+    );
+    quote = { ...quote, refunds: [{ method: 'Card', amount: 50, cardLast4: '4242' }] };
+    await start();
+    await userEvent.type(screen.getByLabelText('Reason of the return'), 'Changed mind');
+    expect(screen.getByLabelText('Reference of the card refund')).toBeInTheDocument();
+    await userEvent.clear(screen.getByLabelText('Refund in cash (EGP)'));
+    await userEvent.type(screen.getByLabelText('Refund in cash (EGP)'), '50');
+    await userEvent.click(button('Complete the return'));
+    await screen.findByRole('dialog');
+    await approve();
+    await waitFor(() => expect(created()).toHaveLength(2));
+    expect(created()[1]).toMatchObject({ refunds: [{ method: 'Cash', amount: '50.00' }], refundMethodOverrideId: 'o1' });
+  });
+
+  it('divides a refund between cash and card', () => {
+    expect(refundsOf(5000, { cash: '20', reference: 'REF1' })).toEqual([{ method: 'Cash', amount: '20.00' }, { method: 'Card', amount: '30.00', terminalReference: 'REF1' }]);
+    expect(refundsOf(5000, { cash: '20', reference: '' })).toBeNull();
+    expect(refundsOf(5000, { cash: '60', reference: '' })).toBeNull();
+    expect(refundsOf(0, { cash: '', reference: '' })).toEqual([]);
+  });
+});
+
+describe('a stored return', () => {
+  // US-06-22-AC3, AC4
+  it('is approved from the drawer of the manager or rejected with a reason', async () => {
+    stored = waiting;
+    api.on(`POST ${RETURNS}/r1/approve`, () => ({ body: (stored = done) }));
+    openAs('/b/b1/returns/r1', { permissions: manager });
+    await userEvent.click(await screen.findByRole('button', { name: 'Reject the return' }));
+    await userEvent.type(dialog().getByLabelText('Reason'), 'opened');
+    await userEvent.click(dialog().getByRole('button', { name: 'Reject the return' }));
+    expect(api.sent(`POST ${RETURNS}/r1/reject`)).toHaveLength(0);
+    await userEvent.click(dialog().getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(button('Approve and refund'));
+    await waitFor(() => expect(dialog().getByLabelText('Refund in cash (EGP)')).toHaveValue('50.00'));
+    await userEvent.click(dialog().getByRole('button', { name: 'Approve and refund' }));
+    expect(await screen.findByText('The return is completed.')).toBeInTheDocument();
+    expect(api.sent(`POST ${RETURNS}/r1/approve`)[0].body).toEqual({ cashSessionId: 'c1', refunds: [{ method: 'Cash', amount: '50.00' }] });
+    expect(await screen.findByRole('heading', { name: 'CAI01-RET-2026-000004' })).toBeInTheDocument();
+  });
+
+  // US-06-22-AC6 (BR-06-022): never by the person who asked for it
+  it('offers no decision to its creator', async () => {
+    stored = { ...waiting, createdByUserId: 'u1' };
+    openAs('/b/b1/returns/r1', { permissions: manager });
+    expect(await screen.findByText('Waiting for approval')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve and refund' })).not.toBeInTheDocument();
+  });
+
+  it('is printed in the language of the receipt', async () => {
+    api.on(`POST ${RETURNS}/r1/prints`, () => ({
+      status: 201,
+      body: {
+        copyNumber: 0, isCopy: false, printedAt: '2026-12-24T10:00:01Z', format: 'Thermal80mm', language: 'ar', timeZone: 'Africa/Cairo', footer: 'شكرًا', return: done,
+        seller: { nameAr: 'صيدلية النور', nameEn: null, legalName: null, taxRegistrationNumber: null, commercialRegistrationNumber: null, branchNameAr: 'الفرع الرئيسي', branchNameEn: null, addressLine: null, city: null, phone: null },
+      },
+    }));
+    openAs('/b/b1/returns/r1', { permissions: cashier });
+    await userEvent.click(await screen.findByRole('button', { name: 'Print the receipt' }));
+    const paper = await screen.findByRole('article', { name: 'إيصال مرتجع', hidden: true });
+    await waitFor(() => expect(print).toHaveBeenCalledOnce());
+    for (const part of ['صيدلية النور', 'CAI01-RET-2026-000004', 'CAI01-INV-2026-000123', '50.00', 'نقدًا']) expect(paper).toHaveTextContent(part);
+  });
+
+  it('is found in the list by its status', async () => {
+    api.on(`GET ${RETURNS}`, () => ({ body: { items: [waiting], page: 1, pageSize: 25, totalCount: 1 } }));
+    openAs('/b/b1/returns', { permissions: manager });
+    await userEvent.selectOptions(await screen.findByLabelText('Status'), 'PendingApproval');
+    await waitFor(() => expect(api.sent(`GET ${RETURNS}`).at(-1)!.url.searchParams.get('status')).toBe('PendingApproval'));
+    expect(await screen.findByRole('link', { name: 'No number yet' })).toHaveAttribute('href', '/b/b1/returns/r1');
+  });
+});
+
+describe('inspection', () => {
+  const item: InspectionItem = { ...names, returnId: 'r1', lineId: 'n1', returnNumber: 'CAI01-RET-2026-000004', returnDate: '2026-12-10', batchNumber: 'B1', expiryDate: '2027-01-31', quantityBaseUnits: 5, ageDays: 14, isOverdue: true };
+  const URL = `POST ${RETURNS}/r1/lines/n1/disposition`;
+
+  // US-06-24-AC1, AC2, AC4
+  it('puts an item back or discards it, and shows why a batch cannot take it', async () => {
+    let queue = [item];
+    api.on(`GET ${RETURNS}/inspection-queue`, () => ({ body: { items: queue, page: 1, pageSize: 25, totalCount: queue.length } }));
+    api.on(URL, ({ body }) => {
+      if ((body as { disposition: string }).disposition === 'Restocked') return { status: 422, body: { code: 'SALES.RESTOCK_NOT_ALLOWED', reason: 'Expired' } };
+      queue = [];
+      return { body: done };
+    });
+    openAs('/b/b1/returns/inspection', { permissions: pharmacist });
+    expect(await screen.findByText('Waiting for 14 days')).toBeInTheDocument();
+    await userEvent.click(button('Put Panadol back on the shelf'));
+    await userEvent.click(dialog().getByRole('button', { name: 'Back on the shelf' }));
+    expect(await dialog().findByRole('alert')).toBeInTheDocument();
+    await userEvent.click(dialog().getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(button('Discard Panadol'));
+    await userEvent.type(dialog().getByLabelText('Note (optional)'), 'Box damaged');
+    await userEvent.click(dialog().getByRole('button', { name: 'Discard' }));
+    expect(await screen.findByText('No returned items wait for an inspection.')).toBeInTheDocument();
+    expect(api.sent(URL).map((r) => r.body)).toEqual([{ disposition: 'Restocked', note: null }, { disposition: 'Discarded', note: 'Box damaged' }]);
+  });
+
+  it('is in Arabic from right to left', async () => {
+    api.on(`GET ${RETURNS}/inspection-queue`, () => ({ body: { items: [item], page: 1, pageSize: 25, totalCount: 1 } }));
+    openAs('/b/b1/returns/inspection', { permissions: pharmacist }, 'ar');
+    expect(await screen.findByText('ينتظر منذ 14 يومًا')).toBeInTheDocument();
+    expect(document.documentElement.dir).toBe('rtl');
+  });
+});

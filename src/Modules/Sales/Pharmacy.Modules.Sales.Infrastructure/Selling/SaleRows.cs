@@ -3,6 +3,8 @@ using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
+using Pharmacy.Modules.Patients.Contracts;
+using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Sales.Domain;
 using Pharmacy.Modules.Sales.Infrastructure.Pricing;
 
@@ -12,12 +14,13 @@ namespace Pharmacy.Modules.Sales.Infrastructure.Selling;
 internal sealed record SaleRow(
     Guid Id, Guid OrganizationId, Guid BranchId, DateOnly BusinessDate, DateTimeOffset CompletedAt, Guid CashierUserId, string CashierName, Guid CashSessionId, bool PricesIncludeTax,
     decimal GrossAmount, decimal LineDiscountTotal, decimal InvoiceDiscountAmount, decimal NetAmount, decimal TaxAmount, decimal TotalAmount, decimal DiscountPercent,
-    Guid? DiscountOverrideId, string? DiscountReason, SellerProfile Seller, string InvoiceNumber = "", string Status = "Completed");
+    Guid? DiscountOverrideId, string? DiscountReason, SellerProfile Seller, Guid? PatientId, string? PatientName, string InvoiceNumber = "", string Status = "Completed");
 
 internal sealed record SaleLineRow(
     Guid Id, Guid OrganizationId, Guid BranchId, Guid SaleId, int LineNumber, int CartLine, Guid MedicineId, string MedicineNameEn, string? MedicineNameAr, bool IsRxOnly, bool IsControlled,
     string Unit, int PackSize, string BaseUnitNameEn, string? BaseUnitNameAr, int Quantity, int QuantityBaseUnits, decimal UnitPrice, decimal GrossAmount, decimal LineDiscountAmount,
-    decimal InvoiceDiscountShare, decimal DiscountAmountExTax, decimal NetAmount, string TaxCategoryCode, decimal TaxRatePercent, decimal TaxAmount, decimal TotalAmount, int ReturnedQuantityBaseUnits = 0);
+    decimal InvoiceDiscountShare, decimal DiscountAmountExTax, decimal NetAmount, string TaxCategoryCode, decimal TaxRatePercent, decimal TaxAmount, decimal TotalAmount,
+    Guid? PrescriptionItemId, string? PrescriptionNumber, int? PrescriptionRemainingBaseUnits, int ReturnedQuantityBaseUnits = 0);
 
 internal sealed record AllocationRow(
     Guid Id, Guid OrganizationId, Guid SaleLineId, Guid BatchId, string BatchNumber, DateOnly ExpiryDate, int QuantityBaseUnits, decimal UnitCost,
@@ -32,19 +35,23 @@ internal sealed record SaleRows(SaleRow Sale, IReadOnlyList<SaleLineRow> Lines, 
     internal static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
     public static SaleRows Create(
-        Guid saleId, Actor actor, StockContext context, Guid cashSessionId, SellerProfile seller, PricedSale priced, IReadOnlyList<SettledPayment> payments, DiscountApproval? approval, string? discountReason)
+        Guid saleId, Actor actor, StockContext context, Guid cashSessionId, SellerProfile seller, PricedSale priced, IReadOnlyList<SettledPayment> payments, DiscountApproval? approval, string? discountReason,
+        SalePatient? patient, DispensingPlan? dispensing)
     {
         var (a, organizationId) = (priced.Amounts, context.OrganizationId);
         var sale = new SaleRow(
             saleId, organizationId, context.BranchId, context.BusinessDate, context.At, actor.UserId, actor.FullName, cashSessionId, a.PricesIncludeTax,
-            a.Gross, a.LineDiscounts, a.InvoiceDiscount, a.Net, a.Tax, a.Total, a.DiscountPercent, approval?.OverrideId, approval?.Reason ?? discountReason, seller);
+            a.Gross, a.LineDiscounts, a.InvoiceDiscount, a.Net, a.Tax, a.Total, a.DiscountPercent, approval?.OverrideId, approval?.Reason ?? discountReason, seller,
+            patient?.Id, patient?.FullName);
         SaleLineRow[] lines = [.. priced.Lines.Zip(a.Lines).Select((l, i) =>
         {
             var ((line, amounts), medicine) = (l, l.First.Item.Medicine);
+            var item = line.Item.PrescriptionItemId is { } id ? dispensing!.Items[id] : null;
             return new SaleLineRow(
                 Guid.CreateVersion7(), organizationId, context.BranchId, saleId, i + 1, line.CartLine, medicine.Id, medicine.TradeNameEn, medicine.TradeNameAr, medicine.RequiresPrescription, medicine.IsControlled,
                 line.Unit, medicine.PackSize, medicine.BaseUnitNameEn, medicine.BaseUnitNameAr, amounts.Quantity, line.Part.QuantityBaseUnits, amounts.UnitPrice, amounts.Gross, amounts.LineDiscount,
-                amounts.InvoiceDiscountShare, amounts.DiscountExTax, amounts.Net, medicine.TaxCategoryCode, amounts.TaxRatePercent, amounts.Tax, amounts.Total);
+                amounts.InvoiceDiscountShare, amounts.DiscountExTax, amounts.Net, medicine.TaxCategoryCode, amounts.TaxRatePercent, amounts.Tax, amounts.Total,
+                item?.PrescriptionItemId, item?.PrescriptionNumber, item?.RemainingAfter);
         })];
         return new SaleRows(sale, lines,
             [.. priced.Lines.Zip(lines).SelectMany(l => l.First.Batches.Select(b => new AllocationRow(

@@ -47,6 +47,8 @@ export function searchParams(text: string): { q: string } | { phone: string } | 
   return typed.length >= 2 ? { q: typed } : null;
 }
 
+const SEPARATOR = ' · ';
+
 /** Search of the active patients for a Combobox. The marks around the phone number keep its order in an Arabic line. */
 export const patientChoices = {
   queryKey: [...PATIENTS, 'choices'],
@@ -56,9 +58,12 @@ export const patientChoices = {
     const params = searchParams(text);
     if (!params) return [];
     const { items } = await apiFetch<Page<PatientListItem>>(withQuery('/patients', { ...params, pageSize: 20 }));
-    return items.map((p) => ({ id: p.id, label: `${p.fullName} · \u2066${p.maskedPhone}\u2069` }));
+    return items.map((p) => ({ id: p.id, label: `${p.fullName}${SEPARATOR}\u2066${p.maskedPhone}\u2069` }));
   },
 };
+
+/** The name in a choice of a patient; a name never contains the separator. */
+export const nameInChoice = (choice: Choice) => choice.label.split(SEPARATOR)[0];
 
 const INVALID_BIRTH = 'PATIENTS.INVALID_BIRTH_DATE';
 export const BIRTH_KINDS = ['none', 'date', 'year', 'age'] as const;

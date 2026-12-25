@@ -16,7 +16,7 @@ export type Draft = string | Record<string, string>;
 
 /** Order of the settings page. A key that is missing here is shown at the end, under "other". */
 export const AREAS: Record<string, string[]> = {
-  formats: ['DefaultLanguage', 'DigitStyle', 'DateFormat', 'TimeFormat', 'MedicineNameDisplay', 'Currency'],
+  formats: ['DefaultLanguage', 'DigitStyle', 'DateFormat', 'TimeFormat', 'MedicineNameDisplay', 'Currency', 'ReportWeekStartDay'],
   sales: [
     'PricesIncludeTax', 'RoleDiscountLimits', 'ManagerOverrideTtlSeconds', 'ReturnWindowDays', 'ReturnApprovalThresholdAmount', 'AllowDirectRestockOnReturn',
     'CashVarianceTolerance', 'AllowBranchPriceOverride', 'PriceChangeConfirmThresholdPercent',

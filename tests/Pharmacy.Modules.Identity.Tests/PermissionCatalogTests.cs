@@ -83,7 +83,7 @@ public class PermissionCatalogTests
             "prescriptions.prescriptions.read", "prescriptions.prescriptions.create", "notifications.read",
         ]);
 
-    [Theory] // SPEC-01 §5.3 (owner decisions of 2026-12-24)
+    [Theory] // SPEC-01 §5.3 (owner decisions of 2026-12-24 and 2026-12-25)
     [InlineData("patients.allergy-alerts.acknowledge", "OWNER", "PHARMACIST")]
     [InlineData("sales.returns.inspect", "OWNER", "MANAGER", "PHARMACIST")]
     [InlineData("prescriptions.prescribers.manage", "OWNER", "PHARMACIST")]
@@ -91,6 +91,7 @@ public class PermissionCatalogTests
     [InlineData("inventory.batches.override-fefo", "OWNER", "MANAGER", "PHARMACIST")]
     [InlineData("inventory.reorder-settings.manage", "OWNER", "MANAGER", "INVENTORY")]
     [InlineData("patients.profiles.manage", "OWNER", "MANAGER", "PHARMACIST", "CASHIER")]
+    [InlineData("reports.inventory.read", "OWNER", "MANAGER", "PHARMACIST", "INVENTORY", "ACCOUNTANT")]
     [InlineData("catalog.costs.read", "OWNER", "ACCOUNTANT")]
     [InlineData("sales.sales.read-cost", "OWNER", "MANAGER", "ACCOUNTANT")]
     [InlineData("procurement.receipts.read", "OWNER", "MANAGER", "INVENTORY", "ACCOUNTANT")]

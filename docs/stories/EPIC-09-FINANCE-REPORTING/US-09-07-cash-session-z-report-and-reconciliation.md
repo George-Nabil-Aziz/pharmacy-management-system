@@ -52,7 +52,7 @@ Cash control is the most frequent daily finance task in a pharmacy; immutable Z-
 ### US-09-07-AC1: Z-report figures
 - **Given** `CS1` is `Closed`
 - **When** `M1` requests `GET /branches/{CAI01}/reports/cash-sessions/{CS1}`
-- **Then** the report has `type = "Z"`, `openingFloat = 500.00`, `cashSales = 480.00`, `cashRefunds = 100.00`, `cashIn = 0.00`, `cashOut = 0.00`, `expensePayouts = 150.00`, `expectedCash = 730.00`, `countedCash = 725.00`, `variance = -5.00`, non-cash `Card = 114.00`, `saleCount = 2`, `voidCount = 1`, `returnCount = 1`
+- **Then** the report has `type = "Z"`, `openingFloat = 500.00`, `cashSales = 530.00`, `cashVoids = 50.00` (amended 2026-12-24: cash of voided sales is shown separately, not subtracted), `cashRefunds = 100.00`, `cashIn = 0.00`, `cashOut = 0.00`, `expensePayouts = 150.00`, `expectedCash = 730.00`, `countedCash = 725.00`, `variance = -5.00`, non-cash `Card = 114.00`, `saleCount = 2`, `voidCount = 1`, `returnCount = 1` (amended 2026-12-24: the figures of the sales are in `sales`, the counted cash and the variance in `session.closing`; `expensePayouts` comes with US-09-15, V1)
 
 ### US-09-07-AC2: Z-report immutable and reproducible
 - **Given** `CS1` is closed and its Z-report was generated once

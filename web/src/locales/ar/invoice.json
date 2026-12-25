@@ -27,5 +27,11 @@
   },
   "tendered": "النقدية المستلمة",
   "change": "الباقي",
-  "taxIncluded": "الأسعار شاملة الضريبة."
+  "taxIncluded": "الأسعار شاملة الضريبة.",
+  "patient": "المريض",
+  "prescription": "الروشتة",
+  "remainingTitle": "المتبقي للصرف",
+  "returnTitle": "إيصال مرتجع",
+  "returnNumber": "مرتجع",
+  "refundTotal": "المبلغ المردود"
 }

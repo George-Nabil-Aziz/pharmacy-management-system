@@ -239,7 +239,7 @@
 1. each is sent
 
 *Expected results*
-1. the API returns 400 `REPORTS.INVALID_DATE_RANGE`, 400 `REPORTS.FUTURE_DATE_NOT_ALLOWED`, and 400 `REPORTS.INVALID_PRESET` respectively
+1. the API returns 400 `REPORTS.INVALID_DATE_RANGE`, 400 `REPORTS.FUTURE_DATE_NOT_ALLOWED`, and 400 `REPORTS.INVALID_PRESET` respectively (amended 2026-12-24: 400 `COMMON.VALIDATION_FAILED` with these codes under the field)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -268,7 +268,7 @@
 1. `M1` requests `page=2&pageSize=10`
 
 *Expected results*
-1. `items` has 10 rows, `totalCount = 30`, `totals.netSales = "300.00"`, and `meta` contains `generatedAt`, `timeZone = "Africa/Cairo"`, `currency = "EGP"`, and `dataAsOf`
+1. `items` has 10 rows, `totalCount = 30`, `totals.netSales = 300.00`, and `meta` contains `generatedAt`, `timeZone = "Africa/Cairo"`, `currency = "EGP"`, and `dataAsOf`
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 
@@ -1418,7 +1418,8 @@
 1. `M1` requests `GET /branches/{CAI01}/reports/cash-sessions/{CS1}`
 
 *Expected results*
-1. the report has `type = "Z"`, `openingFloat = 500.00`, `cashSales = 480.00`, `cashRefunds = 100.00`, `cashIn = 0.00`, `cashOut = 0.00`, `expensePayouts = 150.00`, `expectedCash = 730.00`, `countedCash = 725.00`, `variance = -5.00`, non-cash `Card = 114.00`, `saleCount = 2`, `voidCount = 1`, `returnCount = 1`
+1. the report has `type = "Z"`, `openingFloat = 500.00`, `cashSales = 530.00`, `cashVoids = 50.00` (amended 2026-12-24: cash of voided sales is shown separately, not subtracted), `cashRefunds = 100.00`, `cashIn = 0.00`, `cashOut = 0.00`, `expensePayouts = 150.00`, `expectedCash = 730.00`, `countedCash = 725.00`, `variance = -5.00`, non-cash `Card = 114.00`, `saleCount = 2`, `voidCount = 1`, `returnCount = 1` (amended 2026-12-24: the figures of the sales are in `sales`, the counted cash and the variance in `session.closing`
+2. `expensePayouts` comes with US-09-15, V1)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 

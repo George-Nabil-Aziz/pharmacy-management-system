@@ -18,6 +18,7 @@ public sealed record CashSessionQuery(string? Status, Guid? UserId, DateOnly? Fr
 public sealed class CashSessionService(Db db, TimeProvider clock, CashLedger ledger)
 {
     internal const string Manage = "sales.cash-sessions.manage";
+    internal const string FinanceReports = "reports.finance.read";
 
     private static readonly Error AlreadyOpen = new("SALES.CASH_SESSION_ALREADY_OPEN", "You already have an open cash session in this branch.", ErrorKind.Conflict);
 
@@ -61,7 +62,7 @@ public sealed class CashSessionService(Db db, TimeProvider clock, CashLedger led
         return open is [var session] ? Result<CashSessionView>.Success(session) : Result<CashSessionView>.Failure(CashLedger.NotFound);
     }
 
-    /// <summary>A session of the user, or any session of the branch for a manager.</summary>
+    /// <summary>A session of the user, or any session of the branch for a manager or an accountant.</summary>
     public async Task<Result<CashSessionView>> GetAsync(Actor actor, Guid branchId, Guid sessionId, CancellationToken ct)
     {
         await using var s = await db.OpenAsync(ct);
@@ -96,7 +97,7 @@ public sealed class CashSessionService(Db db, TimeProvider clock, CashLedger led
     {
         var session = await CashSessionView.FindAsync(s, actor.OrganizationId, branchId, sessionId);
         return session is null ? Result<CashSessionView>.Failure(CashLedger.NotFound)
-            : session.UserId != actor.UserId && !actor.Can(Manage) ? Result<CashSessionView>.Failure(CashLedger.NotOwned)
+            : session.UserId != actor.UserId && !actor.Can(Manage) && !actor.Can(FinanceReports) ? Result<CashSessionView>.Failure(CashLedger.NotOwned)
             : Result<CashSessionView>.Success(session);
     }
 }

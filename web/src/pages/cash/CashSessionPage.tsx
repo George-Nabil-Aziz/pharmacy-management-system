@@ -5,7 +5,6 @@ import { useParams } from 'react-router';
 import { apiFetch } from '../../api/client';
 import { useCan, useSession } from '../../auth/session';
 import { formatDateTime, formatMoney } from '../../lib/format';
-import { printPage } from '../../lib/print';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useHistoryMessage } from '../../lib/useHistoryMessage';
 import { Alert } from '../../ui/Alert';
@@ -15,6 +14,7 @@ import { QueryView } from '../../ui/QueryView';
 import { Facts } from '../../ui/Section';
 import { cashKey, cashPage, cashPath, type CashReport, type CashSession } from './cash';
 import { CashMovementDialog } from './CashMovementDialog';
+import { PrintReport } from './PrintReport';
 import { ReportView } from './ReportView';
 import { SessionStatus } from './SessionStatus';
 
@@ -59,16 +59,7 @@ function SessionView({ branchId, session }: { branchId: string; session: CashSes
               {t('forceClose')}
             </ButtonLink>
           )}
-          {report.data && (
-            <>
-              <Button variant="secondary" onClick={() => printPage('Thermal80mm')}>
-                {t('printReceipt')}
-              </Button>
-              <Button variant="secondary" onClick={() => printPage('A4')}>
-                {t('printA4')}
-              </Button>
-            </>
-          )}
+          {report.data && <PrintReport />}
         </PageHeader>
         <div className="mb-4 empty:hidden">{message && <Alert>{t(`messages.${message}`)}</Alert>}</div>
         {!mayRead && (

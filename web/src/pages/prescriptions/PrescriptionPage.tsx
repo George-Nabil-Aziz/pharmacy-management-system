@@ -13,11 +13,12 @@ import { QueryView } from '../../ui/QueryView';
 import { ReasonDialog } from '../../ui/ReasonDialog';
 import { Section } from '../../ui/Section';
 import { Attachments } from './Attachments';
+import { DispensingRecords } from './DispensingRecords';
 import { HeaderDialog } from './EditDialogs';
 import { History } from './History';
 import { Items } from './Items';
 import { PrescriptionFacts } from './PrescriptionFacts';
-import { CANCEL_REASON, canCancel, canEdit, prescriptionKey, prescriptionsPage, prescriptionsPath, type Prescription } from './prescriptions';
+import { CANCEL_REASON, canCancel, canDispense, canEdit, prescriptionKey, prescriptionsPage, prescriptionsPath, type Prescription } from './prescriptions';
 import { PrescriptionStatus } from './PrescriptionStatus';
 import { useScanProgress } from './useScanProgress';
 
@@ -48,6 +49,8 @@ function PrescriptionView({ path, record, version, onSaved, onReload, onChanged 
   const { t } = useTranslation('prescriptions');
   const p = record.data;
   const [canCreate, canVerify, mayCancel] = [useCan('prescriptions.prescriptions.create'), useCan('prescriptions.prescriptions.verify'), useCan('prescriptions.prescriptions.cancel')];
+  const [maySell, mayUse] = [useCan('sales.pos.sell'), useCan('prescriptions.dispense')];
+  const mayDispense = maySell && mayUse;
   const [open, setOpen] = useState<'edit' | 'submit' | 'cancel' | null>(null);
   const [message, setMessage] = useState(useHistoryMessage());
   const editable = canCreate && canEdit(p.status);
@@ -63,6 +66,7 @@ function PrescriptionView({ path, record, version, onSaved, onReload, onChanged 
       <PageHeader title={p.number} description={<PrescriptionStatus status={p.status} />}>
         {canCreate && p.status === 'Draft' && <Button onClick={() => setOpen('submit')}>{t('submit')}</Button>}
         {canVerify && p.status === 'PendingVerification' && <ButtonLink to={`${prescriptionsPage(p.branchId)}/${p.id}/verify`}>{t('verify.open')}</ButtonLink>}
+        {mayDispense && canDispense(p.status) && <ButtonLink to={`/b/${p.branchId}/pos?prescription=${p.id}`}>{t('dispensing.open')}</ButtonLink>}
         {mayCancel && canCancel(p.status) && (
           <Button variant="danger" onClick={() => setOpen('cancel')}>
             {t('cancelPrescription')}
@@ -86,6 +90,7 @@ function PrescriptionView({ path, record, version, onSaved, onReload, onChanged 
         <PrescriptionFacts prescription={p} />
       </Section>
       <Items path={path} record={record} version={version} editable={editable} onChanged={onChanged} onReload={onReload} />
+      <DispensingRecords prescription={p} />
       <Attachments path={path} prescription={p} onChanged={onChanged} />
       <History changes={p.history} />
       {open === 'edit' && <HeaderDialog key={version} path={path} record={record} onSaved={(next) => save(next, 'saved')} {...dialog} />}

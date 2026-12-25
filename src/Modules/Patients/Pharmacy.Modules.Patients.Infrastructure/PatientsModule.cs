@@ -20,7 +20,8 @@ public static class PatientsModule
             .AddSingleton<MedicalAccessLog>()
             .AddSingleton<IMedicalAccessLog>(sp => sp.GetRequiredService<MedicalAccessLog>())
             .AddSingleton<IPatientDirectory, PatientDirectory>()
-            .AddSingleton<AllergyService>();
+            .AddSingleton<AllergyService>()
+            .AddSingleton<ISalePatients, SalePatients>();
 
     public static IEndpointRouteBuilder MapPatientsEndpoints(this IEndpointRouteBuilder app)
         => app.MapPatientEndpoints().MapMedicalEndpoints();

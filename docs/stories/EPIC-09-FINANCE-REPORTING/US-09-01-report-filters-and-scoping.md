@@ -66,12 +66,12 @@ A single, shared report query framework guarantees that every report counts the 
 ### US-09-01-AC4: Invalid parameters rejected (negative)
 - **Given** a request with `from=2026-11-09&to=2026-11-01`, a request with `to=2026-11-10`, and a request with both `preset=Today` and `from`
 - **When** each is sent
-- **Then** the API returns 400 `REPORTS.INVALID_DATE_RANGE`, 400 `REPORTS.FUTURE_DATE_NOT_ALLOWED`, and 400 `REPORTS.INVALID_PRESET` respectively
+- **Then** the API returns 400 `REPORTS.INVALID_DATE_RANGE`, 400 `REPORTS.FUTURE_DATE_NOT_ALLOWED`, and 400 `REPORTS.INVALID_PRESET` respectively (amended 2026-12-24: 400 `COMMON.VALIDATION_FAILED` with these codes under the field)
 
 ### US-09-01-AC5: Totals independent of page
 - **Given** a daily sales report for 2026-10-11 … 2026-11-09 (30 days) with 10.00 net sales on each day
 - **When** `M1` requests `page=2&pageSize=10`
-- **Then** `items` has 10 rows, `totalCount = 30`, `totals.netSales = "300.00"`, and `meta` contains `generatedAt`, `timeZone = "Africa/Cairo"`, `currency = "EGP"`, and `dataAsOf`
+- **Then** `items` has 10 rows, `totalCount = 30`, `totals.netSales = 300.00`, and `meta` contains `generatedAt`, `timeZone = "Africa/Cairo"`, `currency = "EGP"`, and `dataAsOf`
 
 ### US-09-01-AC6: Cross-branch access denied (CS-07)
 - **Given** `M1` is assigned only to `CAI01`
@@ -108,6 +108,7 @@ A single, shared report query framework guarantees that every report counts the 
 | Other organization's branch | 404 `ORG.BRANCH_NOT_FOUND` |
 
 ## Edge Cases
+- First release (2026-12-24): there are no organization-level reports, and a deactivated branch is in nobody's scope (D-17).
 - Period of exactly 366 days is accepted; 367 days is rejected.
 - `preset=ThisYear` on 2026-01-01 resolves to 2026-01-01/2026-01-01.
 - Branches in different time zones: org-level period applies each branch's own business date.

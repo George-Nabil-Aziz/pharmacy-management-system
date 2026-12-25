@@ -10,7 +10,10 @@ public static class OverrideContexts
     public const string ReturnApproval = "ReturnApproval";
     public const string RefundMethod = "RefundMethod";
 
-    public static IReadOnlyList<string> All { get; } = [DiscountAboveLimit, SaleVoid, ReturnApproval, RefundMethod];
+    /// <summary>Allergy alerts of a sale, by somebody who may acknowledge them (BR-07-011).</summary>
+    public const string AllergyAcknowledgement = "AllergyAcknowledgement";
+
+    public static IReadOnlyList<string> All { get; } = [DiscountAboveLimit, SaleVoid, ReturnApproval, RefundMethod, AllergyAcknowledgement];
 }
 
 /// <summary>The operation that uses an override. Everything must match what the manager approved.</summary>

@@ -43,7 +43,7 @@ const quoteOf = (body: SaleBody): Quote => {
 };
 const saleOf = (body: SaleBody, number: number): Sale => ({
   id: `s${number}`, invoiceNumber: `CAI01-INV-2026-00000${number}`, status: 'Completed', businessDate: '2026-12-24', completedAt: '2026-12-24T10:00:00Z', cashierUserId: 'u1', cashierName: 'منى عادل', cashSessionId: 'c1', pricesIncludeTax: false,
-  grossAmount: body.expectedTotal, lineDiscountTotal: 0, invoiceDiscountAmount: 0, netAmount: body.expectedTotal, taxAmount: 0, totalAmount: body.expectedTotal, changeAmount: 38.41, discountPercent: 0, discountReason: null, void: null, lines: [], payments: [], prints: [],
+  grossAmount: body.expectedTotal, lineDiscountTotal: 0, invoiceDiscountAmount: 0, netAmount: body.expectedTotal, taxAmount: 0, totalAmount: body.expectedTotal, changeAmount: 38.41, discountPercent: 0, discountReason: null, void: null, patient: null, lines: [], payments: [], returns: [], prints: [],
 });
 const printed = (sale: Sale): Invoice => ({
   copyNumber: 0, isCopy: false, printedAt: '2026-12-24T10:00:01Z', format: 'Thermal80mm', language: 'ar', timeZone: 'Africa/Cairo', footer: '', sale, taxes: [],
