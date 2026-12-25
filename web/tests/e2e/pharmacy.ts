@@ -21,6 +21,9 @@ const address = () => `10.${randomInt(1, 250)}.${randomInt(1, 250)}.${randomInt(
 /** Something that no other journey uses. */
 export const unique = () => randomInt(1e8, 1e9).toString();
 
+/** A last name that no other journey uses; names of people have no digits. */
+const lastName = () => Array.from({ length: 8 }, () => String.fromCharCode(randomInt(97, 123))).join('').replace(/^./, (c) => c.toUpperCase());
+
 /** Calls the API, to prepare a journey and to check what it did. */
 export async function api<T = Record<string, never>>(token: string | null, method: string, url: string, body?: unknown): Promise<T> {
   const response = await fetch(`${WEB_URL}/api/v1${url}`, {
@@ -86,7 +89,7 @@ export class Journey {
     const token = await ownerToken();
     const roles = await api<{ id: string; systemCode: string }[]>(token, 'GET', '/roles');
     const email = `${role.toLowerCase()}${unique()}@example.eg`;
-    const fullName = `Test ${role} ${unique()}`;
+    const fullName = `Test ${role[0]}${role.slice(1).toLowerCase()} ${lastName()}`;
     const created = await api<{ id: string; temporaryPassword: string }>(token, 'POST', '/users', {
       email,
       fullName,

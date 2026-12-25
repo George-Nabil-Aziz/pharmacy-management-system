@@ -14,7 +14,7 @@ export default defineConfig({
   forbidOnly: true,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  use: { ...devices['Desktop Chrome'], baseURL: WEB_URL, trace: 'retain-on-failure' },
+  use: { ...devices['Desktop Chrome'], baseURL: WEB_URL, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     { name: 'ar', use: { locale: 'ar-EG' } },
     { name: 'en', use: { locale: 'en-GB' } },

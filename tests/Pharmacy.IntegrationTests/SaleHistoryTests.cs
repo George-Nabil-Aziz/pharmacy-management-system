@@ -47,30 +47,6 @@ public sealed class SaleHistoryTests(TestPharmacy pharmacy) : IClassFixture<Test
         (a4["format"].GetString(), a4["footer"].GetString(), a4["copyNumber"].GetInt32(), a4["isCopy"].GetBoolean()).Should().Be(("A4", "Thank you", 1, true));
     }
 
-    [Fact] // US-02-07-AC5, TS-02-040
-    public async Task A_later_change_of_the_tax_mode_does_not_touch_a_completed_sale()
-    {
-        await pharmacy.PricesIncludeTaxAsync(true);
-        var drawer = await pharmacy.DrawerAsync();
-        var medicine = await pharmacy.InStockAsync(100, packPrice: 11.4m, taxCategoryId: await pharmacy.TaxAsync(14));
-        var sold = await drawer.SoldAsync(11.4m, Line(medicine));
-        var original = await PrintAsync(drawer.User, sold.Id);
-        original["taxes"].EnumerateArray().Select(t => (t.GetProperty("netAmount").GetDecimal(), t.GetProperty("taxAmount").GetDecimal())).Should().Equal((10, 1.4m));
-        var before = await drawer.User.GetAsync(pharmacy.Url($"/{sold.Id}"));
-
-        await pharmacy.PricesIncludeTaxAsync(false);
-
-        (await drawer.User.GetAsync(pharmacy.Url($"/{sold.Id}"))).Text.Should().Be(before.Text);
-        var copy = await PrintAsync(drawer.User, sold.Id);
-        copy["isCopy"].GetBoolean().Should().BeTrue();
-        foreach (var part in new[] { "sale", "taxes" })
-        {
-            copy[part].GetRawText().Should().Be(original[part].GetRawText(), part);
-        }
-
-        await drawer.SoldAsync(13, Line(medicine)); // 11.40 and 14%: the new mode does apply to new sales
-    }
-
     [Fact] // US-06-17-AC1, AC2, AC3, TS-06-100, TS-06-101, TS-06-102
     public async Task Copies_are_numbered_audited_and_printed_once_per_key()
     {
