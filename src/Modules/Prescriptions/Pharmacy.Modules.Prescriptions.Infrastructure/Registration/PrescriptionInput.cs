@@ -4,18 +4,18 @@ using Pharmacy.Modules.Prescriptions.Infrastructure.Prescribers;
 namespace Pharmacy.Modules.Prescriptions.Infrastructure.Registration;
 
 /// <summary>A new prescription, with an existing prescriber or a new one that is registered with it (FR-08-006).</summary>
-public sealed record PrescriptionInput(Guid? PatientId, Guid? PrescriberId, PrescriberInput? Prescriber, DateOnly? PrescriptionDate, string? Notes, IReadOnlyList<ItemInput>? Items)
+public sealed record PrescriptionInput(Guid? PatientId, Guid? PrescriberId, PrescriberInput? Prescriber, DateOnly? PrescriptionDate, string? Notes, IReadOnlyList<ItemInput?>? Items)
 {
     /// <summary>The trimmed values, or every field error.</summary>
     internal Result<PrescriptionInput> Validate()
     {
-        var clean = this with { Notes = Text.Clean(Notes), Items = [.. (Items ?? []).Select(i => i.Clean())] };
+        var clean = this with { Notes = Text.Clean(Notes), Items = [.. (Items ?? []).Select(i => (i ?? ItemInput.Empty).Clean())] };
         var errors = new FieldErrors();
         errors.AddIf(PrescriberId is not null && Prescriber is not null, "prescriber", "PRESCRIPTIONS.PRESCRIBER_INVALID");
         clean.Header().Check(errors, prescriberIsNew: Prescriber is not null);
         for (var i = 0; i < clean.Items!.Count; i++)
         {
-            clean.Items[i].Check(errors, $"items[{i}].");
+            clean.Items[i]!.Check(errors, $"items[{i}].");
         }
 
         var prescriber = Prescriber?.Validate("prescriber.");

@@ -109,7 +109,7 @@ public sealed class PrescriptionService(
             ("number", await numbers.NextAsync(s.Transaction!, actor.OrganizationId, access.BranchId, access.Branch.Code, "RX", access.Today(clock).Year, s.Ct)));
         await PrescriptionRecord.AddHistoryAsync(s, access, id, null, PrescriptionStatus.Draft, null, now);
         await s.AuditAsync(actor, "PRESCRIPTIONS.CREATED", "Prescription", id, after: new { prescriberId = prescriber.Id, itemCount = input.Items!.Count }, branchId: access.BranchId);
-        return await items.InsertAsync(s, access, id, input.Items, i => $"items[{i}].medicineId");
+        return await items.InsertAsync(s, access, id, input.Items!, i => $"items[{i}].medicineId");
     }
 
     private async Task<Error?> CheckPatientAsync(DbSession s, Actor actor, Guid? patientId)
