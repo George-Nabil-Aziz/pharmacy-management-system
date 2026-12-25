@@ -213,6 +213,12 @@ export function cpuLoad() {
 /** The load that other programs cause now, measured for a few seconds. */
 export async function loadBefore(seconds = 4) { const stop = cpuLoad(); await sleep(seconds * 1000); return stop(); }
 
+/** Says whether other programs disturbed a measurement: their load before it and, with the host stopped, after it. */
+export async function loadReport(before, during) {
+  const after = await loadBefore();
+  return `CPU load: other programs ${before}% before and ${after}% after the run, everything together ${during}% during it.${Math.max(before, after) > 25 ? ' The computer was busy: repeat the measurement when nothing else runs.' : ''}`;
+}
+
 export function table(rows, columns) {
   const cells = [columns, ...rows].map((r) => r.map((c) => (c === undefined || c === null ? '' : String(c))));
   const widths = columns.map((_, i) => Math.max(...cells.map((r) => r[i].length)));

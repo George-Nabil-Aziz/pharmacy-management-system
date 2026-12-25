@@ -1,23 +1,28 @@
 // Contention test of docs/test-plans/PERFORMANCE-TEST-PLAN.md §6: many cashiers sell the same last units at the same time.
-//   node contention.mjs [--db perf_mvp] [--cashiers 20] [--seconds 30] [--rounds 40]
+//   node contention.mjs [--db perf_mvp] [--cashiers 20] [--seconds 30] [--rounds 40] [--pause 1]
 // 20 cashiers work in one branch, which is the density of the plan (200 cashiers in 10 branches).
+// The plan expects one sale a minute from each cashier (§3). With --pause 1 (seconds, on average) it is about 60 times as much; with
+// --pause 0 every cashier sends the next sale at once, which shows how much one branch can take. The limits are the same for both.
 //  1. The last unit: 1 pack left, every cashier sells it in the same moment. Exactly one sale may succeed.
 //  2. Hot items: 10 medicines with 3 batches each run out while 30% of the carts want them, in random order of the lines; 1% of the
 //     sales are sent twice with the same Idempotency-Key.
 // Afterwards the whole database is checked. Exit code 1 when an assertion of the plan does not hold.
 import { randomUUID } from 'node:crypto';
-import { args, connect, cpuLoad, email, LOAD_USERS, loadBefore, openDrawer, percentile, random, scalar, scope, signIn, sleep, startHost, table, withDb } from './lib.mjs';
+import { args, connect, cpuLoad, email, LOAD_USERS, loadBefore, loadReport, openDrawer, percentile, random, scalar, scope, signIn, sleep, startHost, table, withDb } from './lib.mjs';
 import { verify } from './verify.mjs';
 
 const CASHIERS = Math.min(LOAD_USERS, Number(args.cashiers ?? 20));
 const SECONDS = Number(args.seconds ?? 30);
 const ROUNDS = Number(args.rounds ?? 40);
+const PAUSE = Number(args.pause ?? 1);
 
 const idle = await loadBefore();
 const host = await startHost();
 let failed = 0;
+let cpu;
 const check = (ok, text) => { console.log(`${ok ? 'ok    ' : 'FAILED'} ${text}`); if (!ok) failed++; };
 try { await withDb(run); } finally { await host.stop(); }
+console.log(await loadReport(idle, cpu));
 if (!(await verify())) failed++;
 console.log(failed ? `\nFAILED: ${failed} assertions do not hold.` : '\nEvery assertion holds.');
 process.exitCode = failed ? 1 : 0;
@@ -88,6 +93,7 @@ async function run(db) {
   let [twice, sameAnswer] = [0, 0];
   await Promise.all(cashiers.map(async (me) => {
     while (Date.now() < end) {
+      if (PAUSE > 0) await sleep(dice() * 2000 * PAUSE);
       const wantsHot = dice() < 0.3;
       const ids = new Set();
       while (ids.size < 1 + Math.floor(dice() * 4)) { const m = shelf[Math.floor(dice() * shelf.length)]; if (m.packs > 0) { m.packs--; ids.add(m.id); } }
@@ -101,7 +107,7 @@ async function run(db) {
     }
   }));
   const counter = await sampler.stop();
-  const cpu = load();
+  cpu = load();
 
   // ---------- what the plan demands
   const { rows: [sold] } = await db.query(`SELECT COALESCE(-sum(m.quantity_delta) FILTER (WHERE m.type = 'Sale'), 0)::int AS sold, (SELECT sum(on_hand)::int FROM inventory.batch_balances WHERE medicine_id = ANY($1)) AS rest, count(*) FILTER (WHERE m.balance_after < 0)::int AS negative
@@ -128,7 +134,7 @@ async function run(db) {
   console.log(`\n${table(rows.map(([n, l, limit]) => [n, l.length, limit ?? '–', p(l, 95), p(l, 50), p(l, 99), l.length ? Math.round(Math.max(...l)) : '–']), ['Sales', 'Samples', 'Limit p95 ms', 'p95', 'p50', 'p99', 'Slowest'])}`);
   const long = Object.entries(counter.waits).sort((a, b) => b[1] - a[1]).slice(0, 6);
   if (long.length) console.log(`\nStatements that ran longer than 500 ms, by what they waited for (samples):\n${long.map(([k, v]) => `${v} × ${k}`).join('\n')}`);
-  console.log(`\n${CASHIERS} cashiers without pauses, ${(times.hot.length + times.other.length) / SECONDS | 0} sales a second. CPU load ${idle}% before the start (other programs), ${cpu}% during the run.\n`);
+  console.log(`\n${CASHIERS} cashiers, ${PAUSE > 0 ? `a pause of ${PAUSE} s on average` : 'no pauses'}: ${((times.hot.length + times.other.length) / SECONDS).toFixed(1)} sales a second; the plan expects ${(CASHIERS / 60).toFixed(2)}.\n`);
 }
 
 /**

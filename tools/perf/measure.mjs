@@ -1,6 +1,7 @@
 // Measures the API of the Release host over HTTP and compares it with the limits of docs/test-plans/PERFORMANCE-TEST-PLAN.md.
-//   node measure.mjs [--db perf_mvp] [--build] [--seconds 25] [--full]
+//   node measure.mjs [--db perf_mvp] [--build] [--seconds 25] [--full] [--serial]
 // Exit code 1 when a limit is missed or an answer was not the expected one. --full adds goods receipts of 100 and 500 lines.
+// --serial runs with max_parallel_workers_per_gather = 0 in this database: see PERFORMANCE-RESULTS.md §4.
 // Needs a database of generate.mjs and sells from its stock; it can run many times on one database.
 //
 // All times are measured by the client: they contain the way through the network stack and reading the answer, so they are a
@@ -8,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { args, buildHost, config, cpuLoad, email, loadBefore, machine, openDrawer, out, percentile, random, scalar, scope, signIn, startHost, table, withDb } from './lib.mjs';
+import { args, buildHost, config, cpuLoad, email, loadBefore, loadReport, machine, openDrawer, out, percentile, random, scalar, scope, signIn, startHost, table, withDb } from './lib.mjs';
 import { reportFigures } from './figures.mjs';
 
 const SECONDS = Number(args.seconds ?? 25);
@@ -70,10 +71,16 @@ function note(name, answer, expected = 200, what = '') {
 if (args.build) buildHost();
 const idle = await loadBefore();
 const total = cpuLoad();
-const host = await startHost();
+const SETTING = `ALTER DATABASE ${config.database}`;
+if (args.serial) await withDb((db) => db.query(`${SETTING} SET max_parallel_workers_per_gather = 0`));
+let load;
 try {
-  await withDb(run);
-} finally { await host.stop(); }
+  const host = await startHost();
+  try { await withDb(run); } finally { await host.stop(); }
+} finally {
+  if (args.serial) await withDb((db) => db.query(`${SETTING} RESET max_parallel_workers_per_gather`));
+}
+console.log(await loadReport(idle, load));
 
 async function run(db) {
   const { url, today, branch } = await scope(db);
@@ -249,7 +256,7 @@ async function run(db) {
     for (const [name, size, n] of [['receipt100', 100, 10], ['receipt500', 500, 5]]) {
       await repeat(n, async () => {
         const supplier = await one('SELECT id FROM procurement.suppliers LIMIT 1');
-        const draft = await user.inventory.once(`${url}/goods-receipts`, { supplierId: supplier, supplierDeliveryDate: today, lines: Array.from({ length: size }, (_, i) => ({ medicineId: common[(i * 3) % common.length].id, batchNumber: `R${randomUUID().slice(0, 12)}`, expiryDate: '2030-01', paidPacks: 5, bonusPacks: 0, unitCostPerPack: 10, discountPercent: 0 })) });
+        const draft = await user.inventory.once(`${url}/goods-receipts`, { supplierId: supplier, supplierDeliveryDate: today, lines: Array.from({ length: size }, (_, i) => ({ medicineId: common[(i * 3) % common.length].id, batchNumber: `R${randomUUID().slice(0, 12)}`, expiryDate: '01/2030', paidPacks: 5, bonusPacks: 0, unitCostPerPack: 10, discountPercent: 0 })) });
         if (draft.status !== 201) throw new Error(`Receipt: ${draft.text.slice(0, 500)}`);
         note(name, await user.inventory.once(`${url}/goods-receipts/${draft.json.id}/post`, {}));
       });
@@ -274,12 +281,12 @@ async function run(db) {
   const ms = (v) => (v < 10 ? v.toFixed(1) : Math.round(v).toString());
   console.log(table(result.map((r) => [r.id, r.text, r.samples, `≤ ${r.limit.p95}`, ms(r.p95), ms(r.p50), r.samples >= 100 ? `${ms(r.p99)}${r.limit.p99 ? ` (≤ ${r.limit.p99})` : ''}` : '–', ms(r.max), r.ok ? 'met' : 'MISSED']),
     ['Id', 'Operation', 'Samples', 'Limit p95 ms', 'p95', 'p50', 'p99', 'Slowest', 'Result']));
-  const load = total();
+  load = total();
   const volume = await rows('SELECT (SELECT count(*) FROM sales.sales) AS sales, (SELECT count(*) FROM inventory.stock_movements) AS movements, (SELECT count(*) FROM inventory.batches) AS batches, (SELECT count(*) FROM catalog.medicines) AS medicines');
   console.log(`\n${figures.text}`);
   console.log(`Reconciliation of ${reconciled.json.batchesChecked.toLocaleString('en')} batches: ${reconciled.json.openFindings} findings in ${ms(reconciled.ms)} ms (limit 30 minutes).`);
+  console.log(`Parallel workers for one statement: ${await scalar(db, 'SHOW max_parallel_workers_per_gather')}.`);
   console.log(`${CASHIERS} cashiers without pauses: ${rate.toFixed(1)} sales a second. After a cold start: ${Object.entries(cold).map(([k, v]) => `${k} ${ms(v)} ms`).join(', ')}.`);
-  console.log(`CPU load: ${idle}% before the start (other programs), ${load}% on average during the run.${idle > 25 ? ' The computer was busy: repeat the measurement when it is idle.' : ''}`);
   console.log(`${machine()}; ${(await scalar(db, 'SELECT version()')).split(' on ')[0]}; ${JSON.stringify(volume[0])}`);
   fs.writeFileSync(path.join(out, 'measure.json'), JSON.stringify({ at: new Date(), database: config.database, idle, load, rate, cold, result, slowest, volume: volume[0] }, null, 1));
   if (problems.length) console.log(`\n${problems.length} unexpected answers:\n${[...new Set(problems)].slice(0, 10).join('\n')}`);
