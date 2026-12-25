@@ -79,7 +79,7 @@ public sealed class ReceiptDraftTests(TestPharmacy pharmacy) : ReceiptTest(pharm
         Ok(await Keeper.PostAsync(Receipts, Receipt([.. Enumerable.Range(0, 500).Select(i => Line(medicine, $"B{i}"))])), 201);
     }
 
-    [Fact] // US-05-04 error scenarios, US-05-02, E-14
+    [Fact] // US-05-04 error scenarios, US-05-02-AC2 (posting: ReceiptPostingTests; purchase orders and invoices are V1), TS-05-007, E-14
     public async Task Only_active_suppliers_and_medicines_are_received()
     {
         var (medicine, inactive, supplier) = (await MedicineAsync(), await MedicineAsync(), await SupplierAsync());
@@ -89,6 +89,7 @@ public sealed class ReceiptDraftTests(TestPharmacy pharmacy) : ReceiptTest(pharm
 
         var refused = await Keeper.PostAsync(Receipts, Receipt(supplier, Line(medicine)));
         (refused.Status, refused.Code).Should().Be((422, "PROCUREMENT.SUPPLIER_INACTIVE"));
+        (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM procurement.goods_receipts WHERE supplier_id = @s", ("s", supplier))).Should().Be(1, "only the draft from before exists");
         (await Keeper.PostAsync(Receipts, Receipt(Guid.NewGuid(), Line(medicine)))).Status.Should().Be(404);
         refused = await Keeper.PostAsync(Receipts, Receipt(Line(medicine), Line(inactive)));
         (refused.Status, refused.Code).Should().Be((422, "PROCUREMENT.MEDICINE_INACTIVE"));

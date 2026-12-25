@@ -2,6 +2,7 @@ using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Inventory.Domain;
@@ -95,13 +96,14 @@ public sealed class OpeningBalanceService(Db db, StockDocuments documents, Stock
     }
 
     /// <summary>
-    /// Valid lines that contradict each other or the batches in stock: another expiry date for a known number, or two prices for
+    /// Valid lines that contradict each other or the batches in stock: another expiry date for a known number, or another price for
     /// one batch. Checked early so that the user sees all of them; the posting checks the expiry dates again under its locks.
     /// </summary>
     internal static async Task<List<(int Line, string Field, string Code)>> FindConflictsAsync(DbSession s, StockContext context, IReadOnlyList<DocumentLine> lines)
     {
         var mismatched = (await InboundBatches.FindExpiryMismatchesAsync(s, context, [.. lines.Select(KeyOf)])).ToHashSet();
         var prices = lines.ToLookup(KeyOf, l => l.SellingPriceOverride);
+        var repriced = (await InboundBatches.FindPriceConflictsAsync(s, context, PricesOf(lines))).ToHashSet();
         var conflicts = new List<(int, string, string)>();
         for (var i = 0; i < lines.Count; i++)
         {
@@ -110,7 +112,7 @@ public sealed class OpeningBalanceService(Db db, StockDocuments documents, Stock
                 conflicts.Add((i, "expiryDate", "INVENTORY.BATCH_EXPIRY_MISMATCH"));
             }
 
-            if (prices[KeyOf(lines[i])].First() != lines[i].SellingPriceOverride)
+            if (prices[KeyOf(lines[i])].First() != lines[i].SellingPriceOverride || (lines[i].SellingPriceOverride is not null && repriced.Contains(KeyOf(lines[i]))))
             {
                 conflicts.Add((i, "sellingPriceOverride", "INVENTORY.SELLING_PRICE_INVALID"));
             }
@@ -129,7 +131,18 @@ public sealed class OpeningBalanceService(Db db, StockDocuments documents, Stock
         return total <= BatchStock.MaxQuantity ? [group.First() with { Quantity = (int)total }] : group; // two lines when one cannot hold the quantity
     }
 
-    private static BatchKey KeyOf(DocumentLine line) => new(line.MedicineId, line.BatchNumber!, line.ExpiryDate!.Value, line.UnitCost!.Value, null);
+    internal static Dictionary<BatchKey, decimal> PricesOf(IEnumerable<DocumentLine> lines)
+        => lines.Where(l => l.SellingPriceOverride is not null).GroupBy(KeyOf).ToDictionary(g => g.Key, g => g.First().SellingPriceOverride!.Value);
+
+    /// <summary>The same check as when saving, for a posting that has the locks: the batch may have arrived since.</summary>
+    internal static async Task<Error?> CheckPricesAsync(DbSession s, StockContext context, IReadOnlyList<DocumentLine> lines, string field)
+    {
+        var repriced = (await InboundBatches.FindPriceConflictsAsync(s, context, PricesOf(lines))).ToHashSet();
+        var wrong = lines.Select((l, i) => (Line: l, Index: i)).Where(x => x.Line.SellingPriceOverride is not null && repriced.Contains(KeyOf(x.Line)));
+        return repriced.Count == 0 ? null : Errors.Validation([.. wrong.Select(x => ($"lines[{x.Index}].{field}", "INVENTORY.SELLING_PRICE_INVALID"))]);
+    }
+
+    internal static BatchKey KeyOf(DocumentLine line) => new(line.MedicineId, line.BatchNumber!, line.ExpiryDate!.Value, line.UnitCost!.Value, null);
 
     /// <summary>Creates the batches and their first movements. No approval is needed (BR-04-016).</summary>
     public async Task<Result<StockDocumentView>> PostAsync(Actor actor, Guid branchId, Guid id, IdempotentRequest request, CancellationToken ct)
@@ -154,8 +167,12 @@ public sealed class OpeningBalanceService(Db db, StockDocuments documents, Stock
                 return Result<StockDocumentView>.Failure(medicineRefused);
             }
 
-            var prices = lines.Where(l => l.SellingPriceOverride is not null).GroupBy(KeyOf).ToDictionary(g => g.Key, g => g.First().SellingPriceOverride!.Value);
-            var batches = await InboundBatches.FindOrCreateAsync(s, context, [.. lines.Select(KeyOf)], prices);
+            if (await CheckPricesAsync(s, context, lines, "sellingPriceOverride") is { } repriced)
+            {
+                return Result<StockDocumentView>.Failure(repriced);
+            }
+
+            var batches = await InboundBatches.FindOrCreateAsync(s, context, [.. lines.Select(KeyOf)], PricesOf(lines));
             if (!batches.IsSuccess)
             {
                 return Result<StockDocumentView>.Failure(batches.Error!);

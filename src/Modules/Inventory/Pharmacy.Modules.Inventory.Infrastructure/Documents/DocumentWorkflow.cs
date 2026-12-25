@@ -105,7 +105,7 @@ public sealed class DocumentWorkflow(Db db, StockContexts contexts, ISettingsRea
     private static Error? CheckDecision(Actor actor, StockDocumentView? document)
         => document is null ? InventoryErrors.NotFound
             : document.Status != DocumentStatus.PendingApproval ? InventoryErrors.InvalidTransition(document.Status)
-            : actor.UserId == document.SubmittedBy || actor.UserId == document.CreatedBy ? InventoryErrors.SelfApprovalNotAllowed : null;
+            : actor.UserId == document.SubmittedBy || actor.UserId == document.CreatedBy || document.EditedBy.Contains(actor.UserId) ? InventoryErrors.SelfApprovalNotAllowed : null;
 
     /// <summary>A document that waits for approval must be possible now; the approval checks it again.</summary>
     private static async Task<Error?> CheckOnlyAsync(DbSession s, StockContext context, StockDocumentView document, IReadOnlyList<DocumentLine> lines)

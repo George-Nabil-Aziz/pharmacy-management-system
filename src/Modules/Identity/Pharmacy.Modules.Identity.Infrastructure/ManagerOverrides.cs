@@ -88,7 +88,7 @@ public sealed class ManagerOverrides(Db db, ISettingsReader settings, TimeProvid
 
         // The time is read after the lock: the override may have expired while this request was waiting.
         var now = clock.GetUtcNow().UtcDateTime;
-        if (found is null || found.ExpiresAt <= now)
+        if (found is null || found.ExpiresAt <= now || await AccessRefusalAsync(s, use.BranchId, found.ApprovedBy, use.Permission) is not null) // rights may have ended since
         {
             return null;
         }
@@ -113,13 +113,19 @@ public sealed class ManagerOverrides(Db db, ISettingsReader settings, TimeProvid
             return "NotAllowedToSignIn";
         }
 
-        var access = (await s.FirstAsync("""
+        return await AccessRefusalAsync(s, branchId, approver.Id, permission);
+    }
+
+    private static async Task<string?> AccessRefusalAsync(DbSession s, Guid branchId, Guid approverId, string permission)
+    {
+        var access = await s.FirstAsync("""
             SELECT u.all_branches,
                    ARRAY(SELECT r.system_code::text FROM identity.user_roles ur JOIN identity.roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.system_code IS NOT NULL),
                    EXISTS (SELECT 1 FROM identity.user_branches b WHERE b.user_id = u.id AND b.branch_id = @b)
-            FROM identity.users u WHERE u.id = @u
-            """, r => new Approver(r.GetBoolean(0), r.GetFieldValue<string[]>(1), r.GetBoolean(2)), ("u", approver.Id), ("b", branchId)))!;
-        return !access.Roles.Any(r => SystemRoles.PermissionsOf(r).Contains(permission)) ? "PermissionMissing"
+            FROM identity.users u WHERE u.id = @u AND u.status = 'Active'
+            """, r => new Approver(r.GetBoolean(0), r.GetFieldValue<string[]>(1), r.GetBoolean(2)), ("u", approverId), ("b", branchId));
+        return access is null ? "NotAllowedToSignIn"
+            : !access.Roles.Any(r => SystemRoles.PermissionsOf(r).Contains(permission)) ? "PermissionMissing"
             : !access.AllBranches && !access.InBranch ? "BranchMissing" : null;
     }
 }

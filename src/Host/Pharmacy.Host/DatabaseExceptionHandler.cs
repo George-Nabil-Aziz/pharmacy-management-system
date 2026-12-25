@@ -16,12 +16,16 @@ public sealed partial class DatabaseExceptionHandler(ILogger<DatabaseExceptionHa
     private static readonly Error TransientConflict = new("COMMON.TRANSIENT_CONFLICT", "The data is busy. Please try again.", ErrorKind.Unavailable);
     private static readonly Error AuditFailed = new("AUDIT.WRITE_FAILED", "The change was not saved because it could not be recorded in the audit log.", ErrorKind.Internal);
 
+    // PostgreSQL stores no NUL character; no field accepts one, so it is not checked field by field.
+    private static readonly Error ImpossibleCharacter = new("COMMON.VALIDATION_FAILED", "The request contains a character that cannot be stored.", ErrorKind.Validation);
+
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         var error = exception switch
         {
             PostgresException { SqlState: PostgresErrorCodes.LockNotAvailable } => LockTimeout,
             PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure } => TransientConflict,
+            PostgresException { SqlState: PostgresErrorCodes.CharacterNotInRepertoire or PostgresErrorCodes.UntranslatableCharacter } => ImpossibleCharacter,
             AuditWriteException => AuditFailed,
             _ => null,
         };

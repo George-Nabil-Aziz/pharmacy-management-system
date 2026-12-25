@@ -1,0 +1,417 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.BuildingBlocks.Web.Authorization;
+using Pharmacy.Host.Bootstrap;
+using static Pharmacy.IntegrationTests.SaleData;
+
+namespace Pharmacy.IntegrationTests;
+
+/// <summary>The pharmacy with a record of every kind, and the owner of a second pharmacy in the same database who tries to reach them.</summary>
+public sealed class TwoPharmacies : IAsyncLifetime
+{
+    public TestPharmacy Pharmacy { get; } = new();
+
+    /// <summary>Holds every permission, but in another organization.</summary>
+    public TestUser Outsider { get; private set; } = null!;
+
+    public Guid OutsiderBranch { get; private set; }
+
+    public Guid OutsiderMedicine { get; private set; }
+
+    public Guid OutsiderBatch { get; private set; }
+
+    public Db Db => Pharmacy.Factory.Services.GetRequiredService<Db>();
+
+    public async Task InitializeAsync()
+    {
+        await Pharmacy.InitializeAsync();
+        await FillAsync();
+        var other = (await new OrganizationProvisioner(Pharmacy.ConnectionString, TimeProvider.System).ProvisionAsync(new ProvisioningDefinition(
+            new OrganizationDefinition("Another pharmacy", null),
+            new BranchDefinition("GIZ01", "Giza", "Africa/Cairo"),
+            new OwnerDefinition("outsider@example.eg", "Other Owner", TestPharmacy.Password)), allowAdditionalOrganization: true)).Value!;
+        await Pharmacy.ExecuteAsync("UPDATE identity.users SET must_change_password = false WHERE id = @u", ("u", other.OwnerUserId));
+        (Outsider, OutsiderBranch) = (await Pharmacy.SignInAsync(other.OwnerUserId, "outsider@example.eg"), other.BranchId);
+        (OutsiderMedicine, OutsiderBatch) = await StockAsync();
+    }
+
+    /// <summary>A medicine and a batch of the second pharmacy, for requests that are correct except for the id in the address.</summary>
+    private async Task<(Guid Medicine, Guid Batch)> StockAsync()
+    {
+        async Task<ApiResponse> Post(string url, object? body = null)
+        {
+            var answer = await Outsider.PostAsync(url, body, key: CashDrawer.NewKey());
+            answer.Status.Should().BeInRange(200, 299, $"{url}: {answer.Text}");
+            return answer;
+        }
+
+        var category = (await Post(CatalogData.Categories, new { nameEn = "Their category" })).Id;
+        var form = (await Outsider.GetAsync("/api/v1/catalog/dosage-forms"))["items"][0].GetProperty("id").GetGuid();
+        var medicine = (await Post(CatalogData.Medicines, new { tradeNameEn = "Their medicine", packSize = 10, baseUnitNameEn = "tablet", allowSplitPack = true, price = new { packPrice = 10 }, categoryId = category, dosageFormId = form })).Id;
+        var balances = $"/api/v1/branches/{OutsiderBranch}/inventory/opening-balances";
+        var draft = (await Post(balances, new { lines = new[] { new { medicineId = medicine, batchNumber = "OB1", expiry = "05/2031", unitCost = 5, units = 10 } } })).Id;
+        await Post($"{balances}/{draft}/post");
+        return (medicine, await Pharmacy.ScalarAsync<Guid>("SELECT id FROM inventory.batches WHERE organization_id = (SELECT organization_id FROM identity.users WHERE id = @u)", ("u", Outsider.Id)));
+    }
+
+    public Task DisposeAsync() => Pharmacy.DisposeAsync();
+
+    private async Task FillAsync()
+    {
+        var (owner, branch) = (Pharmacy.Owner, $"/api/v1/branches/{Pharmacy.BranchId}");
+        async Task<ApiResponse> Post(string url, object? body = null)
+        {
+            var answer = await owner.PostAsync(url, body, key: CashDrawer.NewKey());
+            answer.Status.Should().BeInRange(200, 299, $"{url}: {answer.Text}");
+            return answer;
+        }
+
+        await Post(CatalogData.Manufacturers, new { nameEn = "Hidden Manufacturer" });
+        var ingredient = await Pharmacy.IngredientAsync("Hidden Ingredient");
+        var medicine = await Pharmacy.InStockAsync(100);
+        var medicineUrl = $"{CatalogData.Medicines}/{medicine}";
+        (await owner.PutAsync($"{medicineUrl}/ingredients", new[] { new { activeIngredientId = ingredient, strengthValue = 5, strengthUnit = "mg", sortOrder = 1 } }, (await owner.GetAsync(medicineUrl)).ETag)).Status.Should().Be(200);
+        await Post($"{medicineUrl}/barcodes", new { code = "4006381333931", format = "Gtin" });
+        var batch = await Pharmacy.BatchAsync(medicine, 40);
+        await Post($"{branch}/inventory/adjustments", new { lines = new[] { new { batchId = batch, direction = "Decrease", quantity = 1, reasonCode = "TheftOrLoss" } } });
+        await Post($"{branch}/inventory/write-offs", new { type = "Damaged", lines = new[] { new { batchId = batch, quantity = 1, note = "Broken during delivery" } } });
+        await Post($"{branch}/inventory/opening-balances", new { note = "Hidden", lines = new[] { new { medicineId = medicine, batchNumber = "OB1", expiry = "05/2031", unitCost = 5, units = 10 } } });
+        await Post("/api/v1/inventory/reconciliation-runs");
+
+        var supplier = (await Post("/api/v1/suppliers", new { nameEn = "Hidden Supplier" })).Id;
+        await Post($"/api/v1/suppliers/{supplier}/contacts", new { name = "Hidden Contact" });
+        await Post($"{branch}/goods-receipts", new { supplierId = supplier, supplierDeliveryDate = PrescriptionData.Today.Iso(), lines = Array.Empty<object>() });
+
+        var patient = await Pharmacy.PatientAsync("Hidden Patient");
+        await Post($"/api/v1/patients/{patient}/consents", new { purpose = "MedicalDataStorage", status = "Granted", method = "Verbal" });
+        await Post($"/api/v1/patients/{patient}/allergies", new { substanceText = "Latex", severity = "Unknown", source = "PatientReported" });
+        await Post("/api/v1/prescribers", new { fullName = "Hidden Prescriber" });
+        var prescription = await Pharmacy.PrescriptionAsync(new { patientId = patient, items = new[] { PrescriptionData.Item(medicine) } });
+        var uploaded = await owner.UploadAsync($"{Pharmacy.Prescriptions()}/{prescription.Id}/attachments", [0xFF, 0xD8, 0xFF, 0xE0, .. new byte[100]]);
+        uploaded.Status.Should().Be(201, uploaded.Text);
+
+        var drawer = await CashDrawer.OpenAsync(owner);
+        var sale = await drawer.SoldAsync(20, Line(medicine, 2));
+        Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(10)]));
+
+        await Pharmacy.UserAsync("CASHIER");
+        await Pharmacy.ExecuteAsync("""
+            INSERT INTO platform.notifications (id, organization_id, type, parameters, created_at) SELECT @id, @o, 'LOW_STOCK', '{}', now();
+            INSERT INTO platform.notification_recipients (organization_id, notification_id, user_id, status, created_at) VALUES (@o, @id, @u, 'Unread', now())
+            """, ("id", Guid.CreateVersion7()), ("o", Pharmacy.OrganizationId), ("u", Pharmacy.OwnerId));
+    }
+
+    /// <summary>A checksum of every table with the rows of the pharmacy, to prove that nobody else changed them.</summary>
+    public async Task<Dictionary<string, string>> ChecksumsAsync()
+    {
+        await using var s = await Db.OpenAsync();
+        var tables = await s.QueryAsync("""
+            SELECT table_schema || '.' || table_name FROM information_schema.columns WHERE column_name = 'organization_id' AND table_schema <> 'public' ORDER BY 1
+            """, r => r.GetString(0));
+        var sums = new Dictionary<string, string>();
+        foreach (var table in tables)
+        {
+            sums[table] = await s.ScalarAsync<string>($"SELECT count(*) || ' ' || COALESCE(md5(string_agg(t::text, '|' ORDER BY t::text)), '') FROM {table} t WHERE organization_id = @o", ("o", Pharmacy.OrganizationId)) ?? "";
+        }
+
+        return sums;
+    }
+}
+
+/// <summary>
+/// CS-08 with a real second pharmacy. The first release serves one (D-01), so the generated suite of the security plan is deferred
+/// (D-03), but the code already filters every query on the organization, and this proves it for every route that exists.
+/// </summary>
+public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFixture<TwoPharmacies>
+{
+    private TestPharmacy Pharmacy => two.Pharmacy;
+
+    [GeneratedRegex(@"\{(\w+)[^}]*\}")]
+    private static partial Regex RouteParameter();
+
+    /// <summary>Where the id of a route comes from: the part of the path before the parameter, the parameter, and its table.</summary>
+    private static readonly (string Before, string Parameter, string Source)[] Sources =
+    [
+        ("/barcodes/", "barcodeId", "id FROM catalog.medicine_barcodes"),
+        ("/by-barcode/", "code", "code FROM catalog.medicine_barcodes"),
+        ("/categories/", "id", "id FROM catalog.medicine_categories"),
+        ("/manufacturers/", "id", "id FROM catalog.manufacturers"),
+        ("/active-ingredients/", "id", "id FROM catalog.active_ingredients"),
+        ("/dosage-forms/", "id", "id FROM catalog.dosage_forms"),
+        ("/tax-categories/", "id", "id FROM catalog.tax_categories"),
+        ("/medicines/", "id", "id FROM catalog.medicines"),
+        ("/", "medicineId", "id FROM catalog.medicines"),
+        ("/batches/", "id", "id FROM inventory.batches"),
+        ("/adjustments/", "id", "id FROM inventory.stock_documents WHERE type = 'StockAdjustment'"),
+        ("/write-offs/", "id", "id FROM inventory.stock_documents WHERE type = 'WriteOff'"),
+        ("/opening-balances/", "id", "id FROM inventory.stock_documents WHERE type = 'OpeningBalance'"),
+        ("/reconciliation-runs/", "runId", "id FROM inventory.reconciliation_runs"),
+        ("/goods-receipts/", "id", "id FROM procurement.goods_receipts"),
+        ("/", "supplierId", "id FROM procurement.suppliers"),
+        ("/", "contactId", "id FROM procurement.supplier_contacts"),
+        ("/", "patientId", "id FROM patients.patients"),
+        ("/", "allergyId", "id FROM patients.patient_allergies"),
+        ("/", "prescriberId", "id FROM prescriptions.prescribers"),
+        ("/", "prescriptionId", "id FROM prescriptions.prescriptions"),
+        ("/", "itemId", "id FROM prescriptions.prescription_items"),
+        ("/", "attachmentId", "id FROM prescriptions.prescription_attachments"),
+        ("/cash-sessions/", "sessionId", "id FROM sales.cash_sessions"),
+        ("/sessions/", "sessionId", "id FROM identity.sessions WHERE user_id IN (SELECT u.id FROM identity.users u WHERE u.email LIKE 'cashier%')"),
+        ("/", "saleId", "id FROM sales.sales"),
+        ("/", "returnId", "id FROM sales.sales_returns"),
+        ("/", "lineId", "id FROM sales.sales_return_lines"),
+        ("/", "userId", "id FROM identity.users WHERE email LIKE 'cashier%'"),
+        ("/", "roleId", "id FROM identity.roles WHERE system_code = 'CASHIER'"),
+        ("/logs/", "id", "id FROM platform.audit_logs"),
+        ("/notifications/", "id", "id FROM platform.notifications"),
+        ("/settings/", "key", "'NearExpiryThresholdDays'"), // the same key for everyone; the branch of the route is what counts
+    ];
+
+    /// <summary>Correct bodies for routes whose request differs from what the record shows, by the end of the path.</summary>
+    private object? Body(string path) => path switch
+    {
+        _ when path.EndsWith("/ingredients", StringComparison.Ordinal) => Array.Empty<object>(),
+        _ when path.EndsWith("/classification", StringComparison.Ordinal) => new { prescriptionClass = "OTC", reason = Reason },
+        _ when path.EndsWith("/barcodes", StringComparison.Ordinal) => new { code = "PH-7788", format = "Internal" },
+        _ when path.Contains("/reorder-settings/", StringComparison.Ordinal) => new { minQuantity = 5, maxQuantity = 40 },
+        _ when path.EndsWith("/opening-balances/{id:guid}", StringComparison.Ordinal) => new { lines = new[] { new { medicineId = two.OutsiderMedicine, batchNumber = "OB2", expiry = "05/2031", unitCost = 5, units = 10 } } },
+        _ when path.EndsWith("/adjustments/{id:guid}", StringComparison.Ordinal) => new { lines = new[] { new { batchId = two.OutsiderBatch, direction = "Decrease", quantity = 1, reasonCode = "TheftOrLoss" } } },
+        _ when path.EndsWith("/write-offs/{id:guid}", StringComparison.Ordinal) => new { type = "Damaged", lines = new[] { new { batchId = two.OutsiderBatch, quantity = 1, note = "Broken during delivery" } } },
+        _ when path.EndsWith("/allergy-checks", StringComparison.Ordinal) => new { medicineIds = new[] { two.OutsiderMedicine } },
+        _ when path.EndsWith("/roles", StringComparison.Ordinal) => new { roleIds = new[] { Guid.NewGuid() } },
+        _ when path.EndsWith("/scope", StringComparison.Ordinal) => new { allBranches = true },
+        _ when path.EndsWith("/password-reset", StringComparison.Ordinal) => new { mode = "temporaryPassword" },
+        _ when path.Contains("/contacts", StringComparison.Ordinal) => new { name = "Somebody" },
+        _ when path.EndsWith("/goods-receipts/{id:guid}", StringComparison.Ordinal) => new { supplierId = Guid.NewGuid(), supplierDeliveryDate = PrescriptionData.Today.Iso(), lines = Array.Empty<object>() },
+        _ when path.EndsWith("/items", StringComparison.Ordinal) => new { freeTextMedicineName = "Something", prescribedQuantity = 1, prescribedUnit = "Pack" },
+        _ when path.EndsWith("/consents", StringComparison.Ordinal) => new { purpose = "MedicalDataStorage", status = "Granted", method = "Verbal" },
+        _ when path.EndsWith("/allergies", StringComparison.Ordinal) || path.EndsWith("/{allergyId:guid}", StringComparison.Ordinal) => new { substanceText = "Pollen", severity = "Unknown", source = "PatientReported" },
+        _ when path.EndsWith("/allergy-status", StringComparison.Ordinal) => new { allergyStatus = "NoKnownAllergies" },
+        _ when path.EndsWith("/status", StringComparison.Ordinal) => new { status = "Inactive", reason = Reason },
+        _ when path.EndsWith("/movements", StringComparison.Ordinal) => new { type = "CashIn", amount = 5, reasonCategory = "Other", note = "Change coins added" },
+        _ when path.EndsWith("close", StringComparison.Ordinal) => new { countedCash = 0, reason = Reason, varianceNote = Reason },
+        _ when path.EndsWith("/return-quote", StringComparison.Ordinal) => new { lines = new[] { new { saleLineId = Guid.NewGuid(), quantityBaseUnits = 1 } } },
+        _ when path.EndsWith("/disposition", StringComparison.Ordinal) => new { disposition = "Restocked" },
+        _ => null,
+    };
+
+    private const string Reason = "A reason that is long enough";
+
+    private List<RouteEndpoint> Endpoints()
+        => [.. Pharmacy.Factory.Services.GetServices<EndpointDataSource>().SelectMany(s => s.Endpoints).OfType<RouteEndpoint>()
+            .Where(e => e.Metadata.GetMetadata<AccessPolicy>() is not null && e.Metadata.GetMetadata<IAllowAnonymous>() is null)
+            .Where(e => !Path(e).StartsWith("/test/", StringComparison.Ordinal))];
+
+    private static string Path(RouteEndpoint e) => "/" + e.RoutePattern.RawText!.Trim('/');
+
+    private static HttpMethod Method(RouteEndpoint e) => new(e.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods[0] ?? "GET");
+
+    /// <summary>The address with ids of the first pharmacy, and the same with ids that nobody has.</summary>
+    private async Task<(string Theirs, string Nobodys)> AddressesAsync(string path, Guid branch)
+    {
+        var values = new Dictionary<string, string>();
+        foreach (Match match in RouteParameter().Matches(path))
+        {
+            var name = match.Groups[1].Value;
+            if (name == "branchId")
+            {
+                continue;
+            }
+
+            var before = path[..match.Index];
+            var source = Sources.FirstOrDefault(s => s.Parameter == name && before.EndsWith(s.Before, StringComparison.Ordinal));
+            source.Source.Should().NotBeNull($"a new route parameter needs a line in Sources: {path}");
+            values[name] = source.Source.StartsWith('\'') ? source.Source.Trim('\'')
+                : (await Pharmacy.ScalarAsync<object>($"SELECT {(source.Source.Split(" WHERE ", 2) is [var from, var condition] ? $"{from} WHERE organization_id = @o AND {condition}" : source.Source + " WHERE organization_id = @o")} LIMIT 1", ("o", Pharmacy.OrganizationId))).ToString()!;
+        }
+
+        string Fill(Func<string, string> value) => RouteParameter().Replace(path, m => m.Groups[1].Value == "branchId" ? branch.ToString() : value(m.Groups[1].Value));
+        return (Fill(name => values[name]), Fill(name => name switch { "key" => values[name], "code" => "4006381333948", _ => Guid.NewGuid().ToString() }));
+    }
+
+    /* US-02-01-AC3, US-02-06-AC8, US-03-01-AC7, US-03-07-AC4, US-10-04-AC6, US-10-09-AC4, US-10-13-AC4 (TS-02-003, TS-02-036, TS-03-007, TS-03-053, TS-10-025,
+       TS-10-057, TS-10-073); the part about another organization of US-04-07-AC5, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7 */
+    [Fact]
+    public async Task Ids_of_another_pharmacy_answer_like_ids_that_nobody_has()
+    {
+        var before = await two.ChecksumsAsync();
+        var wrong = new List<string>();
+        foreach (var endpoint in Endpoints().Where(e => RouteParameter().Matches(Path(e)).Any(m => m.Groups[1].Value is not ("branchId" or "key"))))
+        {
+            var (method, name) = (Method(endpoint), $"{Method(endpoint)} {Path(endpoint)}");
+            var (theirs, nobodys) = await AddressesAsync(Path(endpoint), two.OutsiderBranch);
+            // A correct request where one can be made from what the owner of the record sees, so that not the validation refuses it.
+            var own = method == HttpMethod.Get ? null : await Pharmacy.Owner.GetAsync(theirs.Replace(two.OutsiderBranch.ToString(), Pharmacy.BranchId.ToString(), StringComparison.Ordinal));
+            object? body = method == HttpMethod.Get ? null : Body(Path(endpoint)) ?? (own!.Status == 200 && own.Body.ValueKind == JsonValueKind.Object ? own.Body : new { reason = Reason });
+
+            Task<ApiResponse> Send(string url) => url.EndsWith("/attachments", StringComparison.Ordinal) && method == HttpMethod.Post // takes a file, not JSON
+                ? two.Outsider.UploadAsync(url, [0xFF, 0xD8, 0xFF, 0xE0, .. new byte[100]])
+                : two.Outsider.SendAsync(method, url, body, own?.ETag ?? "\"1\"", CashDrawer.NewKey());
+            var (answer, expected) = (await Send(theirs), await Send(nobodys));
+
+            // 405: patients and suppliers are never deleted, whoever asks.
+            if (answer.Status is not (404 or 405) || (answer.Status, answer.Code) != (expected.Status, expected.Code))
+            {
+                wrong.Add($"{name}: {answer.Status} {answer.Code}, unknown id {expected.Status} {expected.Code} {(answer.Body.ValueKind == JsonValueKind.Object && answer.Body.TryGetProperty("errors", out var errors) ? errors.GetRawText() : "")}");
+            }
+        }
+
+        string.Join("\n", wrong).Should().BeEmpty();
+        var after = await two.ChecksumsAsync();
+        after.Where(t => before[t.Key] != t.Value).Select(t => t.Key).Should().BeSubsetOf(["platform.audit_logs", "patients.patient_access_logs"], "only the reads of the owner above are logged");
+        (await Pharmacy.ScalarAsync<long>("""
+            SELECT (SELECT count(*) FROM platform.audit_logs WHERE organization_id = @o AND actor_user_id = @u) + (SELECT count(*) FROM patients.patient_access_logs WHERE organization_id = @o AND user_id = @u)
+            """, ("o", Pharmacy.OrganizationId), ("u", two.Outsider.Id))).Should().Be(0);
+    }
+
+    [Fact] // US-02-10-AC2, US-03-08-AC4, US-10-17-AC4, US-10-19-AC4, TS-02-054, TS-03-057, TS-10-089, TS-10-097
+    public async Task A_branch_of_another_pharmacy_does_not_exist()
+    {
+        var wrong = new List<string>();
+        await Parallel.ForEachAsync(Endpoints().Where(e => Path(e).Contains("{branchId}", StringComparison.Ordinal)), new ParallelOptions { MaxDegreeOfParallelism = 4 }, async (endpoint, _) =>
+        {
+            var (theirs, _) = await AddressesAsync(Path(endpoint), Pharmacy.BranchId);
+            var answer = theirs.EndsWith("/attachments", StringComparison.Ordinal) && Method(endpoint) == HttpMethod.Post // takes a file, not JSON
+                ? await two.Outsider.UploadAsync(theirs, [0xFF, 0xD8, 0xFF, 0xE0, .. new byte[100]])
+                : await two.Outsider.SendAsync(Method(endpoint), theirs, Method(endpoint) == HttpMethod.Get ? null : new { });
+            if ((answer.Status, answer.Code) != (404, "ORG.BRANCH_NOT_FOUND"))
+            {
+                lock (wrong)
+                {
+                    wrong.Add($"{Method(endpoint)} {Path(endpoint)}: {answer.Status} {answer.Code}");
+                }
+            }
+        });
+        string.Join("\n", wrong).Should().BeEmpty();
+    }
+
+    [Fact] // CS-08 for lists: nothing of the other pharmacy appears, not even an id
+    public async Task No_list_contains_anything_of_another_pharmacy()
+    {
+        await using var s = await two.Db.OpenAsync();
+        var tables = await s.QueryAsync("""
+            SELECT table_schema || '.' || table_name FROM information_schema.columns c WHERE column_name = 'organization_id' AND table_schema <> 'public'
+                AND EXISTS (SELECT 1 FROM information_schema.columns i WHERE (i.table_schema, i.table_name, i.column_name, i.data_type) = (c.table_schema, c.table_name, 'id', 'uuid'))
+            """, r => r.GetString(0));
+        var ids = new HashSet<string>();
+        foreach (var table in tables)
+        {
+            ids.UnionWith(await s.QueryAsync($"SELECT id::text FROM {table} WHERE organization_id = @o", r => r.GetString(0), ("o", Pharmacy.OrganizationId)));
+        }
+
+        ids.Should().HaveCountGreaterThan(50);
+        var (lists, wrong) = (0, new List<string>());
+        foreach (var path in Endpoints().Where(e => Method(e) == HttpMethod.Get).Select(Path).Where(p => !RouteParameter().Matches(p).Any(m => m.Groups[1].Value != "branchId")))
+        {
+            var answer = await two.Outsider.GetAsync(path.Replace("{branchId}", two.OutsiderBranch.ToString(), StringComparison.Ordinal) + "?q=Hidden");
+            lists += answer.Status == 200 ? 1 : 0;
+            if (ids.FirstOrDefault(answer.Text.Contains) is { } id)
+            {
+                wrong.Add($"{path}: {id}");
+            }
+
+            if (answer.Text.Contains("Hidden", StringComparison.Ordinal))
+            {
+                wrong.Add($"{path}: a name");
+            }
+        }
+
+        lists.Should().BeGreaterThan(25);
+        string.Join("\n", wrong).Should().BeEmpty();
+    }
+
+    [Theory] // The code of each refusal is the one of a record that does not exist (stories of the test above)
+    [InlineData("GET", "/api/v1/branches/{branch}", "ORG.BRANCH_NOT_FOUND")]
+    [InlineData("PUT", "/api/v1/branches/{branch}", "ORG.BRANCH_NOT_FOUND")]
+    [InlineData("PUT", "/api/v1/catalog/manufacturers/{manufacturer}", "CATALOG.REFERENCE_DATA_NOT_FOUND")]
+    [InlineData("GET", "/api/v1/catalog/medicines/{medicine}/price-history", "CATALOG.MEDICINE_NOT_FOUND")]
+    [InlineData("PUT", "/api/v1/catalog/medicines/{medicine}/price", "CATALOG.MEDICINE_NOT_FOUND")]
+    [InlineData("GET", "/api/v1/audit/logs/{audit}", "COMMON.NOT_FOUND")]
+    [InlineData("POST", "/api/v1/notifications/{notification}/read", "NOTIFICATIONS.NOT_FOUND")]
+    public async Task The_refusal_has_the_code_of_a_missing_record(string method, string path, string code)
+    {
+        var url = path;
+        foreach (var (name, table) in new[] { ("branch", "org.branches"), ("manufacturer", "catalog.manufacturers"), ("medicine", "catalog.medicines"), ("audit", "platform.audit_logs"), ("notification", "platform.notifications") })
+        {
+            url = url.Replace($"{{{name}}}", (await Pharmacy.ScalarAsync<Guid>($"SELECT id FROM {table} WHERE organization_id = @o LIMIT 1", ("o", Pharmacy.OrganizationId))).ToString(), StringComparison.Ordinal);
+        }
+
+        object? body = method == "GET" ? null : new { nameEn = "Taken over", nameAr = "Taken over", code = "TAKEN", name = "Taken over", timeZone = "Africa/Cairo", packPrice = 1, reason = Reason };
+        var answer = await two.Outsider.SendAsync(new HttpMethod(method), url, body, "\"1\"");
+
+        (answer.Status, answer.Code).Should().Be((404, code));
+    }
+
+    [Fact] // US-02-01-AC4, US-01-14-AC4, TS-02-004, TS-01-071 (US-02-09 and US-01-14 name the codes)
+    public async Task Roles_and_branches_of_another_pharmacy_cannot_be_assigned()
+    {
+        var user = await two.Outsider.PostAsync("/api/v1/users", new
+        {
+            email = $"colleague{Guid.NewGuid():N}@example.eg", fullName = "Their Colleague", preferredLanguage = "ar", allBranches = false, roleIds = new[] { await RoleAsync(two.OutsiderBranch) },
+            branches = new[] { new { branchId = two.OutsiderBranch, isDefault = true } },
+        });
+        user.Status.Should().Be(201, user.Text);
+        var url = $"/api/v1/users/{user.Id}";
+        var before = await two.Outsider.GetAsync(url);
+
+        foreach (var branch in new[] { Pharmacy.BranchId, Guid.NewGuid() })
+        {
+            var refused = await two.Outsider.PutAsync($"{url}/branches", new { branches = new[] { new { branchId = two.OutsiderBranch, isDefault = true }, new { branchId = branch, isDefault = false } } }, before.ETag);
+            (refused.Status, refused.Code).Should().Be((404, "ORG.BRANCH_NOT_FOUND"));
+        }
+
+        foreach (var role in new[] { await RoleAsync(Pharmacy.BranchId), Guid.NewGuid() })
+        {
+            var refused = await two.Outsider.PutAsync($"{url}/roles", new { roleIds = new[] { role } }, before.ETag);
+            (refused.Status, refused.Code).Should().Be((404, "IDENTITY.ROLE_NOT_FOUND"));
+        }
+
+        (await two.Outsider.GetAsync(url)).Text.Should().Be(before.Text);
+    }
+
+    private Task<Guid> RoleAsync(Guid branch) => Pharmacy.ScalarAsync<Guid>("SELECT r.id FROM identity.roles r JOIN org.branches b USING (organization_id) WHERE b.id = @b AND r.system_code = 'CASHIER'", ("b", branch));
+
+    [Fact] // US-03-05-AC8, US-03-06-AC10, TS-03-039, TS-03-049
+    public async Task The_catalog_refuses_and_hides_what_belongs_to_another_pharmacy()
+    {
+        var medicine = $"{CatalogData.Medicines}/{two.OutsiderMedicine}";
+        var etag = (await two.Outsider.GetAsync(medicine)).ETag;
+        async Task<Guid> Theirs(string table) => await Pharmacy.ScalarAsync<Guid>($"SELECT id FROM catalog.{table} WHERE organization_id = @o LIMIT 1", ("o", Pharmacy.OrganizationId));
+
+        var refused = await two.Outsider.PutAsync($"{medicine}/ingredients", new[] { new { activeIngredientId = await Theirs("active_ingredients"), strengthValue = 5, strengthUnit = "mg", sortOrder = 1 } }, etag);
+        refused.Status.Should().Be(400, refused.Text);
+        refused.Text.Should().Contain("CATALOG.REFERENCE_DATA_NOT_FOUND").And.NotContain("Hidden");
+
+        (await two.Outsider.GetAsync($"{CatalogData.Medicines}/by-barcode/4006381333931")).Code.Should().Be("CATALOG.BARCODE_NOT_FOUND");
+        var added = await two.Outsider.PostAsync($"{medicine}/barcodes", new { code = "4006381333931", format = "Gtin" });
+        added.Status.Should().Be(201, added.Text);
+        var found = await two.Outsider.GetAsync($"{CatalogData.Medicines}/by-barcode/4006381333931");
+        found.Text.Should().Contain(two.OutsiderMedicine.ToString());
+        (await Pharmacy.Owner.GetAsync($"{CatalogData.Medicines}/by-barcode/4006381333931")).Text.Should().NotContain(two.OutsiderMedicine.ToString());
+        await Pharmacy.ExecuteAsync("DELETE FROM catalog.medicine_barcodes WHERE medicine_id = @m", ("m", two.OutsiderMedicine)); // the other tests look for this code
+    }
+
+    [Fact] // US-10-18-AC4, US-10-20-AC4, US-10-21-AC4, US-10-22-AC4, US-10-23-AC4: their addresses have no id, so only the own values can be read or changed
+    public async Task Settings_and_preferences_of_another_pharmacy_stay_hidden_and_unchanged()
+    {
+        static int Window(ApiResponse settings) => settings["items"].EnumerateArray().Single(s => s.GetProperty("key").GetString() == "ReturnWindowDays").GetProperty("value").GetInt32();
+        const string Settings = "/api/v1/settings/organization", Preferences = "/api/v1/me/preferences";
+        (await Pharmacy.Owner.PatchAsync(Settings, new { values = new Dictionary<string, int> { ["ReturnWindowDays"] = 21 } }, (await Pharmacy.Owner.GetAsync(Settings)).ETag)).Status.Should().Be(200);
+        (await Pharmacy.Owner.PutAsync(Preferences, new { language = "en", theme = "Dark" })).Status.Should().Be(200);
+        var before = (Settings: await Pharmacy.Owner.GetAsync(Settings), Preferences: await Pharmacy.Owner.GetAsync(Preferences));
+
+        var theirs = await two.Outsider.GetAsync(Settings);
+        Window(before.Settings).Should().Be(21);
+        Window(theirs).Should().Be(14, "it is the default");
+        (await two.Outsider.PatchAsync(Settings, new { values = new Dictionary<string, int> { ["ReturnWindowDays"] = 7 } }, theirs.ETag)).Status.Should().Be(200);
+        (await two.Outsider.PutAsync(Preferences, new { language = "ar", theme = "Light" })).Status.Should().Be(200);
+
+        (await Pharmacy.Owner.GetAsync(Settings)).Text.Should().Be(before.Settings.Text);
+        (await Pharmacy.Owner.GetAsync(Preferences)).Text.Should().Be(before.Preferences.Text);
+    }
+}

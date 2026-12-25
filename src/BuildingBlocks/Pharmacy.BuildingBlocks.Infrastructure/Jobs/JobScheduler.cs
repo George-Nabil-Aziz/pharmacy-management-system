@@ -33,7 +33,7 @@ public sealed partial class JobScheduler(IEnumerable<IBackgroundJob> jobs, IJobR
                 await job.RunAsync(cancellationToken);
             }
 #pragma warning disable CA1031 // A job failure must be recorded and must not stop the scheduler.
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested) // a timeout inside a job is a cancellation too, but a failure of that job
 #pragma warning restore CA1031
             {
                 error = ex.Message;

@@ -348,6 +348,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 28 | `INVENTORY.BATCH_METADATA_UPDATED` | SPEC-04 | Batch number/expiry corrected | batch id, diff | FIN |
 | 29 | `INVENTORY.FEFO_OVERRIDDEN` | SPEC-04/06 | Non-FEFO batch selected | document id, chosen batch, FEFO batch | FIN |
 | 30 | `INVENTORY.RECONCILIATION_DRIFT_DETECTED` | SPEC-04 | Nightly reconciliation mismatch (System actor) | branch id, batches affected, drift summary | FIN |
+| 30a | `INVENTORY.RECONCILIATION_REQUESTED` (added 2026-12-25) | SPEC-04 | A user starts a reconciliation run | batches checked, open and new findings | FIN |
 | 30a | `PROCUREMENT.SUPPLIER_CREATED` / `_UPDATED` / `_DEACTIVATED` / `_REACTIVATED` | SPEC-05 | Supplier master data | supplier id, diff, reason | FIN |
 | 30b | `PROCUREMENT.SUPPLIER_CONTACT_ADDED` / `_UPDATED` / `_REMOVED` | SPEC-05 | Supplier contacts (a removed contact is kept only here) | supplier id, contact before and after | FIN |
 | 31 | `PROCUREMENT.PO_APPROVED` / `PROCUREMENT.PO_CANCELLED` | SPEC-05 | PO approval/cancellation | PO id/number, total, approver | FIN |

@@ -20,7 +20,9 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = ar
 builder.Services.AddWindowsService();
 
 // Structured JSON logs with a correlation id; secrets and tokens never reach the sink (NFR-G-10).
+// The framework writes the whole address of every request, and a search contains names and telephone numbers of patients.
 builder.Host.UseSerilog((context, services, configuration) => configuration
+    .MinimumLevel.Override("Microsoft.AspNetCore", Serilog.Events.LogEventLevel.Warning)
     .ReadFrom.Configuration(context.Configuration)
     .Enrich.FromLogContext()
     .Enrich.With<RedactingEnricher>()
@@ -153,6 +155,8 @@ app.UseStatusCodePages(async context =>
         StatusCodes.Status400BadRequest => new Error("COMMON.VALIDATION_FAILED", "The request is not valid.", ErrorKind.Validation),
         StatusCodes.Status404NotFound => new Error("COMMON.NOT_FOUND", "The resource was not found.", ErrorKind.NotFound),
         StatusCodes.Status405MethodNotAllowed => new Error("COMMON.METHOD_NOT_ALLOWED", "This is not possible here.", ErrorKind.MethodNotAllowed),
+        StatusCodes.Status413PayloadTooLarge => new Error("COMMON.PAYLOAD_TOO_LARGE", "The request is too large.", ErrorKind.PayloadTooLarge),
+        StatusCodes.Status415UnsupportedMediaType => new Error("COMMON.UNSUPPORTED_MEDIA_TYPE", "The server does not accept this kind of content.", ErrorKind.UnsupportedMediaType),
         _ => null,
     };
     if (error is not null)

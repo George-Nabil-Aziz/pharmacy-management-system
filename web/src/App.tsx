@@ -7,6 +7,8 @@ import { useSession } from './auth/session';
 import './i18n';
 import { routes } from './routes';
 import { usePreferences } from './stores/preferences';
+import { Alert } from './ui/Alert';
+import { Button } from './ui/Button';
 import { Loading } from './ui/QueryView';
 
 export default function App() {
@@ -20,7 +22,7 @@ export default function App() {
 
 function Main() {
   const { language, theme } = usePreferences();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const status = useSession((s) => s.status);
   const [router] = useState(() => createBrowserRouter(routes));
@@ -52,6 +54,21 @@ function Main() {
   }, [theme]);
 
   if (status === 'unknown') return <Loading />;
+  if (status === 'unavailable') {
+    return (
+      <main className="mx-auto max-w-md space-y-4 p-6">
+        <Alert tone="danger">{t('serverUnavailable')}</Alert>
+        <Button
+          onClick={() => {
+            useSession.setState({ status: 'unknown' });
+            void restoreSession();
+          }}
+        >
+          {t('retry')}
+        </Button>
+      </main>
+    );
+  }
   return (
     <Suspense fallback={<Loading />}>
       <RouterProvider router={router} />
