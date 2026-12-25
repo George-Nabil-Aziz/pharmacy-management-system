@@ -70,6 +70,8 @@ function hostEnv(database) {
     App__PublicUrl: `http://127.0.0.1:${config.port}`,
     Files__RootPath: path.join(out, 'files'),
     // One virtual user sends in a minute what a real one sends in an hour.
+    // As scripts/server/install.ps1 configures it: without this every request writes six log lines.
+    'Serilog__MinimumLevel__Override__Microsoft.AspNetCore': 'Warning',
     RateLimits__RequestsPerUserPerMinute: '1000000',
   };
 }
