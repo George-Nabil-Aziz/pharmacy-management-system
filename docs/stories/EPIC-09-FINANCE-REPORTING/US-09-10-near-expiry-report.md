@@ -85,6 +85,8 @@ Delivers the capability defined by FR-09-028 with scoped results and measurable 
 | Stale `If-Match`, when applicable | 412 `COMMON.CONCURRENCY_CONFLICT` |
 
 ## Edge Cases
+- `days` outside 1–730 is 400 with `REPORTS.INVALID_EXPIRY_WINDOW` under the field.
+- A batch that expires today has expired. Quarantined batches are listed with their class.
 - Empty result sets return no rows and correctly defined zero totals.
 - Concurrent duplicate event delivery is deduplicated when the FR requires idempotency.
 - Business-date calculations use the branch time zone; immutable ledgers are corrected by compensating entries.

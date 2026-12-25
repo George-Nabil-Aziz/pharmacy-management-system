@@ -3,6 +3,7 @@ using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
+using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Prescriptions.Domain;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Registration;
 
@@ -50,11 +51,17 @@ internal sealed record PrescriptionRecord(Guid Id, string Status, Guid? PatientI
     }
 
     public static Task AddHistoryAsync(DbSession s, BranchAccess access, Guid prescriptionId, string? from, string to, string? reason, DateTimeOffset now)
+        => AddHistoryAsync(s, access.Actor.OrganizationId, access.BranchId, access.Actor.UserId, access.Actor.FullName, prescriptionId, from, to, reason, now);
+
+    public static Task AddHistoryAsync(DbSession s, DispensingContext sale, Guid prescriptionId, string from, string to, string reason)
+        => AddHistoryAsync(s, sale.OrganizationId, sale.BranchId, sale.UserId, sale.UserName, prescriptionId, from, to, reason, sale.At);
+
+    private static Task<int> AddHistoryAsync(DbSession s, Guid organizationId, Guid branchId, Guid userId, string userName, Guid prescriptionId, string? from, string to, string? reason, DateTimeOffset now)
         => s.ExecuteAsync("""
             INSERT INTO prescriptions.prescription_status_history (id, organization_id, branch_id, prescription_id, from_status, to_status, changed_by, changed_by_name, changed_at, reason)
             VALUES (@id, @o, @b, @p, @from, @to, @u, @name, @now, @reason)
-            """, ("id", Guid.CreateVersion7()), ("o", access.Actor.OrganizationId), ("b", access.BranchId), ("p", prescriptionId), ("from", from), ("to", to),
-            ("u", access.Actor.UserId), ("name", access.Actor.FullName), ("now", now), ("reason", reason));
+            """, ("id", Guid.CreateVersion7()), ("o", organizationId), ("b", branchId), ("p", prescriptionId), ("from", from), ("to", to),
+            ("u", userId), ("name", userName), ("now", now), ("reason", reason));
 
     private static PrescriptionRecord Map(NpgsqlDataReader r) => new(r.Get<Guid>("id"), r.Get<string>("status")!, r.Get<Guid?>("patient_id"), r.Get<Guid>("prescriber_id"),
         r.Get<DateOnly>("prescription_date"), r.Get<int>("validity_days"), r.Get<DateOnly>("expires_on"), r.Get<string>("notes"), r.ETag());

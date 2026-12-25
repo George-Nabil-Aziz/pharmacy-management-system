@@ -53,7 +53,9 @@
     "Prescription": "روشتة",
     "Prescriber": "طبيب",
     "GoodsReceipt": "إذن استلام",
-    "Sale": "بيع"
+    "Sale": "بيع",
+    "DispensingRecord": "صرف",
+    "SalesReturn": "مرتجع"
   },
   "fields": {
     "fullName": "الاسم الكامل",

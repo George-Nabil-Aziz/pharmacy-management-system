@@ -27,4 +27,10 @@ void i18n
     interpolation: { escapeValue: false },
   });
 
+/** Texts of a printed page. Its language can be another one than that of the interface, so useTranslation would not load it. */
+export async function loadTexts(language: string, namespace: string): Promise<void> {
+  await i18n.loadLanguages(language);
+  await i18n.loadNamespaces(namespace);
+}
+
 export default i18n;

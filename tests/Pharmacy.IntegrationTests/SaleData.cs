@@ -118,6 +118,9 @@ internal static class SaleData
     public static Task<ApiResponse> RejectAsync(this TestUser user, Guid returnId, string? reason = "Medicine opened, not returnable")
         => user.PostAsync(user.Pharmacy.ReturnUrl($"/{returnId}/reject"), new { reason }, key: CashDrawer.NewKey());
 
+    public static Task<ApiResponse> VoidAsync(this TestUser user, Guid sale, string reason = "Wrong customer cart scanned")
+        => user.PostAsync(user.Pharmacy.Url($"/{sale}/void"), new { reason }, key: CashDrawer.NewKey());
+
     public static Task<ApiResponse> InspectAsync(this TestUser user, ApiResponse done, string disposition, int line = 0, string? note = null, string? key = null)
         => user.PostAsync(user.Pharmacy.ReturnUrl($"/{done.Id}/lines/{done["lines"][line].GetProperty("id").GetGuid()}/disposition"), new { disposition, note }, key: key ?? CashDrawer.NewKey());
 

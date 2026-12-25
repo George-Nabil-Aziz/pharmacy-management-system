@@ -114,7 +114,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | `prescriptions.dispense` | Canonical | Link sale lines to prescription items (dispensing), load dispensing context | OWNER, PHARMACIST |
 | `prescriptions.controlled.dispense` | Canonical | Dispense controlled medicines (BR-G-22) | PHARMACIST (OWNER only if the owner is a pharmacist; see OD-08-10) |
 | `prescriptions.prescribers.manage` | **New** | Update and deactivate prescriber records | OWNER (more roles: open, SDD-GAPS) |
-| `prescriptions.controlled-register.read` | **New** | Read and export the controlled-medicine register | OWNER today; proposed also MANAGER, PHARMACIST (open, SDD-GAPS) |
+| `prescriptions.controlled-register.read` | **New** | Read and export the controlled-medicine register | OWNER, PHARMACIST (owner decision 2026-12-24); proposed also MANAGER (open, SDD-GAPS) |
 | `prescriptions.interactions.override` | **New** | Override Contraindicated/Major drug interaction alerts with reason (P3) | PHARMACIST |
 | `settings.organization.manage` | Canonical | Update prescription settings | OWNER |
 | `sales.pos.sell` / `sales.sales.void` | Canonical (SPEC-06) | Required alongside `prescriptions.dispense` to complete/void the sale | per SPEC-06 |
@@ -345,7 +345,7 @@ Base: `/api/v1`. Branch-scoped paths prefixed with `/branches/{branchId}`. All m
 | GET | `/branches/{branchId}/prescriptions/{id}/attachments` | List attachment metadata | `prescriptions.prescriptions.read` | n/a |
 | GET | `/branches/{branchId}/prescriptions/{id}/attachments/{attachmentId}/content` | The file itself: `inline`, `nosniff`, `Cache-Control: no-store`; logged (replaces `access-url`, which comes back with D-06) | `prescriptions.prescriptions.read` | n/a |
 | DELETE | `/branches/{branchId}/prescriptions/{id}/attachments/{attachmentId}` | Unlink before verification | `prescriptions.prescriptions.create` | n/a |
-| GET | `/branches/{branchId}/prescriptions/{id}/dispensing-context` | Items/remaining/alerts for POS | `prescriptions.dispense` | n/a |
+| GET | `/branches/{branchId}/prescriptions/{id}/dispensing-context` | Items, remaining quantities, prices, stock and suggested quantity for the POS; served by Sales (2026-12-25) | `prescriptions.dispense` | n/a |
 | POST | `/branches/{branchId}/sales` (SPEC-06) | Sale completion incl. dispensing | `sales.pos.sell` + `prescriptions.dispense` (+ `prescriptions.controlled.dispense`) | **Required** |
 | POST | `/branches/{branchId}/sales/{saleId}/void` (SPEC-06) | Void incl. dispensing reversal | `sales.sales.void` | **Required** |
 | GET | `/branches/{branchId}/sales/{saleId}/dispensing-labels?lang=ar\|en\|both` | Labels PDF (P2) | `prescriptions.prescriptions.read` | n/a |
@@ -357,7 +357,7 @@ Base: `/api/v1`. Branch-scoped paths prefixed with `/branches/{branchId}`. All m
 | GET | `/branches/{branchId}/prescriptions/{id}/ocr-extractions/{extractionId}` | Read OCR suggestions | `prescriptions.prescriptions.read` | n/a |
 | POST | `/branches/{branchId}/prescriptions/{id}/ocr-extractions/{extractionId}/fields/{fieldKey}/decision` | Accept / edit / reject a suggestion | `prescriptions.prescriptions.create` | If-Match |
 | GET | `/branches/{branchId}/controlled-register?from=&to=&medicineId=&cursor=&limit=` | Read register | `prescriptions.controlled-register.read` | n/a |
-| POST | `/branches/{branchId}/controlled-register/exports` | Export CSV/PDF | `prescriptions.controlled-register.read` | Optional `Idempotency-Key` |
+| POST | `/branches/{branchId}/controlled-register/exports` | Export: a CSV file, or with `pdf` the entries that the web app prints into a PDF (2026-12-25) | `prescriptions.controlled-register.read` | n/a |
 | GET | `/patients/{patientId}/prescriptions` | Patient's prescriptions across permitted branches | `prescriptions.prescriptions.read` + `patients.profiles.read` | n/a |
 
 Example — verify request:
@@ -500,7 +500,7 @@ Dispensing errors raised inside sale completion abort the whole sale transaction
 3. EXIF metadata (including GPS) is retained in the stored original; a stripped copy for viewing is pending OD-08-04.
 4. OCR and interaction providers are third-party processors; no data is sent until the provider is selected and the privacy review (REG-10, REG-04) is complete; toggles default OFF.
 5. Only the minimum fields needed are sent to providers (attachment image for OCR; ingredient identifiers only — no patient identifiers — for interaction checks).
-6. Controlled register entries snapshot patient and prescriber names; access requires a dedicated permission and exports are audited.
+6. Controlled register entries snapshot patient and prescriber names; access requires a dedicated permission, exports are audited, and every answer writes one access log entry per patient in it (2026-12-25).
 7. Audit entries are written in the same transaction as the change (BR-G-16); the hash chain is deferred (D-11).
 8. No feature in this module is presented as diagnosis, prescribing, or clinical approval; alert screens carry the disclaimer: "Decision support only. Information depends on the configured reference source and may be incomplete. The pharmacist remains responsible for the dispensing decision."
 

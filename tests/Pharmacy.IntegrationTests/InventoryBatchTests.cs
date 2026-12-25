@@ -1,5 +1,7 @@
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.Modules.Inventory.Infrastructure.Batches;
 
 namespace Pharmacy.IntegrationTests;
 
@@ -86,12 +88,14 @@ public sealed class InventoryBatchTests(TestPharmacy pharmacy) : InventoryTest(p
     {
         var medicine = (await Pharmacy.MedicineAsync()).Id;
         var batch = await Pharmacy.BatchAsync(medicine, 3, cost: 0.1050m);
-        var pharmacist = await Pharmacy.UserAsync("PHARMACIST");
+        // Every system role that may read batches may also read costs, so the actor is made here. Null is left out of the answer.
+        var withoutCosts = Pharmacy.OwnerActor() with { Permissions = new HashSet<string> { "inventory.batches.read" } };
+        var batches = Pharmacy.Factory.Services.GetRequiredService<BatchQueries>();
 
-        foreach (var response in new[] { await pharmacist.GetAsync($"{Url}/batches?medicineId={medicine}"), await pharmacist.GetAsync($"{Url}/batches/{batch}") })
+        var listed = (await batches.ListAsync(withoutCosts, Pharmacy.BranchId, new BatchFilter(medicine, null, null, null, null, null, null, null, null), default)).Value!.Items.Single();
+        foreach (var view in new[] { listed, (await batches.GetAsync(withoutCosts, Pharmacy.BranchId, batch, default)).Value! })
         {
-            response.Status.Should().Be(200);
-            response.Text.Should().NotContain("unitCost").And.NotContain("onHandValue");
+            JsonSerializer.Serialize(view, JsonSerializerOptions.Web).Should().Contain("batchNumber").And.NotContain("unitCost").And.NotContain("onHandValue");
         }
 
         var seen = Items(await Pharmacy.Owner.GetAsync($"{Url}/batches?medicineId={medicine}"))[0];

@@ -92,6 +92,7 @@ Inventory is a pharmacy's largest asset; separating sellable value from expired/
 | Other organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases
+- The classes of a medicine, a category or the totals are in `classes` (`sellable`, `doNotSellWindow`, `expired`, `quarantined`).
 - Batch with unit cost 0.0000 listed with value 0.00.
 - Batch expiring exactly on the business date is `Expired` (BR-G-07).
 - Quarantined and expired batch → `Quarantined` (precedence BR-09-009).

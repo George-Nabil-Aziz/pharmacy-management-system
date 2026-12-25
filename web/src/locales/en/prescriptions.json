@@ -227,5 +227,15 @@
     "possibleDuplicate": "{{name}} was added, but there is another prescriber with the same name and phone number.",
     "deactivateOf": "Deactivate {{name}}",
     "deactivateHelp": "New prescriptions can no longer use this prescriber, and this cannot be undone. Registered prescriptions do not change."
+  },
+  "dispensing": {
+    "title": "Dispensed",
+    "open": "Dispense",
+    "batch": "Batch",
+    "quantity": "Units",
+    "voided": "Sale voided",
+    "sale": "Invoice",
+    "returned": "Returned:",
+    "by": "By"
   }
 }

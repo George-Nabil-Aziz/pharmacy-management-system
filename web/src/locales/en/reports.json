@@ -1,0 +1,110 @@
+{
+  "periodLabel": "Period",
+  "from": "From",
+  "to": "To",
+  "period": "From {{from}} to {{to}}",
+  "presets": {
+    "Today": "Today",
+    "Yesterday": "Yesterday",
+    "Last7Days": "Last 7 days",
+    "Last30Days": "Last 30 days",
+    "ThisWeek": "This week",
+    "LastWeek": "Last week",
+    "ThisMonth": "This month",
+    "LastMonth": "Last month",
+    "ThisQuarter": "This quarter",
+    "ThisYear": "This year",
+    "LastYear": "Last year",
+    "Custom": "Other dates"
+  },
+  "download": "Download CSV file",
+  "empty": "There is nothing to show for these choices.",
+  "total": "Total",
+  "asOf": "Amounts in {{currency}}. Figures as of {{time}}.",
+  "date": "Date",
+  "percent": "{{value}}%",
+  "groupBy": "One row for each",
+  "groups": {
+    "day": "Day",
+    "medicine": "Medicine",
+    "category": "Category",
+    "batch": "Batch"
+  },
+  "classes": {
+    "Sellable": "Sellable",
+    "DoNotSellWindow": "Too close to expiry to sell",
+    "Expired": "Expired",
+    "Quarantined": "Quarantined"
+  },
+  "sales": {
+    "title": "Daily sales",
+    "help": "Sales are without tax; money received and refunded contains it. Returns count on the day they were completed. Voided sales are in no other figure.",
+    "saleCount": "Sales",
+    "grossSales": "Gross sales",
+    "discounts": "Discounts",
+    "salesReturns": "Returns",
+    "netSales": "Net sales",
+    "netTaxCollected": "Net tax collected",
+    "cashReceived": "Cash received",
+    "cashRefunded": "Cash refunded",
+    "cardReceived": "Card received",
+    "cardRefunded": "Card refunded",
+    "averageBasket": "Average basket",
+    "voidCount": "Voided sales",
+    "voidedAmount": "Voided amount"
+  },
+  "profit": {
+    "title": "Gross profit",
+    "help": "Net sales minus what the sold goods cost. The cost of returned goods is taken off only when they go back on the shelf, on that day. Expenses are not included.",
+    "netSales": "Net sales",
+    "cogsSold": "Cost of goods sold",
+    "cogsRestocked": "Cost of restocked returns",
+    "cogs": "Net cost",
+    "grossProfit": "Gross profit",
+    "grossMarginPct": "Gross margin",
+    "loss": "Loss",
+    "negativeOnly": "Only what lost money"
+  },
+  "cash": {
+    "title": "Cash differences",
+    "help": "Expected and counted cash of closed sessions, on the day they were closed.",
+    "businessDate": "Closing date",
+    "cashier": "Cashier",
+    "openedAt": "Opened",
+    "closedAt": "Closed",
+    "closedBy": "Closed by",
+    "expectedCash": "Expected cash",
+    "countedCash": "Counted cash",
+    "variance": "Difference",
+    "note": "Explanation",
+    "shortages": "Total missing",
+    "overages": "Total too much",
+    "nonZeroOnly": "Only sessions with a difference"
+  },
+  "stock": {
+    "title": "Stock value",
+    "help": "What the present stock cost, from the cost of each batch.",
+    "batch": "Batch",
+    "expiryDate": "Expiry date",
+    "class": "State",
+    "unitCost": "Cost of one unit",
+    "onHand": "On hand (units)",
+    "reserved": "Reserved",
+    "value": "Value"
+  },
+  "expiry": {
+    "title": "Expired and expiring stock",
+    "help": "What is still on the shelf although it has expired or expires soon.",
+    "section": "Expiry",
+    "sections": {
+      "Expired": "Expired",
+      "NearExpiry": "Expires soon"
+    },
+    "daysToExpiry": "Days left",
+    "costValue": "Value at cost",
+    "retailValue": "Value at selling price",
+    "days": "Expires within",
+    "branchSetting": "As set for the branch",
+    "within": "{{days}} days"
+  }
+}

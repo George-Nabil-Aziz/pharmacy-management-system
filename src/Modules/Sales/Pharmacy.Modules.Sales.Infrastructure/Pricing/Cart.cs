@@ -7,10 +7,12 @@ namespace Pharmacy.Modules.Sales.Infrastructure.Pricing;
 public sealed record DiscountInput(string? Type, decimal? Value);
 
 /// <param name="Unit"><c>Pack</c> or <c>BaseUnit</c>.</param>
-public sealed record CartLineInput(Guid? MedicineId, string? Unit, int? Quantity, DiscountInput? Discount);
+/// <param name="PrescriptionItemId">The item of a prescription that the line is dispensed for (US-08-12).</param>
+/// <param name="RoundingReason"><c>PackRounding</c> accepts that the pack holds more than what remains of the item (FR-08-033).</param>
+public sealed record CartLineInput(Guid? MedicineId, string? Unit, int? Quantity, DiscountInput? Discount, Guid? PrescriptionItemId = null, string? RoundingReason = null);
 
 /// <summary>A checked cart line with the current facts of its medicine.</summary>
-public sealed record CartItem(CatalogMedicine Medicine, string Unit, int Quantity, Discount? Discount)
+public sealed record CartItem(CatalogMedicine Medicine, string Unit, int Quantity, Discount? Discount, Guid? PrescriptionItemId = null, string? RoundingReason = null)
 {
     public const string Pack = "Pack";
     public const string BaseUnit = "BaseUnit";

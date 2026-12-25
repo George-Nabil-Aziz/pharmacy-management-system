@@ -55,7 +55,7 @@ internal static class Faults
         await using var s = await new Db(pharmacy.ConnectionString).OpenAsync();
         var tables = await s.QueryAsync("""
             SELECT schemaname || '.' || tablename FROM pg_tables
-            WHERE schemaname IN ('inventory', 'catalog', 'sales') OR (schemaname, tablename) IN (('identity', 'manager_overrides'), ('org', 'document_sequences'), ('platform', 'audit_logs'), ('platform', 'idempotency_records'))
+            WHERE schemaname IN ('inventory', 'catalog', 'sales', 'prescriptions') OR (schemaname, tablename) IN (('patients', 'allergy_alert_acknowledgements'), ('identity', 'manager_overrides'), ('org', 'document_sequences'), ('platform', 'audit_logs'), ('platform', 'idempotency_records'))
             """, r => r.GetString(0));
         var content = new Dictionary<string, string>();
         foreach (var table in tables)

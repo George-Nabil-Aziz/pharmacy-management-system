@@ -35,7 +35,7 @@ export function Totals({ cart, quote, current, error, payable, busy, onPay, onDi
   const override = current ? quote?.requiredOverride : null;
   const empty = cart.lines.length === 0;
   return (
-    <aside aria-label={t('totals')} className="space-y-4 rounded-md border border-line bg-surface p-4 lg:sticky lg:top-4">
+    <aside aria-label={t('totals')} className="space-y-4 rounded-md border border-line bg-surface p-4">
       <dl aria-busy={!current && !empty} className={!current && !empty ? 'opacity-60' : ''}>
         <Row label={t('gross')}>{quote && money(quote.grossAmount)}</Row>
         {discounts > 0 && <Row label={t('discounts')}>{money(-discounts)}</Row>}

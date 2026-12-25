@@ -42,6 +42,18 @@ public sealed record ItemView(
 /// <param name="ChangedBy">Null when the system changed the status.</param>
 public sealed record StatusChange(string? FromStatus, string ToStatus, Guid? ChangedBy, string? ChangedByName, DateTimeOffset ChangedAt, string? Reason);
 
+/// <summary>What a sale took from one batch for an item, or gave back when it was voided (FR-08-022).</summary>
+/// <param name="QuantityBaseUnits">Negative for a void.</param>
+/// <param name="RoundingExcessBaseUnits">Part of the quantity above what remained, because the pack cannot be split.</param>
+/// <param name="PharmacistUserId">Who completed the sale, or voided it.</param>
+/// <param name="ReturnNumbers">Completed returns of the sale line. They do not change what was dispensed (FR-08-038).</param>
+public sealed record DispensingRecordView(
+    Guid Id, Guid PrescriptionItemId, Guid SaleId, string SaleNumber, Guid SaleLineId, Guid MedicineId, Guid BatchId, string BatchNumber, DateOnly ExpiryDate, int QuantityBaseUnits, int RoundingExcessBaseUnits,
+    int FillNumber, Guid PharmacistUserId, string PharmacistName, DateTimeOffset DispensedAt, Guid? ReversesDispensingRecordId)
+{
+    public IReadOnlyList<string> ReturnNumbers { get; init; } = [];
+}
+
 /// <param name="ExpiresOn">The last valid day.</param>
 public sealed record PrescriptionView(
     Guid Id,
@@ -75,6 +87,9 @@ public sealed record PrescriptionView(
     public IReadOnlyList<ItemView> RemovedItems { get; init; } = [];
 
     public IReadOnlyList<AttachmentView> Attachments { get; init; } = [];
+
+    /// <summary>Oldest first.</summary>
+    public IReadOnlyList<DispensingRecordView> DispensingRecords { get; init; } = [];
 
     /// <summary>Oldest first.</summary>
     public IReadOnlyList<StatusChange> History { get; init; } = [];

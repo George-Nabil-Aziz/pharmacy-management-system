@@ -259,7 +259,7 @@ Rules derived from the matrix:
 
 1. **The synchronous dependency graph is acyclic.** Topological order: Organization → Identity → Catalog → Inventory → Procurement → Patients → Prescriptions → Sales → Finance → Platform. A module may only call `S` contracts of modules earlier in that order. Reverse flows use events.
 2. **Organization ↔ Identity:** organization provisioning publishes `OrganizationProvisioned`; Identity handles it by creating the Owner user and invitation (eventual, ≤ 5 s). Identity calls Organization synchronously to validate branch ids for assignments.
-3. **Sales → Prescriptions:** sale completion calls `IPrescriptionsDispensing.RecordDispensing(...)` inside the sale transaction; void and restocking returns call `ReverseDispensing(...)` likewise. Prescriptions never calls Sales.
+3. **Sales → Prescriptions:** sale completion calls `IPrescriptionDispensing.LockAsync(...)` before any stock is locked and `RecordAsync(...)` after it is posted, inside the sale transaction; a void calls `LockSaleAsync(...)` and `ReverseAsync(...)` likewise. Returns change nothing (FR-08-038). Prescriptions never calls Sales: the numbers of returns come through `ISaleReturnNumbers`, a contract of Prescriptions that Sales implements (as built 2026-12-25).
 4. **Finance → Sales:** cash in/out (`finance.cash.manage`) is recorded through `ISalesCashLedger.RecordCashMovement(...)` because `CashMovement` is owned by Sales.
 5. **Platform** is the most downstream module: it consumes events from everyone (notifications, audit-related projections) and queries Identity/Organization to resolve recipients. No business module calls Platform synchronously; the audit/outbox/file/idempotency write paths are BuildingBlocks abstractions implemented by BuildingBlocks infrastructure.
 
@@ -301,6 +301,8 @@ flowchart TB
 Endpoints live in the module's Infrastructure project (as Minimal API endpoint groups registered by `IModule.MapEndpoints`), so the Host only composes modules.
 
 ### 4.4 Reporting read path
+
+> **As built (2026-12-24):** there are no views and no `reporting` schema. Finance gets finished sums, one row for each date, medicine, batch or cash session, from the contracts `ISalesReporting` (Sales) and `IStockOnHand` and `IInventoryValuation` (Inventory), and joins the names from `ICatalogQueries` in memory. The text below stays as the option for larger volumes.
 
 Finance & Reporting needs cross-module aggregates (sales by medicine, COGS, valuation). To avoid N facade calls per report row:
 

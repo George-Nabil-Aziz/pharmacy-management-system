@@ -1,14 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { ApiError, apiFetch, hasCode } from '../../api/client';
 import { useCan, useSession } from '../../auth/session';
 import { formatDateTime, formatMoney, formatNumber } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useIdempotencyKey } from '../../lib/useIdempotencyKey';
 import { useMedicineNames } from '../../lib/useMedicineNames';
-import { addMedicine, cartKey, changeCart, learnStock, newCart, openCart, removeLine, setDiscount, setQuantity, setUnit, useCart, type Cart, type CartNotice, type PendingSale, type PosMedicine } from '../../stores/cart';
+import { addMedicine, addPrescribed, cartKey, changeCart, excessOf, learnStock, newCart, openCart, removeLine, setDiscount, setPatient, setQuantity, setRounding, setUnit, useCart, type Cart, type CartNotice, type PendingSale, type PosMedicine } from '../../stores/cart';
 import { Alert, ErrorAlert } from '../../ui/Alert';
 import { Button, ButtonLink } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
@@ -20,13 +20,17 @@ import { cashKey, useOwnSession, type CashSession } from '../cash/cash';
 import { OpenForm } from '../cash/OwnSession';
 import { salesPage, salesPath, type Sale } from '../sales/sales';
 import { useInvoicePrinting } from '../sales/useInvoicePrinting';
+import { patientBody, useAllergyCheck } from './allergyCheck';
+import { AllergyPanel } from './AllergyPanel';
 import { ApprovalDialog } from './ApprovalDialog';
 import { CartLineRow } from './CartLineRow';
 import { DiscountDialog } from './DiscountDialog';
 import { LinkBarcodeDialog } from './LinkBarcodeDialog';
+import { PatientPanel } from './PatientPanel';
 import { PaymentDialog } from './PaymentDialog';
 import { cartBody, isRefusal, isTooOld, pendingSale, posPath, useBranchSetting, useQuote, useStockText, type Payment } from './pos';
 import { PosSearch, type PosSearchHandle } from './PosSearch';
+import { PrescriptionDialog } from './PrescriptionDialog';
 import { beep, useScanner } from './scanner';
 import { Totals } from './Totals';
 
@@ -53,7 +57,7 @@ export function PosPage() {
   );
 }
 
-type OpenDialog = { kind: 'payment' | 'approval' | 'saleDiscount' | 'clear' | 'giveUp' } | { kind: 'lineDiscount'; line: string } | { kind: 'link'; code: string };
+type OpenDialog = { kind: 'payment' | 'approval' | 'saleDiscount' | 'clear' | 'giveUp' } | { kind: 'lineDiscount'; line: string } | { kind: 'link'; code: string } | { kind: 'prescription'; id: string | null };
 type Message = CartNotice | { kind: 'unknownBarcode'; code: string } | { kind: 'scanIgnored' } | { kind: 'error'; error: unknown };
 
 function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; session: CashSession }) {
@@ -62,14 +66,19 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
   const queries = useQueryClient();
   const nameOf = useMedicineNames();
   const stockText = useStockText();
-  const [canDiscount, canLink, canRead] = [useCan('sales.discounts.apply'), useCan('catalog.medicines.update'), useCan('sales.sales.read')];
+  const [canDiscount, canLink, canRead, canDispense] = [useCan('sales.discounts.apply'), useCan('catalog.medicines.update'), useCan('sales.sales.read'), useCan('prescriptions.dispense')];
   const { cart, stored } = useCart();
   const keyFor = useIdempotencyKey();
   const printing = useInvoicePrinting(branchId);
   const printsItself = useBranchSetting(branchId, 'AutoPrintReceipt', false);
   const search = useRef<PosSearchHandle>(null);
   const mounted = useRef(true);
-  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  // The page of a prescription opens the POS with it.
+  const [address, setAddress] = useSearchParams();
+  const [dialog, setDialog] = useState<OpenDialog | null>(() => (canDispense && address.has('prescription') ? { kind: 'prescription', id: address.get('prescription') } : null));
+  useEffect(() => {
+    if (address.has('prescription')) setAddress({}, { replace: true });
+  }, [address, setAddress]);
   const [message, setMessage] = useState<Message | null>(null);
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
@@ -80,7 +89,12 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
   const { pending } = cart;
   const locked = pending !== null;
   const { quote, keys, error: quoteError, current, failed, refetch } = useQuote(branchId, cart, !locked);
-  const payable = !locked && current && quote !== undefined && quote.shortages.length === 0 && quote.requiredOverride === null && quote.warnings.length === 0;
+  const enforced = useBranchSetting(branchId, 'EnforcePrescriptionForRxOnly', true);
+  const allergies = useAllergyCheck(branchId, cart, !locked);
+  /** Known before the server answers (US-08-13-AC7); it decides again when the sale is recorded. */
+  const lacksPrescription = (l: Cart['lines'][number]) => !l.prescription && (l.medicine.isControlled || (enforced && l.medicine.requiresPrescription));
+  const dispensable = cart.lines.every((l) => !lacksPrescription(l) && (l.prescription?.rounding || excessOf(cart, l) === 0));
+  const payable = !locked && current && quote !== undefined && quote.shortages.length === 0 && quote.requiredOverride === null && quote.warnings.length === 0 && dispensable && allergies.settled;
 
   useEffect(() => {
     mounted.current = true;
@@ -133,7 +147,7 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
 
   const complete = (payments: Payment[]) => {
     if (!payable || sending) return;
-    const body = { ...cartBody(cart), cashSessionId: session.id, discountReason: cart.discountReason || null, payments, expectedTotal: quote.totalAmount };
+    const body = { ...cartBody(cart), ...patientBody(cart, allergies.check), cashSessionId: session.id, discountReason: cart.discountReason || null, payments, expectedTotal: quote.totalAmount };
     void send(pendingSale(keyFor(body), body), false);
   };
 
@@ -163,6 +177,7 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
       if (!hasCode(error, 'SALES.PRICE_MISMATCH')) setDialog(null);
       if (error instanceof ApiError && error.code.startsWith('SALES.CASH_SESSION')) void queries.invalidateQueries({ queryKey: cashKey(branchId) });
       void refetch();
+      if (error instanceof ApiError && error.code.startsWith('PATIENTS.')) void allergies.refetch();
     } finally {
       setSending(false);
     }
@@ -221,12 +236,17 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
         <div className="min-w-0 space-y-4">
           {!stored && <Alert tone="warning">{t('notStored')}</Alert>}
           {!dialog && message && (
-            <Alert tone={message.kind === 'limited' || message.kind === 'scanIgnored' ? 'warning' : 'danger'}>
+            <Alert tone={['limited', 'prescribed', 'scanIgnored'].includes(message.kind) ? 'warning' : 'danger'}>
               {message.kind === 'scanIgnored' && t('scanIgnored')}
               {message.kind === 'tooManyLines' && t('tooManyLines')}
               {(message.kind === 'limited' || message.kind === 'outOfStock') && (
                 <>
                   <bdi>{nameOf(message.medicine).primary}</bdi>: {stockMessage(message.medicine)}
+                </>
+              )}
+              {message.kind === 'prescribed' && (
+                <>
+                  <bdi>{nameOf(message.medicine).primary}</bdi>: {t('onlyRemaining', { count: message.remaining, number: formatNumber(message.remaining, format) })}
                 </>
               )}
               {message.kind === 'unknownBarcode' && (
@@ -243,6 +263,20 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
             </Alert>
           )}
           <PosSearch ref={search} branchId={branchId} disabled={locked} onPick={(medicine) => change((c) => addMedicine(c, medicine))} />
+          {canDispense && (
+            <Button variant="secondary" disabled={locked} onClick={() => setDialog({ kind: 'prescription', id: null })}>
+              {t('prescription.open')}
+            </Button>
+          )}
+          {!locked && (
+            <AllergyPanel
+              branchId={branchId}
+              cart={cart}
+              allergies={allergies}
+              onAcknowledged={(acknowledgements) => change((c) => ({ ...c, acknowledgements, allergyApproval: null }))}
+              onApproved={(allergyApproval) => change((c) => ({ ...c, allergyApproval }))}
+            />
+          )}
           {pending && !sending && (
             <Alert tone="danger">
               <h2 className="font-semibold">{t('pending.title')}</h2>
@@ -316,6 +350,9 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
                     outdated={!current}
                     problems={problemsOf(i, line.medicine)}
                     disabled={locked}
+                    lacksPrescription={lacksPrescription(line)}
+                    excess={excessOf(cart, line)}
+                    onRounding={(rounding) => change((c) => setRounding(c, line.key, rounding))}
                     onDiscount={canDiscount ? () => setDialog({ kind: 'lineDiscount', line: line.key }) : undefined}
                     onQuantity={(quantity) => change((c) => setQuantity(c, line.key, quantity))}
                     onUnit={(unit) => change((c) => setUnit(c, line.key, unit))}
@@ -331,7 +368,9 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
           </section>
           <p className="text-sm text-muted">{t('shortcuts')}</p>
         </div>
-        <Totals
+        <div className="space-y-4 lg:sticky lg:top-4">
+          <PatientPanel cart={cart} disabled={locked} onChange={(patient) => change((c) => setPatient(c, patient))} />
+          <Totals
           cart={cart}
           quote={cart.lines.length > 0 ? quote : undefined}
           current={current}
@@ -343,7 +382,8 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
           onApproval={() => setDialog({ kind: 'approval' })}
           onClear={locked ? undefined : () => setDialog({ kind: 'clear' })}
           onRetry={() => void refetch()}
-        />
+          />
+        </div>
       </div>
       {dialog?.kind === 'payment' && quote && (
         <PaymentDialog
@@ -389,6 +429,18 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
           notice={ignored}
           onApproved={(approval, reason) => change((c) => ({ ...c, approval, discountReason: reason }))}
           onClose={close}
+        />
+      )}
+      {dialog?.kind === 'prescription' && (
+        <PrescriptionDialog
+          branchId={branchId}
+          cart={cart}
+          initial={dialog.id}
+          onClose={close}
+          onAdd={(patient, items) => {
+            setDialog(null);
+            change((c) => addPrescribed(c, patient, items));
+          }}
         />
       )}
       {dialog?.kind === 'link' && <LinkBarcodeDialog code={dialog.code} notice={ignored} onClose={close} onLinked={() => {

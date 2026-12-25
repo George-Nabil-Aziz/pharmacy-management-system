@@ -71,5 +71,17 @@
     "closed": "The session was closed.",
     "moved": "The cash movement was recorded."
   },
-  "asOf": "Figures as of {{time}}"
+  "asOf": "Figures as of {{time}}",
+  "sales": "Sales",
+  "saleCount": "Number of sales",
+  "salesTotal": "Total of the sales with tax",
+  "voidCount": "Number of voided sales",
+  "voidTotal": "Total of the voided sales",
+  "returnCount": "Number of returns",
+  "returnTotal": "Total of the returns with tax",
+  "netSales": "Net sales without tax, after returns",
+  "card": "Card payments",
+  "cardReceived": "Received by card",
+  "cardVoided": "Voided",
+  "cardRefunded": "Refunded to cards"
 }

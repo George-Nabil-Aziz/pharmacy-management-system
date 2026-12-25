@@ -54,6 +54,21 @@ export interface Attachment {
   isDuplicate: boolean;
 }
 
+/** What a sale took from one batch for an item; negative when the sale was voided. */
+export interface DispensingRecord {
+  id: string;
+  prescriptionItemId: string;
+  saleId: string;
+  saleNumber: string;
+  batchNumber: string;
+  expiryDate: string;
+  quantityBaseUnits: number;
+  pharmacistName: string;
+  dispensedAt: string;
+  reversesDispensingRecordId: string | null;
+  returnNumbers: string[];
+}
+
 export interface StatusChange {
   fromStatus: Status | null;
   toStatus: Status;
@@ -85,6 +100,7 @@ export interface Prescription {
   items: PrescriptionItem[];
   removedItems: PrescriptionItem[];
   attachments: Attachment[];
+  dispensingRecords: DispensingRecord[];
   /** Oldest first. */
   history: StatusChange[];
 }
@@ -97,6 +113,7 @@ export const prescriptionKey = (branchId: string, id: string) => [...prescriptio
 /** The rules of PrescriptionStatus and ScanStatus on the server. */
 export const canEdit = (status: Status) => status === 'Draft' || status === 'PendingVerification' || status === 'Verified';
 export const canCancel = (status: Status) => canEdit(status) || status === 'PartiallyDispensed';
+export const canDispense = (status: Status) => status === 'Verified' || status === 'PartiallyDispensed';
 export const canAttach = (status: Status) => status !== 'Cancelled' && status !== 'Expired';
 export const canRemoveAttachment = (status: Status) => status === 'Draft' || status === 'PendingVerification';
 export const isViewable = (a: Attachment) => a.scanStatus === 'Clean' || a.scanStatus === 'NotScanned';

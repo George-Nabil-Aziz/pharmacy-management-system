@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
+using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Attachments;
+using Pharmacy.Modules.Prescriptions.Infrastructure.Dispensing;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Endpoints;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Prescribers;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Registration;
@@ -22,9 +24,12 @@ public static class PrescriptionsModule
             .AddSingleton<AttachmentService>()
             .AddSingleton<PrescriptionWorkflow>()
             .AddSingleton<PrescriptionSearch>()
+            .AddSingleton<ControlledRegister>()
+            .AddSingleton<IPrescriptionDispensing, PrescriptionDispensing>()
+            .AddSingleton<IDispensablePrescriptions, DispensablePrescriptions>()
             .AddSingleton<IBackgroundJob, ExpiryJob>()
             .AddSingleton<IBackgroundJob, AttachmentScanJob>();
 
     public static IEndpointRouteBuilder MapPrescriptionsEndpoints(this IEndpointRouteBuilder app)
-        => app.MapPrescriberEndpoints().MapPrescriptionEndpoints().MapWorkflowEndpoints().MapAttachmentEndpoints();
+        => app.MapPrescriberEndpoints().MapPrescriptionEndpoints().MapWorkflowEndpoints().MapAttachmentEndpoints().MapRegisterEndpoints();
 }

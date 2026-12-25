@@ -5,16 +5,29 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.Modules.Identity.Infrastructure;
 using Pharmacy.TestKit;
 
 namespace Pharmacy.IntegrationTests;
+
+/// <summary>The real time, unless a test sets another one.</summary>
+public sealed class TestClock : TimeProvider
+{
+    public DateTimeOffset? Now { get; set; }
+
+    public override DateTimeOffset GetUtcNow() => Now ?? base.GetUtcNow();
+}
 
 /// <summary>Host wired to the fixture database (migrations already applied by the fixture).</summary>
 public sealed class ApiFactory(PostgreSqlFixture db) : WebApplicationFactory<Program>
 {
     /// <summary>The private folder for uploaded files of this host.</summary>
     public string FilesPath { get; } = Path.Combine(Path.GetTempPath(), "pms-files-" + Guid.NewGuid().ToString("N"));
+
+    /// <summary>The clock of this host, for tests that need another day.</summary>
+    public TestClock Clock { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -23,6 +36,7 @@ public sealed class ApiFactory(PostgreSqlFixture db) : WebApplicationFactory<Pro
         builder.UseSetting("Files:RootPath", FilesPath);
         builder.UseSetting("RateLimits:RequestsPerUserPerMinute", "100000"); // one user calls hundreds of endpoints here; the limit has its own test
         builder.UseSetting("Serilog:MinimumLevel", "Warning"); // writing a line per request slows the suite down
+        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
     }
 
     protected override void Dispose(bool disposing)

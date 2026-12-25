@@ -33,7 +33,7 @@
 
 ## Progress
 
-Updated 2026-12-24. Which acceptance criteria have a test is measured by `node scripts/docs/story-coverage.mjs` ([STORY-COVERAGE.md](../../roadmap/STORY-COVERAGE.md)). R1 is complete only when every criterion of the MVP stories has a test, is deferred in [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md), or has a written manual check.
+Updated 2026-12-25. Which acceptance criteria have a test is measured by `node scripts/docs/story-coverage.mjs` ([STORY-COVERAGE.md](../../roadmap/STORY-COVERAGE.md)). R1 is complete only when every criterion of the MVP stories has a test, is deferred in [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md), or has a written manual check.
 
 | Phase | Merged | Open |
 |---|---|---|
@@ -42,10 +42,10 @@ Updated 2026-12-24. Which acceptance criteria have a test is measured by `node s
 | 2 | T-2.1 to T-2.7 | — |
 | 3 | T-3.1 to T-3.10 | — |
 | 4 | T-4.1 to T-4.4 | — |
-| 5 | T-5.1 to T-5.9 | T-5.10 (screens for void, returns, patient and prescription in progress) |
-| 6 | T-6.1, T-6.2, T-6.4 to T-6.6 | T-6.3, T-6.7 |
-| 7 | — | all |
-| 8 | T-8.1, T-8.3 | T-8.2 (with T-3.9) |
+| 5 | T-5.1 to T-5.10 with all screens | end-to-end tests of T-5.10 (E2E-05 to E2E-10, E2E-14) |
+| 6 | T-6.1 to T-6.7 | end-to-end tests E2E-11, E2E-12 |
+| 7 | T-7.1 to T-7.5 with their screens | end-to-end test E2E-15 |
+| 8 | T-8.1 to T-8.3 | — |
 | 9 | — | all |
 
 ## How to read the task tables

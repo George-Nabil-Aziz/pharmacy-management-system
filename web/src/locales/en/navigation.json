@@ -29,5 +29,13 @@
   "patients": "Patients",
   "cashSessions": "Cash sessions",
   "prescriptions": "Prescriptions",
-  "goodsReceipts": "Goods receipts"
+  "goodsReceipts": "Goods receipts",
+  "returns": "Returns",
+  "controlledRegister": "Controlled medicines register",
+  "reports": "Reports",
+  "dailySales": "Daily sales",
+  "grossProfit": "Gross profit",
+  "cashDifferences": "Cash differences",
+  "stockValue": "Stock value",
+  "expiringStock": "Expiring stock"
 }

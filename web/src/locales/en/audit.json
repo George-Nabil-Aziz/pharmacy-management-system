@@ -53,7 +53,9 @@
     "Prescription": "Prescription",
     "Prescriber": "Prescriber",
     "GoodsReceipt": "Goods receipt",
-    "Sale": "Sale"
+    "Sale": "Sale",
+    "DispensingRecord": "Dispensing",
+    "SalesReturn": "Return"
   },
   "fields": {
     "fullName": "Full name",

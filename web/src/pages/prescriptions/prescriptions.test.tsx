@@ -30,7 +30,7 @@ const augmentin: PrescriptionItem = {
 const photo: Attachment = { attachmentId: 'a1', contentType: 'image/jpeg', sizeBytes: 3 * 1024 * 1024, scanStatus: 'NotScanned', uploadedAt: '2026-12-24T08:00:00Z', isDuplicate: false };
 const draft: Prescription = {
   id: 'rx1', branchId: 'b1', number: 'CAI01-RX-2026-000001', status: 'Draft', patientId: 'p1', patientName: 'هالة محمود', prescriberId: 'd1', prescriberNameSnapshot: 'Dr. Ahmed Samir', prescriberLicenseSnapshot: '12345',
-  prescriptionDate: dayIn('Africa/Cairo', -2), validityDays: 30, expiresOn: dayIn('Africa/Cairo', 28), notes: null, verifiedAt: null, createdAt: '2026-12-24T07:00:00Z', items: [amoxil], removedItems: [], attachments: [],
+  prescriptionDate: dayIn('Africa/Cairo', -2), validityDays: 30, expiresOn: dayIn('Africa/Cairo', 28), notes: null, verifiedAt: null, createdAt: '2026-12-24T07:00:00Z', items: [amoxil], removedItems: [], attachments: [], dispensingRecords: [],
   history: [{ fromStatus: null, toStatus: 'Draft', changedByName: 'منى عادل', changedAt: '2026-12-24T07:00:00Z', reason: null }],
 };
 const verified: Prescription = {
@@ -554,5 +554,55 @@ describe('prescribers', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(api.sent('POST /prescribers/d1/deactivate')[0].headers.get('If-Match')).toBe('7');
     await act(async () => {});
+  });
+});
+
+describe('dispensing', () => {
+  const record = { id: 'd1', prescriptionItemId: 'i1', saleId: 's1', saleNumber: 'CAI01-INV-2026-000001', batchNumber: 'B1', expiryDate: '2027-01-31', quantityBaseUnits: 20, pharmacistName: 'سارة عادل', dispensedAt: '2026-12-24T10:00:00Z', reversesDispensingRecordId: null, returnNumbers: ['CAI01-RET-2026-000001'] };
+
+  // US-08-09-AC2, US-08-14-AC1, AC3
+  it('lists what was dispensed, returned and taken back', async () => {
+    open({ ...verified, status: 'PartiallyDispensed', dispensingRecords: [record, { ...record, id: 'd2', quantityBaseUnits: -20, reversesDispensingRecordId: 'd1' }] }, [...pharmacist, 'sales.sales.read']);
+    const table = within(await screen.findByRole('table', { name: 'Dispensed' }));
+    const [first, second] = table.getAllByRole('row').slice(1);
+    expect(first).toHaveTextContent('B1 · 01/2027');
+    expect(first).toHaveTextContent('Returned: CAI01-RET-2026-000001');
+    expect(within(first).getByRole('link')).toHaveAttribute('href', '/b/b1/sales/s1');
+    expect(second).toHaveTextContent('Sale voided');
+  });
+
+  // US-08-12-AC9
+  it('starts at the point of sale, for users who may dispense', async () => {
+    const { unmount } = open(verified, [...pharmacist, 'sales.pos.sell', 'prescriptions.dispense']);
+    expect(await screen.findByRole('link', { name: 'Dispense' })).toHaveAttribute('href', '/b/b1/pos?prescription=rx1');
+    unmount();
+    open(verified, [...cashier, 'sales.pos.sell']);
+    await screen.findByRole('heading', { name: verified.number });
+    expect(screen.queryByRole('link', { name: 'Dispense' })).not.toBeInTheDocument();
+  });
+
+  // US-08-15-AC4
+  it('shows and exports the register of controlled medicines', async () => {
+    const REGISTER = '/branches/b1/controlled-register';
+    const entry = { id: 'e1', entryNumber: 'CAI01-CMR-2026-000018', entryType: 'Reversal', occurredAt: '2026-12-24T10:00:00Z', medicineNameEn: 'Tramal', medicineNameAr: null, strengthText: '50 mg', batchNumber: 'B7', quantityBaseUnits: -10, balanceAfterBaseUnits: 40, patientName: 'هالة محمود', prescriberName: 'Dr. Ahmed Samir', prescriberLicense: '12345', prescriptionNumber: 'CAI01-RX-2026-000001', saleNumber: 'CAI01-INV-2026-000001', pharmacistName: 'سارة عادل' };
+    api.on(`GET ${REGISTER}`, () => ({ body: { items: [entry], nextCursor: null } }));
+    api.on(`POST ${REGISTER}/exports`, () => ({ body: 'csv' }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    openAs('/b/b1/controlled-register?from=2026-12-01&to=2026-12-24', { permissions: [...pharmacist, 'prescriptions.controlled-register.read'] });
+    const row = await screen.findByRole('row', { name: /000018/ });
+    expect(row).toHaveTextContent('Taken back');
+    expect(row).toHaveTextContent('40');
+    await userEvent.click(button('Save as a file (CSV)'));
+    await waitFor(() => expect(click).toHaveBeenCalledOnce());
+    expect(api.sent(`POST ${REGISTER}/exports`)[0].body).toEqual({ format: 'csv', from: '2026-12-01', to: '2026-12-24', medicineId: null, lang: 'en' });
+    click.mockRestore();
+
+    vi.stubGlobal('print', vi.fn());
+    api.on(`POST ${REGISTER}/exports`, () => ({ body: { items: [entry] } }));
+    await userEvent.click(button('Print'));
+    const paper = await screen.findByRole('article', { name: 'Controlled medicines register', hidden: true });
+    await waitFor(() => expect(print).toHaveBeenCalledOnce());
+    for (const part of ['REG-02', 'CAI01-CMR-2026-000018', 'هالة محمود', 'Tramal']) expect(paper).toHaveTextContent(part);
+    expect(api.sent(`POST ${REGISTER}/exports`)[1].body).toMatchObject({ format: 'pdf' });
   });
 });

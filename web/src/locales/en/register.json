@@ -1,0 +1,25 @@
+{
+  "title": "Controlled medicines register",
+  "export": "Save as a file (CSV)",
+  "pending": "The format of this register is waiting for the regulatory review (REG-02).",
+  "from": "From",
+  "to": "To",
+  "medicine": "Medicine",
+  "empty": "No entries in this period.",
+  "number": "Entry",
+  "time": "Time",
+  "type": "Kind",
+  "types": {
+    "Dispensing": "Dispensed",
+    "Reversal": "Taken back"
+  },
+  "batch": "Batch",
+  "quantity": "Units",
+  "balance": "Stock after it",
+  "patient": "Patient",
+  "prescriber": "Prescriber",
+  "prescription": "Prescription",
+  "sale": "Invoice",
+  "pharmacist": "Pharmacist",
+  "print": "Print"
+}

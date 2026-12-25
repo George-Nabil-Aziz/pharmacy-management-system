@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 
 namespace Pharmacy.Modules.Sales.Domain;
 
@@ -18,6 +19,13 @@ public static class SaleOverrideContext
     /// <summary><c>RefundMethod|{sale id}|Card:{amount},Cash:{amount}</c> with the methods that are used.</summary>
     public static string RefundText(Guid saleId, IEnumerable<Refund> refunds)
         => $"RefundMethod|{saleId:D}|{string.Join(',', refunds.GroupBy(r => r.Method!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => string.Create(CultureInfo.InvariantCulture, $"{g.Key}:{g.Sum(r => r.Amount!.Value):F2}")))}";
+
+    /// <summary>
+    /// <c>AllergyAcknowledgement|{patient id}|</c> and a JSON array with <c>["{medicine id}","{allergy id}","{reason code}","{reason text or empty}"]</c>
+    /// for each alert, in the order of the ids. JSON, because the reason is free text and could look like another alert.
+    /// </summary>
+    public static string AllergyText(Guid patientId, IEnumerable<(Guid MedicineId, Guid AllergyId, string ReasonCode, string? ReasonText)> acknowledgements)
+        => $"AllergyAcknowledgement|{patientId:D}|{JsonSerializer.Serialize(acknowledgements.OrderBy(a => $"{a.MedicineId:D}{a.AllergyId:D}", StringComparer.Ordinal).Select(a => new[] { $"{a.MedicineId:D}", $"{a.AllergyId:D}", a.ReasonCode, a.ReasonText ?? "" }))}";
 
     /// <summary>SHA-256 of a context text as 64 lower-case hexadecimal characters.</summary>
     public static string Hash(string text) => DiscountOverrideContext.HashOf(text);

@@ -9,8 +9,8 @@ import { localName } from '../../lib/localName';
 import { useEntityPath } from '../../lib/useEntityPath';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import type { Language } from '../../stores/preferences';
-import { ErrorAlert } from '../../ui/Alert';
-import { Button } from '../../ui/Button';
+import { Alert, ErrorAlert } from '../../ui/Alert';
+import { Button, ButtonLink } from '../../ui/Button';
 import { DataTable } from '../../ui/DataTable';
 import { SelectField } from '../../ui/Field';
 import { FormDialog } from '../../ui/FormDialog';
@@ -19,9 +19,12 @@ import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { Facts, Section } from '../../ui/Section';
 import { showExpiry } from '../receipts/receipts';
-import { FORMATS, salesKey, salesPath, type Sale, type SaleLine } from './sales';
+import { returnsPage } from '../returns/returns';
+import { ReturnStatus } from '../returns/ReturnStatus';
+import { FORMATS, salesKey, salesPage, salesPath, type Sale, type SaleLine } from './sales';
 import { SaleStatus } from './SaleStatus';
 import { useInvoicePrinting, type PrintChoice } from './useInvoicePrinting';
+import { VoidDialog } from './VoidDialog';
 
 /** One sale as it was completed, with its batches, payments and prints (US-06-17, US-06-18). */
 export function SalePage() {
@@ -31,13 +34,17 @@ export function SalePage() {
 }
 
 function SaleView({ branchId, sale }: { branchId: string; sale: Sale }) {
-  const { t } = useTranslation('sales');
+  const { t } = useTranslation(['sales', 'returns']);
   const format = useFormatSettings();
   const queries = useQueryClient();
   const entityPath = useEntityPath();
   const userId = useSession((s) => s.me!.userId);
   const printing = useInvoicePrinting(branchId);
   const [choosing, setChoosing] = useState(false);
+  const [voiding, setVoiding] = useState(false);
+  const [voided, setVoided] = useState(false);
+  const [canSell, canReturn] = [useCan('sales.pos.sell'), useCan('sales.returns.create')];
+  const patientPath = sale.patient && entityPath({ type: 'Patient', id: sale.patient.id }, branchId);
   const money = (value: number) => <bdi>{formatMoney(value, format)}</bdi>;
   const time = (value: string) => <bdi>{formatDateTime(value, format)}</bdi>;
   // The session of a colleague is only for managers.
@@ -60,7 +67,22 @@ function SaleView({ branchId, sale }: { branchId: string; sale: Sale }) {
           <Button variant="secondary" onClick={() => setChoosing(true)}>
             {t('printAs')}
           </Button>
+          {canReturn && (sale.status === 'Completed' || sale.status === 'PartiallyReturned') && (
+            <ButtonLink variant="secondary" to={`${salesPage(branchId)}/${sale.id}/return`}>
+              {t('return')}
+            </ButtonLink>
+          )}
+          {canSell && sale.status === 'Completed' && (
+            <Button variant="danger" onClick={() => setVoiding(true)}>
+              {t('void.title')}
+            </Button>
+          )}
         </PageHeader>
+        {voided && (
+          <div className="mb-4">
+            <Alert>{t('void.done')}</Alert>
+          </div>
+        )}
         {!choosing && (
           <div className="mb-4 empty:hidden">
             <ErrorAlert error={printing.failure} />
@@ -71,6 +93,20 @@ function SaleView({ branchId, sale }: { branchId: string; sale: Sale }) {
             items={[
               { label: t('completedAt'), value: time(sale.completedAt) },
               { label: t('cashier'), value: <bdi>{sale.cashierName}</bdi> },
+              ...(sale.patient
+                ? [
+                    {
+                      label: t('patient'),
+                      value: patientPath ? (
+                        <Link to={patientPath} className="text-accent underline">
+                          <bdi>{sale.patient.fullName}</bdi>
+                        </Link>
+                      ) : (
+                        <bdi>{sale.patient.fullName}</bdi>
+                      ),
+                    },
+                  ]
+                : []),
               ...(session ? [{ label: t('session'), value: <Link to={session} className="text-accent underline">{t('openSession')}</Link> }] : []),
               { label: t('gross'), value: money(sale.grossAmount) },
               { label: t('discounts'), value: money(sale.lineDiscountTotal + sale.invoiceDiscountAmount) },
@@ -113,6 +149,27 @@ function SaleView({ branchId, sale }: { branchId: string; sale: Sale }) {
             ]}
           />
         </Section>
+        {sale.returns.length > 0 && (
+          <Section title={t('returns')}>
+            <DataTable
+              caption={t('returns')}
+              rows={sale.returns}
+              empty=""
+              columns={[
+                {
+                  header: t('returns:number'),
+                  cell: (r) => (
+                    <Link to={`${returnsPage(branchId)}/${r.id}`} className="text-accent underline">
+                      {r.returnNumber ? <bdi dir="ltr">{r.returnNumber}</bdi> : t('returns:noNumber')}
+                    </Link>
+                  ),
+                },
+                { header: t('common:status'), cell: (r) => <ReturnStatus status={r.status} /> },
+                { header: t('returns:refundTotal'), numeric: true, cell: (r) => money(r.refundTotal) },
+              ]}
+            />
+          </Section>
+        )}
         <Section title={t('prints')}>
           <DataTable
             caption={t('prints')}
@@ -127,6 +184,17 @@ function SaleView({ branchId, sale }: { branchId: string; sale: Sale }) {
           />
         </Section>
       </div>
+      {voiding && (
+        <VoidDialog
+          branchId={branchId}
+          sale={sale}
+          onClose={() => setVoiding(false)}
+          onVoided={() => {
+            setVoiding(false);
+            setVoided(true);
+          }}
+        />
+      )}
       {choosing && <PrintDialog busy={printing.busy} failure={printing.failure} onClose={() => setChoosing(false)} onPrint={async (choice) => (await print(choice)) && setChoosing(false)} />}
       {printing.paper}
     </>
@@ -134,7 +202,7 @@ function SaleView({ branchId, sale }: { branchId: string; sale: Sale }) {
 }
 
 function Lines({ lines, withCosts }: { lines: SaleLine[]; withCosts: boolean }) {
-  const { t } = useTranslation('sales');
+  const { t } = useTranslation(['sales', 'returns']);
   const format = useFormatSettings();
   const number = (value: number) => formatNumber(value, format);
   const money = (value: number, decimals: 2 | 4 = 2) => <bdi>{formatMoney(value, format, decimals)}</bdi>;
@@ -145,7 +213,17 @@ function Lines({ lines, withCosts }: { lines: SaleLine[]; withCosts: boolean }) 
       rows={lines}
       empty=""
       columns={[
-        { header: t('medicine'), cell: (l) => <MedicineName medicine={{ tradeNameEn: l.medicineNameEn, tradeNameAr: l.medicineNameAr }} /> },
+        { header: t('medicine'), cell: (l) => (
+            <>
+              <MedicineName medicine={{ tradeNameEn: l.medicineNameEn, tradeNameAr: l.medicineNameAr }} />
+              {l.prescription && (
+                <p className="text-sm text-muted">
+                  {t('prescription')} <bdi dir="ltr">{l.prescription.prescriptionNumber}</bdi>
+                </p>
+              )}
+            </>
+          ),
+        },
         {
           header: t('quantity'),
           cell: (l) => (
@@ -183,7 +261,7 @@ function Lines({ lines, withCosts }: { lines: SaleLine[]; withCosts: boolean }) 
 }
 
 function PrintDialog({ busy, failure, onPrint, onClose }: { busy: boolean; failure: unknown; onPrint: (choice: PrintChoice) => Promise<unknown>; onClose: () => void }) {
-  const { t } = useTranslation('sales');
+  const { t } = useTranslation(['sales', 'returns']);
   const [choice, setChoice] = useState<Required<PrintChoice>>({ format: 'A4', language: useFormatSettings().language });
   return (
     <FormDialog
