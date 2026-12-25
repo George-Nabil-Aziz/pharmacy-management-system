@@ -10,6 +10,7 @@ using Pharmacy.Host;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.BuildingBlocks.Web.Logging;
+using Pharmacy.Modules.Identity.Infrastructure;
 using Pharmacy.Modules.Identity.Infrastructure.Endpoints;
 using Serilog;
 using Serilog.Formatting.Compact;
@@ -102,6 +103,23 @@ if (args.Length >= 2 && string.Equals(args[0], "provision", StringComparison.Ord
     }
 
     Console.WriteLine($"Provisioned organization {result.Value!.OrganizationId}, branch {result.Value.BranchId}, owner {result.Value.OwnerUserId}. The owner must change the temporary password at first sign-in.");
+    return;
+}
+
+// `Pharmacy.Host reset-owner-password <e-mail>` gives an Owner a temporary password, for the case that nobody can sign in any
+// more (docs/operations). Whoever may start it on the server could change the database anyway; the audit log names the operator.
+if (args.Length >= 1 && string.Equals(args[0], "reset-owner-password", StringComparison.OrdinalIgnoreCase))
+{
+    var reset = args.Length == 2 ? await app.Services.GetRequiredService<PasswordResets>().ResetOwnerByOperatorAsync(args[1], CancellationToken.None) : null;
+    if (reset is not { IsSuccess: true })
+    {
+        await Console.Error.WriteLineAsync(reset?.Error!.Message ?? "Usage: Pharmacy.Host reset-owner-password <e-mail>");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    Console.WriteLine($"Temporary password: {reset.Value}");
+    Console.WriteLine("It must be changed at the next sign-in. It is not stored anywhere; all sessions of the owner have ended.");
     return;
 }
 

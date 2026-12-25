@@ -10,7 +10,7 @@ namespace Pharmacy.Host;
 /// Lock timeouts, and deadlocks that repeat, are temporary: the client gets 503 and may retry (DATABASE-DESIGN §8.4). A failed
 /// audit entry has a code of its own, because it means that nobody can work until it is repaired (US-10-01-AC2).
 /// </summary>
-public sealed class DatabaseExceptionHandler : IExceptionHandler
+public sealed partial class DatabaseExceptionHandler(ILogger<DatabaseExceptionHandler> logger) : IExceptionHandler
 {
     private static readonly Error LockTimeout = new("COMMON.LOCK_TIMEOUT", "The data is busy. Please try again.", ErrorKind.Unavailable);
     private static readonly Error TransientConflict = new("COMMON.TRANSIENT_CONFLICT", "The data is busy. Please try again.", ErrorKind.Unavailable);
@@ -30,6 +30,12 @@ public sealed class DatabaseExceptionHandler : IExceptionHandler
             return false;
         }
 
+        // Since .NET 10 the framework no longer logs an exception that a handler answered.
+        if (error == AuditFailed)
+        {
+            LogAuditFailed(logger, exception);
+        }
+
         if (error.Kind == ErrorKind.Unavailable)
         {
             httpContext.Response.Headers.RetryAfter = "1";
@@ -38,4 +44,7 @@ public sealed class DatabaseExceptionHandler : IExceptionHandler
         await httpContext.Problem(error).ExecuteAsync(httpContext);
         return true;
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The audit log cannot be written. Changes are refused until this is repaired")]
+    private static partial void LogAuditFailed(ILogger logger, Exception exception);
 }

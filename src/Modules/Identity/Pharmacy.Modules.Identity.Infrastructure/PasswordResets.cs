@@ -101,6 +101,35 @@ public sealed class PasswordResets(Db db, TimeProvider clock, string publicUrl)
         }, cancellationToken);
     }
 
+    /// <summary>
+    /// The way back in when the only Owner forgot the password and no e-mail can be sent: a command on the server, not an endpoint
+    /// (`reset-owner-password`). It only works for an Owner; everybody else is helped by the Owner. Returns the temporary password.
+    /// </summary>
+    public Task<Result<string>> ResetOwnerByOperatorAsync(string email, CancellationToken cancellationToken)
+        => db.TransactAsync(async s =>
+        {
+            var now = clock.GetUtcNow().UtcDateTime;
+            var normalized = EmailAddress.Normalize(email);
+            await Credentials.ClearLockAsync(s, normalized);
+            var account = await Credentials.FindForUpdateAsync(s, normalized);
+            if (account is not { Status: "Active" or "Locked" } || !await Owners.IsOwnerAsync(s, account.Id))
+            {
+                return Result<string>.Failure(new Error(UserAccess.NotFound.Code, "There is no active owner with this e-mail address.", ErrorKind.NotFound));
+            }
+
+            var password = UserPasswords.GenerateTemporary(account.Email);
+            await UserPasswords.StoreAsync(s, account.Id, account.PasswordHash, password, mustChange: true, now);
+            await UserTokens.InvalidateAsync(s, account.Id, UserTokens.PasswordReset, now);
+            await Credentials.SetLockedUntilAsync(s, account.Id, null, now);
+            await Sessions.RevokeAllAsync(s, account.Id, "PasswordReset", now);
+
+            // Nobody is signed in here, so the entry belongs to the system.
+            await AuditWriter.WriteAsync(s.Connection, s.Transaction!, new AuditEntry(account.OrganizationId, null, null, "IDENTITY.PASSWORD_RESET_COMPLETED", "User", account.Id,
+                null, """{"by":"operator","mode":"temporaryPassword"}""", Guid.NewGuid().ToString("N")), s.Ct);
+            await IdentityEmails.QueuePasswordChangedAsync(s, account, now);
+            return Result<string>.Success(password);
+        }, cancellationToken);
+
     private async Task SendLinkAsync(DbSession s, Account account, DateTime now, Guid? issuedBy, string? ipAddress)
     {
         var token = await UserTokens.IssueAsync(s, account.OrganizationId, account.Id, UserTokens.PasswordReset, TokenLifetime, now, issuedBy, ipAddress);
