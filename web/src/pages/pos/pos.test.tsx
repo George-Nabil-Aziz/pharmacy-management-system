@@ -113,7 +113,9 @@ const enter = async () => {
   await userEvent.keyboard('{Enter}');
 };
 const waitForTotal = (total: string) => waitFor(() => {
-  expect(within(screen.getByRole('complementary', { name: 'Totals' })).getByRole('status')).toHaveTextContent(total);
+  const status = within(screen.getByRole('complementary', { name: 'Totals' })).getByRole('status');
+  expect(status).toHaveTextContent(total);
+  expect(status.parentElement!.tagName).toBe('DD'); // the entry of the list keeps its own role
   expect(button('Payment (F9)')).toBeEnabled();
 });
 /** One pack in the cart and the payment open. */

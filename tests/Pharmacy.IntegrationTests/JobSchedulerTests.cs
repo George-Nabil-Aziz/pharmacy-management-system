@@ -125,4 +125,25 @@ public sealed class JobSchedulerTests(PostgreSqlFixture db) : IClassFixture<Post
         host.ExecuteTask!.IsCompleted.Should().BeFalse("it waits for the next tick");
         await host.StopAsync(CancellationToken.None);
     }
+
+    private sealed class TimedOutJob(string name) : IBackgroundJob
+    {
+        public string Name => name;
+
+        public TimeSpan Interval => TimeSpan.FromMinutes(1);
+
+        public Task RunAsync(CancellationToken cancellationToken) => throw new TaskCanceledException("the other server did not answer");
+    }
+
+    [Fact] // a timeout looks like a cancellation, but nobody stopped the application
+    public async Task A_job_that_times_out_does_not_stop_the_others()
+    {
+        var suffix = Guid.NewGuid().ToString("N");
+        var after = new CountingJob("test.after-" + suffix, TimeSpan.FromHours(1));
+        var (scheduler, _) = Create(new TimedOutJob("test.timeout-" + suffix), after);
+
+        await scheduler.RunDueJobsAsync();
+
+        after.Runs.Should().Be(1);
+    }
 }

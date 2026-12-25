@@ -187,4 +187,41 @@ public sealed class SettingsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         await PatchAsync(pharmacy.Owner, Branch, ("CashVarianceTolerance", "7.50"));
         (await ReadAsync(PharmacySettings.CashVarianceTolerance, pharmacy.BranchId)).Should().Be(7.50m);
     }
+
+    [Fact] // US-02-07-AC5, US-06-05-AC5, TS-02-040
+    public async Task A_change_of_the_tax_mode_does_not_touch_a_completed_sale()
+    {
+        var drawer = await pharmacy.DrawerAsync();
+        var medicine = await pharmacy.InStockAsync(100, packPrice: 11.4m, taxCategoryId: await pharmacy.TaxAsync(14));
+        var sold = await drawer.SoldAsync(11.4m, SaleData.Line(medicine)); // the default: prices include tax
+        Task<ApiResponse> Read() => drawer.User.GetAsync(pharmacy.Url($"/{sold.Id}"));
+        Task<ApiResponse> Print() => drawer.User.PostAsync(pharmacy.Url($"/{sold.Id}/prints"), new { }, key: CashDrawer.NewKey());
+        var (before, original) = (await Read(), await Print());
+        original.Status.Should().Be(201, original.Text);
+        (await Read()).Status.Should().Be(200);
+
+        await pharmacy.PricesIncludeTaxAsync(false);
+
+        var (after, copy) = (await Read(), await Print());
+        foreach (var amount in new[] { "netAmount", "taxAmount", "totalAmount", "lines", "payments" })
+        {
+            after[amount].GetRawText().Should().Be(before[amount].GetRawText(), amount);
+            copy["sale"].GetProperty(amount).GetRawText().Should().Be(original["sale"].GetProperty(amount).GetRawText(), amount);
+        }
+
+        copy["taxes"].GetRawText().Should().Be(original["taxes"].GetRawText());
+        original["taxes"][0].GetProperty("taxAmount").GetDecimal().Should().Be(1.4m);
+        await drawer.SoldAsync(13, SaleData.Line(medicine)); // 11.40 and 14%: the new mode does apply to new sales
+    }
+
+    [Theory] // FR-10-037: a value that cannot be read back would stop every operation that needs it
+    [InlineData("CashVarianceTolerance", "5.00\n")]
+    [InlineData("ReceiptFooterAr", "a\0b")]
+    public async Task A_value_that_could_not_be_read_again_is_refused(string key, string value)
+    {
+        var refused = await PatchAsync(pharmacy.Owner, Branch, (key, value));
+
+        refused.Status.Should().Be(400, refused.Text);
+        (await Reader.GetAsync(PharmacySettings.CashVarianceTolerance, pharmacy.OrganizationId, pharmacy.BranchId, CancellationToken.None)).Should().Be(5);
+    }
 }

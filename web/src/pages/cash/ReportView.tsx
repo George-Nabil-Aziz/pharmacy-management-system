@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../auth/session';
 import { formatDateTime, formatMoney, formatNumber } from '../../lib/format';
@@ -71,6 +71,8 @@ export function ReportView({ branchId, report, readAt }: { branchId: string; rep
       </Lines>
       <Lines title={t('sales')}>
         <Line label={t('saleCount')}>{formatNumber(sales.saleCount, format)}</Line>
+        <Line label={t('grossSales')}>{money(sales.grossAmount)}</Line>
+        <Line label={t('discounts')}>{money(sales.discountAmount)}</Line>
         <Line label={t('salesTotal')}>{money(sales.totalAmount)}</Line>
         <Line label={t('voidCount')}>{formatNumber(sales.voidCount, format)}</Line>
         <Line label={t('voidTotal')}>{money(sales.voidAmount)}</Line>
@@ -80,6 +82,16 @@ export function ReportView({ branchId, report, readAt }: { branchId: string; rep
           {money(sales.netSalesAmount)}
         </Line>
       </Lines>
+      {sales.taxes.length > 0 && (
+        <Lines title={t('taxByRate')}>
+          {sales.taxes.map((tax) => (
+            <Fragment key={tax.ratePercent}>
+              <Line label={t('taxOfSales', { rate: formatNumber(tax.ratePercent, format) })}>{money(tax.taxAmount)}</Line>
+              {tax.returnedNetAmount > 0 && <Line label={t('taxOfReturns', { rate: formatNumber(tax.ratePercent, format) })}>{money(tax.returnedTaxAmount)}</Line>}
+            </Fragment>
+          ))}
+        </Lines>
+      )}
       <Lines title={t('card')}>
         <Line label={t('cardReceived')}>{money(card?.received ?? 0)}</Line>
         <Line label={t('cardVoided')}>{money(card?.voided ?? 0)}</Line>

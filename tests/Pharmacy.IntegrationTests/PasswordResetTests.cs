@@ -132,4 +132,16 @@ public sealed class PasswordResetTests(TestPharmacy pharmacy) : IClassFixture<Te
         (await ForgotAsync("nobody10@example.eg", "10.77.0.1")).Status.Should().Be(429);
         (await pharmacy.AnonymousAsync("/api/v1/auth/password/reset", new { token = "x", newPassword = NewPassword }, "10.77.0.1")).Status.Should().Be(429);
     }
+
+    [Fact] // BR-01-014: whoever asked for the link before could otherwise take the account over
+    public async Task Changing_the_password_ends_an_earlier_link()
+    {
+        var user = await pharmacy.UserAsync(SystemRoles.Cashier);
+        var token = await RequestTokenAsync(user);
+
+        (await user.PostAsync("/api/v1/auth/password/change", new { currentPassword = TestPharmacy.Password, newPassword = "Alex-Harbour-55" })).Status.Should().Be(204);
+
+        (await ResetAsync(token)).Code.Should().Be("IDENTITY.TOKEN_INVALID_OR_EXPIRED");
+        (await pharmacy.LoginAsync(user.Email, "Alex-Harbour-55")).Status.Should().Be(200);
+    }
 }

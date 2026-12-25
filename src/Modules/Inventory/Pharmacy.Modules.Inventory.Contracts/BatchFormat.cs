@@ -28,7 +28,7 @@ public static class BatchFormat
         }
 
         return DateOnly.TryParseExact(value, ["MM/yyyy", "M/yyyy"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var month)
-            ? month.AddMonths(1).AddDays(-1)
+            ? new DateOnly(month.Year, month.Month, DateTime.DaysInMonth(month.Year, month.Month))
             : null;
     }
 

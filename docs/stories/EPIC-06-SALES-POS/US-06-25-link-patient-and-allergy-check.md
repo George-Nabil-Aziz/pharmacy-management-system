@@ -69,7 +69,7 @@ Builds medication history (SPEC-07) and provides allergy decision support at the
 ### US-06-25-AC5: Patient of another organization
 - **Given** a `patientId` of another organization in the sale request
 - **When** the sale is submitted
-- **Then** the response is 404 `COMMON.NOT_FOUND` and nothing is persisted (CS-08)
+- **Then** the response is 404 `PATIENTS.NOT_FOUND`, as for an id that nobody has, and nothing is persisted (CS-08) (amended 2026-12-25: code of the module)
 
 ## Validation Rules
 - `patientId` must be an active patient of the organization; quick-create per SPEC-07 rules.

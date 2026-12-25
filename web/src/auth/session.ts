@@ -22,8 +22,8 @@ export interface Me {
 }
 
 interface Session {
-  /** `unknown` until the first refresh attempt after a page load has finished. */
-  status: 'unknown' | 'signedOut' | 'signedIn';
+  /** `unknown` until the first refresh attempt after a page load has finished; `unavailable` when the server could not answer it. */
+  status: 'unknown' | 'unavailable' | 'signedOut' | 'signedIn';
   /** Memory only: never stored in the browser (ADR-005). */
   accessToken: string | null;
   me: Me | null;

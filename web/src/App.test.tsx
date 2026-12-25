@@ -57,6 +57,19 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('حاول بعد 15 دقيقة');
   });
 
+  // A restart of the server, or 30 page loads in a minute (429), does not end the session, so the page may not say so.
+  it.each([429, 503])('offers to try again when the session cannot be checked (%i)', async (status) => {
+    api.on('POST /auth/refresh', () => ({ status, body: { code: 'COMMON.RATE_LIMITED' } }));
+    renderApp();
+    const retry = await screen.findByRole('button', { name: 'إعادة المحاولة' });
+    expect(screen.queryByRole('heading', { name: 'تسجيل الدخول' })).not.toBeInTheDocument();
+
+    api.on('POST /auth/refresh', () => ({ body: { accessToken: 't2' } }));
+    api.on('GET /auth/me', () => ({ body: me }));
+    await userEvent.click(retry);
+    expect(await screen.findByRole('heading', { name: 'أهلًا، منى عادل' })).toBeInTheDocument();
+  });
+
   it('continues the session after a page load, and asks for a new password when that is required', async () => {
     api.on('POST /auth/refresh', () => ({ body: { accessToken: 't2' } }));
     api.on('GET /auth/me', () => ({ body: { ...me, mustChangePassword: true } }));

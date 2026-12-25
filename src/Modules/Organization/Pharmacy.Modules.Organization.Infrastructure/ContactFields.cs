@@ -14,8 +14,8 @@ internal static class ContactFields
 
     public static IEnumerable<(string Field, string Code)> Check(string? nameAr, string? nameEn, string? governorate, string? city, string? addressLine, string? phone)
     {
-        if (!HasLength(nameAr, 2, 150)) yield return ("nameAr", "ORG.NAME_INVALID");
-        if (!HasLength(nameEn, 2, 150)) yield return ("nameEn", "ORG.NAME_INVALID");
+        if (!HasLength(nameAr, 2, 150) || nameAr!.Any(char.IsControl)) yield return ("nameAr", "ORG.NAME_INVALID");
+        if (!HasLength(nameEn, 2, 150) || nameEn!.Any(char.IsControl)) yield return ("nameEn", "ORG.NAME_INVALID");
         if (governorate is null || !ProfileRules.Governorates.Contains(governorate)) yield return ("governorate", "ORG.ADDRESS_INVALID");
         if (!HasLength(city, 2, 100)) yield return ("city", "ORG.ADDRESS_INVALID");
         if (!HasLength(addressLine, 5, 250)) yield return ("addressLine", "ORG.ADDRESS_INVALID");

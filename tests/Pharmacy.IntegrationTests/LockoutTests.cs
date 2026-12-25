@@ -58,4 +58,19 @@ public sealed class LockoutTests(TestPharmacy pharmacy) : IClassFixture<TestPhar
         (await user.GetAsync(url)).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
         (await (await pharmacy.UserAsync(SystemRoles.Manager)).GetAsync($"/api/v1/users/{pharmacy.OwnerId}/login-attempts")).Code.Should().Be("IDENTITY.USER_OUTSIDE_SCOPE");
     }
+
+    [Fact] // US-01-07-AC4: an address without an account locks too, but not the account that is made for it afterwards
+    public async Task A_new_user_does_not_inherit_the_lock_of_the_address()
+    {
+        var email = $"new{Guid.NewGuid():N}@example.eg";
+        for (var i = 0; i < 5; i++) await pharmacy.LoginAsync(email, "Wrong-Pass-123");
+        (await pharmacy.LoginAsync(email)).Status.Should().Be(423);
+
+        var created = await pharmacy.Owner.PostAsync("/api/v1/users", new
+        {
+            email, fullName = "New Cashier", preferredLanguage = "ar", allBranches = false, roleIds = new[] { await pharmacy.RoleIdAsync(SystemRoles.Cashier) }, branches = new[] { new { branchId = pharmacy.BranchId, isDefault = true } },
+        });
+
+        (await pharmacy.LoginAsync(email, created["temporaryPassword"].GetString()!)).Status.Should().Be(200);
+    }
 }
