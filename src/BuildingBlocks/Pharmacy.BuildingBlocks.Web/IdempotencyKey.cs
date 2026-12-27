@@ -34,8 +34,19 @@ public static class IdempotencyKey
                     return;
                 }
 
+                byte[] hash;
+                try
+                {
+                    hash = await HashAsync(http.Request, http.RequestAborted);
+                }
+                catch (BadHttpRequestException ex)
+                {
+                    http.Response.StatusCode = ex.StatusCode; // larger than the web server accepts, or cut off; the body with the code follows
+                    return;
+                }
+
                 var actor = http.Actor();
-                var request = new IdempotentRequest(actor.OrganizationId, actor.UserId, key, name, await HashAsync(http.Request, http.RequestAborted));
+                var request = new IdempotentRequest(actor.OrganizationId, actor.UserId, key, name, hash);
                 http.Features.Set(request);
                 http.Response.OnStarting(() =>
                 {

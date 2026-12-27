@@ -398,6 +398,24 @@ public sealed class CatalogImportTests(TestPharmacy pharmacy, Xunit.Abstractions
         (options.FieldError("matchBy"), options.FieldError("mode"), options.FieldError("createMissingReferenceData")).Should().Be(("COMMON.INVALID_ENUM", "COMMON.INVALID_ENUM", "COMMON.INVALID_ENUM"));
     }
 
+    [Fact] // API-DESIGN §5: only the real web server limits a request (30 MB), before the file can be looked at
+    public async Task A_request_that_the_web_server_cuts_off_is_no_failure_of_the_server()
+    {
+        await using var factory = pharmacy.Factory.WithWebHostBuilder(_ => { });
+        factory.UseKestrel(0);
+        factory.StartServer();
+        using var client = factory.CreateClient();
+        var session = await pharmacy.ScalarAsync<Guid>("SELECT id FROM identity.sessions WHERE user_id = @u LIMIT 1", ("u", pharmacy.OwnerId));
+        using var request = new HttpRequestMessage(HttpMethod.Post, Imports) { Content = new MultipartFormDataContent { { new ByteArrayContent(new byte[31_000_000]), "file", "a.csv" } } };
+        request.Headers.Authorization = new("Bearer", factory.Services.GetRequiredService<Pharmacy.Modules.Identity.Infrastructure.TokenService>().CreateAccessToken(pharmacy.OwnerId, pharmacy.OrganizationId, session));
+        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        request.Headers.ExpectContinue = true;
+
+        var refused = await TestUser.ReadAsync(await client.SendAsync(request));
+
+        (refused.Status, refused.Code).Should().Be((413, "COMMON.PAYLOAD_TOO_LARGE"), refused.Text);
+    }
+
     [Fact] // US-03-15-AC1: the report is kept for 30 days
     public async Task A_report_is_deleted_after_thirty_days()
     {
