@@ -15,4 +15,14 @@ public class ApprovalTests
     [InlineData(10, true, true)]
     public void Approval_is_needed_above_the_threshold_and_for_controlled_medicines(decimal value, bool controlled, bool required)
         => Approval.IsRequired(value, 1000, controlled).Should().Be(required);
+
+    [Theory] // US-04-11-AC9, BR-04-034
+    [InlineData(0, 5.0, true)]
+    [InlineData(4.9999, 5.0, true)]
+    [InlineData(5, 5.0, false)]
+    [InlineData(0, null, true)]
+    [InlineData(0.0001, null, false)]
+    [InlineData(0, 0.0, true)]
+    public void A_cost_of_0_or_below_the_last_one_is_doubtful(decimal cost, double? last, bool doubtful)
+        => Approval.IsDoubtfulCost(cost, (decimal?)last).Should().Be(doubtful);
 }

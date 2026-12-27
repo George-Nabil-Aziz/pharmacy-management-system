@@ -12,7 +12,7 @@ namespace Pharmacy.Modules.Inventory.Infrastructure.Documents;
 /// A batch that is not in the system (found stock), or the right label for a batch in a reclassification, where only the
 /// number and expiry date count and a missing one stays as it is.
 /// </summary>
-/// <param name="UnitCost">Cost of one base unit; without it the last purchase cost of the medicine is used (BR-04-031).</param>
+/// <param name="UnitCost">Cost of one base unit; without it the last purchase cost of the medicine is used, or 0 when that is not known (BR-04-031).</param>
 public sealed record NewBatchInput(Guid? MedicineId, string? BatchNumber, string? Expiry, decimal? UnitCost, decimal? SellingPriceOverride);
 
 /// <param name="BatchId">The batch to correct. Leave it out for found stock.</param>
@@ -152,7 +152,7 @@ public sealed class CorrectionDrafts(Db db, StockDocuments documents, StockConte
 
         var medicine = medicines.GetValueOrDefault(found.MedicineId ?? Guid.Empty);
         var draft = OpeningBalanceService.Line(errors, prefix + "newBatch.", context, found.MedicineId ?? Guid.Empty, medicine, found.BatchNumber, BatchFormat.ParseExpiry(found.Expiry),
-            found.UnitCost ?? medicine?.LastPurchaseCost, line.Quantity ?? 1, found.SellingPriceOverride);
+            found.UnitCost ?? medicine?.LastPurchaseCost ?? 0, line.Quantity ?? 1, found.SellingPriceOverride);
         return medicine is null ? null : draft;
     }
 
