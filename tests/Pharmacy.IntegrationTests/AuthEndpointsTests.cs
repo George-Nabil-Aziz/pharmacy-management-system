@@ -36,6 +36,7 @@ public sealed class ApiFactory(PostgreSqlFixture db) : WebApplicationFactory<Pro
         builder.UseSetting("Files:RootPath", FilesPath);
         builder.UseSetting("RateLimits:RequestsPerUserPerMinute", "100000"); // one user calls hundreds of endpoints here; the limit has its own test
         builder.UseSetting("RateLimits:FilesPerUserPerHour", "100000"); // InvalidInputTests
+        builder.UseSetting("RateLimits:MedicineFilesPerUserPerHour", "100000");
         builder.UseSetting("Serilog:MinimumLevel", "Warning"); // writing a line per request slows the suite down
         builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
     }

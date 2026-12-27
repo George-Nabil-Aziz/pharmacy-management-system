@@ -1,6 +1,7 @@
 {
   "title": "Medicines",
   "new": "Add a medicine",
+  "import": "Import from a file",
   "create": "Add the medicine",
   "stockCard": "Stock card",
   "edit": "Edit details",
@@ -133,7 +134,8 @@
     "Initial": "First price",
     "Change": "Changed",
     "OverrideSet": "Separate branch price",
-    "OverrideRemoved": "Separate price removed"
+    "OverrideRemoved": "Separate price removed",
+    "Import": "Import from a file"
   },
   "before": "Before",
   "after": "After",

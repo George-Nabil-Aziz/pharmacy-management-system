@@ -72,6 +72,8 @@ public sealed class TwoPharmacies : IAsyncLifetime
         }
 
         await Post(CatalogData.Manufacturers, new { nameEn = "Hidden Manufacturer" });
+        using var file = new MultipartFormDataContent { { new ByteArrayContent("code,tradeNameEn,category,dosageForm,packSize,baseUnitNameEn,sellingPrice\nHIDDEN-1,Hidden Import,Hidden,TABLET,1,tablet,1"u8.ToArray()), "file", "hidden.csv" } };
+        await Post("/api/v1/catalog/imports", file);
         var ingredient = await Pharmacy.IngredientAsync("Hidden Ingredient");
         var medicine = await Pharmacy.InStockAsync(100);
         var medicineUrl = $"{CatalogData.Medicines}/{medicine}";
@@ -167,6 +169,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         ("/", "lineId", "id FROM sales.sales_return_lines"),
         ("/", "userId", "id FROM identity.users WHERE email LIKE 'cashier%'"),
         ("/", "roleId", "id FROM identity.roles WHERE system_code = 'CASHIER'"),
+        ("/imports/", "jobId", "id FROM catalog.import_jobs"),
         ("/logs/", "id", "id FROM platform.audit_logs"),
         ("/notifications/", "id", "id FROM platform.notifications"),
         ("/settings/", "key", "'NearExpiryThresholdDays'"), // the same key for everyone; the branch of the route is what counts
@@ -236,7 +239,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
 
     /* US-02-01-AC3, US-02-06-AC8, US-03-01-AC7, US-03-07-AC4, US-10-04-AC6, US-10-09-AC4, US-10-13-AC4 (TS-02-003, TS-02-036, TS-03-007, TS-03-053, TS-10-025,
        TS-10-057, TS-10-073); the part about another organization of US-04-07-AC5, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7,
-       US-06-16-AC5, US-06-17-AC4, US-06-18-AC5 (their other parts are in AuthorizationTests), and US-08-06-AC5 */
+       US-06-16-AC5, US-06-17-AC4, US-06-18-AC5 (their other parts are in AuthorizationTests), and US-08-06-AC5; US-03-14-AC4, US-03-15-AC4 (TS-03-081, TS-03-085) */
     [Fact]
     public async Task Ids_of_another_pharmacy_answer_like_ids_that_nobody_has()
     {
@@ -434,5 +437,30 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
 
         (await Pharmacy.Owner.GetAsync(Settings)).Text.Should().Be(before.Settings.Text);
         (await Pharmacy.Owner.GetAsync(Preferences)).Text.Should().Be(before.Preferences.Text);
+    }
+}
+
+/// <summary>The import adds names and codes that the other tests of the second pharmacy look for, so it has databases of its own.</summary>
+public sealed class OtherOrganizationImportTests(TwoPharmacies two) : IClassFixture<TwoPharmacies>
+{
+    private TestPharmacy Pharmacy => two.Pharmacy;
+
+    [Fact] // US-03-15-AC4, FR-03-045: a code or barcode of the other pharmacy is free here, and its medicine stays as it is
+    public async Task An_import_never_touches_a_medicine_of_another_pharmacy()
+    {
+        await Pharmacy.MedicineAsync(new { code = "ONLY-HERE" });
+        var before = await two.ChecksumsAsync();
+        using var file = new MultipartFormDataContent
+        {
+            { new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("code,barcodes,tradeNameEn,category,dosageForm,packSize,baseUnitNameEn,sellingPrice,manufacturer\nONLY-HERE,4006381333931,Imported here,Their category,TABLET,1,tablet,1,Hidden Manufacturer")), "file", "theirs.csv" },
+            { new StringContent("false"), "dryRun" }, { new StringContent("true"), "createMissingReferenceData" },
+        };
+
+        var job = await two.Outsider.PostAsync("/api/v1/catalog/imports", file, key: CashDrawer.NewKey());
+
+        job.Status.Should().Be(202, job.Text);
+        job["counts"].GetProperty("create").GetInt32().Should().Be(1);
+        job["newReferenceData"].GetArrayLength().Should().Be(1, "the manufacturer of the other pharmacy is not known here");
+        (await two.ChecksumsAsync()).Should().BeEquivalentTo(before);
     }
 }

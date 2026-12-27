@@ -27,7 +27,10 @@ public static class CatalogErrors
     public static readonly Error SearchQueryTooShort = new("CATALOG.SEARCH_QUERY_TOO_SHORT", "Type at least two characters.", ErrorKind.Unprocessable);
     public static readonly Error MedicineHasStock = new("CATALOG.MEDICINE_HAS_STOCK", "The medicine is in stock. Confirm that you want to deactivate it.", ErrorKind.Conflict);
     public static readonly Error MedicineInUse = new("CATALOG.MEDICINE_IN_USE", "The medicine is used in stock or documents. Deactivate it instead.", ErrorKind.Conflict);
-    private static readonly Error CodeDuplicate = new("CATALOG.CODE_DUPLICATE", "This code is already used.", ErrorKind.Conflict);
+    public static readonly Error ImportJobNotFound = new("CATALOG.IMPORT_JOB_NOT_FOUND", "The import was not found, or its report is older than 30 days.", ErrorKind.NotFound);
+    public static readonly Error ImportInProgress = new("CATALOG.IMPORT_IN_PROGRESS", "Another import is running. Wait until it has ended.", ErrorKind.Conflict);
+    public static readonly Error ImportHasErrors = new("CATALOG.IMPORT_HAS_ERRORS", "Some rows are wrong. Nothing was imported.", ErrorKind.Unprocessable);
+    public static readonly Error CodeDuplicate = new("CATALOG.CODE_DUPLICATE", "This code is already used.", ErrorKind.Conflict);
     private static readonly Error NameDuplicate = new("CATALOG.NAME_DUPLICATE", "This name is already used.", ErrorKind.Conflict);
 
     /// <summary>
