@@ -60,6 +60,7 @@ public sealed class AttachmentService(Db db, IFileStorage storage, IMalwareScann
                 }
 
                 var id = Guid.CreateVersion7();
+                content.Position = 0; // after a deadlock all of this runs again
                 var fileId = await storage.SaveAsync(content, ct); // last, so a refusal stores nothing; a rollback leaves only an unused file
                 await s.ExecuteAsync("""
                     INSERT INTO prescriptions.prescription_attachments (id, organization_id, branch_id, prescription_id, file_id, content_type, size_bytes, sha256, uploaded_by, uploaded_at, scan_status, scan_requested_at)
