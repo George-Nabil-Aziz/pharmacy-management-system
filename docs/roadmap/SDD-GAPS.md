@@ -1,6 +1,6 @@
 # SDD Gaps
 
-**Date:** 2026-12-24 · **Scope:** MVP requirements of the modules that are built: Identity, Organization, Platform, Catalog, suppliers, Patients, Prescriptions without dispensing, cash sessions, quote and POS search.
+**Date:** 2026-12-27 · **Scope:** MVP requirements of the modules that are built: Identity, Organization, Platform, Catalog, suppliers, Patients, Prescriptions without dispensing, cash sessions, quote and POS search.
 
 What the code still lacks against the documents. The requirement stays as written; nothing here is deferred until the owner says so. What a person must check on the real server is in [MANUAL-CHECKS.md](../test-plans/MANUAL-CHECKS.md).
 
@@ -10,7 +10,6 @@ Not listed: items that are already deferred ([DEFERRED-SCOPE.md](DEFERRED-SCOPE.
 
 | Id | What is missing | Action |
 |---|---|---|
-| US-08-05-AC2, AC3, FR-08-012 | No malware scanner; uploaded files are `NotScanned` and can be opened, also in production (OD-G-01) | the owner decides: scanner, or deferral |
 | US-02-01-AC5 | No `COMMON.TENANT_MISMATCH` security event. Composite foreign keys refuse a row that points to another organization, but nothing checks the row itself | the owner decides: build, or defer with D-02 |
 | SPEC-10 §8.2 | `CASH_VARIANCE_ABOVE_THRESHOLD` is sent to accountants too, but the role lacks `sales.cash-sessions.manage`, so no accountant receives it | the owner decides about the grant (section 2) |
 

@@ -33,19 +33,19 @@
 
 ## Progress
 
-Updated 2026-12-25. Which acceptance criteria have a test is measured by `node scripts/docs/story-coverage.mjs` ([STORY-COVERAGE.md](../../roadmap/STORY-COVERAGE.md)). R1 is complete only when every criterion of the MVP stories has a test, is deferred in [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md), or has a written manual check.
+Updated 2026-12-27. Which acceptance criteria have a test is measured by `node scripts/docs/story-coverage.mjs` ([STORY-COVERAGE.md](../../roadmap/STORY-COVERAGE.md)). R1 is complete only when every criterion of the MVP stories has a test, is deferred in [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md), or has a written manual check.
 
 | Phase | Merged | Open |
 |---|---|---|
 | 0 | T-0.1 to T-0.15 | — |
 | 1 | T-1.1 to T-1.5, T-1.7 to T-1.13, E2E-01, E2E-02 | — |
 | 2 | T-2.1 to T-2.7 | — |
-| 3 | T-3.1 to T-3.10 | — |
+| 3 | T-3.1 to T-3.10 with all screens (stock levels, stock card, batches, reorder levels, reconciliation, opening balances, adjustments, write-offs), E2E-13, E2E-26 | — |
 | 4 | T-4.1 to T-4.4 | — |
 | 5 | T-5.1 to T-5.10 with all screens and journeys (E2E-05 to E2E-10, E2E-14, E2E-C1, E2E-C2) | — |
 | 6 | T-6.1 to T-6.7 with E2E-11 and E2E-12 | — |
 | 7 | T-7.1 to T-7.5 with their screens and E2E-15 | — |
-| 8 | T-8.1 to T-8.3 | — |
+| 8 | T-8.1 to T-8.3 with E2E-16 to E2E-19 | — |
 | 9 | T-9.1 ([results](../../test-plans/SECURITY-AND-ACCESSIBILITY-RESULTS.md)), T-9.3 without a screen reader, T-9.4 scripts, T-9.5 with generated data, T-9.7 runbooks, checklist and [user guide](../../user-guide/README.md) | T-9.2: every limit met on the development computer; G9 needs a run on the real server ([results](../../test-plans/PERFORMANCE-RESULTS.md)). T-9.4: restore with the real `pg_dump` and on a second machine (G12). T-9.6, UAT, and everything marked OPEN in the [checklist](../../operations/GO-LIVE-CHECKLIST.md) |
 
 ## How to read the task tables
