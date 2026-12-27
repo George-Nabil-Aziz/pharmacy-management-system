@@ -27,9 +27,11 @@ interface Session {
   /** Memory only: never stored in the browser (ADR-005). */
   accessToken: string | null;
   me: Me | null;
+  /** Who was signed in last, since the page was loaded. */
+  lastUserId: string | null;
 }
 
-export const useSession = create<Session>(() => ({ status: 'unknown', accessToken: null, me: null }));
+export const useSession = create<Session>(() => ({ status: 'unknown', accessToken: null, me: null, lastUserId: null }));
 
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('pms-session');
 channel?.addEventListener('message', (event) => {
@@ -38,7 +40,7 @@ channel?.addEventListener('message', (event) => {
 
 /** Forgets the session in this tab and, unless it came from there, in the other tabs. */
 export function clearSession(tellOtherTabs = true): void {
-  useSession.setState({ status: 'signedOut', accessToken: null, me: null });
+  useSession.setState(({ me, lastUserId }) => ({ status: 'signedOut', accessToken: null, me: null, lastUserId: me?.userId ?? lastUserId }));
   if (tellOtherTabs) channel?.postMessage('signed-out');
 }
 

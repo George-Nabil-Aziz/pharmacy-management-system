@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { apiFetch } from './api/client';
@@ -47,6 +47,52 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'تسجيل الدخول' })).toBeInTheDocument();
     // The server refuses the two endpoints that use the cookie without this header (ADR-005 §4.4).
     for (const name of ['POST /auth/refresh', 'POST /auth/logout']) expect(api.sent(name)[0].headers.get('X-Requested-With'), name).toBe('XMLHttpRequest');
+  });
+
+  // Shared computers (US-01-04): the cookie is still there, and the next page load must not bring the user back.
+  it('stays signed out when the server could not be told, and tells it later', async () => {
+    const page = openAs('/');
+    api.on('POST /auth/logout', () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    await screen.findByRole('heading', { name: 'Sign in' });
+    page.unmount();
+    const renewals = api.sent('POST /auth/refresh').length;
+
+    act(() => useSession.setState({ status: 'unknown', accessToken: null, me: null }));
+    api.on('POST /auth/logout', () => ({ status: 204 }));
+    renderApp();
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(api.sent('POST /auth/logout')).toHaveLength(2);
+    expect(api.sent('POST /auth/refresh')).toHaveLength(renewals);
+  });
+
+  it.each([
+    ['u1', '/settings/account'],
+    ['u2', '/'],
+  ])('opens the last page again only for the user who left it (%s)', async (userId, path) => {
+    openAs('/settings/account');
+    api.on('POST /auth/logout', () => ({ status: 204 }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+
+    api.on('POST /auth/login', () => ({ body: { accessToken: 't2' } }));
+    api.on('GET /auth/me', () => ({ body: { ...me, userId } }));
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'mona@example.eg');
+    await userEvent.type(screen.getByLabelText('Password'), 'Nile-Pharma-2026{Enter}');
+    await screen.findByRole('button', { name: 'Sign out' });
+    expect(window.location.pathname).toBe(path);
+  });
+
+  it('forgets the cart also when the user signs out everywhere', async () => {
+    openAs('/settings/account');
+    api.on('GET /auth/sessions', () => ({ body: [] }));
+    api.on('POST /auth/logout-all', () => ({ status: 204 }));
+    localStorage.setItem('pms-cart:u1:b1', JSON.stringify({ lines: [] }));
+    await userEvent.click(await screen.findByRole('button', { name: /everywhere|all devices/i }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /everywhere|all devices/i }));
+    await screen.findByRole('heading', { name: 'Sign in' });
+    expect(localStorage.getItem('pms-cart:u1:b1')).toBeNull();
   });
 
   it('explains a locked account in the user language', async () => {
