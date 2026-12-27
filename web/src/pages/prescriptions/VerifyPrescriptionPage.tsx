@@ -23,8 +23,8 @@ export function VerifyPrescriptionPage() {
   const { branchId, prescriptionId } = useParams() as { branchId: string; prescriptionId: string };
   const path = `${prescriptionsPath(branchId)}/${prescriptionId}`;
   const page = `${prescriptionsPage(branchId)}/${prescriptionId}`;
-  const { query, reload, saved } = useRecord<Prescription>(prescriptionKey(branchId, prescriptionId), path);
-  useScanProgress(path, query.data?.data, () => query.refetch());
+  const { query, reload, refresh, saved } = useRecord<Prescription>(prescriptionKey(branchId, prescriptionId), path);
+  useScanProgress(path, query.data?.data, refresh);
   return (
     <QueryView query={query}>
       {(record) => (

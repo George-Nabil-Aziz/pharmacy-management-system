@@ -71,7 +71,7 @@ export function BranchSettingsPage() {
                 onReload={settings.refetch}
                 onRemove={async (key) => {
                   await apiFetch(`${path}/${key}`, { method: 'DELETE' });
-                  await settings.refetch();
+                  return settings.refetch();
                 }}
               />
             )}

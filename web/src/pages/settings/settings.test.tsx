@@ -59,6 +59,25 @@ describe('organization settings', () => {
   });
 });
 
+describe('settings that somebody else changes', () => {
+  // The bell, the formats and other parts of every page read the settings too, so a newer version can arrive while somebody types.
+  it('refuses to save over a change that arrived meanwhile', async () => {
+    let etag = '"a"';
+    api.on('GET /settings/definitions', () => ({ body: definitions }));
+    api.on('GET /settings/organization', () => ({ body: { items }, etag }));
+    api.on('PATCH /settings/organization', ({ headers }) => (headers.get('If-Match') === '"b"' ? { body: { items }, etag: '"c"' } : { status: 412, body: { code: 'COMMON.CONCURRENCY_CONFLICT' } }));
+    const { queries } = openAs('/settings/organization/settings', { permissions: ['settings.organization.manage'] });
+    await userEvent.selectOptions(await screen.findByLabelText('Date format'), '2026-12-31');
+    etag = '"b"';
+    await queries.refetchQueries({ queryKey: ['org', 'settings'] });
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reload' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  });
+});
+
 describe('branch settings', () => {
   it('shows the source and the inherited value, and removes the value of the branch', async () => {
     let own = true;

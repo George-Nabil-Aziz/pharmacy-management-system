@@ -26,11 +26,11 @@ import { useScanProgress } from './useScanProgress';
 export function PrescriptionPage() {
   const { branchId, prescriptionId } = useParams() as { branchId: string; prescriptionId: string };
   const path = `${prescriptionsPath(branchId)}/${prescriptionId}`;
-  const { query, version, reload, saved } = useRecord<Prescription>(prescriptionKey(branchId, prescriptionId), path);
-  useScanProgress(path, query.data?.data, () => query.refetch());
+  const { query, version, reload, refresh, saved } = useRecord<Prescription>(prescriptionKey(branchId, prescriptionId), path);
+  useScanProgress(path, query.data?.data, refresh);
   return (
     <QueryView query={query}>
-      {(record) => <PrescriptionView key={prescriptionId} path={path} record={record} version={version} onSaved={saved} onReload={reload} onChanged={() => query.refetch()} />}
+      {(record) => <PrescriptionView key={prescriptionId} path={path} record={record} version={version} onSaved={saved} onReload={reload} onChanged={refresh} />}
     </QueryView>
   );
 }
