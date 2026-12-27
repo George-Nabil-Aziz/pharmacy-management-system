@@ -51,8 +51,9 @@ public sealed class ReceiptPostingService(Db db, ISettingsReader settings, IInve
                 return Result<ReceiptView>.Failure(ToError(received.Failure));
             }
 
-            // The last line of a medicine gives its purchase cost (FR-05-019).
-            await costs.RecordAsync(s.Transaction!, actor.OrganizationId, context.At, receipt.Lines.GroupBy(l => l.Medicine.Id).ToDictionary(g => g.Key, g => g.Last().EffectiveUnitCost), s.Ct);
+            // The last line of a medicine that was paid for gives its purchase cost; free goods say nothing about it (FR-05-019).
+            await costs.RecordAsync(s.Transaction!, actor.OrganizationId, context.At,
+                receipt.Lines.Where(l => l.EffectiveUnitCost > 0).GroupBy(l => l.Medicine.Id).ToDictionary(g => g.Key, g => g.Last().EffectiveUnitCost), s.Ct);
             await SavePostedLinesAsync(s, actor, receipt, received.BatchIds, shortDated, context.BusinessDate);
             if (shortDated.Count > 0)
             {
