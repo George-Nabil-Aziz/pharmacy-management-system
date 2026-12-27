@@ -14,11 +14,11 @@ public static class HourlyLimit
 {
     private static readonly Error Exceeded = new("COMMON.RATE_LIMITED", "Too many attempts. Please wait and try again.", ErrorKind.TooManyRequests);
 
-    /// <summary>Lets a user call this endpoint 10 times an hour. Configuration key <c>RateLimits:FilesPerUserPerHour</c>.</summary>
-    public static RouteHandlerBuilder LimitPerUserAndHour(this RouteHandlerBuilder endpoint) => endpoint.AddEndpointFilterFactory((context, next) =>
+    /// <summary>Lets a user call this endpoint 10 times an hour, or as often as the configuration under <c>RateLimits</c> says.</summary>
+    public static RouteHandlerBuilder LimitPerUserAndHour(this RouteHandlerBuilder endpoint, string setting = "FilesPerUserPerHour", int standard = 10) => endpoint.AddEndpointFilterFactory((context, next) =>
     {
         // In the memory of the one process, like the other limits (D-07). One for each endpoint and running application.
-        var permits = context.ApplicationServices.GetRequiredService<IConfiguration>().GetValue("RateLimits:FilesPerUserPerHour", 10);
+        var permits = context.ApplicationServices.GetRequiredService<IConfiguration>().GetValue("RateLimits:" + setting, standard);
         var limiter = PartitionedRateLimiter.Create<Guid, Guid>(user => RateLimitPartition.GetFixedWindowLimiter(user,
             _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = TimeSpan.FromHours(1) }));
         return async invocation =>

@@ -16,12 +16,25 @@ public static class AuditExtensions
     public static Task AuditAsync(this DbSession s, Actor actor, string action, string entityType, Guid entityId, object? before = null, object? after = null, Guid? branchId = null)
     {
         ArgumentNullException.ThrowIfNull(s);
+        return AuditWriter.WriteAsync(s.Connection, Required(s), Entry(actor, action, entityType, entityId, before, after, branchId), s.Ct);
+    }
+
+    /// <summary>The entries of many changes in few round trips, for imports.</summary>
+    public static Task AuditManyAsync(this DbSession s, IEnumerable<AuditEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        return AuditWriter.WriteManyAsync(s.Connection, Required(s), entries, s.Ct);
+    }
+
+    /// <summary>What <see cref="AuditAsync"/> writes, for <see cref="AuditManyAsync"/>.</summary>
+    public static AuditEntry Entry(Actor actor, string action, string entityType, Guid entityId, object? before = null, object? after = null, Guid? branchId = null)
+    {
         ArgumentNullException.ThrowIfNull(actor);
         var (old, now) = Changed(before, after);
-        return AuditWriter.WriteAsync(s.Connection, s.Transaction ?? throw new InvalidOperationException("Audit needs the transaction of the change."),
-            new AuditEntry(actor.OrganizationId, branchId, actor.UserId, action, entityType, entityId,
-                old?.ToJsonString(Json), now?.ToJsonString(Json), actor.CorrelationId), s.Ct);
+        return new AuditEntry(actor.OrganizationId, branchId, actor.UserId, action, entityType, entityId, old?.ToJsonString(Json), now?.ToJsonString(Json), actor.CorrelationId);
     }
+
+    private static Npgsql.NpgsqlTransaction Required(DbSession s) => s.Transaction ?? throw new InvalidOperationException("Audit needs the transaction of the change.");
 
     /// <summary>A list is stored under the name <c>items</c>, because an entry consists of named fields.</summary>
     private static (JsonObject? Before, JsonObject? After) Changed(object? before, object? after)

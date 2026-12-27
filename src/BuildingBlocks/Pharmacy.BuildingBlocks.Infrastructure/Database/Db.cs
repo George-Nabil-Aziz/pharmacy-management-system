@@ -77,6 +77,9 @@ public sealed class Db(string connectionString)
     }
 }
 
+/// <summary>One statement with its values, for <see cref="DbSession.ExecuteManyAsync"/>.</summary>
+public readonly record struct SqlStatement(string Sql, params (string Name, object? Value)[] Parameters);
+
 /// <summary>
 /// A connection with its optional transaction and short helpers for parameterized SQL. SQL text must be a constant or
 /// built from constants; every value is passed as a parameter.
@@ -110,6 +113,29 @@ public sealed class DbSession : IAsyncDisposable
     {
         await using var command = Command(sql, parameters);
         return await command.ExecuteNonQueryAsync(Ct);
+    }
+
+    /// <summary>Runs many statements in few round trips, for imports. They run in order, and the first failure stops them.</summary>
+    public async Task ExecuteManyAsync(IEnumerable<SqlStatement> statements)
+    {
+        foreach (var chunk in statements.Chunk(500))
+        {
+            await using var batch = new NpgsqlBatch(Connection, Transaction);
+            foreach (var (sql, parameters) in chunk)
+            {
+#pragma warning disable CA2100 // See the class remarks: SQL is constant, values are parameters.
+                var command = new NpgsqlBatchCommand(sql);
+#pragma warning restore CA2100
+                foreach (var (name, value) in parameters)
+                {
+                    command.Parameters.AddWithValue(name, value ?? DBNull.Value);
+                }
+
+                batch.BatchCommands.Add(command);
+            }
+
+            await batch.ExecuteNonQueryAsync(Ct);
+        }
     }
 
     /// <summary>First column of the first row; default when there is no row or the value is NULL.</summary>

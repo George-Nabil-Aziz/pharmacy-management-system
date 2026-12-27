@@ -33,30 +33,57 @@ public static class AuditWriter
     public static async Task WriteAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, AuditEntry entry, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entry);
+        await using var command = new NpgsqlCommand(Sql, connection, transaction);
+        AddParameters(command.Parameters, entry);
+        await ExecuteAsync(entry.Action, () => command.ExecuteNonQueryAsync(cancellationToken));
+    }
+
+    /// <summary>Like <see cref="WriteAsync"/> for many entries in few round trips.</summary>
+    public static async Task WriteManyAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, IEnumerable<AuditEntry> entries, CancellationToken cancellationToken = default)
+    {
+        foreach (var chunk in entries.Chunk(500))
+        {
+            await using var batch = new NpgsqlBatch(connection, transaction);
+            foreach (var entry in chunk)
+            {
+                var command = new NpgsqlBatchCommand(Sql);
+                AddParameters(command.Parameters, entry);
+                batch.BatchCommands.Add(command);
+            }
+
+            await ExecuteAsync(chunk[0].Action, () => batch.ExecuteNonQueryAsync(cancellationToken));
+        }
+    }
+
+    private static void AddParameters(NpgsqlParameterCollection parameters, AuditEntry entry)
+    {
         var actor = entry.ActorUserId is { } id && id != Guid.Empty ? id : (Guid?)null;
         var source = RequestSource.Current;
-        await using var command = new NpgsqlCommand(Sql, connection, transaction);
-        command.Parameters.AddWithValue("id", Guid.CreateVersion7());
-        command.Parameters.AddWithValue("org", entry.OrganizationId);
-        command.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)entry.BranchId ?? DBNull.Value });
-        command.Parameters.Add(new NpgsqlParameter("actor", NpgsqlDbType.Uuid) { Value = (object?)actor ?? DBNull.Value });
-        command.Parameters.AddWithValue("actorType", actor is null ? "System" : "User");
-        command.Parameters.Add(new NpgsqlParameter("ip", NpgsqlDbType.Inet) { Value = (object?)source?.IpAddress ?? DBNull.Value });
-        command.Parameters.Add(new NpgsqlParameter("userAgent", NpgsqlDbType.Varchar) { Value = source?.UserAgent is { } agent ? agent[..Math.Min(agent.Length, 512)] : DBNull.Value });
-        command.Parameters.AddWithValue("action", entry.Action);
-        command.Parameters.AddWithValue("entityType", entry.EntityType);
-        command.Parameters.AddWithValue("entityId", entry.EntityId);
-        command.Parameters.Add(new NpgsqlParameter("before", NpgsqlDbType.Jsonb) { Value = (object?)entry.BeforeJson ?? DBNull.Value });
-        command.Parameters.Add(new NpgsqlParameter("after", NpgsqlDbType.Jsonb) { Value = (object?)entry.AfterJson ?? DBNull.Value });
-        command.Parameters.AddWithValue("correlation", entry.CorrelationId);
+        parameters.AddWithValue("id", Guid.CreateVersion7());
+        parameters.AddWithValue("org", entry.OrganizationId);
+        parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)entry.BranchId ?? DBNull.Value });
+        parameters.Add(new NpgsqlParameter("actor", NpgsqlDbType.Uuid) { Value = (object?)actor ?? DBNull.Value });
+        parameters.AddWithValue("actorType", actor is null ? "System" : "User");
+        parameters.Add(new NpgsqlParameter("ip", NpgsqlDbType.Inet) { Value = (object?)source?.IpAddress ?? DBNull.Value });
+        parameters.Add(new NpgsqlParameter("userAgent", NpgsqlDbType.Varchar) { Value = source?.UserAgent is { } agent ? agent[..Math.Min(agent.Length, 512)] : DBNull.Value });
+        parameters.AddWithValue("action", entry.Action);
+        parameters.AddWithValue("entityType", entry.EntityType);
+        parameters.AddWithValue("entityId", entry.EntityId);
+        parameters.Add(new NpgsqlParameter("before", NpgsqlDbType.Jsonb) { Value = (object?)entry.BeforeJson ?? DBNull.Value });
+        parameters.Add(new NpgsqlParameter("after", NpgsqlDbType.Jsonb) { Value = (object?)entry.AfterJson ?? DBNull.Value });
+        parameters.AddWithValue("correlation", entry.CorrelationId);
+    }
+
+    private static async Task ExecuteAsync(string action, Func<Task<int>> write)
+    {
         try
         {
-            await command.ExecuteNonQueryAsync(cancellationToken);
+            await write();
         }
         catch (PostgresException ex) when (ex.SqlState is not (PostgresErrorCodes.LockNotAvailable or PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure
             or PostgresErrorCodes.CharacterNotInRepertoire or PostgresErrorCodes.UntranslatableCharacter))
         {
-            throw new AuditWriteException(entry.Action, ex); // the others are temporary, or a wrong character in the request
+            throw new AuditWriteException(action, ex); // the others are temporary, or a wrong character in the request
         }
     }
 }
