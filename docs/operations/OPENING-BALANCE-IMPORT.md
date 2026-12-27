@@ -7,7 +7,7 @@ How the stock that is already on the shelves comes into the system before the fi
 ## 1. What must be decided or ready first
 
 - **The medicines.** A line can only name a medicine that is in the catalog and active. The first release has no import for medicines (US-03-13, V1): each one is entered on its screen or sent to the API one at a time. For a real pharmacy this is more work than the stock itself (see OWNER-QUESTIONS-OPS).
-- **There is no screen for opening balances yet,** only the API. The tool below uses it. It needs Node.js 22 or later and nothing else.
+- **Screen or tool.** The page "Opening balances" (menu group Stock) types, imports, posts and locks the first stock, for a file of up to 5,000 lines ([user guide](../user-guide/manager.md)). The tool below does the same through the API and adds what the page does not have: files of any length, the comparison with the count, and a guard against importing a file twice. It needs Node.js 22 or later and nothing else.
 - **The count.** Count the shelves and write one line for each medicine, batch number and expiry date. This list is the truth that everything is compared with, so two people check it. Do not sell between the count and the end of step 5.
 - A user with `inventory.opening-balances.manage` (owner or manager), and a second one for corrections above the approval threshold.
 - A backup ([scripts/server](../../scripts/server/backup.ps1)). Posted stock cannot be deleted, only corrected.

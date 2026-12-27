@@ -276,7 +276,7 @@ Field rules answer 400 with the top-level code `COMMON.VALIDATION_FAILED` and th
 | VR-07-006 | `gender` | Optional; one of `Male`, `Female` | `PATIENTS.INVALID_GENDER` |
 | VR-07-007 | `nationalId` | Rejected when `CollectNationalId` is OFF; in the first release always rejected | `PATIENTS.NATIONAL_ID_DISABLED` |
 | VR-07-008 | `nationalId` | When ON: exactly 14 digits (Arabic-Indic digits normalized) | `PATIENTS.INVALID_NATIONAL_ID` |
-| VR-07-009 | Search `q` | Name tokens ≥ 2 characters; phone digits 6–15; at least one of `q`, `phone`, `code` | `PATIENTS.SEARCH_TERM_TOO_SHORT` |
+| VR-07-009 | Search `q` | Name tokens ≥ 2 characters; phone digits 6–15; at least one of `q`, `phone`, `code`; `q` ≤ 150 characters | `PATIENTS.SEARCH_TERM_TOO_SHORT`; `COMMON.TOO_LONG` |
 | VR-07-010 | Allergy substance | Exactly one of `activeIngredientId` or `substanceText` (1–200 characters) | `PATIENTS.ALLERGY_SUBSTANCE_REQUIRED` |
 | VR-07-011 | Allergy `activeIngredientId` | Must exist in the organization's catalog | `PATIENTS.INGREDIENT_NOT_FOUND` |
 | VR-07-012 | Allergy duplicate | No other `Active` allergy to the same ingredient for the patient | `PATIENTS.DUPLICATE_ALLERGY` |
