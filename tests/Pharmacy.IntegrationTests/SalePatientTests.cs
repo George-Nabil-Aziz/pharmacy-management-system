@@ -328,7 +328,7 @@ public sealed class SalePatientTests(TestPharmacy pharmacy, ITestOutputHelper ou
         {
             await s.ExecuteAsync("SELECT 1 FROM patients.patients WHERE id = @p FOR NO KEY UPDATE", ("p", patient)); // as every medical change does
             sale = SellToAsync(pharmacist, patient, 10, [Line(medicine)]);
-            await Task.WhenAny(sale, Task.Delay(700));
+            await ((Task)sale).WaitAsync(TimeSpan.FromMilliseconds(700)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
             sale.IsCompleted.Should().BeFalse("the sale waits for the change of the patient");
             await s.ExecuteAsync("""
                 INSERT INTO patients.patient_allergies (id, organization_id, patient_id, active_ingredient_id, severity, source, recorded_by, recorded_by_name, recorded_at, updated_by, updated_at)

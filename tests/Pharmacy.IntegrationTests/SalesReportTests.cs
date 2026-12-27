@@ -360,7 +360,7 @@ public sealed class SalesReportTests(TestPharmacy pharmacy) : IClassFixture<Test
         }
 
         csv[1].Skip(3).Should().Equal("125.00", "130.00", "0.00", "130.00", "-5.00", "-4.00"); // 10 x 12.50
-        var audited = JsonDocument.Parse(await pharmacy.ScalarAsync<string>("SELECT after_json::text FROM platform.audit_logs WHERE action = 'FINANCE.REPORT_EXPORTED' AND actor_user_id = @u", ("u", manager.Id))).RootElement;
+        var audited = JsonElement.Parse(await pharmacy.ScalarAsync<string>("SELECT after_json::text FROM platform.audit_logs WHERE action = 'FINANCE.REPORT_EXPORTED' AND actor_user_id = @u", ("u", manager.Id)));
         (audited.GetProperty("report").GetString(), audited.GetProperty("rowCount").GetInt32(), audited.GetProperty("outcome").GetString(), audited.GetProperty("format").GetString()).Should().Be(("profit-by-medicine", 2, "Completed", "csv"));
         audited.GetProperty("parameters").GetProperty("groupBy").GetString().Should().Be("medicine");
 

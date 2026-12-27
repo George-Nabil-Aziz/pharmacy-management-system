@@ -125,7 +125,8 @@ const readyToPay = async () => {
   press('F9');
 };
 const payCash = async (amount = '100') => {
-  await userEvent.type(dialog().getByLabelText('Cash from the customer (EGP)'), `${amount}{Enter}`);
+  await userEvent.type(dialog().getByLabelText('Cash from the customer (EGP)'), amount);
+  await enter();
 };
 
 describe('scanner', () => {
@@ -306,7 +307,8 @@ describe('discounts', () => {
   const discount = async (percent: string) => {
     await scan(CODE);
     await userEvent.click(line().getByRole('button', { name: /Discount on/ }));
-    await userEvent.type(dialog().getByLabelText('Value'), `${percent}{Enter}`);
+    await userEvent.type(dialog().getByLabelText('Value'), percent);
+    await enter();
   };
 
   // US-06-06-AC6

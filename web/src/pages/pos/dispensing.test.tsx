@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cartKey, forgetCarts, type PosMedicine } from '../../stores/cart';
@@ -87,10 +87,16 @@ const linkPatient = async () => {
   await userEvent.click(await screen.findByRole('option', { name: /Mona Adel/ }));
 };
 const payable = () => waitFor(() => expect(button('Payment (F9)')).toBeEnabled());
+/** Tests type as fast as a scanner, whose Enter does not pay; a person needs longer before Enter. */
+const typeCash = async (amount: string) => {
+  await userEvent.type(dialog().getByLabelText('Cash from the customer (EGP)'), amount);
+  await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+  await userEvent.keyboard('{Enter}');
+};
 const pay = async (amount: string) => {
   await payable();
   await userEvent.click(button('Payment (F9)'));
-  await userEvent.type(dialog().getByLabelText('Cash from the customer (EGP)'), `${amount}{Enter}`);
+  await typeCash(amount);
   await screen.findByText('Sale recorded.');
 };
 
@@ -233,7 +239,7 @@ describe('allergy alert', () => {
     await linkPatient();
     await payable();
     await userEvent.click(button('Payment (F9)'));
-    await userEvent.type(dialog().getByLabelText('Cash from the customer (EGP)'), '50{Enter}');
+    await typeCash('50');
     expect(await screen.findByRole('heading', { name: 'Allergy warning' })).toBeInTheDocument();
     expect(button('Payment (F9)')).toBeDisabled();
   });
@@ -282,7 +288,7 @@ describe('prescription', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove Strip 14' }));
     await payable();
     await userEvent.click(button('Payment (F9)'));
-    await userEvent.type(dialog().getByLabelText('Cash from the customer (EGP)'), '500{Enter}');
+    await typeCash('500');
     expect(await within(screen.getByRole('group', { name: /Concor/ })).findByText('The prescription is no longer valid.')).toBeInTheDocument();
   });
 
