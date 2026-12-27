@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
 import { otherPages } from './otherPages.ts';
 import { pages } from './pages.ts';
-import { address, expect, ownerToken, test, type Journey } from './pharmacy.ts';
+import { address, expect, test, type Journey } from './pharmacy.ts';
 
 // WCAG 2.2 AA in a real browser (T-9.3): axe with the real layout and colours, and what it cannot see: the keyboard.
 test.describe.configure({ mode: 'parallel' }); // the longest journeys; none depends on another
@@ -72,12 +72,13 @@ test('the pages of sales, patients, prescriptions, cash and reports', async ({ j
   expect((await check(journey, page, await otherPages(owner.token), ['light', 'dark'])).join('\n')).toBe('');
 });
 
-for (const [name, list] of Object.entries({ first: pages, second: async () => otherPages(await ownerToken()) })) {
+for (const [name, list] of Object.entries({ first: pages, second: otherPages })) {
   test(`the same pages on a phone: the ${name} list`, async ({ journey, page }) => {
     test.setTimeout(300_000);
     await page.setViewportSize({ width: 375, height: 812 });
-    await journey.signIn((await journey.user('OWNER')).email);
-    expect((await check(journey, page, await list(), ['light'])).join('\n')).toBe('');
+    const owner = await journey.user('OWNER'); // with a cash drawer of their own
+    await journey.signIn(owner.email);
+    expect((await check(journey, page, await list(owner.token), ['light'])).join('\n')).toBe('');
   });
 }
 

@@ -10,7 +10,7 @@ afterEach(() => vi.useRealTimers());
 const reader = { permissions: ['notifications.read', 'identity.users.read'] };
 const lowStock: Notification = {
   id: 'n1', type: 'LOW_STOCK', branchId: 'b1', severity: 'Warning', titleKey: 'notifications:lowStock.title', bodyKey: 'notifications:lowStock.body',
-  parameters: { medicineName: 'Panadol Extra', sellableQty: 4, reorderMin: 20 }, entity: { type: 'Medicine', id: 'm1' }, status: 'Unread', createdAt: '2026-12-24T08:00:00Z',
+  parameters: { medicineName: { en: 'Panadol Extra', ar: 'بنادول إكسترا' }, sellableQty: 4, reorderMin: 20 }, entity: { type: 'Medicine', id: 'm1' }, status: 'Unread', createdAt: '2026-12-24T08:00:00Z',
 };
 const cash: Notification = {
   id: 'n2', type: 'CASH_VARIANCE_ABOVE_THRESHOLD', branchId: 'b1', severity: 'Warning', titleKey: 'notifications:cashVarianceAboveThreshold.title', bodyKey: 'notifications:cashVarianceAboveThreshold.body',
@@ -64,6 +64,13 @@ describe('bell (US-10-13-AC1, US-10-13-AC3)', () => {
 });
 
 describe('notification page', () => {
+  it('names the medicine in the language of the user when the pharmacy chose that', async () => {
+    api.on('GET /settings/organization', () => ({ body: { items: [{ key: 'MedicineNameDisplay', value: 'UiLanguagePrimary' }] } }));
+    serve([lowStock]);
+    openAs('/notifications', reader, 'ar');
+    expect(await screen.findByText(/بنادول إكسترا.*المتاح للبيع 4/)).toBeInTheDocument();
+  });
+
   it('formats the values, links only to pages that exist, filters and dismisses', async () => {
     serve([lowStock, cash]);
     api.on('POST /notifications/n2/dismiss', () => {

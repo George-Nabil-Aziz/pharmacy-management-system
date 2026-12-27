@@ -113,7 +113,7 @@ On Windows use Node 24.24 or later. Node 24.15 sometimes ends without a message 
 | E2E-12: controlled medicine by a cashier, also while `EnforcePrescriptionForRxOnly` is off (US-06-26-AC4) | Only while it is on: the setting belongs to the whole organization, and the journeys run side by side. The integration tests cover the other case | D-01 |
 | E2E-15: totals of the seeded data | The figures of the reference period in SPEC-09 §6.3, with everything on one day. Profit, stock value and expiring stock are read for a category of the journey; of the daily sales, what was there before is taken off | D-05 |
 | E2E-16: "after nightly job" | The journey removes the records "already looked" and "already told today" from its own database, so that the expiry job tells again at once. Before 06:00 in Cairo it is skipped, because nothing is told then | FR-10-026 |
-| E2E-18: a sale of another organization and a branch of the same one | Ids that do not exist. `OtherOrganizationTests` calls every route with the ids of a second pharmacy | D-01, D-03 |
+| E2E-18: a sale of another organization and a branch of the same one | Ids that do not exist, which answer 404. The 403 for a branch without assignment is in the integration tests, and `OtherOrganizationTests` calls every route with the ids of a second pharmacy | D-01, D-03 |
 
 ## 6. Manual exploratory and UAT sessions
 

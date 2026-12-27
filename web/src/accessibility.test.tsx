@@ -11,7 +11,7 @@ const all = (items: unknown[]) => () => ({ body: { items, page: 1, pageSize: 25,
 const role = { id: 'r1', systemCode: 'CASHIER', nameEn: 'Cashier', nameAr: 'الكاشير', isSystem: true };
 const user = { id: 'u2', fullName: 'علي حسن', email: 'ali@example.eg', phoneNumber: null, status: 'Active', lockedUntil: null, allBranches: false, roles: [role], branches: [{ branchId: 'b1', isDefault: true }], createdAt: '2026-12-01T08:00:00Z' };
 const notification = {
-  id: 'n1', type: 'LOW_STOCK', severity: 'Warning', branchId: 'b1', titleKey: 'notifications:lowStock.title', bodyKey: 'notifications:lowStock.body', parameters: { medicineName: 'Panadol', sellableQty: 3, reorderMin: 10 },
+  id: 'n1', type: 'LOW_STOCK', severity: 'Warning', branchId: 'b1', titleKey: 'notifications:lowStock.title', bodyKey: 'notifications:lowStock.body', parameters: { medicineName: { en: 'Panadol', ar: 'بنادول' }, sellableQty: 3, reorderMin: 10 },
   entity: { type: 'Medicine', id: 'm1' }, status: 'Unread', createdAt: '2026-12-24T10:00:00Z',
 };
 const PERMISSIONS = [

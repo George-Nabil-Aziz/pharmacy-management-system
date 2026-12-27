@@ -59,11 +59,11 @@ test('E2E-18 pages and records that a cashier may not see say so and show nothin
   await page.goto(`/b/${own}/sales/${randomUUID()}`); // the sale of another pharmacy is as unknown as this one
   await expect(journey.text('errors:COMMON.NOT_FOUND')).toBeVisible();
 
-  const foreign = randomUUID();
+  const foreign = randomUUID(); // there is one branch; the 403 for a real one is in the integration tests
   const refused = page.waitForResponse((r) => r.url().includes(`/branches/${foreign}/`));
   await page.goto(`/b/${foreign}/sales/${sale.id}`);
-  expect((await refused).status()).toBe(403);
-  await expect(journey.text('errors:IDENTITY.BRANCH_ACCESS_DENIED')).toBeVisible();
+  expect((await refused).status()).toBe(404);
+  await expect(journey.text('errors:ORG.BRANCH_NOT_FOUND')).toBeVisible();
   await expect(main).not.toContainText(sale.invoiceNumber);
 });
 
