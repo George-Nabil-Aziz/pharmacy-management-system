@@ -28,6 +28,10 @@ __ADDRESS__ {
 			roll_size 20MiB
 			roll_keep_for 720h
 		}
+		# Without the parameters: they hold searched names and telephone numbers of patients, and the keys of e-mailed links.
+		format filter {
+			request>uri regexp \?.* ?...
+		}
 	}
 
 	# Address and headers for the API: Caddy keeps Host and sets X-Forwarded-For and X-Forwarded-Proto itself.

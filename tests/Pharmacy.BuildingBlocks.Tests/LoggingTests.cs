@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Pharmacy.BuildingBlocks.Web.Logging;
 using Serilog;
@@ -24,6 +25,26 @@ public class LoggingTests
         result.Should().NotContain("P@ssw0rd!").And.NotContain("abc123.def456").And.NotContain("c2lnbmF0dXJlLXZhbHVl")
             .And.NotContain("9f8e7d6c5b4a").And.NotContain("topsecretvalue");
         result.Should().Contain("***");
+    }
+
+    [Theory] // SECURITY-ARCHITECTURE §9: the log of the web server has no searched names, telephone numbers or links of e-mails
+    [InlineData("/api/v1/patients?q=Hidden%20Zaghloul", "/api/v1/patients")]
+    [InlineData("/api/v1/patients?phone=01099887766&page=2", "/api/v1/patients")]
+    [InlineData("/reset-password?token=9f8e7d6c5b4a", "/reset-password")]
+    [InlineData("/api/v1/me/branches", "/api/v1/me/branches")]
+    public void The_web_server_logs_addresses_without_their_parameters(string address, string path)
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(folder!.FullName, "scripts", "server", "Caddyfile")))
+        {
+            folder = folder.Parent;
+        }
+
+        var filter = Regex.Match(File.ReadAllText(Path.Combine(folder.FullName, "scripts", "server", "Caddyfile")), @"^\s*format filter \{\s*request>uri regexp (\S+) (\S+)\s*\}", RegexOptions.Multiline);
+
+        filter.Success.Should().BeTrue("the access log needs the filter");
+        var logged = Regex.Replace(address, filter.Groups[1].Value, filter.Groups[2].Value);
+        logged.Should().Be(address == path ? path : path + filter.Groups[2].Value).And.NotContain("Zaghloul").And.NotContain("0109").And.NotContain("9f8e");
     }
 
     [Fact]
