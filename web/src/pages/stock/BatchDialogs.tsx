@@ -36,6 +36,7 @@ export function MetadataDialog({ path, batch: { data, etag }, onReload, onSaved,
   return (
     <FormDialog title={t('detail.correct')} onSubmit={onSubmit} failure={failure} busy={busy} onClose={onClose} onReload={onReload}>
       <p className="text-muted">{t('detail.correctHelp')}</p>
+      {data.ineligibleReason === 'Expired' && <p className="text-muted">{t('detail.expiredHelp')}</p>}
       <TextField label={t('batch')} dir="ltr" maxLength={40} {...field('batchNumber')} />
       <TextField label={t('expiryDate')} hint={t('detail.expiryHint')} dir="ltr" {...field('expiry')} />
       <TextAreaField label={t('common:reason')} hint={t('detail.reasonHint')} maxLength={REASON.max} {...field('reason')} />

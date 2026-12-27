@@ -91,6 +91,7 @@
     "movements": "Last movements",
     "locked": "The number and expiry date can no longer be corrected here, because this batch already has other movements. Correct it with a reclassification adjustment.",
     "correct": "Correct number or expiry",
+    "expiredHelp": "This batch has expired. A date that makes it sellable again needs approval, so it is entered as a stock adjustment.",
     "correctHelp": "For typing mistakes only. The old and the new values are kept in the audit log.",
     "expiryHint": "As on the pack, for example 09/2027 or 15/09/2027. A date in the past makes the batch expired at once.",
     "reasonHint": "At least 10 characters",
