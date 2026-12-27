@@ -28,6 +28,7 @@ export async function pages(): Promise<Record<string, string>> {
     account: '/settings/account',
     medicines: '/catalog/medicines',
     newMedicine: '/catalog/medicines/new',
+    importMedicines: '/catalog/medicines/import',
     medicine: `/catalog/medicines/${medicine.id}`,
     editMedicine: `/catalog/medicines/${medicine.id}/edit`,
     manufacturers: '/catalog/reference-data/manufacturers',

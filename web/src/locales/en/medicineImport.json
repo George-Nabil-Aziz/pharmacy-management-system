@@ -110,7 +110,8 @@
     "defaultMinStock": "Write a whole number from 0 to 1,000,000.",
     "possibleDuplicate": "There is already a medicine with the same name, form and strength. If this is another one, tick “Also add medicines with the same name…” above.",
     "largePrice": "The price changes a lot. Check it; if it is right, tick “Accept large price changes” above.",
-    "hasStock": "The medicine is in stock. Deactivate it on its own page."
+    "hasStock": "The medicine is in stock. Deactivate it on its own page.",
+    "codeDuplicate": "Another medicine has this code. If the row means that medicine, choose above to recognise medicines by their code."
   },
   "import": {
     "all": "Import {{total}} medicines",

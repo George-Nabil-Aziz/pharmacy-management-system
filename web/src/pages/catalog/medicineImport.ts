@@ -58,5 +58,5 @@ export function ownProblem({ code, column }: RowProblem): string | undefined {
   if (code === 'COMMON.INVALID_ENUM') return column === 'prescriptionClass' || column === 'storageCondition' || column === 'status' ? column : 'yesNo';
   if (code === 'CATALOG.REFERENCE_DATA_NOT_FOUND') return column === 'taxCategory' ? 'taxCategory' : 'missingName';
   if (code === 'COMMON.OUT_OF_RANGE') return column === 'packSize' || column === 'defaultMinStock' ? column : undefined;
-  return { 'COMMON.REQUIRED': 'required', 'CATALOG.POSSIBLE_DUPLICATE': 'possibleDuplicate', 'CATALOG.PRICE_CHANGE_CONFIRMATION_REQUIRED': 'largePrice', 'CATALOG.MEDICINE_HAS_STOCK': 'hasStock' }[code];
+  return { 'COMMON.REQUIRED': 'required', 'CATALOG.POSSIBLE_DUPLICATE': 'possibleDuplicate', 'CATALOG.PRICE_CHANGE_CONFIRMATION_REQUIRED': 'largePrice', 'CATALOG.MEDICINE_HAS_STOCK': 'hasStock', 'CATALOG.CODE_DUPLICATE': 'codeDuplicate' }[code];
 }

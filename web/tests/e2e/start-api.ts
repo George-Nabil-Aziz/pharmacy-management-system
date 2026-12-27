@@ -32,6 +32,7 @@ const env = {
   App__PublicUrl: WEB_URL,
   RateLimits__RequestsPerUserPerMinute: '3000', // the owner prepares the data of every journey
   RateLimits__FilesPerUserPerHour: '1000', // the same owner imports in several journeys
+  RateLimits__MedicineFilesPerUserPerHour: '1000',
   Files__RootPath: path.join(files, 'files'),
 };
 const run = (...args: string[]) => {
