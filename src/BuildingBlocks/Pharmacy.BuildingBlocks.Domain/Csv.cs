@@ -22,8 +22,11 @@ public static class Csv
     /// </summary>
     public static IReadOnlyList<IReadOnlyList<string>>? Parse(string text) => ParseRows(text)?.Select(r => r.Fields).ToList();
 
-    /// <summary>Like <see cref="Parse"/>, with the number of the row as a spreadsheet shows it: empty rows count, a line break inside a field does not.</summary>
-    public static IReadOnlyList<(int Row, IReadOnlyList<string> Fields)>? ParseRows(string text)
+    /// <summary>
+    /// Like <see cref="Parse"/>, with the number of the row as a spreadsheet shows it: empty rows count, a line break inside a field does not.
+    /// Reading stops one row after <paramref name="maxRows"/>, so a file with millions of tiny rows cannot fill the memory.
+    /// </summary>
+    public static IReadOnlyList<(int Row, IReadOnlyList<string> Fields)>? ParseRows(string text, int maxRows = int.MaxValue)
     {
         ArgumentNullException.ThrowIfNull(text);
         var header = text.AsSpan(0, text.IndexOf('\n', StringComparison.Ordinal) is >= 0 and var end ? end : text.Length);
@@ -62,6 +65,10 @@ public static class Csv
             else if (!quoted && c == '\n')
             {
                 EndLine();
+                if (lines.Count > maxRows)
+                {
+                    return lines;
+                }
             }
             else if (quoted || c != '\r')
             {

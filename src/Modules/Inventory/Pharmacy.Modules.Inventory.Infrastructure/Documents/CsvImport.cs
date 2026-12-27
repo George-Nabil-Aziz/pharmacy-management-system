@@ -1,7 +1,7 @@
 using System.Globalization;
-using System.Text;
 using Microsoft.AspNetCore.Http;
 using Pharmacy.BuildingBlocks.Domain;
+using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Inventory.Domain;
 
@@ -17,13 +17,10 @@ internal sealed class CsvImport
     private const int MaxRows = 5000;
     private const int MaxListedErrors = 1000;
 
-    private readonly Dictionary<string, int> _columns;
+    private readonly CsvUpload _file;
     private readonly List<RowError> _errors = [];
 
-    private readonly IReadOnlyList<int> _numbers; // the rows of the file
-
-    private CsvImport(Dictionary<string, int> columns, IReadOnlyList<(int Row, IReadOnlyList<string> Fields)> rows)
-        => (_columns, _numbers, Rows) = (columns, [.. rows.Select(r => r.Row)], [.. rows.Select(r => r.Fields)]);
+    private CsvImport(CsvUpload file) => (_file, Rows) = (file, [.. Enumerable.Range(0, file.Count).Select(row => file[row])]);
 
     /// <summary>The data rows, without empty ones.</summary>
     public IReadOnlyList<IReadOnlyList<string>> Rows { get; }
@@ -31,72 +28,32 @@ internal sealed class CsvImport
     /// <summary>Reads the form field <c>file</c>. Columns may be in any order; an unknown one is refused, so that no data is lost silently.</summary>
     public static async Task<Result<CsvImport>> ReadAsync(HttpRequest request, IReadOnlyList<string> required, IReadOnlyList<string> optional, CancellationToken ct)
     {
-        IFormFile? file;
-        try
+        var (file, refusal) = await CsvUpload.ReadAsync(request, required, optional, MaxBytes, MaxRows, ct);
+        if (file is null)
         {
-            file = request.HasFormContentType ? (await request.ReadFormAsync(ct)).Files.GetFile("file") : null;
-        }
-        catch (Exception ex) when (ex is InvalidDataException or IOException)
-        {
-            return Invalid("The upload is not complete.");
-        }
-
-        if (file is null || file.Length is 0 or > MaxBytes)
-        {
-            return Invalid(file is null || file.Length == 0 ? "The file is missing or empty." : "The file is larger than 5 MB.");
-        }
-
-        string text;
-        try
-        {
-            using var stream = file.OpenReadStream();
-            using var reader = new StreamReader(stream, new UTF8Encoding(false, throwOnInvalidBytes: true));
-            text = await reader.ReadToEndAsync(ct);
-        }
-        catch (DecoderFallbackException)
-        {
-            return Invalid("The file is not a CSV file in UTF-8.");
-        }
-
-        if (text.Contains('\0', StringComparison.Ordinal) || Csv.ParseRows(text) is not { Count: > 0 } lines)
-        {
-            return Invalid("The file is not a CSV file in UTF-8.");
-        }
-
-        var header = lines[0].Fields.Select(h => h.Trim()).ToList();
-        var known = required.Concat(optional).ToList();
-        var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        for (var i = 0; i < header.Count; i++)
-        {
-            if (header[i].Length > 0 && (!known.Contains(header[i], StringComparer.OrdinalIgnoreCase) || !columns.TryAdd(header[i], i)))
+            return Result<CsvImport>.Failure(InventoryErrors.ImportFileInvalid(refusal!.Problem switch
             {
-                return Invalid($"The column '{header[i]}' is unknown or repeated.");
-            }
+                CsvProblem.IncompleteUpload => "The upload is not complete.",
+                CsvProblem.Empty => "The file is missing or empty.",
+                CsvProblem.TooLarge => "The file is larger than 5 MB.",
+                CsvProblem.UnknownColumn or CsvProblem.RepeatedColumn => $"The column '{refusal.Column}' is unknown or repeated.",
+                CsvProblem.MissingColumn => $"The column '{refusal.Column}' is missing.",
+                CsvProblem.NoRows or CsvProblem.TooManyRows => "The file must have 1 to 5,000 data rows.",
+                _ => "The file is not a CSV file in UTF-8.",
+            }));
         }
 
-        if (required.FirstOrDefault(c => !columns.ContainsKey(c)) is { } missing)
-        {
-            return Invalid($"The column '{missing}' is missing.");
-        }
-
-        if (lines.Count - 1 is < 1 or > MaxRows)
-        {
-            return Invalid("The file must have 1 to 5,000 data rows.");
-        }
-
-        var import = new CsvImport(columns, [.. lines.Skip(1)]);
+        var import = new CsvImport(file);
         for (var row = 0; row < import.Rows.Count; row++)
         {
-            // 12,50 without quotes is two cells, and everything after it is in the wrong column.
-            import.AddIf(import.Rows[row].Where((cell, i) => cell.Trim().Length > 0 && !columns.ContainsValue(i)).Any(), row, "", "INVENTORY.IMPORT_COLUMN_COUNT");
+            import.AddIf(file.HasStrayCell(row), row, "", "INVENTORY.IMPORT_COLUMN_COUNT");
         }
 
         return Result<CsvImport>.Success(import);
     }
 
     /// <summary>The trimmed text of a cell with 0–9 digits; empty when the cell or the column is missing.</summary>
-    public string Text(int row, string column)
-        => _columns.TryGetValue(column, out var index) && index < Rows[row].Count ? BatchFormat.LatinDigits(Rows[row][index]).Trim() : "";
+    public string Text(int row, string column) => BatchFormat.LatinDigits(_file.Text(row, column));
 
     public int? Whole(int row, string column)
         => int.TryParse(Text(row, column), NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : null;
@@ -109,11 +66,9 @@ internal sealed class CsvImport
     {
         if (invalid)
         {
-            _errors.Add(new RowError(_numbers[row], column, code));
+            _errors.Add(new RowError(_file.Number(row), column, code));
         }
     }
 
     public Error? ToError() => _errors.Count == 0 ? null : InventoryErrors.ImportValidationFailed([.. _errors.OrderBy(e => e.Row).Take(MaxListedErrors)], _errors.Count);
-
-    private static Result<CsvImport> Invalid(string reason) => Result<CsvImport>.Failure(InventoryErrors.ImportFileInvalid(reason));
 }
