@@ -134,18 +134,24 @@ public sealed class OpeningBalanceService(Db db, StockDocuments documents, Stock
     internal static Dictionary<BatchKey, decimal> PricesOf(IEnumerable<DocumentLine> lines)
         => lines.Where(l => l.SellingPriceOverride is not null).GroupBy(KeyOf).ToDictionary(g => g.Key, g => g.First().SellingPriceOverride!.Value);
 
-    /// <summary>The same check as when saving, for a posting that has the locks: the batch may have arrived since.</summary>
+    /// <summary>
+    /// The prices of lines that describe a batch, for a posting that has the locks: the batch may have arrived since the draft was
+    /// saved. The errors name the lines by their place in <paramref name="lines"/>, which has to be the whole document.
+    /// </summary>
     internal static async Task<Error?> CheckPricesAsync(DbSession s, StockContext context, IReadOnlyList<DocumentLine> lines, string field)
     {
-        var repriced = (await InboundBatches.FindPriceConflictsAsync(s, context, PricesOf(lines))).ToHashSet();
-        var wrong = lines.Select((l, i) => (Line: l, Index: i)).Where(x => x.Line.SellingPriceOverride is not null && repriced.Contains(KeyOf(x.Line)));
-        return repriced.Count == 0 ? null : Errors.Validation([.. wrong.Select(x => ($"lines[{x.Index}].{field}", "INVENTORY.SELLING_PRICE_INVALID"))]);
+        var priced = lines.Index().Where(l => l.Item.BatchId is null && l.Item.SellingPriceOverride is not null).ToList();
+        var prices = PricesOf(priced.Select(l => l.Item));
+        var repriced = (await InboundBatches.FindPriceConflictsAsync(s, context, prices)).ToHashSet();
+        var wrong = priced.Where(l => repriced.Contains(KeyOf(l.Item)) || prices[KeyOf(l.Item)] != l.Item.SellingPriceOverride).ToList();
+        return wrong.Count == 0 ? null : Errors.Validation([.. wrong.Select(l => ($"lines[{l.Index}].{field}", "INVENTORY.SELLING_PRICE_INVALID"))]);
     }
 
     internal static BatchKey KeyOf(DocumentLine line) => new(line.MedicineId, line.BatchNumber!, line.ExpiryDate!.Value, line.UnitCost!.Value, null);
 
     /// <summary>Creates the batches and their first movements. No approval is needed (BR-04-016).</summary>
-    public async Task<Result<StockDocumentView>> PostAsync(Actor actor, Guid branchId, Guid id, IdempotentRequest request, CancellationToken ct)
+    /// <param name="ifMatch">Optional: refuses the posting when the draft was edited after the user saw it.</param>
+    public async Task<Result<StockDocumentView>> PostAsync(Actor actor, Guid branchId, Guid id, string? ifMatch, IdempotentRequest request, CancellationToken ct)
     {
         var context = await contexts.CreateAsync(actor, branchId, ct);
         return await db.TransactOnceAsync(request, async s =>
@@ -154,6 +160,7 @@ public sealed class OpeningBalanceService(Db db, StockDocuments documents, Stock
             await s.ExecuteAsync("SELECT pg_advisory_xact_lock_shared(@key)", ("key", LockKey(branchId)));
             var refused = document is null ? InventoryErrors.NotFound
                 : document.Status != DocumentStatus.Draft ? InventoryErrors.InvalidTransition(document.Status)
+                : ifMatch is not null && ifMatch != document.Etag ? Errors.Concurrency
                 : await IsLockedAsync(s, actor.OrganizationId, branchId) ? InventoryErrors.OpeningBalanceLocked : null;
             if (refused is not null)
             {

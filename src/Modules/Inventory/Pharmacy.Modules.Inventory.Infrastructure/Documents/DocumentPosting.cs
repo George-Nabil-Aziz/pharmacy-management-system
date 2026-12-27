@@ -30,7 +30,7 @@ public sealed class DocumentPosting(IMedicineLocks medicineLocks)
         }
 
         var stock = await StockLedger.LockAsync(s, context, [.. lines.Where(l => l.BatchId is not null).Select(l => l.BatchId!.Value), .. targets.Value!.Values]);
-        return Check(context, document.WriteOffType, stock, lines, targets.Value)
+        return Check(context, document.WriteOffType, stock, lines, targets.Value!)
             ?? await StockLedger.PostAsync(s, context, stock, document.Id, [.. lines.SelectMany(l => Postings(document, l, targets.Value))]);
     }
 
@@ -40,7 +40,7 @@ public sealed class DocumentPosting(IMedicineLocks medicineLocks)
         var targets = new Dictionary<Guid, Guid>();
         if (found.Count > 0)
         {
-            if (await OpeningBalanceService.CheckPricesAsync(s, context, found, "newBatch.sellingPriceOverride") is { } repriced)
+            if (await OpeningBalanceService.CheckPricesAsync(s, context, lines, "newBatch.sellingPriceOverride") is { } repriced)
             {
                 return Result<Dictionary<Guid, Guid>>.Failure(repriced);
             }
@@ -85,14 +85,14 @@ public sealed class DocumentPosting(IMedicineLocks medicineLocks)
     }
 
     /// <summary>What the lines need of the batches now. Reports every line that takes more than there is.</summary>
-    internal static Error? Check(StockContext context, string? writeOffType, LockedStock stock, IReadOnlyList<DocumentLine> lines, Dictionary<Guid, Guid>? targets = null)
+    private static Error? Check(StockContext context, string? writeOffType, LockedStock stock, IReadOnlyList<DocumentLine> lines, Dictionary<Guid, Guid> targets)
     {
         if (lines.Any(l => l.BatchId is { } id && stock.Find(id) is null))
         {
             return InventoryErrors.NotFound;
         }
 
-        if (targets is not null && lines.Any(l => l.Direction == Direction.Reclassify && targets[l.Id] == l.BatchId))
+        if (lines.Any(l => l.Direction == Direction.Reclassify && targets[l.Id] == l.BatchId))
         {
             return InventoryErrors.ReclassificationInvalid;
         }

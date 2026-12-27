@@ -361,6 +361,20 @@ describe('adjustments', () => {
     expect(lastBody(`PUT ${API}/${ADJUSTMENTS}/d1`).lines[0].quantity).toBe(40);
   });
 
+  // US-04-11: the dialog can stay open for minutes
+  it('are not submitted when somebody else saved the draft while the confirmation was open', async () => {
+    await open(ADJUSTMENTS, keeper);
+    api.on(`POST ${API}/${ADJUSTMENTS}/d1/submit`, ({ headers }) =>
+      headers.get('If-Match') === String(server.etag) ? { body: posted } : { status: 412, body: { code: 'COMMON.CONCURRENCY_CONFLICT' } },
+    );
+    await userEvent.click(button('Submit'));
+    const confirm = await screen.findByRole('button', { name: 'Submit the adjustment' });
+    server.etag = 5;
+    await userEvent.click(confirm);
+    expect(await screen.findByText(/What you typed is still here/)).toBeInTheDocument();
+    expect(api.sent(`POST ${API}/${ADJUSTMENTS}/d1/submit`)[0].headers.get('If-Match')).toBe('1');
+  });
+
   // US-04-11-AC8
   it('are only read by someone who may not create them, without costs when the server leaves them out', async () => {
     server.document = { ...posted, value: undefined, lines: [{ ...line, unitCost: undefined }] };

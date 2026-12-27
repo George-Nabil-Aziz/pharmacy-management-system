@@ -416,6 +416,84 @@ public sealed class InventoryCorrectionTests(TestPharmacy pharmacy) : InventoryT
         });
     }
 
+    private static object Found(Guid medicine, string number, decimal? price = null, decimal cost = 1, string expiry = "10/2031")
+        => new { quantity = 1, reasonCode = "FoundStock", newBatch = new { medicineId = medicine, batchNumber = number, expiry, unitCost = cost, sellingPriceOverride = price } };
+
+    [Fact] // US-04-11-AC6, BR-04-012: the user has to see which line has the wrong price
+    public async Task A_refused_price_of_found_stock_names_its_line_in_the_document()
+    {
+        var medicine = await MedicineAsync();
+        var known = await Pharmacy.BatchAsync(medicine, 10, cost: 1);
+        await SubmitAsync(Adjustments, (await AdjustAsync(Found(medicine, "P1", 90))).Id);
+        var draft = await AdjustAsync(Correct(known, 1), Found(medicine, "P2"), Found(medicine, "P1", 95));
+
+        var refused = await SubmitAsync(Adjustments, draft.Id);
+
+        refused.Status.Should().Be(400, refused.Text);
+        refused["errors"].EnumerateObject().Select(e => (e.Name, e.Value[0].GetString())).Should().Equal(("lines[2].newBatch.sellingPriceOverride", "INVENTORY.SELLING_PRICE_INVALID"));
+    }
+
+    [Fact] // US-04-11-AC6, BR-04-012: the second price would be lost silently
+    public async Task Found_stock_of_one_batch_cannot_have_two_prices()
+    {
+        var medicine = await MedicineAsync();
+        var draft = await AdjustAsync(Found(medicine, "P1", 90), Found(medicine, "P1", 95));
+
+        (await SubmitAsync(Adjustments, draft.Id)).FieldError("lines[1].newBatch.sellingPriceOverride").Should().Be("INVENTORY.SELLING_PRICE_INVALID");
+        (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM inventory.batches WHERE medicine_id = @m", ("m", medicine))).Should().Be(0);
+    }
+
+    [Theory] // US-04-11-AC4: a submitted document cannot be edited, so the approver could only reject one that is impossible
+    [InlineData("expiry", "INVENTORY.BATCH_EXPIRY_MISMATCH")]
+    [InlineData("price", "COMMON.VALIDATION_FAILED")]
+    [InlineData("inactive", "INVENTORY.MEDICINE_INACTIVE")]
+    public async Task Found_stock_that_cannot_be_posted_does_not_wait_for_approval(string problem, string code)
+    {
+        var medicine = await MedicineAsync();
+        await SubmitAsync(Adjustments, (await AdjustAsync(Found(medicine, "P1", 90, cost: 900))).Id);
+        var draft = await AdjustAsync(Found(medicine, "P1", problem == "price" ? 95 : null, 900, problem == "expiry" ? "11/2031" : "10/2031"), Found(medicine, "P2", cost: 900));
+        if (problem == "inactive")
+        {
+            await Pharmacy.ExecuteAsync("UPDATE catalog.medicines SET status = 'Inactive' WHERE id = @m", ("m", medicine));
+        }
+
+        (await SubmitAsync(Adjustments, draft.Id)).Code.Should().Be(code);
+        (await Pharmacy.Owner.GetAsync($"{Adjustments}/{draft.Id}"))["status"].GetString().Should().Be("Draft");
+    }
+
+    [Fact] // US-04-11-AC2: the check before the approval leaves nothing behind
+    public async Task Waiting_found_stock_creates_no_batch_before_the_approval()
+    {
+        var medicine = await MedicineAsync();
+        var draft = await AdjustAsync(Found(medicine, "W1", cost: 5000));
+
+        (await SubmitAsync(Adjustments, draft.Id))["status"].GetString().Should().Be("PendingApproval");
+        (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM inventory.batches WHERE medicine_id = @m", ("m", medicine))).Should().Be(0);
+        (await Pharmacy.MovementCountAsync(draft.Id)).Should().Be(0);
+
+        (await (await Pharmacy.UserAsync("MANAGER")).PostAsync($"{Adjustments}/{draft.Id}/approve", key: Key())).Status.Should().Be(200);
+        (await Pharmacy.MovementCountAsync(draft.Id)).Should().Be(1);
+    }
+
+    [Theory] // US-04-11, US-04-13, US-04-09: nobody posts lines they have not seen
+    [InlineData("adjustments")]
+    [InlineData("write-offs")]
+    [InlineData("opening-balances")]
+    public async Task A_draft_that_was_changed_since_is_not_submitted(string kind)
+    {
+        var (path, body) = await DocumentAsync(kind);
+        var draft = await DraftAsync(path, body);
+        var url = $"{path}/{draft.Id}/{(kind == "opening-balances" ? "post" : "submit")}";
+        var edited = await Pharmacy.Owner.PutAsync($"{path}/{draft.Id}", body, draft.ETag);
+        var key = Key();
+
+        Answer(await Pharmacy.Owner.PostAsync(url, ifMatch: draft.ETag, key: key)).Should().Be((412, "COMMON.CONCURRENCY_CONFLICT"));
+        (await Pharmacy.MovementCountAsync(draft.Id)).Should().Be(0);
+        (await Pharmacy.Owner.PostAsync(url, ifMatch: edited.ETag, key: key)).Status.Should().Be(200);
+        (await Pharmacy.Owner.PostAsync(url, ifMatch: edited.ETag, key: key)).Status.Should().Be(200, "a repeated request gets the first answer");
+        (await Pharmacy.MovementCountAsync(draft.Id)).Should().Be(1);
+    }
+
     [Fact] // BR-G-28: whoever wrote the lines, not only who began the draft or sent it
     public async Task Whoever_changed_the_draft_cannot_approve_it()
     {

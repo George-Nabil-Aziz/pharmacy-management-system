@@ -15,14 +15,17 @@ namespace Pharmacy.Modules.Inventory.Infrastructure.Documents;
 public sealed class DocumentWorkflow(Db db, StockContexts contexts, ISettingsReader settings, ICatalogQueries catalog, DocumentPosting posting, IDocumentNumbers numbers)
 {
     /// <summary>Posts the draft, or leaves it for approval when its value or a controlled medicine requires that.</summary>
-    public async Task<Result<StockDocumentView>> SubmitAsync(Actor actor, Guid branchId, string type, Guid id, IdempotentRequest request, CancellationToken ct)
+    /// <param name="ifMatch">Optional: refuses the document when the draft was edited after the user saw it.</param>
+    public async Task<Result<StockDocumentView>> SubmitAsync(Actor actor, Guid branchId, string type, Guid id, string? ifMatch, IdempotentRequest request, CancellationToken ct)
     {
         var context = await contexts.CreateAsync(actor, branchId, ct);
         var threshold = await settings.GetAsync(PharmacySettings.AdjustmentApprovalThresholdAmount, actor.OrganizationId, branchId, ct);
         return await db.TransactOnceAsync(request, async s =>
         {
             var document = await StockDocuments.FindAsync(s, actor, branchId, type, id, forUpdate: true);
-            if ((document is null ? InventoryErrors.NotFound : document.Status != DocumentStatus.Draft ? InventoryErrors.InvalidTransition(document.Status) : null) is { } refused)
+            if ((document is null ? InventoryErrors.NotFound
+                : document.Status != DocumentStatus.Draft ? InventoryErrors.InvalidTransition(document.Status)
+                : ifMatch is not null && ifMatch != document.Etag ? Errors.Concurrency : null) is { } refused)
             {
                 return Result<StockDocumentView>.Failure(refused);
             }
@@ -107,9 +110,17 @@ public sealed class DocumentWorkflow(Db db, StockContexts contexts, ISettingsRea
             : document.Status != DocumentStatus.PendingApproval ? InventoryErrors.InvalidTransition(document.Status)
             : actor.UserId == document.SubmittedBy || actor.UserId == document.CreatedBy || document.EditedBy.Contains(actor.UserId) ? InventoryErrors.SelfApprovalNotAllowed : null;
 
-    /// <summary>A document that waits for approval must be possible now; the approval checks it again.</summary>
-    private static async Task<Error?> CheckOnlyAsync(DbSession s, StockContext context, StockDocumentView document, IReadOnlyList<DocumentLine> lines)
-        => DocumentPosting.Check(context, document.WriteOffType, await StockLedger.LockAsync(s, context, [.. lines.Where(l => l.BatchId is not null).Select(l => l.BatchId!.Value)]), lines);
+    /// <summary>
+    /// A document that waits for approval must be possible now, because nobody can edit it any more; the approval checks it again.
+    /// It is posted and taken back, so exactly what would refuse the posting refuses the submission.
+    /// </summary>
+    private async Task<Error?> CheckOnlyAsync(DbSession s, StockContext context, StockDocumentView document, IReadOnlyList<DocumentLine> lines)
+    {
+        await s.ExecuteAsync("SAVEPOINT trial");
+        var error = await posting.PostAsync(s, context, document, lines);
+        await s.ExecuteAsync("ROLLBACK TO SAVEPOINT trial");
+        return error;
+    }
 
     private static object Summary(string number, decimal? value, IReadOnlyList<DocumentLine> lines)
         => new { number, value, lines = lines.Select(l => new { l.BatchId, l.BatchNumber, l.Direction, l.Quantity, l.ReasonCode, l.Note }) };

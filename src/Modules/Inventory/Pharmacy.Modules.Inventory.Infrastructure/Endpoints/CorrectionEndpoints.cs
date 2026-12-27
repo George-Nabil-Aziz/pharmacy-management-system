@@ -42,7 +42,7 @@ public static class CorrectionEndpoints
         app.MapDiscard(path, type, create);
 
         app.MapPost(path + "/{id:guid}/submit", async (Guid branchId, Guid id, HttpContext http, DocumentWorkflow workflow, CancellationToken ct)
-            => http.Reply(await workflow.SubmitAsync(http.Actor(), branchId, type, id, http.IdempotentRequest(), ct), d => d.Etag)).RequirePermission(create).RequireIdempotencyKey();
+            => http.Reply(await workflow.SubmitAsync(http.Actor(), branchId, type, id, http.IfMatch(), http.IdempotentRequest(), ct), d => d.Etag)).RequirePermission(create).RequireIdempotencyKey();
 
         app.MapPost(path + "/{id:guid}/approve", async (Guid branchId, Guid id, HttpContext http, DocumentWorkflow workflow, CancellationToken ct)
             => http.Reply(await workflow.ApproveAsync(http.Actor(), branchId, type, id, http.IdempotentRequest(), ct), d => d.Etag)).RequirePermission(approve).RequireIdempotencyKey();

@@ -28,7 +28,7 @@ public static class OpeningBalanceEndpoints
             => http.ReplyCreated(await import.ImportAsync(http.Actor(), branchId, http.Request, ct), i => Location(branchId, i.Document), i => i.Document.Etag)).RequirePermission(Manage).LimitPerUserAndHour();
 
         app.MapPost(Path + "/{id:guid}/post", async (Guid branchId, Guid id, HttpContext http, OpeningBalanceService service, CancellationToken ct)
-            => http.Reply(await service.PostAsync(http.Actor(), branchId, id, http.IdempotentRequest(), ct), d => d.Etag)).RequirePermission(Manage).RequireIdempotencyKey();
+            => http.Reply(await service.PostAsync(http.Actor(), branchId, id, http.IfMatch(), http.IdempotentRequest(), ct), d => d.Etag)).RequirePermission(Manage).RequireIdempotencyKey();
 
         app.MapGet(Path + "/lock", async (Guid branchId, HttpContext http, OpeningBalanceService service, CancellationToken ct)
             => Results.Ok(await service.GetLockAsync(http.Actor(), branchId, ct))).RequirePermission(Manage);

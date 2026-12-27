@@ -555,6 +555,8 @@ Base: `/api/v1`. Branch-scoped routes prefix `/branches/{branchId}`. All mutatin
 | GET | `/inventory/rebalancing-suggestions` | Suggestions | `inventory.transfers.create` | – |
 | GET/POST | `/inventory/reconciliation-runs[/{runId}/findings]` | Runs, findings, on-demand run | `inventory.reconciliation.read` | – |
 
+(amended 2026-12-27) `submit` of adjustments and write-offs and `post` of opening balances also accept `If-Match`: when it is sent and the draft was changed since, the answer is 412.
+
 ## 11. Authorization Requirements
 
 1. Every endpoint enforces conventions §5.3: permission AND branch assignment (or organization-wide scope) AND organization from token (BR-G-17).

@@ -96,12 +96,12 @@ export function DocumentEditor({ kind, branchId, record, onCreated, onSubmitted,
     try {
       if (wanted === 'save' || unsaved.current || !stored) stored = await save(values);
       if (wanted === 'check') {
-        // Submitting does not name the version, so a change by somebody else is found here.
+        // A change by somebody else is better found before the user confirms. The submission names the version too.
         const now = await apiFetchWithEtag<StockDocument>(path(stored.id));
         if (now.etag !== etag.current) throw new ApiError(412, 'COMMON.CONCURRENCY_CONFLICT', '');
         setAsking(true);
       } else if (wanted === 'submit') {
-        await apiFetchWithEtag<StockDocument>(`${path(stored.id)}/${isOpening ? 'post' : 'submit'}`, { method: 'POST', idempotencyKey: keyFor({ id: stored.id, etag: etag.current }) });
+        await apiFetchWithEtag<StockDocument>(`${path(stored.id)}/${isOpening ? 'post' : 'submit'}`, { method: 'POST', ifMatch: etag.current, idempotencyKey: keyFor({ id: stored.id, etag: etag.current }) });
         unsaved.current = false;
         await onSubmitted();
       }
