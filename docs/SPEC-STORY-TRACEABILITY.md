@@ -15,8 +15,8 @@ Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specific
 | Functional requirements | 509 |
 | Module business rules | 246 |
 | Module NFRs | 114 |
-| Acceptance criteria | 1258 |
-| Test scenarios | 1231 |
+| Acceptance criteria | 1260 |
+| Test scenarios | 1233 |
 
 ## 2. Business requirement coverage
 
@@ -418,10 +418,10 @@ Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specific
 | BRQ-07 | FR-06-020 | P0 | [US-06-08](stories/EPIC-06-SALES-POS/US-06-08-open-cash-session.md) | 6 (US-06-08-AC1 … US-06-08-AC6) | TS-06-041, TS-06-042, TS-06-043, TS-06-044, TS-06-045, TS-06-046 |
 | BRQ-07 | FR-06-021 | P0 | [US-06-08](stories/EPIC-06-SALES-POS/US-06-08-open-cash-session.md), [US-06-12](stories/EPIC-06-SALES-POS/US-06-12-complete-sale-atomically.md) | 14 (US-06-08-AC1 … US-06-12-AC8) | TS-06-041, TS-06-042, TS-06-043, TS-06-044, TS-06-045, TS-06-046, TS-06-065, TS-06-066, TS-06-067, TS-06-068, TS-06-069, TS-06-070, TS-06-071, TS-06-072, TS-06-073 |
 | BRQ-07, BRQ-10 | FR-06-022 | P1 | [US-06-09](stories/EPIC-06-SALES-POS/US-06-09-cash-in-and-cash-out.md) | 5 (US-06-09-AC1 … US-06-09-AC5) | TS-06-047, TS-06-048, TS-06-049, TS-06-050, TS-06-051 |
-| BRQ-07, BRQ-10 | FR-06-023 | P0 | [US-06-10](stories/EPIC-06-SALES-POS/US-06-10-close-cash-session-and-z-report.md) | 7 (US-06-10-AC1 … US-06-10-AC7) | TS-06-052, TS-06-053, TS-06-054, TS-06-055, TS-06-056, TS-06-057, TS-06-058, TS-06-059 |
-| BRQ-07, BRQ-10, BRQ-11 | FR-06-024 | P0 | [US-06-10](stories/EPIC-06-SALES-POS/US-06-10-close-cash-session-and-z-report.md) | 7 (US-06-10-AC1 … US-06-10-AC7) | TS-06-052, TS-06-053, TS-06-054, TS-06-055, TS-06-056, TS-06-057, TS-06-058, TS-06-059 |
-| BRQ-10 | FR-06-025 | P0 | [US-06-10](stories/EPIC-06-SALES-POS/US-06-10-close-cash-session-and-z-report.md) | 7 (US-06-10-AC1 … US-06-10-AC7) | TS-06-052, TS-06-053, TS-06-054, TS-06-055, TS-06-056, TS-06-057, TS-06-058, TS-06-059 |
-| BRQ-07, BRQ-12 | FR-06-026 | P0 | [US-06-10](stories/EPIC-06-SALES-POS/US-06-10-close-cash-session-and-z-report.md) | 7 (US-06-10-AC1 … US-06-10-AC7) | TS-06-052, TS-06-053, TS-06-054, TS-06-055, TS-06-056, TS-06-057, TS-06-058, TS-06-059 |
+| BRQ-07, BRQ-10 | FR-06-023 | P0 | [US-06-10](stories/EPIC-06-SALES-POS/US-06-10-close-cash-session-and-z-report.md) | 8 (US-06-10-AC1 … US-06-10-AC8) | TS-06-052, TS-06-053, TS-06-054, TS-06-055, TS-06-056, TS-06-057, TS-06-058, TS-06-059, TS-06-179 |
+| BRQ-07, BRQ-10, BRQ-11 | FR-06-024 | P0 | [US-06-10](stories/EPIC-06-SALES-POS/US-06-10-close-cash-session-and-z-report.md) | 8 (US-06-10-AC1 … US-06-10-AC8) | TS-06-052, TS-06-053, TS-06-054, TS-06-055, TS-06-056, TS-06-057, TS-06-058, TS-06-059, TS-06-179 |
+| BRQ-10 | FR-06-025 | P0 | [US-06-10](stories/EPIC-06-SALES-POS/US-06-10-close-cash-session-and-z-report.md) | 8 (US-06-10-AC1 … US-06-10-AC8) | TS-06-052, TS-06-053, TS-06-054, TS-06-055, TS-06-056, TS-06-057, TS-06-058, TS-06-059, TS-06-179 |
+| BRQ-07, BRQ-12 | FR-06-026 | P0 | [US-06-10](stories/EPIC-06-SALES-POS/US-06-10-close-cash-session-and-z-report.md) | 8 (US-06-10-AC1 … US-06-10-AC8) | TS-06-052, TS-06-053, TS-06-054, TS-06-055, TS-06-056, TS-06-057, TS-06-058, TS-06-059, TS-06-179 |
 | BRQ-07, BRQ-12 | FR-06-027 | P1 | [US-06-11](stories/EPIC-06-SALES-POS/US-06-11-force-close-cash-session.md) | 5 (US-06-11-AC1 … US-06-11-AC5) | TS-06-060, TS-06-061, TS-06-062, TS-06-063, TS-06-064 |
 | BRQ-05, BRQ-07 | FR-06-028 | P0 | [US-06-12](stories/EPIC-06-SALES-POS/US-06-12-complete-sale-atomically.md) | 8 (US-06-12-AC1 … US-06-12-AC8) | TS-06-065, TS-06-066, TS-06-067, TS-06-068, TS-06-069, TS-06-070, TS-06-071, TS-06-072, TS-06-073 |
 | BRQ-07 | FR-06-029 | P0 | [US-06-12](stories/EPIC-06-SALES-POS/US-06-12-complete-sale-atomically.md) | 8 (US-06-12-AC1 … US-06-12-AC8) | TS-06-065, TS-06-066, TS-06-067, TS-06-068, TS-06-069, TS-06-070, TS-06-071, TS-06-072, TS-06-073 |
@@ -442,9 +442,9 @@ Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specific
 | BRQ-07, BRQ-12 | FR-06-044 | P1 | [US-06-20](stories/EPIC-06-SALES-POS/US-06-20-void-sale.md) | 7 (US-06-20-AC1 … US-06-20-AC7) | TS-06-114, TS-06-115, TS-06-116, TS-06-117, TS-06-118, TS-06-119, TS-06-120, TS-06-121 |
 | BRQ-05, BRQ-07, BRQ-12 | FR-06-045 | P1 | [US-06-20](stories/EPIC-06-SALES-POS/US-06-20-void-sale.md) | 7 (US-06-20-AC1 … US-06-20-AC7) | TS-06-114, TS-06-115, TS-06-116, TS-06-117, TS-06-118, TS-06-119, TS-06-120, TS-06-121 |
 | BRQ-07, BRQ-05 | FR-06-046 | P0 | [US-06-21](stories/EPIC-06-SALES-POS/US-06-21-create-sales-return.md) | 7 (US-06-21-AC1 … US-06-21-AC7) | TS-06-122, TS-06-123, TS-06-124, TS-06-125, TS-06-126, TS-06-127, TS-06-128, TS-06-129 |
-| BRQ-07 | FR-06-047 | P0 | [US-06-21](stories/EPIC-06-SALES-POS/US-06-21-create-sales-return.md), [US-06-22](stories/EPIC-06-SALES-POS/US-06-22-return-approval.md) | 14 (US-06-21-AC1 … US-06-22-AC7) | TS-06-122, TS-06-123, TS-06-124, TS-06-125, TS-06-126, TS-06-127, TS-06-128, TS-06-129, TS-06-130, TS-06-131, TS-06-132, TS-06-133, TS-06-134, TS-06-135, TS-06-136 |
+| BRQ-07 | FR-06-047 | P0 | [US-06-21](stories/EPIC-06-SALES-POS/US-06-21-create-sales-return.md), [US-06-22](stories/EPIC-06-SALES-POS/US-06-22-return-approval.md) | 15 (US-06-21-AC1 … US-06-22-AC8) | TS-06-122, TS-06-123, TS-06-124, TS-06-125, TS-06-126, TS-06-127, TS-06-128, TS-06-129, TS-06-130, TS-06-131, TS-06-132, TS-06-133, TS-06-134, TS-06-135, TS-06-136, TS-06-180 |
 | BRQ-07, BRQ-10 | FR-06-048 | P0 | [US-06-21](stories/EPIC-06-SALES-POS/US-06-21-create-sales-return.md) | 7 (US-06-21-AC1 … US-06-21-AC7) | TS-06-122, TS-06-123, TS-06-124, TS-06-125, TS-06-126, TS-06-127, TS-06-128, TS-06-129 |
-| BRQ-01, BRQ-07 | FR-06-049 | P1 | [US-06-22](stories/EPIC-06-SALES-POS/US-06-22-return-approval.md) | 7 (US-06-22-AC1 … US-06-22-AC7) | TS-06-130, TS-06-131, TS-06-132, TS-06-133, TS-06-134, TS-06-135, TS-06-136 |
+| BRQ-01, BRQ-07 | FR-06-049 | P1 | [US-06-22](stories/EPIC-06-SALES-POS/US-06-22-return-approval.md) | 8 (US-06-22-AC1 … US-06-22-AC8) | TS-06-130, TS-06-131, TS-06-132, TS-06-133, TS-06-134, TS-06-135, TS-06-136, TS-06-180 |
 | BRQ-07 | FR-06-050 | P0 | [US-06-21](stories/EPIC-06-SALES-POS/US-06-21-create-sales-return.md), [US-06-23](stories/EPIC-06-SALES-POS/US-06-23-refund-method-rules.md) | 13 (US-06-21-AC1 … US-06-23-AC6) | TS-06-122, TS-06-123, TS-06-124, TS-06-125, TS-06-126, TS-06-127, TS-06-128, TS-06-129, TS-06-137, TS-06-138, TS-06-139, TS-06-140, TS-06-141, TS-06-142 |
 | BRQ-07 | FR-06-051 | P0 | [US-06-23](stories/EPIC-06-SALES-POS/US-06-23-refund-method-rules.md) | 6 (US-06-23-AC1 … US-06-23-AC6) | TS-06-137, TS-06-138, TS-06-139, TS-06-140, TS-06-141, TS-06-142 |
 | BRQ-07 | FR-06-052 | P1 | [US-06-23](stories/EPIC-06-SALES-POS/US-06-23-refund-method-rules.md) | 6 (US-06-23-AC1 … US-06-23-AC6) | TS-06-137, TS-06-138, TS-06-139, TS-06-140, TS-06-141, TS-06-142 |
@@ -762,7 +762,7 @@ Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specific
 | [US-06-07](stories/EPIC-06-SALES-POS/US-06-07-manager-discount-override.md) | P0 | Yes | FR-06-017, FR-06-018, FR-06-019 | AC1→034; AC2→035; AC3→036; AC4→037; AC5→038; AC6→039; AC7→040 |
 | [US-06-08](stories/EPIC-06-SALES-POS/US-06-08-open-cash-session.md) | P0 | Yes | FR-06-020, FR-06-021 | AC1→041; AC2→042; AC3→043; AC4→044; AC5→045; AC6→046 |
 | [US-06-09](stories/EPIC-06-SALES-POS/US-06-09-cash-in-and-cash-out.md) | P1 | Yes | FR-06-022 | AC1→047; AC2→048; AC3→049; AC4→050; AC5→051 |
-| [US-06-10](stories/EPIC-06-SALES-POS/US-06-10-close-cash-session-and-z-report.md) | P0 | Yes | FR-06-023, FR-06-024, FR-06-025, FR-06-026 | AC1→052; AC2→053; AC3→054; AC4→055; AC5→056/059; AC6→057; AC7→058 |
+| [US-06-10](stories/EPIC-06-SALES-POS/US-06-10-close-cash-session-and-z-report.md) | P0 | Yes | FR-06-023, FR-06-024, FR-06-025, FR-06-026 | AC1→052; AC2→053; AC3→054; AC4→055; AC5→056/059; AC6→057; AC7→058; AC8→179 |
 | [US-06-11](stories/EPIC-06-SALES-POS/US-06-11-force-close-cash-session.md) | P1 | Yes | FR-06-027 | AC1→060; AC2→061; AC3→062; AC4→063; AC5→064 |
 | [US-06-12](stories/EPIC-06-SALES-POS/US-06-12-complete-sale-atomically.md) | P0 | Yes | FR-06-021, FR-06-028, FR-06-029, FR-06-030, FR-06-031, FR-06-032, FR-06-033 | AC1→065/073; AC2→066; AC3→067; AC4→068; AC5→069; AC6→070; AC7→071; AC8→072 |
 | [US-06-13](stories/EPIC-06-SALES-POS/US-06-13-cash-card-and-split-payments.md) | P0 | Yes | FR-06-034, FR-06-035 | AC1→074; AC2→075; AC3→076; AC4→077; AC5→078; AC6→079 |
@@ -774,7 +774,7 @@ Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specific
 | [US-06-19](stories/EPIC-06-SALES-POS/US-06-19-line-cogs-and-gross-profit.md) | P1 | Yes | FR-06-043 | AC1→110; AC2→111; AC3→112; AC4→113 |
 | [US-06-20](stories/EPIC-06-SALES-POS/US-06-20-void-sale.md) | P1 | Yes | FR-06-044, FR-06-045 | AC1→114/121; AC2→115; AC3→116; AC4→117; AC5→118; AC6→119; AC7→120 |
 | [US-06-21](stories/EPIC-06-SALES-POS/US-06-21-create-sales-return.md) | P0 | Yes | FR-06-046, FR-06-047, FR-06-048, FR-06-050, FR-06-053 | AC1→122; AC2→123/129; AC3→124; AC4→125; AC5→126; AC6→127; AC7→128 |
-| [US-06-22](stories/EPIC-06-SALES-POS/US-06-22-return-approval.md) | P1 | Yes | FR-06-047, FR-06-049 | AC1→130; AC2→131; AC3→132; AC4→133; AC5→134; AC6→135; AC7→136 |
+| [US-06-22](stories/EPIC-06-SALES-POS/US-06-22-return-approval.md) | P1 | Yes | FR-06-047, FR-06-049 | AC1→130; AC2→131; AC3→132; AC4→133; AC5→134; AC6→135; AC7→136; AC8→180 |
 | [US-06-23](stories/EPIC-06-SALES-POS/US-06-23-refund-method-rules.md) | P0 | Yes | FR-06-050, FR-06-051, FR-06-052 | AC1→137; AC2→138; AC3→139; AC4→140; AC5→141; AC6→142 |
 | [US-06-24](stories/EPIC-06-SALES-POS/US-06-24-return-disposition-inspection.md) | P0 | Yes | FR-06-053, FR-06-054, FR-06-055 | AC1→143; AC2→144; AC3→145; AC4→146; AC5→147; AC6→148 |
 | [US-06-25](stories/EPIC-06-SALES-POS/US-06-25-link-patient-and-allergy-check.md) | P1 | Yes | FR-06-056, FR-06-057 | AC1→149; AC2→150; AC3→151; AC4→152; AC5→153 |

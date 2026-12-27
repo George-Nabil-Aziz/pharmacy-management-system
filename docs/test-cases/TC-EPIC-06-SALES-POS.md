@@ -1,10 +1,10 @@
 # Test Cases — EPIC-06 Sales & Point of Sale
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-25 from the story files in `docs/stories/EPIC-06-SALES-POS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-27 from the story files in `docs/stories/EPIC-06-SALES-POS/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
-## Summary (178 test cases)
+## Summary (180 test cases)
 
 | TC | Scenario | Type | Priority | Release | Covers |
 |---|---|---|---|---|---|
@@ -66,6 +66,7 @@
 | TS-06-056 | Z-report totals reconcile with sales, returns, voids, movements | Integration | T1 | MVP | US-06-10-AC5 |
 | TS-06-057 | Close vs in-flight sale; immutability after close | Concurrency | T0 | MVP | US-06-10-AC6 |
 | TS-06-058 | Non-owner 403 `SALES.CASH_SESSION_NOT_OWNED`; no permission 403; other org 404 | Security | T0 | MVP | US-06-10-AC7 |
+| TS-06-179 | Refused counts: audit entry, number, tolerance boundary, repeated and simultaneous requests, no permission | Integration | T1 | MVP | US-06-10-AC8 |
 | TS-06-059 | Z-report ≤ 2 s for 1,000 sales | Performance | T1 | MVP | US-06-10-AC5 |
 | TS-06-060 | Force-close with Forced type, audit, owner notification | Integration | T2 | MVP | US-06-11-AC1 |
 | TS-06-061 | Variance note required above tolerance | Integration | T2 | MVP | US-06-11-AC2 |
@@ -144,6 +145,7 @@
 | TS-06-134 | Self-approval 403; out-of-window without reason 422 | Security | T1 | MVP | US-06-22-AC5 |
 | TS-06-135 | Controlled medicine return requires approval | Integration | T2 | MVP | US-06-22-AC6 |
 | TS-06-136 | 403 permission; CS-07 cross-branch 403; CS-08 cross-org 404 | Security | T1 | MVP | US-06-22-AC7 |
+| TS-06-180 | Sum of the returns of a sale at and above the limit; waiting, rejected and simultaneous returns; approval after another return | Concurrency | T1 | MVP | US-06-22-AC8 |
 | TS-06-137 | Default allocation cash-first then cards, net of prior refunds | Unit | T1 | MVP | US-06-23-AC1 |
 | TS-06-138 | Cash refund above expected cash rejected | Integration | T1 | MVP | US-06-23-AC2 |
 | TS-06-139 | Card refund without reference rejected | Integration | T1 | MVP | US-06-23-AC3 |
@@ -1864,6 +1866,35 @@
 1. D receives 403 `SALES.CASH_SESSION_NOT_OWNED`
 2. the other receives 403 `IDENTITY.PERMISSION_DENIED`
 3. another organization's session id returns 404 (amended 2026-12-24: common error codes)
+
+**Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
+
+### TS-06-179: Refused counts: audit entry, number, tolerance boundary, repeated and simultaneous requests, no permission
+
+| Field | Value |
+|---|---|
+| Story | [US-06-10](../stories/EPIC-06-SALES-POS/US-06-10-close-cash-session-and-z-report.md) — Close Cash Session with Blind Count and Z-Report |
+| Type / Execution | Integration / Automated |
+| Priority | T1 (story P0) |
+| Release | MVP |
+| Covers | US-06-10-AC8 |
+| Requirements | FR-06-023, FR-06-024, FR-06-025, FR-06-026 |
+
+**Story preconditions**
+- C owns an `Open` session S; sales, refunds, and cash movements exist.
+
+**US-06-10-AC8 — Refused counts are recorded (amended 2026-12-27, owner decision)**
+
+*Preconditions / test data*
+1. `CashVarianceTolerance` = 5.00 and expected cash 1,826.03
+
+*Steps*
+1. C counts 1,800.00 and then 1,821.02 without a note, repeats the second request with the same Idempotency-Key, and closes with 1,821.03
+
+*Expected results*
+1. both counts are refused with 422 `SALES.VARIANCE_REASON_REQUIRED` without the expected cash or the difference
+2. the audit log has two `SALES.CASH_COUNT_REFUSED` entries with the counted amounts
+3. the session is closed, and a manager sees 2 refused counts in the list of sessions, in the Z-report and in the list of cash differences
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
@@ -4118,6 +4149,34 @@
 
 *Expected results*
 1. 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
+
+**Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
+
+### TS-06-180: Sum of the returns of a sale at and above the limit; waiting, rejected and simultaneous returns; approval after another return
+
+| Field | Value |
+|---|---|
+| Story | [US-06-22](../stories/EPIC-06-SALES-POS/US-06-22-return-approval.md) — Return Approval Above Threshold or Outside Window |
+| Type / Execution | Concurrency / Automated |
+| Priority | T1 (story P1) |
+| Release | MVP |
+| Covers | US-06-22-AC8 |
+| Requirements | FR-06-047, FR-06-049 |
+
+**Story preconditions**
+- `ReturnApprovalThresholdAmount` = 1,000.00 (branch); approver holds `sales.returns.approve`.
+
+**US-06-22-AC8 — The limit is for all returns of the sale (amended 2026-12-27, owner decision)**
+
+*Preconditions / test data*
+1. a sale with a `Completed` return of 500.00
+
+*Steps*
+1. a cashier returns another 500.00 of it, and after that 50.00
+
+*Expected results*
+1. the first needs no approval, because 1,000.00 is not above the limit
+2. the quote of the second gives the reason `AmountAboveThreshold` with `otherReturnsTotal` 1,000.00, and without an override it is saved as `PendingApproval`. Waiting returns count, rejected ones do not, and of two simultaneous returns only the one that keeps the sum within the limit is completed
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 

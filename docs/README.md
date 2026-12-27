@@ -45,8 +45,8 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 | Functional requirements | 509 |
 | Business rules | 35 global + 246 module |
 | Non-functional requirements | 10 global + 114 module |
-| Acceptance criteria (Given/When/Then) | 1,258 |
-| Test scenarios / detailed test cases | 1,231 (all 13 critical scenarios covered) — catalog in [test-cases/](test-cases/README.md) |
+| Acceptance criteria (Given/When/Then) | 1,260 |
+| Test scenarios / detailed test cases | 1,233 (all 13 critical scenarios covered) — catalog in [test-cases/](test-cases/README.md) |
 | ADRs | 11 (ADR-001, 002 and 005 to 010 amended, last on 2026-12-24) |
 | Open decisions | 114 module + 8 global (each with a default) |
 | Assumptions / risks | 30 / 25 |
@@ -97,7 +97,7 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 
 ### Testing, roadmap, governance
 - [x] Test plans: MASTER-TEST-STRATEGY, TEST-DATA, SECURITY, PERFORMANCE, INTEGRATION, E2E
-- [x] Test-case catalog: 1,231 detailed cases in `test-cases/` (generated; T0 172 · T1 624 · T2 297 · T3 138)
+- [x] Test-case catalog: 1,233 detailed cases in `test-cases/` (generated; T0 172 · T1 626 · T2 297 · T3 138)
 - [x] IMPLEMENTATION-ROADMAP (Phases 0–9 + V1 increments), RELEASE-PLAN (MVP/V1/Future), DEFINITION-OF-DONE
 - [x] ASSUMPTIONS-AND-OPEN-DECISIONS, RISKS-AND-MITIGATIONS
 - [x] REQUIREMENTS + SPEC-STORY-TRACEABILITY (generated)

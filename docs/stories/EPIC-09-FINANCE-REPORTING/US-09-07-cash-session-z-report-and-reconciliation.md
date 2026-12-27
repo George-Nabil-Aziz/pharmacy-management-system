@@ -72,7 +72,7 @@ Cash control is the most frequent daily finance task in a pharmacy; immutable Z-
 ### US-09-07-AC5: Reconciliation list across sessions
 - **Given** closed sessions on 2026-11-09: `CS1` (variance −5.00), `CS3` (expected 1,000.00, counted 1,002.00, variance +2.00), `CS4` (variance 0.00)
 - **When** `M1` requests `GET /branches/{CAI01}/reports/cash-reconciliation?from=2026-11-09&to=2026-11-09&nonZeroOnly=true&sort=-absVariance`
-- **Then** 2 rows are returned in order `CS1`, `CS3`; and the unfiltered totals show `shortages = -5.00`, `overages = 2.00`
+- **Then** 2 rows are returned in order `CS1`, `CS3`; and the unfiltered totals show `shortages = -5.00`, `overages = 2.00`; every row has the number of refused counts (amended 2026-12-27, owner decision, US-06-10-AC8)
 
 ### US-09-07-AC6: Session not found or other organization (negative)
 - **Given** session id `CSX` belongs to another organization and id `CSY` does not exist
