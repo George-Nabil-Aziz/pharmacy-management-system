@@ -12,11 +12,16 @@ public sealed class InvalidInputTests(TestPharmacy pharmacy, TestingFactory host
 {
     private string Branch => $"/api/v1/branches/{pharmacy.BranchId}";
 
-    private async Task<ApiResponse> SendAsync(string url, HttpContent content)
+    private async Task<ApiResponse> SendAsync(string url, HttpContent content, string? patchOf = null)
     {
         using var client = pharmacy.Client();
-        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = content };
+        using var request = new HttpRequestMessage(patchOf is null ? HttpMethod.Post : HttpMethod.Patch, url) { Content = content };
         request.Headers.Authorization = new("Bearer", pharmacy.Owner.Token);
+        if (patchOf is not null)
+        {
+            request.Headers.TryAddWithoutValidation("If-Match", patchOf);
+        }
+
         return await TestUser.ReadAsync(await client.SendAsync(request));
     }
 
@@ -25,6 +30,39 @@ public sealed class InvalidInputTests(TestPharmacy pharmacy, TestingFactory host
     [InlineData("""{"email":"a\ud800@example.eg","password":"x"}""")]
     public async Task A_sign_in_with_an_impossible_character_is_refused(string body)
         => (await SendAsync("/api/v1/auth/login", new StringContent(body, Encoding.UTF8, "application/json"))).Status.Should().BeOneOf(400, 401);
+
+    [Theory]
+    [InlineData("DefaultReceiptFormat")]
+    [InlineData("CashVarianceTolerance")]
+    [InlineData("ReceiptFooterAr")]
+    public async Task A_setting_with_half_a_character_is_refused(string key)
+    {
+        var settings = await pharmacy.Owner.GetAsync($"{Branch}/settings");
+        var refused = await SendAsync($"{Branch}/settings", new StringContent($$$"""{"values":{"{{{key}}}":"\ud800"}}""", Encoding.UTF8, "application/json"), settings.ETag);
+        refused.Status.Should().Be(400, refused.Text);
+        refused.FieldError(key).Should().Be("SETTINGS.INVALID_VALUE");
+    }
+
+    [Theory]
+    [InlineData("""{"RoleDiscountLimits":{"\ud800":1}}""")]
+    public async Task A_role_with_half_a_character_is_refused(string values)
+    {
+        var settings = await pharmacy.Owner.GetAsync("/api/v1/settings/organization");
+        var refused = await SendAsync("/api/v1/settings/organization", new StringContent($$"""{"values":{{values}}}""", Encoding.UTF8, "application/json"), settings.ETag);
+        refused.Status.Should().Be(400, refused.Text);
+    }
+
+    [Theory] // the body of a PATCH is read field by field, later than other bodies
+    [InlineData("""{"fullName":"Dr. One","fullName":"Dr. Two"}""")]
+    [InlineData("""{"\ud800":"x"}""")]
+    [InlineData("""{"fullName":"Dr. \ud800"}""")]
+    [InlineData("""{"fullName":{"a":1,"a":2}}""")]
+    public async Task A_change_that_cannot_be_read_is_refused(string body)
+    {
+        var prescriber = await pharmacy.Owner.PostAsync("/api/v1/prescribers", new { fullName = "Dr. Unchanged" });
+        var refused = await SendAsync($"/api/v1/prescribers/{prescriber.Id}", new StringContent(body, Encoding.UTF8, "application/json"), prescriber.ETag);
+        (refused.Status, refused.Code).Should().Be((400, "COMMON.VALIDATION_FAILED"), refused.Text);
+    }
 
     [Theory]
     [InlineData("/api/v1/users?search=ab%00")]
