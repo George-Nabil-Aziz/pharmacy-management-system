@@ -102,11 +102,13 @@ public sealed class ReturnRulesTests
         }
     }
 
-    [Fact] // BR-06-022, US-06-22-AC6
+    [Fact] // BR-06-022, US-06-22-AC6, US-06-22-AC8
     public void Large_late_and_controlled_returns_need_an_approval()
     {
-        ReturnRules.ApprovalReasons(1000, 1000, false, false).Should().BeEmpty();
-        ReturnRules.ApprovalReasons(1000.01m, 1000, true, true).Should().Equal("AmountAboveThreshold", "OutsideWindow", "ControlledMedicine");
+        ReturnRules.ApprovalReasons(1000, 0, 1000, false, false).Should().BeEmpty();
+        ReturnRules.ApprovalReasons(400, 600, 1000, false, false).Should().BeEmpty();
+        ReturnRules.ApprovalReasons(400, 600.01m, 1000, false, false).Should().Equal("AmountAboveThreshold");
+        ReturnRules.ApprovalReasons(1000.01m, 0, 1000, true, true).Should().Equal("AmountAboveThreshold", "OutsideWindow", "ControlledMedicine");
     }
 
     [Fact] // US-06-22-AC1, US-06-23-AC4: the documented texts of the approvals
@@ -114,7 +116,7 @@ public sealed class ReturnRulesTests
     {
         var (sale, a, b) = (Guid.Parse("0193a1c2-0000-7000-8000-00000000000b"), Guid.Parse("0193a1c2-0000-7000-8000-00000000000c"), Guid.Parse("0193a1c2-0000-7000-8000-00000000000d"));
 
-        SaleOverrideContext.ReturnText(sale, 73.9m, [(b, 2), (a, 8)]).Should().Be($"ReturnApproval|{sale}|73.90|{a}:8,{b}:2");
+        SaleOverrideContext.ReturnText(sale, 73.9m, 900, [(b, 2), (a, 8)]).Should().Be($"ReturnApproval|{sale}|73.90|900.00|{a}:8,{b}:2");
         SaleOverrideContext.RefundText(sale, [new("Cash", 60), new("Card", 5, "REF1"), new("Card", 5.5m, "REF2")]).Should().Be($"RefundMethod|{sale}|Card:10.50,Cash:60.00");
     }
 

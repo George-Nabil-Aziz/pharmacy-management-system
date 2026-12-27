@@ -316,6 +316,85 @@ public sealed class SaleReturnTests(TestPharmacy pharmacy) : InventoryTest(pharm
         Completed(await drawer.ReturnAsync(small.Id, [small.Back(10)]))["approval"].ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null, "1,000.00 is not above the limit");
     }
 
+    private Task<ApiResponse> QuoteAsync(CashDrawer drawer, ApiResponse sale, int units) => drawer.User.PostAsync(Pharmacy.Url($"/{sale.Id}/return-quote"), new { lines = new[] { sale.Back(units) } });
+
+    private static string[] Reasons(ApiResponse quote) => [.. quote["approvalReasons"].EnumerateArray().Select(r => r.GetString()!)];
+
+    [Fact] // US-06-22-AC8, BR-06-022, TS-06-180: the limit is 1,000.00
+    public async Task The_returns_of_a_sale_are_added_up_for_the_approval_limit()
+    {
+        var drawer = await Pharmacy.DrawerAsync();
+        var sale = await SoldAsync(drawer, 3, 500);
+        Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(10)]))["status"].GetString().Should().Be("Completed");
+
+        Reasons(await QuoteAsync(drawer, sale, 11)).Should().Equal("AmountAboveThreshold");
+        var atTheLimit = await QuoteAsync(drawer, sale, 10);
+        Reasons(atTheLimit).Should().BeEmpty("500.00 and 500.00 are exactly the limit");
+        atTheLimit["otherReturnsTotal"].GetDecimal().Should().Be(500);
+        Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(10)]))["status"].GetString().Should().Be("Completed");
+
+        var above = await QuoteAsync(drawer, sale, 1);
+        Reasons(above).Should().Equal("AmountAboveThreshold");
+        (above["refundTotal"].GetDecimal(), above["otherReturnsTotal"].GetDecimal()).Should().Be((50, 1000));
+        Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(1)]))["status"].GetString().Should().Be("PendingApproval");
+
+        var other = await SoldAsync(drawer, 1, 500);
+        Reasons(await QuoteAsync(drawer, other, 10)).Should().BeEmpty("the returns of another sale do not count");
+    }
+
+    [Fact] // US-06-22-AC8
+    public async Task Waiting_returns_count_for_the_limit_and_rejected_ones_do_not()
+    {
+        var (manager, drawer) = (await Pharmacy.UserAsync(SystemRoles.Manager), await Pharmacy.DrawerAsync());
+        var sale = await SoldAsync(drawer, 5, 500);
+        var waiting = Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(22)]));
+        waiting["status"].GetString().Should().Be("PendingApproval");
+        Reasons(await QuoteAsync(drawer, sale, 1)).Should().Equal("AmountAboveThreshold");
+
+        (await manager.RejectAsync(waiting.Id)).Status.Should().Be(200);
+
+        var quote = await QuoteAsync(drawer, sale, 20);
+        (Reasons(quote).Length, quote["otherReturnsTotal"].GetDecimal()).Should().Be((0, 0m));
+        Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(20)]))["status"].GetString().Should().Be("Completed");
+    }
+
+    [Fact] // US-06-22-AC8: each return alone is below the limit
+    public async Task Of_two_simultaneous_returns_the_one_that_passes_the_limit_waits()
+    {
+        var (first, second) = (await Pharmacy.DrawerAsync(), await Pharmacy.DrawerAsync());
+        await SoldAsync(second, 1, 5000);
+        for (var run = 0; run < 6; run++)
+        {
+            var sale = await SoldAsync(first, 2, 900);
+
+            var answers = await Task.WhenAll(first.ReturnAsync(sale.Id, [sale.Back(10)]), second.ReturnAsync(sale.Id, [sale.Back(10)]));
+
+            answers.Select(a => Completed(a)["status"].GetString()).Order().Should().Equal("Completed", "PendingApproval");
+        }
+    }
+
+    [Fact] // US-06-22-AC8, US-06-22-AC1: the manager approved the sum that was shown
+    public async Task An_approval_does_not_cover_a_return_that_arrived_after_it()
+    {
+        var (manager, drawer, other) = (await Pharmacy.UserAsync(SystemRoles.Manager), await Pharmacy.DrawerAsync(), await Pharmacy.DrawerAsync());
+        var sale = await SoldAsync(drawer, 3, 600);
+        await SoldAsync(other, 1, 900);
+        Reasons(await QuoteAsync(drawer, sale, 10)).Should().BeEmpty();
+        Completed(await other.ReturnAsync(sale.Id, [sale.Back(10)]))["status"].GetString().Should().Be("Completed");
+
+        var quote = await QuoteAsync(drawer, sale, 10);
+        Reasons(quote).Should().Equal(["AmountAboveThreshold"], "the quote says what the return would do now");
+        var approval = await drawer.User.GrantAsync(manager, quote["requiredOverride"]);
+        Completed(await other.ReturnAsync(sale.Id, [sale.Back(5)]))["status"].GetString().Should().Be("Completed", "900.00 is not above the limit");
+        var refused = await Pharmacy.RefusedAsync(422, "SALES.OVERRIDE_INVALID", () => drawer.ReturnAsync(sale.Id, [sale.Back(10)], approvalOverrideId: approval));
+
+        var again = await QuoteAsync(drawer, sale, 10);
+        (again["refundTotal"].GetDecimal(), again["otherReturnsTotal"].GetDecimal()).Should().Be((600, 900));
+        refused["requiredOverride"].GetProperty("contextHash").GetString().Should().Be(again["requiredOverride"].GetProperty("contextHash").GetString(), "the quote and the return agree");
+        var renewed = await drawer.User.GrantAsync(manager, again["requiredOverride"]);
+        Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(10)], approvalOverrideId: renewed))["status"].GetString().Should().Be("Completed");
+    }
+
     [Fact] // FR-06-050, US-06-23-AC1
     public async Task A_waiting_return_says_how_the_sale_was_paid()
     {

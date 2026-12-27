@@ -12,9 +12,9 @@ public static class SaleOverrideContext
     /// <summary><c>SaleVoid|{sale id, lower case with hyphens}</c>.</summary>
     public static string VoidText(Guid saleId) => $"SaleVoid|{saleId:D}";
 
-    /// <summary><c>ReturnApproval|{sale id}|{refund total}|{allocation id}:{base units},…</c> in the order of the allocation ids: this return and no other.</summary>
-    public static string ReturnText(Guid saleId, decimal refundTotal, IEnumerable<(Guid AllocationId, int Quantity)> lines)
-        => string.Create(CultureInfo.InvariantCulture, $"ReturnApproval|{saleId:D}|{refundTotal:F2}|{string.Join(',', lines.Select(l => $"{l.AllocationId:D}:{l.Quantity}").Order(StringComparer.Ordinal))}");
+    /// <summary><c>ReturnApproval|{sale id}|{refund total}|{total of the other returns}|{allocation id}:{base units},…</c> in the order of the allocation ids: this return, on top of the returns the manager saw.</summary>
+    public static string ReturnText(Guid saleId, decimal refundTotal, decimal otherReturnsTotal, IEnumerable<(Guid AllocationId, int Quantity)> lines)
+        => string.Create(CultureInfo.InvariantCulture, $"ReturnApproval|{saleId:D}|{refundTotal:F2}|{otherReturnsTotal:F2}|{string.Join(',', lines.Select(l => $"{l.AllocationId:D}:{l.Quantity}").Order(StringComparer.Ordinal))}");
 
     /// <summary><c>RefundMethod|{sale id}|Card:{amount},Cash:{amount}</c> with the methods that are used.</summary>
     public static string RefundText(Guid saleId, IEnumerable<Refund> refunds)

@@ -68,6 +68,8 @@ export interface Returnable {
 
 export interface ReturnQuote {
   refundTotal: number;
+  /** Refunds of the other returns of the sale, waiting ones included: the limit is for all of them together. */
+  otherReturnsTotal: number;
   /** How it was paid: cash first. */
   refunds: { method: (typeof METHODS)[number]; amount: number; cardLast4: string | null }[];
   approvalReasons: ('AmountAboveThreshold' | 'OutsideWindow' | 'ControlledMedicine')[];

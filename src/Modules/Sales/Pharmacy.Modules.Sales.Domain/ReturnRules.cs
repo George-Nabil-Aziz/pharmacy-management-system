@@ -108,10 +108,11 @@ public static class ReturnRules
         => refunds.GroupBy(r => r.Method!).Any(g => g.Sum(r => r.Amount!.Value) > payments.Where(p => p.Method == g.Key).Sum(p => p.Amount) - refunded.GetValueOrDefault(g.Key));
 
     /// <summary>Why a second person must approve the return; empty when nobody has to (BR-06-022).</summary>
-    public static IReadOnlyList<string> ApprovalReasons(decimal refundTotal, decimal threshold, bool outOfWindow, bool hasControlledMedicine)
+    /// <param name="otherReturnsTotal">Refunds of the other returns of the sale that were not rejected; the limit is for all of them together.</param>
+    public static IReadOnlyList<string> ApprovalReasons(decimal refundTotal, decimal otherReturnsTotal, decimal threshold, bool outOfWindow, bool hasControlledMedicine)
     {
         var reasons = new List<string>();
-        if (refundTotal > threshold) reasons.Add("AmountAboveThreshold");
+        if (refundTotal + otherReturnsTotal > threshold) reasons.Add("AmountAboveThreshold");
         if (outOfWindow) reasons.Add("OutsideWindow");
         if (hasControlledMedicine) reasons.Add("ControlledMedicine");
         return reasons;

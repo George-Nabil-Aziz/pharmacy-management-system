@@ -17,6 +17,7 @@
   "reason": "Reason of the return",
   "overrideReason": "Why the late return is accepted",
   "approvalNeeded": "A manager must approve this return:",
+  "aboveWithOthers": "together with the {{amount}} of the other returns of this sale, the refund is above the limit",
   "approvalReasons": {
     "AmountAboveThreshold": "the refund is above the limit",
     "OutsideWindow": "the time to return the sale has passed",
@@ -34,6 +35,7 @@
   },
   "managerApproval": "Manager's approval",
   "approvalHelp": "The manager approves this return with a refund of {{amount}}.",
+  "approvalOthers": "Other returns of this sale already refund {{amount}}.",
   "methodHelp": "More goes back in cash or on the card than was paid that way. A manager must approve it. Refund: {{amount}}.",
   "refund": {
     "cash": "Refund in cash (EGP)",
