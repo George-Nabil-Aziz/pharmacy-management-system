@@ -8,6 +8,8 @@ internal sealed class FieldErrors
 {
     private readonly List<(string Field, string Code)> _errors = [];
 
+    public IReadOnlyList<(string Field, string Code)> All => _errors;
+
     public void Add(string field, string code) => _errors.Add((field, code));
 
     public void AddIf(bool invalid, string field, string code)

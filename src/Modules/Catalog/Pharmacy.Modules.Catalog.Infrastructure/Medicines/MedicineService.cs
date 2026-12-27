@@ -63,15 +63,9 @@ public sealed class MedicineService(Db db, IMedicineStockProbe stock)
 
             var id = Guid.CreateVersion7();
             var code = MedicineValidation.CodeOf(input) ?? await NextCodeAsync(s, actor.OrganizationId);
-            await s.ExecuteAsync("""
-                INSERT INTO catalog.medicines (id, organization_id, code, trade_name_en, trade_name_ar, generic_name, normalized_name_en, normalized_name_ar, normalized_generic_name,
-                    category_id, manufacturer_id, dosage_form_id, tax_category_id, strength_text, pack_size, base_unit_name_en, base_unit_name_ar, allow_split_pack, pack_description,
-                    description_en, description_ar, prescription_class, default_min_stock, storage_condition, protect_from_light, storage_instructions_en, storage_instructions_ar, created_by)
-                VALUES (@id, @o, @code, @en, @ar, @generic, @nen, @nar, @ngeneric, @category, @manufacturer, @form, @tax, @strength, @packSize, @unitEn, @unitAr, @split, @packDescription,
-                    @descriptionEn, @descriptionAr, @class, @minStock, @storage, @light, @storageEn, @storageAr, @u)
-                """, [.. Parameters(actor, id, code, medicine), ("class", prescriptionClass)]);
+            await s.ExecuteAsync(MedicineWriter.InsertSql, [.. MedicineWriter.Parameters(actor, id, code, medicine), ("class", prescriptionClass)]);
             await MedicineWriter.ReplaceIngredientsAsync(s, actor, id, ingredients);
-            await s.ExecuteAsync("INSERT INTO catalog.medicine_prices (organization_id, medicine_id, pack_price, base_unit_price, updated_by) VALUES (@o, @m, @pack, @unit, @u)",
+            await s.ExecuteAsync(MedicineWriter.InsertPriceSql,
                 ("o", actor.OrganizationId), ("m", id), ("pack", price!.Pack), ("unit", price.BaseUnit), ("u", actor.UserId));
             await MedicineWriter.RecordPriceChangeAsync(s, actor, id, null, "Initial", null, price, null);
             foreach (var barcode in barcodes)
@@ -114,15 +108,7 @@ public sealed class MedicineService(Db db, IMedicineStockProbe stock)
                 return error;
             }
 
-            await s.ExecuteAsync("""
-                UPDATE catalog.medicines SET code = @code, trade_name_en = @en, trade_name_ar = @ar, generic_name = @generic,
-                    normalized_name_en = @nen, normalized_name_ar = @nar, normalized_generic_name = @ngeneric,
-                    category_id = @category, manufacturer_id = @manufacturer, dosage_form_id = @form, tax_category_id = @tax, strength_text = @strength,
-                    pack_size = @packSize, base_unit_name_en = @unitEn, base_unit_name_ar = @unitAr, allow_split_pack = @split, pack_description = @packDescription,
-                    description_en = @descriptionEn, description_ar = @descriptionAr, default_min_stock = @minStock, storage_condition = @storage, protect_from_light = @light,
-                    storage_instructions_en = @storageEn, storage_instructions_ar = @storageAr
-                WHERE organization_id = @o AND id = @id
-                """, Parameters(actor, id, MedicineValidation.CodeOf(input) ?? current.Code, medicine));
+            await s.ExecuteAsync(MedicineWriter.UpdateSql, MedicineWriter.Parameters(actor, id, MedicineValidation.CodeOf(input) ?? current.Code, medicine));
             await MedicineWriter.RefreshSearchTextAsync(s, actor.OrganizationId, [id]);
             if (current.AllowSplitPack && !input.AllowSplitPack)
             {
@@ -203,7 +189,7 @@ public sealed class MedicineService(Db db, IMedicineStockProbe stock)
     }
 
     /// <summary>A pack that may no longer be split has no unit price (SPEC-03 §13.3).</summary>
-    private static async Task ClearBaseUnitPricesAsync(DbSession s, Actor actor, MedicineDetail current)
+    internal static async Task ClearBaseUnitPricesAsync(DbSession s, Actor actor, MedicineDetail current)
     {
         // Read here and not from the detail, which shows only the branches of the user.
         var explicitPrices = await s.QueryAsync("""
@@ -290,16 +276,4 @@ public sealed class MedicineService(Db db, IMedicineStockProbe stock)
             }
         }
     }
-
-    private static (string, object?)[] Parameters(Actor actor, Guid id, string code, MedicineInput input) =>
-    [
-        ("id", id), ("o", actor.OrganizationId), ("u", actor.UserId), ("code", code),
-        ("en", input.TradeNameEn.Clean()), ("ar", input.TradeNameAr.Clean()), ("generic", input.GenericName.Clean()),
-        ("nen", input.TradeNameEn.Normalized()), ("nar", input.TradeNameAr.Normalized()), ("ngeneric", input.GenericName.Normalized()),
-        ("category", input.CategoryId), ("manufacturer", input.ManufacturerId), ("form", input.DosageFormId), ("tax", input.TaxCategoryId), ("strength", input.StrengthText.Clean()),
-        ("packSize", input.PackSize), ("unitEn", input.BaseUnitNameEn.Clean()), ("unitAr", input.BaseUnitNameAr.Clean()), ("split", input.AllowSplitPack), ("packDescription", input.PackDescription.Clean()),
-        ("descriptionEn", input.DescriptionEn.Clean()), ("descriptionAr", input.DescriptionAr.Clean()), ("minStock", input.DefaultMinStock),
-        ("storage", input.StorageCondition.Clean() ?? StorageCondition.RoomTemperature), ("light", input.ProtectFromLight),
-        ("storageEn", input.StorageInstructionsEn.Clean()), ("storageAr", input.StorageInstructionsAr.Clean()),
-    ];
 }

@@ -5,7 +5,7 @@ using Pharmacy.Modules.Catalog.Domain;
 
 namespace Pharmacy.Modules.Catalog.Infrastructure.Medicines;
 
-/// <summary>Reads one medicine with everything that belongs to it.</summary>
+/// <summary>Reads medicines with everything that belongs to them.</summary>
 internal static class MedicineReader
 {
     private const string Sql = """
@@ -18,7 +18,7 @@ internal static class MedicineReader
         JOIN catalog.dosage_forms f ON f.id = m.dosage_form_id
         JOIN catalog.tax_categories t ON t.id = m.tax_category_id
         LEFT JOIN catalog.manufacturers mf ON mf.id = m.manufacturer_id
-        WHERE m.organization_id = @o AND m.id = @id
+        WHERE m.organization_id = @o AND m.id = ANY(@ids)
         """;
 
     /// <summary>The medicine, or null when it does not exist. <paramref name="forUpdate"/> locks it until the transaction ends.</summary>
@@ -30,26 +30,36 @@ internal static class MedicineReader
             await s.ExecuteAsync("SELECT 1 FROM catalog.medicines WHERE organization_id = @o AND id = @id FOR UPDATE", ("o", actor.OrganizationId), ("id", id));
         }
 
-        var ingredients = await s.QueryAsync("""
-            SELECT i.active_ingredient_id, a.name_en, a.name_ar, i.strength_value, i.strength_unit, i.sort_order
+        return (await FindManyAsync(s, actor, [id])).FirstOrDefault();
+    }
+
+    public static async Task<List<MedicineDetail>> FindManyAsync(DbSession s, Actor actor, Guid[] ids)
+    {
+        var ingredients = (await s.QueryAsync("""
+            SELECT i.medicine_id, i.active_ingredient_id, a.name_en, a.name_ar, i.strength_value, i.strength_unit, i.sort_order
             FROM catalog.medicine_ingredients i JOIN catalog.active_ingredients a ON a.id = i.active_ingredient_id
-            WHERE i.organization_id = @o AND i.medicine_id = @id ORDER BY i.sort_order, a.normalized_name_en
-            """, r => new MedicineIngredient(r.GetGuid(0), r.GetString(1), r.Get<string>("name_ar"), r.GetDecimal(3), r.GetString(4), r.GetInt32(5)),
-            ("o", actor.OrganizationId), ("id", id));
+            WHERE i.organization_id = @o AND i.medicine_id = ANY(@ids) ORDER BY i.sort_order, a.normalized_name_en
+            """, r => (MedicineId: r.GetGuid(0), Item: new MedicineIngredient(r.GetGuid(1), r.GetString(2), r.Get<string>("name_ar"), r.GetDecimal(4), r.GetString(5), r.GetInt32(6))),
+            ("o", actor.OrganizationId), ("ids", ids))).ToLookup(i => i.MedicineId, i => i.Item);
 
-        var barcodes = await s.QueryAsync("""
-            SELECT id, code, normalized_code, format, source, is_primary FROM catalog.medicine_barcodes
-            WHERE organization_id = @o AND medicine_id = @id ORDER BY is_primary DESC, created_at, id
-            """, r => new MedicineBarcode(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetBoolean(5)),
-            ("o", actor.OrganizationId), ("id", id));
+        var barcodes = (await s.QueryAsync("""
+            SELECT medicine_id, id, code, normalized_code, format, source, is_primary FROM catalog.medicine_barcodes
+            WHERE organization_id = @o AND medicine_id = ANY(@ids) ORDER BY is_primary DESC, created_at, id
+            """, r => (MedicineId: r.GetGuid(0), Item: new MedicineBarcode(r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5), r.GetBoolean(6))),
+            ("o", actor.OrganizationId), ("ids", ids))).ToLookup(b => b.MedicineId, b => b.Item);
 
-        var branchPrices = await s.QueryAsync("""
-            SELECT branch_id, pack_price, base_unit_price FROM catalog.branch_medicine_prices
-            WHERE organization_id = @o AND medicine_id = @id AND branch_id = ANY(@branches) ORDER BY branch_id
-            """, r => (BranchId: r.GetGuid(0), Price: new PackPrice(r.GetDecimal(1), r.Get<decimal?>("base_unit_price"))),
-            ("o", actor.OrganizationId), ("id", id), ("branches", actor.Branches.Select(b => b.Id).ToArray()));
+        var branchPrices = (await s.QueryAsync("""
+            SELECT medicine_id, branch_id, pack_price, base_unit_price FROM catalog.branch_medicine_prices
+            WHERE organization_id = @o AND medicine_id = ANY(@ids) AND branch_id = ANY(@branches) ORDER BY branch_id
+            """, r => (MedicineId: r.GetGuid(0), Item: (BranchId: r.GetGuid(1), Price: new PackPrice(r.GetDecimal(2), r.Get<decimal?>("base_unit_price")))),
+            ("o", actor.OrganizationId), ("ids", ids), ("branches", actor.Branches.Select(b => b.Id).ToArray()))).ToLookup(p => p.MedicineId, p => p.Item);
 
-        return await s.FirstAsync(Sql, r => Map(r, ingredients, barcodes, branchPrices, actor.Can("catalog.costs.read")), ("o", actor.OrganizationId), ("id", id));
+        var canSeeCost = actor.Can("catalog.costs.read");
+        return await s.QueryAsync(Sql, r =>
+        {
+            var id = r.Get<Guid>("id");
+            return Map(r, [.. ingredients[id]], [.. barcodes[id]], [.. branchPrices[id]], canSeeCost);
+        }, ("o", actor.OrganizationId), ("ids", ids));
     }
 
     private static MedicineDetail Map(NpgsqlDataReader r, IReadOnlyList<MedicineIngredient> ingredients, IReadOnlyList<MedicineBarcode> barcodes,

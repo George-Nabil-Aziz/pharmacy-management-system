@@ -151,13 +151,14 @@ public sealed class CategoryService(Db db)
     private static Result<CategoryItem> Find(List<CategoryItem> all, Guid id)
         => all.Find(c => c.Id == id) is { } item ? Result<CategoryItem>.Success(item) : Result<CategoryItem>.Failure(CatalogErrors.ReferenceNotFound);
 
-    private static async Task<List<CategoryItem>> LockAsync(DbSession s, Actor actor)
+    /// <summary>All categories, which nobody else can change until the transaction ends.</summary>
+    internal static async Task<List<CategoryItem>> LockAsync(DbSession s, Actor actor)
     {
         await s.ExecuteAsync("SELECT pg_advisory_xact_lock(hashtextextended('catalog.categories:' || @o::text, 0))", ("o", actor.OrganizationId));
         return await LoadAsync(s, actor);
     }
 
-    private static Task<List<CategoryItem>> LoadAsync(DbSession s, Actor actor)
+    internal static Task<List<CategoryItem>> LoadAsync(DbSession s, Actor actor)
         => s.QueryAsync($"SELECT id, parent_id, name_en, name_ar, level, sort_order, is_active, xmin::text AS etag FROM {Table} WHERE organization_id = @o ORDER BY level, sort_order, normalized_name_en, id",
             r => new CategoryItem(r.Get<Guid>("id"), r.Get<Guid?>("parent_id"), r.Get<string>("name_en")!, r.Get<string>("name_ar"), r.Get<short>("level"), r.Get<int>("sort_order"), r.Get<bool>("is_active"), r.ETag()),
             ("o", actor.OrganizationId));
