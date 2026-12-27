@@ -135,7 +135,9 @@ public sealed class PrescriptionWorkflowTests(TestPharmacy pharmacy) : IClassFix
         await MissingAsync(await ConfirmationAsync(prescription, identity: false), "checklist.patientIdentityMatches");
         await MissingAsync(await ConfirmationAsync(prescription, skipItems: 1), $"itemAcknowledgements.{firstItem}");
         await MissingAsync(await ConfirmationAsync(prescription, version: 2), "checklistVersion");
-        await MissingAsync(new { }, "checklistVersion", "checklist.prescriberAndDateLegible", "checklist.patientIdentityMatches", $"itemAcknowledgements.{firstItem}", $"itemAcknowledgements.{prescription["items"][1].GetProperty("id").GetGuid()}");
+        var allMissing = new[] { "checklistVersion", "checklist.prescriberAndDateLegible", "checklist.patientIdentityMatches", $"itemAcknowledgements.{firstItem}", $"itemAcknowledgements.{prescription["items"][1].GetProperty("id").GetGuid()}" };
+        await MissingAsync(new { itemAcknowledgements = new object?[] { null } }, allMissing);
+        await MissingAsync(new { }, allMissing);
 
         await pharmacy.Owner.UploadAsync($"{Url(prescription)}/attachments", Png);
         await MissingAsync(await ConfirmationAsync(prescription, attachment: false), "checklist.attachmentMatchesItems");
@@ -164,6 +166,11 @@ public sealed class PrescriptionWorkflowTests(TestPharmacy pharmacy) : IClassFix
         // An edit of the dose keeps the text the medicine came from.
         var edited = await pharmacy.Owner.PatchAsync($"{Url(prescription)}/items/{resolved.Id}", new { dosage = "1 g" }, resolved.ETag);
         (edited["freeTextMedicineName"].GetString(), edited["resolvedBy"].GetGuid()).Should().Be(("Augmentin 1g", pharmacist.Id));
+
+        // Another medicine corrects a wrong choice; what the doctor wrote stays (FR-08-019).
+        var corrected = await pharmacy.Owner.PatchAsync($"{Url(prescription)}/items/{resolved.Id}", new { medicineId = await pharmacy.MedicineIdAsync("Controlled", packSize: 7) }, edited.ETag);
+        corrected.Status.Should().Be(200, corrected.Text);
+        (corrected["freeTextMedicineName"].GetString(), corrected["prescribedQuantityBaseUnits"].GetInt32()).Should().Be(("Augmentin 1g", 14));
 
         await ShouldFailAsync(VerifyAsync(prescription), 422, "PRESCRIPTIONS.PATIENT_REQUIRED");
         await pharmacy.Owner.PatchAsync(Url(prescription), new { patientId = await pharmacy.PatientAsync() }, (await GetAsync(prescription)).ETag);

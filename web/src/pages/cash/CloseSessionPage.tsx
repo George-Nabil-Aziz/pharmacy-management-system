@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
@@ -86,6 +86,10 @@ function CloseForm({ branchId, sessionId, forced }: { branchId: string; sessionI
   const typed = useWatch({ control: form.control, name: 'counts' });
   const total = countedPiastres(typed.map((c) => toWesternDigits(c).trim()));
   const counting = total !== null;
+  // The total is no longer shown then, so nobody could correct a wrong one.
+  useEffect(() => {
+    if (counting) form.resetField('countedCash');
+  }, [counting, form]);
 
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-3xl">

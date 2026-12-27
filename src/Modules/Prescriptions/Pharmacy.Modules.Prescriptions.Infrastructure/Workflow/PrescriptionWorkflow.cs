@@ -13,7 +13,7 @@ namespace Pharmacy.Modules.Prescriptions.Infrastructure.Workflow;
 
 public sealed record ItemAcknowledgement(Guid ItemId, bool Verified);
 
-public sealed record VerificationInput(int? ChecklistVersion, VerificationChecklist? Checklist, IReadOnlyList<ItemAcknowledgement>? ItemAcknowledgements);
+public sealed record VerificationInput(int? ChecklistVersion, VerificationChecklist? Checklist, IReadOnlyList<ItemAcknowledgement?>? ItemAcknowledgements);
 
 /// <summary>Submits, verifies and cancels prescriptions (US-08-07, US-08-08, US-08-10).</summary>
 public sealed class PrescriptionWorkflow(PrescriptionChanges changes, ISettingsReader settings, ICatalogQueries catalog, IMalwareScanner scanner, TimeProvider clock)
@@ -125,7 +125,7 @@ public sealed class PrescriptionWorkflow(PrescriptionChanges changes, ISettingsR
     /// <summary>The error names every checklist entry and item that is not confirmed.</summary>
     private static Error? CheckConfirmations(VerificationInput input, List<ActiveItem> items, bool hasAttachment)
     {
-        var confirmed = (input.ItemAcknowledgements ?? []).Where(a => a.Verified).Select(a => a.ItemId).ToHashSet();
+        var confirmed = (input.ItemAcknowledgements ?? []).OfType<ItemAcknowledgement>().Where(a => a.Verified).Select(a => a.ItemId).ToHashSet();
         List<string> missing =
         [
             .. input.ChecklistVersion == VerificationChecklist.CurrentVersion ? [] : new[] { "checklistVersion" },

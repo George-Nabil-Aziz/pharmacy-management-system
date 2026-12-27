@@ -90,6 +90,16 @@ describe('own session', () => {
     expect(sent[1].headers.get('Idempotency-Key')).not.toBe(sent[0].headers.get('Idempotency-Key')); // other data, another operation
   });
 
+  it('forgets a wrong total when the notes are counted instead', async () => {
+    serve(session);
+    api.on(`POST ${PATH}/c1/close`, () => ({ body: closed }));
+    openAs(`${PAGE}/c1/close`, { permissions: cashier });
+    await userEvent.type(await screen.findByLabelText(/^Total of the counted cash/), '12,5');
+    await userEvent.type(screen.getByLabelText(/^Number of .*200\.00/), '9');
+    await userEvent.click(screen.getByRole('button', { name: 'Close the session' }));
+    await waitFor(() => expect(api.sent(`POST ${PATH}/c1/close`)).toHaveLength(1));
+  });
+
   it('can be closed with the total alone, which is then required', async () => {
     serve(session);
     api.on(`POST ${PATH}/c1/close`, () => ({ status: 409, body: { code: 'SALES.CASH_SESSION_NOT_OPEN' } }));

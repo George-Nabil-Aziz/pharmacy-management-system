@@ -23,6 +23,7 @@
   "onlyAvailable": "Only {{stock}} available.",
   "noneAvailable": "Out of stock.",
   "tooManyLines": "A sale has at most 200 items. Complete this one first.",
+  "tooMany": "One item can have at most 9,999 units. The packs stay as they are.",
   "unknownBarcode": "No medicine has the barcode {{code}}. Search for it by name.",
   "linkBarcode": "Link the barcode to a medicine",
   "link": "Link",

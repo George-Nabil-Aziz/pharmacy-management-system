@@ -8,6 +8,7 @@ import { localName } from '../../lib/localName';
 import { useDelayed } from '../../lib/useDelayed';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useIdempotencyKey } from '../../lib/useIdempotencyKey';
+import { useMedicineNames } from '../../lib/useMedicineNames';
 import { Alert, ErrorAlert } from '../../ui/Alert';
 import { Button, ButtonLink } from '../../ui/Button';
 import { DataTable } from '../../ui/DataTable';
@@ -17,11 +18,11 @@ import { OverrideDialog, type RequiredOverride } from '../../ui/OverrideDialog';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { Section } from '../../ui/Section';
-import { cashKey, cashPage, poundsText, useOwnSession } from '../cash/cash';
+import { cashKey, cashPage, useOwnSession } from '../cash/cash';
 import { showExpiry } from '../receipts/receipts';
 import { salesKey, salesPage, salesPath } from '../sales/sales';
 import { RefundFields } from './RefundFields';
-import { refundsOf, returnsKey, returnsPage, returnsPath, type RefundInput, type Returnable, type ReturnQuote, type SalesReturn } from './returns';
+import { refundsOf, suggestedInput, returnsKey, returnsPage, returnsPath, type RefundInput, type Returnable, type ReturnQuote, type SalesReturn } from './returns';
 
 /** Returns items of a sale (US-06-21 to US-06-23). */
 export function NewReturnPage() {
@@ -45,6 +46,7 @@ function ReturnForm({ branchId, saleId, sale }: { branchId: string; saleId: stri
   const queries = useQueryClient();
   const keyFor = useIdempotencyKey();
   const session = useOwnSession(branchId);
+  const nameOf = useMedicineNames();
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
   const [overrideReason, setOverrideReason] = useState('');
@@ -76,7 +78,7 @@ function ReturnForm({ branchId, saleId, sale }: { branchId: string; saleId: stri
   const current = ready && sent === wanted && quote.data !== undefined && !quote.isPlaceholderData && !quote.isFetching;
   const q = ready ? quote.data : undefined;
   const total = Math.round((q?.refundTotal ?? 0) * 100);
-  const suggested = { cash: poundsText(Math.round((q?.refunds.filter((r) => r.method === 'Cash').reduce((sum, r) => sum + r.amount, 0) ?? 0) * 100)), reference: '' };
+  const suggested = suggestedInput(q?.refunds ?? []);
   const refunds = refundsOf(total, refund ?? suggested);
   const needsApproval = (q?.approvalReasons.length ?? 0) > 0;
   const late = q?.approvalReasons.includes('OutsideWindow') ?? false;
@@ -159,7 +161,7 @@ function ReturnForm({ branchId, saleId, sale }: { branchId: string; saleId: stri
               cell: (r) => (
                 <>
                   <input
-                    aria-label={t('quantityOf', { name: r.medicineNameEn, batch: r.batchNumber })}
+                    aria-label={t('quantityOf', { name: nameOf({ tradeNameEn: r.medicineNameEn, tradeNameAr: r.medicineNameAr }).primary, batch: r.batchNumber })}
                     aria-invalid={wrong(r) || undefined}
                     dir="ltr"
                     inputMode="numeric"
@@ -202,6 +204,7 @@ function ReturnForm({ branchId, saleId, sale }: { branchId: string; saleId: stri
               </ul>
             </Alert>
           )}
+          <ErrorAlert error={session.error} />
           {session.data === null ? (
             <Alert tone="warning">
               <p>{t('noSession')}</p>
@@ -212,7 +215,7 @@ function ReturnForm({ branchId, saleId, sale }: { branchId: string; saleId: stri
               </p>
             </Alert>
           ) : (
-            <RefundFields total={total} value={refund ?? suggested} onChange={setRefund} />
+            <RefundFields total={total} value={refund ?? suggested} checked={checked} onChange={setRefund} />
           )}
           <ErrorAlert error={failure} />
           <div className="flex flex-wrap gap-3">

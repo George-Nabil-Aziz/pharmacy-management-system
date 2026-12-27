@@ -11,6 +11,7 @@ import { printPage } from '../../lib/print';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useHistoryMessage } from '../../lib/useHistoryMessage';
 import { useIdempotencyKey } from '../../lib/useIdempotencyKey';
+import { useMedicineNames } from '../../lib/useMedicineNames';
 import { Alert, ErrorAlert } from '../../ui/Alert';
 import { Button, ButtonLink } from '../../ui/Button';
 import { DataTable } from '../../ui/DataTable';
@@ -20,13 +21,13 @@ import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { ReasonDialog } from '../../ui/ReasonDialog';
 import { Facts, Section } from '../../ui/Section';
-import { cashKey, cashPage, poundsText, useOwnSession } from '../cash/cash';
+import { cashKey, cashPage, useOwnSession } from '../cash/cash';
 import { showExpiry } from '../receipts/receipts';
 import { salesKey, salesPage } from '../sales/sales';
 import { InspectButtons, InspectDialog, type Inspection } from './InspectDialog';
 import { RefundFields } from './RefundFields';
 import { ReturnPaper } from './ReturnPaper';
-import { refundsOf, returnsKey, returnsPath, type ReturnReceipt, type SalesReturn } from './returns';
+import { refundsOf, returnsKey, returnsPath, suggestedInput, type RefundInput, type ReturnReceipt, type SalesReturn } from './returns';
 import { DispositionBadge, ReturnStatus } from './ReturnStatus';
 
 /** One return with its approval, refund, inspection and receipt. */
@@ -39,6 +40,7 @@ export function ReturnPage() {
 function ReturnView({ branchId, data: r }: { branchId: string; data: SalesReturn }) {
   const { t } = useTranslation(['returns', 'sales']);
   const format = useFormatSettings();
+  const nameOf = useMedicineNames();
   const queries = useQueryClient();
   const keyFor = useIdempotencyKey();
   const [canApprove, canInspect, userId] = [useCan('sales.returns.approve'), useCan('sales.returns.inspect'), useSession((s) => s.me!.userId)];
@@ -130,7 +132,7 @@ function ReturnView({ branchId, data: r }: { branchId: string; data: SalesReturn
                         <bdi>{l.dispositionNote}</bdi>
                       </p>
                     )}
-                    {canInspect && r.status === 'Completed' && l.disposition === 'PendingInspection' && <InspectButtons returnId={r.id} lineId={l.id} name={l.medicineNameEn} onOpen={setOpen} />}
+                    {canInspect && r.status === 'Completed' && l.disposition === 'PendingInspection' && <InspectButtons returnId={r.id} lineId={l.id} name={nameOf({ tradeNameEn: l.medicineNameEn, tradeNameAr: l.medicineNameAr }).primary} onOpen={setOpen} />}
                   </>
                 ),
               },
@@ -152,7 +154,7 @@ function ReturnView({ branchId, data: r }: { branchId: string; data: SalesReturn
           </Section>
         )}
       </div>
-      {open === 'approve' && <ApproveDialog branchId={branchId} total={Math.round(r.refundTotal * 100)} onClose={() => setOpen(null)} onApprove={(body) => act('approve', body)} />}
+      {open === 'approve' && <ApproveDialog branchId={branchId} total={Math.round(r.refundTotal * 100)} suggested={suggestedInput(r.suggestedRefunds ?? [{ method: 'Cash', amount: r.refundTotal, cardLast4: null }])} onClose={() => setOpen(null)} onApprove={(body) => act('approve', body)} />}
       {open === 'reject' && <ReasonDialog title={t('reject')} rule={{ min: 10, max: 250, code: 'SALES.REASON_REQUIRED' }} danger onSubmit={(reason) => act('reject', { reason })} onClose={() => setOpen(null)} />}
       {open !== null && typeof open === 'object' && <InspectDialog key={`${open.lineId}${open.disposition}`} branchId={branchId} inspection={open} onClose={() => setOpen(null)} />}
       {printing.paper}
@@ -160,12 +162,13 @@ function ReturnView({ branchId, data: r }: { branchId: string; data: SalesReturn
   );
 }
 
-/** The approver pays the refund out of their own drawer (US-06-22-AC3). */
-function ApproveDialog({ branchId, total, onApprove, onClose }: { branchId: string; total: number; onApprove: (body: unknown) => Promise<void>; onClose: () => void }) {
+/** The approver gives the money back as it was paid, the cash out of their own drawer (US-06-22-AC3, FR-06-050). */
+function ApproveDialog({ branchId, total, suggested, onApprove, onClose }: { branchId: string; total: number; suggested: RefundInput; onApprove: (body: unknown) => Promise<void>; onClose: () => void }) {
   const { t } = useTranslation('returns');
   const format = useFormatSettings();
   const session = useOwnSession(branchId);
-  const [refund, setRefund] = useState({ cash: poundsText(total), reference: '' });
+  const [refund, setRefund] = useState(suggested);
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
   const refunds = refundsOf(total, refund);
@@ -178,8 +181,8 @@ function ApproveDialog({ branchId, total, onApprove, onClose }: { branchId: stri
       onClose={onClose}
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!session.data) return;
-        if (refunds === null) return setFailure('SALES.CARD_REFERENCE_REQUIRED');
+        setChecked(true);
+        if (!session.data || refunds === null) return;
         setBusy(true);
         setFailure(null);
         try {
@@ -191,6 +194,7 @@ function ApproveDialog({ branchId, total, onApprove, onClose }: { branchId: stri
       }}
     >
       <p>{t('approveHelp', { amount: formatMoney(total / 100, format) })}</p>
+      <ErrorAlert error={session.error} />
       {session.data === null ? (
         <Alert tone="warning">
           <p>{t('noSession')}</p>
@@ -201,7 +205,7 @@ function ApproveDialog({ branchId, total, onApprove, onClose }: { branchId: stri
               </p>
         </Alert>
       ) : (
-        <RefundFields total={total} value={refund} onChange={setRefund} />
+        <RefundFields total={total} value={refund} checked={checked} onChange={setRefund} />
       )}
     </FormDialog>
   );

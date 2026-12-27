@@ -123,6 +123,24 @@ describe('a new return', () => {
     expect(created()[1]).toMatchObject({ refunds: [{ method: 'Cash', amount: '50.00' }], refundMethodOverrideId: 'o1' });
   });
 
+  // US-06-23-AC3
+  it('asks for the reference of the terminal instead of doing nothing', async () => {
+    quote = { ...quote, refunds: [{ method: 'Card', amount: 50, cardLast4: '4242' }] };
+    await start();
+    await userEvent.type(screen.getByLabelText('Reason of the return'), 'Changed mind');
+    await waitFor(() => expect(button('Complete the return')).toBeEnabled());
+    await userEvent.click(button('Complete the return'));
+    expect(await screen.findByText('Enter the reference from the card terminal.')).toBeInTheDocument();
+    expect(created()).toHaveLength(0);
+  });
+
+  // FR-06-021
+  it('says so when the cash session cannot be read', async () => {
+    api.on('GET /branches/b1/cash-sessions/current', () => ({ status: 500, body: { code: 'COMMON.INTERNAL_ERROR' } }));
+    await start();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
   it('divides a refund between cash and card', () => {
     expect(refundsOf(5000, { cash: '20', reference: 'REF1' })).toEqual([{ method: 'Cash', amount: '20.00' }, { method: 'Card', amount: '30.00', terminalReference: 'REF1' }]);
     expect(refundsOf(5000, { cash: '20', reference: '' })).toBeNull();
@@ -148,6 +166,19 @@ describe('a stored return', () => {
     expect(await screen.findByText('The return is completed.')).toBeInTheDocument();
     expect(api.sent(`POST ${RETURNS}/r1/approve`)[0].body).toEqual({ cashSessionId: 'c1', refunds: [{ method: 'Cash', amount: '50.00' }] });
     expect(await screen.findByRole('heading', { name: 'CAI01-RET-2026-000004' })).toBeInTheDocument();
+  });
+
+  // FR-06-050, US-06-23-AC1
+  it('proposes to the manager the card that the sale was paid with', async () => {
+    stored = { ...waiting, suggestedRefunds: [{ method: 'Cash', amount: 10, cardLast4: null }, { method: 'Card', amount: 40, cardLast4: '4242' }] };
+    api.on(`POST ${RETURNS}/r1/approve`, () => ({ body: (stored = done) }));
+    openAs('/b/b1/returns/r1', { permissions: manager });
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve and refund' }));
+    await waitFor(() => expect(dialog().getByLabelText('Refund in cash (EGP)')).toHaveValue('10.00'));
+    await userEvent.type(dialog().getByLabelText(/reference/i), 'REF12345');
+    await userEvent.click(dialog().getByRole('button', { name: 'Approve and refund' }));
+    expect(await screen.findByText('The return is completed.')).toBeInTheDocument();
+    expect(api.sent(`POST ${RETURNS}/r1/approve`)[0].body).toMatchObject({ refunds: [{ method: 'Cash', amount: '10.00' }, { method: 'Card', amount: '40.00', terminalReference: 'REF12345' }] });
   });
 
   // US-06-22-AC6 (BR-06-022): never by the person who asked for it
@@ -213,5 +244,13 @@ describe('inspection', () => {
     openAs('/b/b1/returns/inspection', { permissions: pharmacist }, 'ar');
     expect(await screen.findByText('ينتظر منذ 14 يومًا')).toBeInTheDocument();
     expect(document.documentElement.dir).toBe('rtl');
+  });
+
+  it('names the medicine in the dialog as the list does', async () => {
+    api.on('GET /settings/organization', () => ({ body: { items: [{ key: 'MedicineNameDisplay', value: 'UiLanguagePrimary' }] } }));
+    api.on(`GET ${RETURNS}/inspection-queue`, () => ({ body: { items: [item], page: 1, pageSize: 25, totalCount: 1 } }));
+    openAs('/b/b1/returns/inspection', { permissions: pharmacist }, 'ar');
+    await userEvent.click((await screen.findAllByRole('button', { name: /بنادول/ }))[0]);
+    expect(dialog().getByText('بنادول')).toBeInTheDocument();
   });
 });

@@ -64,6 +64,8 @@ public sealed class SaleQueries(Db db, TimeProvider clock)
             ("min", filter.MinTotal), ("max", filter.MaxTotal), ("method", filter.PaymentMethod), ("medicine", filter.MedicineId), ("patient", filter.PatientId),
         ];
         await using var s = await db.OpenAsync(ct);
+        // On Windows the start of parallel workers takes longer than the search itself (PERFORMANCE-RESULTS §4). The pool resets it with the connection.
+        await s.ExecuteAsync("SET max_parallel_workers_per_gather = 0");
         var total = await s.ScalarAsync<long>("SELECT count(*) FROM sales.sales s " + where, parameters);
         var items = await s.QueryAsync($"""
             SELECT s.id, s.invoice_number, s.status, s.business_date, s.completed_at, s.cashier_user_id, s.cashier_name, s.total_amount,

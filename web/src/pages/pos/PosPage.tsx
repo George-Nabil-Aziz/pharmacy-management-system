@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError, apiFetch, hasCode } from '../../api/client';
 import { useCan, useSession } from '../../auth/session';
 import { formatDateTime, formatMoney, formatNumber } from '../../lib/format';
@@ -46,13 +46,25 @@ export function PosPage() {
   const key = cartKey(useSession((s) => s.me!.userId), branchId);
   useEffect(() => openCart(key), [key]);
   const ready = useCart((s) => s.key === key);
+  // A sale without a known result can be repeated without a session: the server knows whether it was recorded.
+  const waits = useCart((s) => s.key === key && s.cart.pending !== null);
+  const cardCharged = useCart((s) => s.key === key && s.cart.cardCharged);
   return (
     <>
       <div className="print:hidden">
         <PageHeader title={t('title')} />
       </div>
       <QueryView query={session}>
-        {(open) => (open ? ready && <Pos key={key} cartOf={key} branchId={branchId} session={open} /> : <OpenForm branchId={branchId} />)}
+        {(open) =>
+          open || waits ? (
+            ready && <Pos key={key} cartOf={key} branchId={branchId} session={open} />
+          ) : (
+            <div className="space-y-4">
+              {cardCharged && <Alert tone="warning">{t('cardCharged')}</Alert>}
+              <OpenForm branchId={branchId} />
+            </div>
+          )
+        }
       </QueryView>
     </>
   );
@@ -61,9 +73,10 @@ export function PosPage() {
 type OpenDialog = { kind: 'payment' | 'approval' | 'saleDiscount' | 'clear' | 'giveUp' } | { kind: 'lineDiscount'; line: string } | { kind: 'link'; code: string } | { kind: 'prescription'; id: string | null };
 type Message = CartNotice | { kind: 'unknownBarcode'; code: string } | { kind: 'scanIgnored' } | { kind: 'error'; error: unknown };
 
-function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; session: CashSession }) {
+function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; session: CashSession | null }) {
   const { t } = useTranslation('pos');
   const format = useFormatSettings();
+  const navigate = useNavigate();
   const queries = useQueryClient();
   const nameOf = useMedicineNames();
   const stockText = useStockText();
@@ -83,11 +96,9 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
   const [message, setMessage] = useState<Message | null>(null);
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
-  /** The sale was refused after a card was charged on the terminal. */
-  const [cardCharged, setCardCharged] = useState(false);
   const [completed, setCompleted] = useState<Sale | null>(null);
 
-  const { pending } = cart;
+  const { pending, cardCharged } = cart;
   const locked = pending !== null;
   const { quote, keys, error: quoteError, current, failed, refetch } = useQuote(branchId, cart, !locked);
   const enforced = useBranchSetting(branchId, 'EnforcePrescriptionForRxOnly', true);
@@ -147,7 +158,7 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
   useScanner((code) => void scan(code));
 
   const complete = (payments: Payment[]) => {
-    if (!payable || sending) return;
+    if (!payable || sending || !session) return;
     const body = { ...cartBody(cart), ...patientBody(cart, allergies.check), cashSessionId: session.id, discountReason: cart.discountReason || null, payments, expectedTotal: quote.totalAmount };
     void send(pendingSale(keyFor(body), body), false);
   };
@@ -157,15 +168,15 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
    * repeated with the same key until the server says what became of it (US-06-14-AC7).
    */
   const send = async (sale: PendingSale, repeated: boolean) => {
-    changeCart(cartOf, (c) => ({ ...c, pending: sale }));
+    changeCart(cartOf, (c) => ({ ...c, pending: sale, cardCharged: false }));
     setSending(true);
     setFailure(null);
-    setCardCharged(false);
     try {
       const recorded = await apiFetch<Sale>(salesPath(branchId), { method: 'POST', body: sale.body, idempotencyKey: sale.key, signal: AbortSignal.timeout(TIMEOUT) });
       changeCart(cartOf, (c) => (c.pending?.key === sale.key ? newCart() : c));
       void queries.invalidateQueries({ queryKey: prescriptionsKey(branchId) }); // less remains to be dispensed
       if (!mounted.current) return;
+      if (!session) return void navigate(`${salesPage(branchId)}/${recorded.id}`); // nothing more can be sold here
       setCompleted(recorded);
       setDialog(null);
       setMessage(null);
@@ -173,8 +184,8 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
     } catch (error) {
       setFailure(error);
       if (!isRefusal(error, repeated)) return setDialog(null);
-      changeCart(cartOf, (c) => (c.pending?.key === sale.key ? { ...c, pending: null } : c));
-      setCardCharged((sale.body as { payments: Payment[] }).payments.some((p) => p.method === 'Card'));
+      const byCard = (sale.body as { payments: Payment[] }).payments.some((p) => p.method === 'Card');
+      changeCart(cartOf, (c) => (c.pending?.key === sale.key ? { ...c, pending: null, cardCharged: byCard } : c));
       // The customer hears the new total and pays it here; anything else is settled in the cart.
       if (!hasCode(error, 'SALES.PRICE_MISMATCH')) setDialog(null);
       if (error instanceof ApiError && error.code.startsWith('SALES.CASH_SESSION')) void queries.invalidateQueries({ queryKey: cashKey(branchId) });
@@ -188,7 +199,6 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
   const startAgain = () => {
     changeCart(cartOf, () => newCart());
     setFailure(null);
-    setCardCharged(false);
     setMessage(null);
   };
 
@@ -220,8 +230,9 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
   }, [completed]);
 
   const refused = failed && quoteError instanceof ApiError ? quoteError.fieldErrors : {};
+  const refusedSale = failure instanceof ApiError ? failure.fieldErrors : {}; // until the cart is changed
   const problemsOf = (index: number, medicine: PosMedicine) => {
-    const codes = Object.entries(refused).flatMap(([field, found]) => (field.startsWith(`lines[${index}].`) ? found : []));
+    const codes = [...Object.entries(refused), ...Object.entries(refusedSale)].flatMap(([field, found]) => (field.startsWith(`lines[${index}].`) ? found : []));
     const short = current ? quote?.shortages.find((s) => s.cartLine === index) : undefined;
     return [...new Set(codes), ...(short ? [stockMessage({ ...medicine, sellableQuantity: short.sellable })] : [])];
   };
@@ -240,7 +251,7 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
           {!dialog && message && (
             <Alert tone={['limited', 'prescribed', 'scanIgnored'].includes(message.kind) ? 'warning' : 'danger'}>
               {message.kind === 'scanIgnored' && t('scanIgnored')}
-              {message.kind === 'tooManyLines' && t('tooManyLines')}
+              {(message.kind === 'tooManyLines' || message.kind === 'tooMany') && t(message.kind)}
               {(message.kind === 'limited' || message.kind === 'outOfStock') && (
                 <>
                   <bdi>{nameOf(message.medicine).primary}</bdi>: {stockMessage(message.medicine)}

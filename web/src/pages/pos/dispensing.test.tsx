@@ -274,6 +274,18 @@ describe('prescription', () => {
     expect(sale()).toMatchObject({ patientId: 'p1', lines: [{ medicineId: 'm2', quantity: 3, prescriptionItemId: 'i1', roundingReason: null }, { medicineId: 'm3', quantity: 1, prescriptionItemId: 'i2', roundingReason: 'PackRounding' }] });
   });
 
+  // US-06-26-AC5
+  it('says in the line why the server refused its prescription', async () => {
+    api.on(`POST ${SALES}`, () => ({ status: 422, body: { code: 'SALES.PRESCRIPTION_NOT_DISPENSABLE', errors: { 'lines[0].prescriptionItemId': ['PRESCRIPTIONS.EXPIRED'] } } }));
+    await open(pharmacist, '/b/b1/pos?prescription=rx1');
+    await userEvent.click(await dialog().findByRole('button', { name: 'Add to the cart' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Strip 14' }));
+    await payable();
+    await userEvent.click(button('Payment (F9)'));
+    await userEvent.type(dialog().getByLabelText('Cash from the customer (EGP)'), '500{Enter}');
+    expect(await within(screen.getByRole('group', { name: /Concor/ })).findByText('The prescription is no longer valid.')).toBeInTheDocument();
+  });
+
   // US-08-12-AC2: the page of the prescription may not show what was there before the sale
   it('makes the prescription be read again after the sale', async () => {
     const { queries } = openAs('/b/b1/pos?prescription=rx1', { permissions: pharmacist });

@@ -62,7 +62,7 @@
   "refundedWith": "Refunded with",
   "amount": "Amount",
   "approve": "Approve and refund",
-  "approveHelp": "You pay {{amount}} out of your own drawer.",
+  "approveHelp": "You refund {{amount}}. Cash comes out of your own drawer.",
   "reject": "Reject the return",
   "print": "Print the receipt",
   "reprint": "Print a copy",

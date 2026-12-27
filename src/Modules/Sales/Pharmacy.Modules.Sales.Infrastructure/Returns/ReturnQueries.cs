@@ -2,6 +2,7 @@ using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
+using Pharmacy.Modules.Sales.Domain;
 using Pharmacy.Modules.Sales.Infrastructure.CashSessions;
 
 namespace Pharmacy.Modules.Sales.Infrastructure.Returns;
@@ -62,6 +63,12 @@ public sealed class ReturnQueries(Db db, CashLedger cash)
         ArgumentNullException.ThrowIfNull(actor);
         await using var s = await db.OpenAsync(ct);
         var found = await ReturnReader.FindAsync(s, actor.OrganizationId, branchId, returnId, actor.Can("sales.sales.read-cost"));
+        if (found?.Status == "PendingApproval")
+        {
+            var (payments, refunded) = await ReturnableSale.PaymentsAsync(s, actor.OrganizationId, found.SaleId);
+            found = found with { SuggestedRefunds = ReturnRules.Suggest(found.RefundTotal, payments, refunded) };
+        }
+
         return found is null ? Result<SalesReturnDetail>.Failure(SalesErrors.ReturnNotFound) : Result<SalesReturnDetail>.Success(found);
     }
 
