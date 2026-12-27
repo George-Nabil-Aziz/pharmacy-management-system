@@ -689,7 +689,7 @@ Error messages are localized (ar/en) per ADR-009; the POS shows the localized me
 - **Allergy alert** (US-07-07): the medicines are checked whenever patient or medicines change. Payment stays closed until every match has a reason and, for a user who may not acknowledge, a pharmacist approved it with their own password. While the check is not available nothing is sold to the patient. Allergies written as text and medicines without ingredient data are named, but do not stop the sale.
 - **Prescription** (US-06-26, US-06-27): "Dispense a prescription" finds it by number or by the linked patient; the page of a prescription opens the POS with it. The cart gets what remains, at most what is in stock. A quantity cannot exceed the rest, and a whole pack for a smaller rest must be confirmed. A medicine that needs a prescription and has none is marked at once, and payment is closed.
 - **Void** (US-06-20) from the sale detail, with a reason; without the permission a manager approves it there.
-- **Returns** (US-06-21 to US-06-24): a return starts from the sale detail with units per batch. The refund is suggested as it was paid and can be divided between cash and card. A return that needs an approval is approved at the POS or sent to a manager, who finds it under `/b/{branchId}/returns` and pays it from the own drawer. `/b/{branchId}/returns/inspection` is the inspection queue.
+- **Returns** (US-06-21 to US-06-24): a return starts from the sale detail with units per batch. The refund is suggested as it was paid and can be divided between cash and card. A return that needs an approval is approved at the POS or sent to a manager, who finds it under `/b/{branchId}/returns` and pays it from the own drawer. `/b/{branchId}/returns/inspection` is the inspection queue. While the result of a sent return is unknown (as for a sale), the page only offers to send it again unchanged with the same key; after a refusal it reads quantities and refund again (2026-12-27).
 - **Not there yet:** batch choice (US-06-15), alternatives and GS1 data (P2).
 
 ## 17. Security and Privacy Considerations
@@ -700,7 +700,7 @@ Error messages are localized (ar/en) per ADR-009; the POS shows the localized me
 4. Receipts show patient name only; no medical data (allergies, conditions) appears on receipts or in sale search results.
 5. Allergy checks are access-logged (BR-G-29); patient medical data is never written to logs (NFR-G-10).
 6. Cost and profit data hidden without `sales.sales.read-cost` (server-side field omission).
-7. The client-side cart in browser storage contains no patient medical data and no payment references; it is cleared on logout.
+7. The client-side cart in browser storage contains no patient medical data and no payment references; it is cleared on logout, except a sale with an unknown result and the reminder to reverse a card.
 8. All sensitive operations audited (BR-G-16): sale completion, void, return create/approve/reject, disposition, override issue/consume, FEFO override, cash in/out, session open/close/force-close, reprint.
 9. Idempotency records store a request hash and the response; stored responses contain no secrets.
 

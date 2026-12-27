@@ -89,7 +89,7 @@ Unrecorded drawer movements are the most common source of cash variance; recordi
 ## Edge Cases
 - Concurrent cash out and cash refund on the same session serialize on the session row lock (`FOR UPDATE`); the second re-checks available cash.
 - The answer contains the movement and no balance, because the user can be the cashier who later counts the drawer (2026-12-24).
-- Retried request with the same Idempotency-Key does not double the movement.
+- Retried request with the same Idempotency-Key does not double the movement. While the answer to a sent movement is missing, the dialog only sends it again unchanged (2026-12-27).
 
 ## Testing Notes
 | Test ID | Type | Scenario | Covers |

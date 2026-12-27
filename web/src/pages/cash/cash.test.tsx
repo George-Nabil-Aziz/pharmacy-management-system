@@ -140,6 +140,30 @@ describe('session of somebody else', () => {
     expect(api.sent(`POST ${PATH}/c1/movements`)[0].body).toEqual({ type: 'CashOut', amount: '9000', reasonCategory: 'BankDeposit', note: 'إيداع اليوم' });
   });
 
+  // US-06-09 edge case, CS-11: a corrected note would record the cash a second time
+  it('repeats a cash movement only unchanged while nobody knows whether it was recorded', async () => {
+    serve(other);
+    let online = false;
+    api.on(`POST ${PATH}/c1/movements`, () => {
+      if (!online) throw new TypeError('Failed to fetch');
+      return { status: 201, body: {} };
+    });
+    openAs(`${PAGE}/c1`, { permissions: manager });
+    await userEvent.click(await screen.findByRole('button', { name: 'Add or take cash' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.type(dialog.getByLabelText(/^Amount/), '200');
+    await userEvent.type(dialog.getByLabelText('Note'), 'Change coins');
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    expect(await dialog.findByText(/It is not known whether it was recorded/)).toBeInTheDocument();
+    expect(dialog.getByLabelText('Note')).toBeDisabled();
+    online = true;
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('The cash movement was recorded.')).toBeInTheDocument();
+    const [first, second] = api.sent(`POST ${PATH}/c1/movements`);
+    expect(second.body).toEqual(first.body);
+    expect(second.headers.get('Idempotency-Key')).toBe(first.headers.get('Idempotency-Key'));
+  });
+
   it('is closed for the cashier only with a reason', async () => {
     serve(other);
     api.on(`POST ${PATH}/c1/force-close`, () => ({ body: closed }));

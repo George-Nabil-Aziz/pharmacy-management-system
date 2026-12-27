@@ -27,6 +27,11 @@
   "complete": "Complete the return",
   "approveNow": "A manager approves now",
   "sendForApproval": "Send for approval",
+  "unknown": {
+    "title": "It is not known whether the return was recorded",
+    "help": "The connection failed while the return was being recorded. Check again: it is never recorded twice.",
+    "repeat": "Check again and complete"
+  },
   "managerApproval": "Manager's approval",
   "approvalHelp": "The manager approves this return with a refund of {{amount}}.",
   "methodHelp": "More goes back in cash or on the card than was paid that way. A manager must approve it. Refund: {{amount}}.",

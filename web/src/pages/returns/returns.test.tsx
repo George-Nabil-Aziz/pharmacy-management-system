@@ -141,6 +141,63 @@ describe('a new return', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
+  // CS-11, US-06-21-AC4: a second return of the same items would refund them twice
+  it('is only repeated unchanged while nobody knows whether it was recorded', async () => {
+    const recorded = new Map<string, unknown>();
+    let online = false;
+    api.on(`POST ${RETURNS}`, ({ headers, body }) => {
+      recorded.set(headers.get('Idempotency-Key')!, body);
+      if (!online) throw new TypeError('Failed to fetch');
+      return { status: 201, body: done };
+    });
+    await start();
+    await userEvent.type(screen.getByLabelText('Reason of the return'), 'Changed mind');
+    await waitFor(() => expect(button('Complete the return')).toBeEnabled());
+    await userEvent.click(button('Complete the return'));
+    expect(await screen.findByText('It is not known whether the return was recorded')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Reason of the return')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Units of Panadol, batch B1')).not.toBeInTheDocument();
+    online = true;
+    await userEvent.click(button('Check again and complete'));
+    expect(await screen.findByText('The return is completed.')).toBeInTheDocument();
+    expect(created()).toHaveLength(2);
+    expect(created()[1]).toEqual(created()[0]);
+    expect(recorded.size).toBe(1);
+  });
+
+  // US-06-21-AC4, CS-05
+  it('shows what is left when a colleague returned the same items meanwhile', async () => {
+    api.on(`POST ${RETURNS}`, () => ({ status: 422, body: { code: 'SALES.RETURN_QUANTITY_EXCEEDED', saleLineId: 'l1', returnableQuantityBaseUnits: 2 } }));
+    await start();
+    await userEvent.type(screen.getByLabelText('Reason of the return'), 'Changed mind');
+    await waitFor(() => expect(button('Complete the return')).toBeEnabled());
+    const [line] = returnable.lines;
+    api.on(`GET ${SALE}/returnable`, () => ({ body: { ...returnable, lines: [{ ...line, batches: [{ ...line.batches[0], returnableQuantityBaseUnits: 2 }, line.batches[1]] }] } }));
+    await userEvent.click(button('Complete the return'));
+    expect(await screen.findByText('More than can be returned.')).toBeInTheDocument();
+  });
+
+  // US-06-22-AC1: the approval covers the refund total, which another return can change by a piaster
+  it('asks for the approval of the present refund after a refused one', async () => {
+    const NEWER = 'cd'.repeat(32);
+    const required = (contextHash: string) => ({ ...quote, approvalReasons: ['ControlledMedicine' as const], requiredOverride: { permission: 'sales.returns.approve', contextType: 'ReturnApproval', contextHash } });
+    quote = required(HASH);
+    api.on(`POST ${RETURNS}`, () => ({ status: 422, body: { code: 'SALES.OVERRIDE_INVALID' } }));
+    await start();
+    await userEvent.type(screen.getByLabelText('Reason of the return'), 'Changed mind');
+    await waitFor(() => expect(button('A manager approves now')).toBeEnabled());
+    await userEvent.click(button('A manager approves now'));
+    quote = required(NEWER);
+    await approve();
+    await waitFor(() => expect(created()).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(button('A manager approves now')).toBeEnabled());
+    await userEvent.click(button('A manager approves now'));
+    await approve();
+    await waitFor(() => expect(api.sent('POST /branches/b1/auth/override')).toHaveLength(2));
+    expect(api.sent('POST /branches/b1/auth/override')[1].body).toMatchObject({ contextHash: NEWER });
+  });
+
   it('divides a refund between cash and card', () => {
     expect(refundsOf(5000, { cash: '20', reference: 'REF1' })).toEqual([{ method: 'Cash', amount: '20.00' }, { method: 'Card', amount: '30.00', terminalReference: 'REF1' }]);
     expect(refundsOf(5000, { cash: '20', reference: '' })).toBeNull();
@@ -166,6 +223,23 @@ describe('a stored return', () => {
     expect(await screen.findByText('The return is completed.')).toBeInTheDocument();
     expect(api.sent(`POST ${RETURNS}/r1/approve`)[0].body).toEqual({ cashSessionId: 'c1', refunds: [{ method: 'Cash', amount: '50.00' }] });
     expect(await screen.findByRole('heading', { name: 'CAI01-RET-2026-000004' })).toBeInTheDocument();
+  });
+
+  // US-06-22 edge case
+  it('shows the decision of a colleague who was faster', async () => {
+    stored = waiting;
+    api.on(`POST ${RETURNS}/r1/approve`, () => {
+      stored = done;
+      return { status: 409, body: { code: 'SALES.RETURN_NOT_PENDING' } };
+    });
+    openAs('/b/b1/returns/r1', { permissions: manager });
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve and refund' }));
+    await waitFor(() => expect(dialog().getByLabelText('Refund in cash (EGP)')).toHaveValue('50.00'));
+    await userEvent.click(dialog().getByRole('button', { name: 'Approve and refund' }));
+    expect(await dialog().findByRole('alert')).toBeInTheDocument();
+    await userEvent.click(dialog().getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByRole('heading', { name: 'CAI01-RET-2026-000004' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reject the return' })).not.toBeInTheDocument();
   });
 
   // FR-06-050, US-06-23-AC1

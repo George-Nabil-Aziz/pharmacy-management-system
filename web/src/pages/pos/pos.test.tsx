@@ -466,6 +466,27 @@ describe('payment', () => {
     expect(screen.getByText(/reverse the card transaction on the terminal/)).toBeInTheDocument();
   });
 
+  // US-06-13-AC5, CS-09
+  it('still says to reverse the card when the customer leaves and the cart is emptied', async () => {
+    server.answer = { status: 409, code: 'INVENTORY.INSUFFICIENT_STOCK' };
+    await openPos();
+    await readyToPay();
+    await userEvent.click(dialog().getByRole('button', { name: 'Add a card' }));
+    await userEvent.type(dialog().getByLabelText('Terminal reference'), 'A1B2C3D4');
+    await enter();
+    await screen.findByText(/reverse the card transaction on the terminal/);
+    await userEvent.click(button('Empty the cart'));
+    await userEvent.click(dialog().getByRole('button', { name: 'Empty the cart' }));
+    await waitFor(() => expect(screen.queryByRole('group')).not.toBeInTheDocument());
+    expect(screen.getByText(/reverse the card transaction on the terminal/)).toBeInTheDocument();
+    // The next sale ends it.
+    server.answer = null;
+    await readyToPay();
+    await payCash();
+    await screen.findByText('Sale recorded.');
+    expect(screen.queryByText(/reverse the card transaction on the terminal/)).not.toBeInTheDocument();
+  });
+
   // US-06-02 edge case
   it('ignores the scanner while the payment is open', async () => {
     await openPos();
@@ -603,6 +624,18 @@ describe('a sale whose answer never arrived', () => {
     await userEvent.click(dialog().getByRole('button', { name: 'Give up this sale' }));
     await waitFor(() => expect(search()).toBeEnabled());
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
+  });
+
+  // US-06-13-AC5, CS-09
+  it('names the card when a sale paid by card is given up', async () => {
+    server.answer = 'lost';
+    await openPos();
+    await readyToPay();
+    await userEvent.click(dialog().getByRole('button', { name: 'Add a card' }));
+    await userEvent.type(dialog().getByLabelText('Terminal reference'), 'A1B2C3D4');
+    await enter();
+    await userEvent.click(await screen.findByRole('button', { name: 'Give up this sale' }));
+    expect(dialog().getByText(/If the sale is not there, reverse the card transaction/)).toBeInTheDocument();
   });
 
   it('is not sent again after a day, when the server has forgotten the key', async () => {

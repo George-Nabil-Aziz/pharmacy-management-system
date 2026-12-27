@@ -81,4 +81,4 @@ Correct payment recording drives cash reconciliation and the cash-flow view of S
 | TS-06-078 | E2E | CS-09: declined/unconfirmed card blocks completion; reversal instruction after server rejection | US-06-13-AC5 |
 | TS-06-079 | Unit | Payment entry count limits | US-06-13-AC6 |
 
-**Screen as built (2026-12-24).** Card fields are amount, terminal reference and optional last 4 digits. The sale cannot be completed while a card has no reference. After a refusal the POS says to reverse the card transaction, unless the sale is completed with the same reference.
+**Screen as built (2026-12-24).** Card fields are amount, terminal reference and optional last 4 digits. The sale cannot be completed while a card has no reference. After a refusal the POS says to reverse the card transaction, unless the sale is completed with the same reference. The reminder stays when the cart is emptied; giving up a card sale with an unknown result names the card too (2026-12-27).

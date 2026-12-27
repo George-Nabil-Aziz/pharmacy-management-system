@@ -90,7 +90,7 @@ export interface Cart {
   /** Somebody who may acknowledge allergies approved exactly the acknowledgements with this hash. */
   allergyApproval: { overrideId: string; contextHash: string; expiresAt: string; by: string } | null;
   pending: PendingSale | null;
-  /** The last sale was refused after a card was charged on the terminal. Kept until the next one is sent, whatever happens to the page. */
+  /** The last sale was refused after a card was charged on the terminal. Kept until the next one is sent, whatever happens to the page or the cart. */
   cardCharged: boolean;
 }
 
@@ -262,10 +262,14 @@ export function changeCart(key: string, change: (cart: Cart) => Cart): void {
   if (state.key === key) useCart.setState({ cart, stored });
 }
 
-/** At sign-out. A sale without a known result is kept: only repeating it tells whether it was recorded. */
+/** At sign-out. A sale without a known result is kept: only repeating it tells whether it was recorded. So is the reminder to reverse a card, without its cart. */
 export function forgetCarts(): void {
   try {
-    for (const key of Object.keys(localStorage).filter((k) => k.startsWith(PREFIX))) if (!read(key).pending) localStorage.removeItem(key);
+    for (const key of Object.keys(localStorage).filter((k) => k.startsWith(PREFIX))) {
+      const { pending, cardCharged } = read(key);
+      if (!pending && cardCharged) write(key, { ...newCart(), cardCharged });
+      else if (!pending) localStorage.removeItem(key);
+    }
   } catch {
     // nothing was stored
   }

@@ -38,6 +38,8 @@ import { Totals } from './Totals';
 /** The browser waits this long for the answer to a sale. Afterwards its result is unknown and it is sent again with the same key. */
 const TIMEOUT = 30_000;
 
+const paidByCard = (sale: PendingSale) => (sale.body as { payments: Payment[] }).payments.some((p) => p.method === 'Card');
+
 /** The point of sale: the cart needs an open cash session of the user (FR-06-021). */
 export function PosPage() {
   const { t } = useTranslation('pos');
@@ -184,8 +186,7 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
     } catch (error) {
       setFailure(error);
       if (!isRefusal(error, repeated)) return setDialog(null);
-      const byCard = (sale.body as { payments: Payment[] }).payments.some((p) => p.method === 'Card');
-      changeCart(cartOf, (c) => (c.pending?.key === sale.key ? { ...c, pending: null, cardCharged: byCard } : c));
+      changeCart(cartOf, (c) => (c.pending?.key === sale.key ? { ...c, pending: null, cardCharged: paidByCard(sale) } : c));
       // The customer hears the new total and pays it here; anything else is settled in the cart.
       if (!hasCode(error, 'SALES.PRICE_MISMATCH')) setDialog(null);
       if (error instanceof ApiError && error.code.startsWith('SALES.CASH_SESSION')) void queries.invalidateQueries({ queryKey: cashKey(branchId) });
@@ -197,7 +198,7 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
   };
 
   const startAgain = () => {
-    changeCart(cartOf, () => newCart());
+    changeCart(cartOf, (c) => ({ ...newCart(), cardCharged: c.cardCharged })); // the card of a refused sale must still be reversed
     setFailure(null);
     setMessage(null);
   };
@@ -470,6 +471,7 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
       {dialog?.kind === 'giveUp' && (
         <ConfirmDialog title={t('pending.giveUp')} confirmLabel={t('pending.giveUp')} danger onClose={close} onConfirm={async () => startAgain()}>
           <p>{t('pending.giveUpHelp')}</p>
+          {pending && paidByCard(pending) && <p className="font-semibold">{t('pending.giveUpCard')}</p>}
         </ConfirmDialog>
       )}
       {printing.paper}

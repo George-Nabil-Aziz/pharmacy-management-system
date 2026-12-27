@@ -104,7 +104,8 @@
     "repeat": "Check again and complete",
     "history": "Sales history",
     "giveUp": "Give up this sale",
-    "giveUpHelp": "First look in the sales history: the sale may have been recorded. The cart is emptied, and this sale can no longer be checked here."
+    "giveUpHelp": "First look in the sales history: the sale may have been recorded. The cart is emptied, and this sale can no longer be checked here.",
+    "giveUpCard": "If the sale is not there, reverse the card transaction on the terminal."
   },
   "completed": {
     "title": "Sale recorded.",
