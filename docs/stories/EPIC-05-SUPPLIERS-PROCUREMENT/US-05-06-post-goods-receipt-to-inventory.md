@@ -85,6 +85,11 @@ Posting is the single entry point of purchased stock. Atomicity and idempotency 
 - **When** each posts the CAI01 receipt (or the other-organization id)
 - **Then** the responses are 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED`, and 404 `COMMON.NOT_FOUND`, and nothing is posted (amended 2026-12-24: common error codes)
 
+### US-05-06-AC8: Free goods do not change the last purchase cost (amended 2026-12-27, owner decision)
+- **Given** a medicine with last purchase cost 3.0000, or without one
+- **When** a receipt is posted whose lines of that medicine all have effective unit cost 0 (bonus only, or 100% discount)
+- **Then** its last purchase cost stays as it is; when the receipt also has lines with a cost, the last of those counts
+
 ## Validation Rules
 All of US-05-04 and US-05-05 re-evaluated at posting (FR-05-015); `Idempotency-Key` required (VR-05-032); supplier Active (FR-05-006).
 
@@ -119,5 +124,6 @@ All of US-05-04 and US-05-05 re-evaluated at posting (FR-05-015); `Idempotency-K
 | TS-05-028 | Integration (CS-11) | 10 parallel + 3 sequential retries with same key → one effect, identical responses; same key different body → 422 | US-05-06-AC4 |
 | TS-05-029 | Integration (CS-10) | Concurrent post of same receipt → one 200, one 409; fault injection mid-posting → full rollback and no number gap | US-05-06-AC5, US-05-06-AC6 |
 | TS-05-030 | Security | post-permission missing 403; unassigned branch 403 (CS-07); other-org receipt 404 (CS-08) | US-05-06-AC7 |
+| TS-05-105 | Integration | Bonus-only and 100% discount lines, alone and together with paid lines, and their reversal | US-05-06-AC8 |
 
 **Screen as built (2026-12-24).** Posting saves the draft first, shows supplier, number of lines and total, and is confirmed in a dialog. A line that Inventory refuses is marked in the editor.

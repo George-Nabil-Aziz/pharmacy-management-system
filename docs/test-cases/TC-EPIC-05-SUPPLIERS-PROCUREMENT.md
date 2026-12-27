@@ -1,10 +1,10 @@
 # Test Cases — EPIC-05 Suppliers & Procurement
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-25 from the story files in `docs/stories/EPIC-05-SUPPLIERS-PROCUREMENT/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-27 from the story files in `docs/stories/EPIC-05-SUPPLIERS-PROCUREMENT/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
-## Summary (104 test cases)
+## Summary (105 test cases)
 
 | TC | Scenario | Type | Priority | Release | Covers |
 |---|---|---|---|---|---|
@@ -38,6 +38,7 @@
 | TS-05-028 | 10 parallel + 3 sequential retries with same key → one effect, identical responses; same key different body → 422 | Integration (CS-11) | T0 | MVP | US-05-06-AC4 |
 | TS-05-029 | Concurrent post of same receipt → one 200, one 409; fault injection mid-posting → full rollback and no number gap | Integration (CS-10) | T1 | MVP | US-05-06-AC5, US-05-06-AC6 |
 | TS-05-030 | post-permission missing 403; unassigned branch 403 (CS-07); other-org receipt 404 (CS-08) | Security | T0 | MVP | US-05-06-AC7 |
+| TS-05-105 | Bonus-only and 100% discount lines, alone and together with paid lines, and their reversal | Integration | T1 | MVP | US-05-06-AC8 |
 | TS-05-031 | Reverse unconsumed receipt; verify ReceiptReversal movements, balances, status, audit | Integration | T2 | MVP | US-05-07-AC1 |
 | TS-05-032 | Reversal blocked by sold units and by reservations; concurrent sale vs reversal never yields negative balance | Integration | T2 | MVP | US-05-07-AC2 |
 | TS-05-033 | Same-key retry replays response; second reversal 409 | Integration (CS-11) | T2 | MVP | US-05-07-AC5 |
@@ -1044,6 +1045,36 @@
 
 *Expected results*
 1. the responses are 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED`, and 404 `COMMON.NOT_FOUND`, and nothing is posted (amended 2026-12-24: common error codes)
+
+**Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
+
+### TS-05-105: Bonus-only and 100% discount lines, alone and together with paid lines, and their reversal
+
+| Field | Value |
+|---|---|
+| Story | [US-05-06](../stories/EPIC-05-SUPPLIERS-PROCUREMENT/US-05-06-post-goods-receipt-to-inventory.md) — Post a goods receipt to inventory |
+| Type / Execution | Integration / Automated |
+| Priority | T1 (story P0) |
+| Release | MVP |
+| Covers | US-05-06-AC8 |
+| Requirements | FR-05-016, FR-05-017, FR-05-018, FR-05-019, FR-05-020, FR-05-021, FR-05-022, FR-05-055 |
+
+**Story preconditions**
+- Draft receipt passes US-05-04 and US-05-05 validations.
+- User is assigned to the branch and holds `procurement.receipts.post`.
+- Client generates a UUID `Idempotency-Key` per posting attempt and reuses it on retry.
+
+**US-05-06-AC8 — Free goods do not change the last purchase cost (amended 2026-12-27, owner decision)**
+
+*Preconditions / test data*
+1. a medicine with last purchase cost 3.0000, or without one
+
+*Steps*
+1. a receipt is posted whose lines of that medicine all have effective unit cost 0 (bonus only, or 100% discount)
+
+*Expected results*
+1. its last purchase cost stays as it is
+2. when the receipt also has lines with a cost, the last of those counts
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 

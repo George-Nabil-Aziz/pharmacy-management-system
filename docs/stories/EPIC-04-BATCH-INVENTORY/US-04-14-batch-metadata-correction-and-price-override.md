@@ -32,7 +32,7 @@
 | Priority | P1 |
 | Complexity | S |
 | Related Requirements | FR-04-038, FR-04-041, FR-04-042 |
-| Related Business Rules | BR-G-16, BR-G-20, BR-G-25, BR-04-012, BR-04-017 |
+| Related Business Rules | BR-G-16, BR-G-20, BR-G-25, BR-04-012, BR-04-017, BR-04-035 |
 | Dependencies | US-04-01, US-04-11 |
 
 ## User Story
@@ -75,6 +75,11 @@ Go-live and receiving errors are common; safe correction protects FEFO and expir
 - **When** the manager patches a batch of branch B, or of another organization
 - **Then** the responses are 403 `IDENTITY.BRANCH_ACCESS_DENIED` and 404 `COMMON.NOT_FOUND`
 
+### US-04-14-AC7: An expired batch does not become sellable here (amended 2026-12-27, owner decision)
+- **Given** batch B with one movement, whose expiry date is the business date of the branch or earlier
+- **When** the PATCH sets an expiry date after the business date
+- **Then** the response is 409 `INVENTORY.EXPIRED_BATCH_NEEDS_ADJUSTMENT` and nothing changes; the page points to a stock adjustment, which needs approval (US-04-11-AC10); another number, or a date that has expired too, is still accepted
+
 ## Validation Rules
 - VR-04-002, VR-04-003, VR-04-005, VR-04-006 (new number/expiry must not collide), VR-04-013 reason.
 
@@ -85,6 +90,7 @@ Go-live and receiving errors are common; safe correction protects FEFO and expir
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
 | Batch has more than its originating movement | 409 `INVENTORY.BATCH_METADATA_LOCKED` |
+| Expired batch would become sellable | 409 `INVENTORY.EXPIRED_BATCH_NEEDS_ADJUSTMENT` |
 | Missing If-Match | 428 `COMMON.PRECONDITION_REQUIRED` |
 | Stale If-Match | 412 `COMMON.CONCURRENCY_CONFLICT` |
 | Invalid price / expiry | 422 `INVENTORY.SELLING_PRICE_INVALID` / `INVENTORY.EXPIRY_DATE_INVALID` |
@@ -102,3 +108,4 @@ Go-live and receiving errors are common; safe correction protects FEFO and expir
 | TS-04-099 | API | Missing catalog.prices.update → 403 | US-04-14-AC4 |
 | TS-04-100 | API | Price/expiry validation; stale and missing If-Match | US-04-14-AC5 |
 | TS-04-101 | API | CS-07 other branch → 403; CS-08 other org → 404 | US-04-14-AC6 |
+| TS-04-196 | Integration | Expired batch to a sellable date → 409, also in quarantine; other corrections of it stay possible | US-04-14-AC7 |

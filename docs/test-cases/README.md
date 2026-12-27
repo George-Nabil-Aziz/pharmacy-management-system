@@ -1,6 +1,6 @@
 # Test Case Catalog
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-25. One detailed test case per test scenario declared in the user stories. Regenerate after any story change; do not edit by hand.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-27. One detailed test case per test scenario declared in the user stories. Regenerate after any story change; do not edit by hand.
 
 Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEGRATION-TEST-PLAN](../test-plans/INTEGRATION-TEST-PLAN.md) · [SECURITY-TEST-PLAN](../test-plans/SECURITY-TEST-PLAN.md) · [E2E-TEST-PLAN](../test-plans/E2E-TEST-PLAN.md) (journey-level manual/UI cases live there) · [SPEC-STORY-TRACEABILITY](../SPEC-STORY-TRACEABILITY.md)
 
@@ -8,13 +8,13 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 
 | Metric | Value |
 |---|---|
-| Test cases | 1231 |
+| Test cases | 1235 |
 | Priority T0 | 172 |
-| Priority T1 | 624 |
-| Priority T2 | 297 |
+| Priority T1 | 627 |
+| Priority T2 | 298 |
 | Priority T3 | 138 |
 | Release Future | 201 |
-| Release MVP | 785 |
+| Release MVP | 789 |
 | Release V1 | 245 |
 
 ## Test cases touching deferred items
@@ -40,8 +40,8 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 | EPIC-01-IDENTITY-ACCESS | 95 | [TC-EPIC-01-IDENTITY-ACCESS.md](TC-EPIC-01-IDENTITY-ACCESS.md) |
 | EPIC-02-ORGANIZATION-BRANCHES | 88 | [TC-EPIC-02-ORGANIZATION-BRANCHES.md](TC-EPIC-02-ORGANIZATION-BRANCHES.md) |
 | EPIC-03-MEDICINE-CATALOG | 101 | [TC-EPIC-03-MEDICINE-CATALOG.md](TC-EPIC-03-MEDICINE-CATALOG.md) |
-| EPIC-04-BATCH-INVENTORY | 193 | [TC-EPIC-04-BATCH-INVENTORY.md](TC-EPIC-04-BATCH-INVENTORY.md) |
-| EPIC-05-SUPPLIERS-PROCUREMENT | 104 | [TC-EPIC-05-SUPPLIERS-PROCUREMENT.md](TC-EPIC-05-SUPPLIERS-PROCUREMENT.md) |
+| EPIC-04-BATCH-INVENTORY | 196 | [TC-EPIC-04-BATCH-INVENTORY.md](TC-EPIC-04-BATCH-INVENTORY.md) |
+| EPIC-05-SUPPLIERS-PROCUREMENT | 105 | [TC-EPIC-05-SUPPLIERS-PROCUREMENT.md](TC-EPIC-05-SUPPLIERS-PROCUREMENT.md) |
 | EPIC-06-SALES-POS | 178 | [TC-EPIC-06-SALES-POS.md](TC-EPIC-06-SALES-POS.md) |
 | EPIC-07-PATIENT-RECORDS | 115 | [TC-EPIC-07-PATIENT-RECORDS.md](TC-EPIC-07-PATIENT-RECORDS.md) |
 | EPIC-08-PRESCRIPTIONS | 122 | [TC-EPIC-08-PRESCRIPTIONS.md](TC-EPIC-08-PRESCRIPTIONS.md) |
@@ -52,7 +52,7 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 
 | Type | Count | Execution |
 |---|---|---|
-| Integration | 685 | Automated |
+| Integration | 689 | Automated |
 | Security | 217 | Automated |
 | API | 137 | Automated |
 | Unit | 71 | Automated |

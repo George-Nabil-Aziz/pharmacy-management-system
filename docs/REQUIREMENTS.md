@@ -1,6 +1,6 @@
 # Requirements Catalog
 
-> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-12-24 from the specification files. The specifications are the source of truth; edit them and regenerate.
+> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-12-27 from the specification files. The specifications are the source of truth; edit them and regenerate.
 
 This catalog consolidates the business requirements (BRQ), global business rules (BR-G), global non-functional requirements (NFR-G) and every functional requirement (FR) of SPEC-01 … SPEC-10. Definitions of BRQ, BR-G and NFR-G live in [DOCUMENTATION-CONVENTIONS.md](DOCUMENTATION-CONVENTIONS.md) §3, §4 and §7.1.
 
@@ -12,16 +12,33 @@ This catalog consolidates the business requirements (BRQ), global business rules
 | [SPEC-01](specs/SPEC-01-IDENTITY-ACCESS.md) | 45 | 31 | 10 | 4 | 0 | 23 | 14 | 11 |
 | [SPEC-02](specs/SPEC-02-ORGANIZATION-BRANCHES.md) | 40 | 24 | 16 | 0 | 0 | 22 | 8 | 12 |
 | [SPEC-03](specs/SPEC-03-MEDICINE-CATALOG.md) | 45 | 28 | 14 | 3 | 0 | 25 | 9 | 10 |
-| [SPEC-04](specs/SPEC-04-BATCH-INVENTORY.md) | 64 | 41 | 22 | 0 | 1 | 33 | 12 | 10 |
+| [SPEC-04](specs/SPEC-04-BATCH-INVENTORY.md) | 64 | 41 | 22 | 0 | 1 | 35 | 12 | 10 |
 | [SPEC-05](specs/SPEC-05-SUPPLIERS-PROCUREMENT.md) | 55 | 19 | 33 | 3 | 0 | 25 | 9 | 12 |
 | [SPEC-06](specs/SPEC-06-SALES-POS.md) | 65 | 46 | 13 | 3 | 3 | 33 | 15 | 12 |
 | [SPEC-07](specs/SPEC-07-PATIENT-RECORDS.md) | 40 | 21 | 11 | 8 | 0 | 18 | 10 | 11 |
 | [SPEC-08](specs/SPEC-08-PRESCRIPTIONS.md) | 50 | 23 | 17 | 5 | 5 | 22 | 12 | 12 |
 | [SPEC-09](specs/SPEC-09-FINANCE-REPORTING.md) | 50 | 16 | 30 | 2 | 2 | 20 | 10 | 11 |
-| **Total** | **509** | **287** | **177** | **32** | **13** | **246** | **114** | **114** |
+| **Total** | **509** | **287** | **177** | **32** | **13** | **248** | **114** | **114** |
 
 ## 2. Business requirements
 
+| ID | Business requirement |
+|---|---|
+| BRQ-01 | Secure, role- and permission-based access with individual accountability. |
+| BRQ-02 | Support one or many organizations, each with one or many branches, with strict data isolation. |
+| BRQ-03 | Maintain an accurate, searchable medicine catalog. |
+| BRQ-04 | Track inventory at batch level per branch with expiry awareness and full movement traceability. |
+| BRQ-05 | Prevent sale of expired stock, prevent overselling, and keep stock consistent under concurrency and failure. |
+| BRQ-06 | Organize procurement: suppliers, purchase orders, receiving, supplier invoices, returns, payments, balances. |
+| BRQ-07 | Fast, reliable POS sales with payments, discounts, taxes, invoices, voids, and returns. |
+| BRQ-08 | Maintain patient profiles and history with data minimization and privacy controls. |
+| BRQ-09 | Register prescriptions and record traceable (including partial) dispensing under pharmacist verification. |
+| BRQ-10 | Provide accurate financial and operational reporting that distinguishes revenue, profit, cash flow, and inventory valuation. |
+| BRQ-11 | Proactively alert users to low stock, near-expiry stock, and operational events. |
+| BRQ-12 | Make every sensitive operation auditable and tamper-evident. |
+| BRQ-13 | Provide Arabic and English UIs (RTL/LTR), locale-aware formats, and light/dark/system themes. |
+| BRQ-14 | Operate reliably in production: monitoring, backup, restore, and recoverability. |
+| BRQ-15 | Be configurable for Egyptian regulatory and tax requirements once validated by qualified professionals. |
 
 ## 3. Functional requirements by specification
 
@@ -269,12 +286,12 @@ This catalog consolidates the business requirements (BRQ), global business rules
 | FR-04-033 | The system shall let a user with `inventory.opening-balances.manage` lock opening balances for a branch (`BranchSettings.OpeningBalanceLocked = true`); after locking, opening balance posting for that branch shall be rejected with `INVENTORY.OPENING_BALANCE_LOCKED` (409). | P0 | BRQ-04 | US-04-09 |
 | FR-04-034 | The system shall import an opening balance file (CSV UTF-8 or XLSX, ≤ 5,000 data rows, ≤ 5 MB) into a draft opening balance document, validating every row and returning a row-level error report (row number, column, error code) without creating the draft when any row fails. | P0 | BRQ-04 | US-04-10 |
 | FR-04-035 | The system shall let a user with `inventory.adjustments.create` create a stock adjustment with one or more lines (batch or new-batch details, direction Increase/Decrease, quantity > 0, reason code from §8.4) and a note (mandatory for reason `Other`, ≥ 10 characters). | P0 | BRQ-04 | US-04-11 |
-| FR-04-036 | On submit the system shall compute adjustment value = Σ(abs(quantity) × batch UnitCost); when value ≤ `AdjustmentApprovalThresholdAmount` and no line concerns a controlled medicine, it shall post immediately (`AdjustmentIncrease`/`AdjustmentDecrease` movements, status `Posted`); otherwise it shall set status `PendingApproval` and emit `Inventory.InventoryDocumentPendingApproval.v1`. | P0 | BRQ-04 | US-04-11 |
+| FR-04-036 | On submit the system shall compute adjustment value = Σ(abs(quantity) × batch UnitCost); when value ≤ `AdjustmentApprovalThresholdAmount` and no line concerns a controlled medicine, adds a new batch with a doubtful cost (BR-04-034) or makes expired stock sellable (BR-04-035), it shall post immediately (`AdjustmentIncrease`/`AdjustmentDecrease` movements, status `Posted`); otherwise it shall set status `PendingApproval` and emit `Inventory.InventoryDocumentPendingApproval.v1` (amended 2026-12-27, owner decision). | P0 | BRQ-04 | US-04-11 |
 | FR-04-037 | The system shall let a user with the matching approve permission, assigned to the document's branch, and different from the submitter (BR-G-28) approve a `PendingApproval` adjustment or write-off (posting it) or reject it with a mandatory reason (≥ 10 characters); self-approval shall return 403 `INVENTORY.SELF_APPROVAL_NOT_ALLOWED`. | P0 | BRQ-01 | US-04-12 |
 | FR-04-038 | The system shall support a reclassification adjustment (reason `Reclassification`) that, in one document, decreases a source batch and increases a target batch (existing or new) of the same medicine by the same quantity, used to correct batch number/expiry errors after the batch has movements. | P1 | BRQ-04 | US-04-11, US-04-14 |
 | FR-04-039 | The system shall let a user with `inventory.write-offs.create` create a write-off of type `Damaged` or `Expired` with lines per batch (quantity ≤ OnHand − Reserved, reason note, optional evidence file), applying the same threshold and approval rules as adjustments and posting `WriteOffDamaged` or `WriteOffExpired` movements. | P0 | BRQ-04 | US-04-13 |
 | FR-04-040 | The system shall accept `Expired` write-off lines only for batches with ExpiryDate ≤ branch business date (`INVENTORY.WRITE_OFF_NOT_EXPIRED`, 422) and shall prefill a draft expired write-off with every expired batch of the branch having `OnHand − Reserved > 0`. | P0 | BRQ-04 | US-04-13 |
-| FR-04-041 | The system shall allow direct correction of BatchNumber and ExpiryDate (with mandatory reason) only when the batch has exactly one movement (its originating inbound movement), has no destination batches, and is not referenced by an open transfer or stocktake; otherwise it shall return `INVENTORY.BATCH_METADATA_LOCKED` (409) and the user shall use a reclassification adjustment. | P1 | BRQ-04 | US-04-14 |
+| FR-04-041 | The system shall allow direct correction of BatchNumber and ExpiryDate (with mandatory reason) only when the batch has exactly one movement (its originating inbound movement), has no destination batches, and is not referenced by an open transfer or stocktake; otherwise it shall return `INVENTORY.BATCH_METADATA_LOCKED` (409) and the user shall use a reclassification adjustment. A correction that would give an expired batch a date that is not expired shall return `INVENTORY.EXPIRED_BATCH_NEEDS_ADJUSTMENT` (409, BR-04-035; amended 2026-12-27, owner decision). | P1 | BRQ-04 | US-04-14 |
 | FR-04-042 | The system shall let a user holding both `inventory.batches.update-metadata` and `catalog.prices.update` set or clear `Batch.SellingPriceOverride` (per pack, `numeric(19,4)`, > 0); the FEFO contract shall return the override on each allocation and SPEC-06 shall price an allocation at the override when set (BR-04-012). | P1 | BRQ-07 | US-04-04, US-04-14 |
 | FR-04-043 | The `inventory.expiry-flagging` job shall run per branch at 00:05 branch local time and set status `Expired` for every batch with status `Active` or `Depleted` and ExpiryDate ≤ business date, emitting one `Inventory.BatchExpired.v1` per newly expired batch with OnHand > 0; reruns for the same branch and business date shall change nothing. (amended 2026-12-24: one job `inventory.expiry` runs every 30 minutes, also after midnight; it emits no `BatchExpired` event.) | P0 | BRQ-11 | US-04-15 |
 | FR-04-044 | The `inventory.near-expiry-scan` job shall run per branch at 06:00 branch local time and emit one aggregated `Inventory.BatchNearExpiryDetected.v1` per branch listing batches with OnHand > 0, status not `Expired`, and business date < ExpiryDate ≤ business date + `NearExpiryThresholdDays`, flagging batches that entered the window since the last successful run. (amended 2026-12-24: part of `inventory.expiry`; after 06:00 it notifies about batches that were never reported before, at most once per type, branch and business date, and publishes `NotificationRequested` instead of the event.) | P0 | BRQ-11 | US-04-15 |
@@ -321,7 +338,7 @@ This catalog consolidates the business requirements (BRQ), global business rules
 | FR-05-016 | The system shall post a Draft goods receipt in a single database transaction that: re-validates it, assigns a gapless number `{BranchCode}-RCV-{YYYY}-{NNNNNN}`, sets status Posted, invokes the SPEC-04 Inventory receipt contract for every line (creating or incrementing a batch and appending one `Receipt` stock movement per line with `SourceDocumentType = GoodsReceipt` and the line id), updates linked purchase-order lines, writes audit entries, and enqueues the outbox event `procurement.goods-receipt.posted`. | P0 | BRQ-04, BRQ-05, BRQ-06 | US-05-06 |
 | FR-05-017 | The system shall add a receipt line's base units to an existing batch only when organization, branch, medicine, normalized batch number (trimmed, upper-case), expiry date, unit cost (4 decimals), and supplier are all equal and that batch's status is Active or Depleted (a Depleted batch becomes Active); otherwise it shall create a new batch. | P0 | BRQ-04 | US-05-06 |
 | FR-05-018 | The system shall create each new batch with the receipt's supplier as `Batch.SupplierId`, the line's effective unit cost as `Batch.UnitCost`, and status Active, and shall reject a line whose merge key matches a Quarantined batch with `PROCUREMENT.BATCH_QUARANTINED`. | P0 | BRQ-04, BRQ-05 | US-05-06 |
-| FR-05-019 | The system shall, on posting, update each received medicine's reference `LastPurchaseCost` to the effective unit cost per base unit of the last line for that medicine in the receipt, through the SPEC-03 catalog contract in the same transaction. | P1 | BRQ-03, BRQ-06 | US-05-06 |
+| FR-05-019 | The system shall, on posting, update each received medicine's reference `LastPurchaseCost` to the effective unit cost per base unit of the last line for that medicine in the receipt whose effective unit cost is above 0, through the SPEC-03 catalog contract in the same transaction. Free lines (bonus only, or 100% discount) shall not change it (amended 2026-12-27, owner decision). | P1 | BRQ-03, BRQ-06 | US-05-06 |
 | FR-05-020 | The system shall require an `Idempotency-Key` header on goods receipt posting; a retry with the same key and same request hash shall return the original response without creating additional movements, batches, or numbers; the same key with a different request hash shall return 422 `COMMON.IDEMPOTENCY_KEY_REUSED`. | P0 | BRQ-05 | US-05-06 |
 | FR-05-021 | The system shall lock the goods receipt row before posting so that, of concurrent posting requests for the same receipt with different idempotency keys, exactly one succeeds and the others receive 409 `PROCUREMENT.RECEIPT_NOT_DRAFT`. | P0 | BRQ-05 | US-05-06 |
 | FR-05-022 | The system shall roll back the entire posting (status, number, batches, balances, movements, PO quantities, audit, outbox) when any step fails, leaving the receipt Draft and no gap in the document sequence. | P0 | BRQ-05 | US-05-06 |

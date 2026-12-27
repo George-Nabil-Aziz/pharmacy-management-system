@@ -32,7 +32,7 @@
 | Priority | P0 |
 | Complexity | M |
 | Related Requirements | FR-04-028, FR-04-035, FR-04-036, FR-04-038 |
-| Related Business Rules | BR-G-05, BR-G-08, BR-G-16, BR-G-28, BR-04-013, BR-04-014, BR-04-015, BR-04-030, BR-04-031 |
+| Related Business Rules | BR-G-05, BR-G-08, BR-G-16, BR-G-28, BR-04-013, BR-04-014, BR-04-015, BR-04-030, BR-04-031, BR-04-034, BR-04-035 |
 | Dependencies | US-04-03, US-04-06 |
 
 ## User Story
@@ -85,6 +85,16 @@ Corrects discrepancies (counting errors, losses, found stock) under control (BR-
 - **When** each attempts to create or submit
 - **Then** the responses are 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED`, and 404 `COMMON.NOT_FOUND`
 
+### US-04-11-AC9: Found stock with a doubtful cost requires approval (amended 2026-12-27, owner decision)
+- **Given** a medicine with last purchase cost 5.0000 and a draft of any value that adds a new batch with unit cost 0 or 4.9999
+- **When** it is submitted
+- **Then** status becomes `PendingApproval`; with 5.0000, or without a typed cost, it posts; without a known last purchase cost only a cost of 0, typed or missing, needs approval
+
+### US-04-11-AC10: Making expired stock sellable requires approval (amended 2026-12-27, owner decision)
+- **Given** a batch whose expiry date is the business date of the branch, or earlier, and a draft of any value that reclassifies it to a later date than the business date, or that decreases it and adds the same medicine to a batch that has not expired
+- **When** it is submitted
+- **Then** status becomes `PendingApproval` and the submitter cannot approve it; a reclassification of a batch that expires tomorrow, or to a date that has expired too, follows the other rules
+
 ## Validation Rules
 - VR-04-001, VR-04-009, VR-04-010, VR-04-012, VR-04-013; new-batch fields VR-04-002..006.
 
@@ -115,3 +125,5 @@ Corrects discrepancies (counting errors, losses, found stock) under control (BR-
 | TS-04-080 | Integration | FoundStock creates new batch via inbound contract | US-04-11-AC6 |
 | TS-04-081 | Integration | Reclassification pair posts both movements; unequal pair rejected | US-04-11-AC7 |
 | TS-04-082 | API | 403 permission, 403 branch (CS-07), 404 other org (CS-08) | US-04-11-AC8 |
+| TS-04-194 | Integration | Found stock with cost 0, below, equal to and above the last purchase cost, and without a known one | US-04-11-AC9 |
+| TS-04-195 | Integration | Expired batch to a sellable date by reclassification or two lines; boundaries of the business date; time zone of the branch | US-04-11-AC10 |
