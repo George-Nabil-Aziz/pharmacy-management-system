@@ -5,10 +5,12 @@ using Pharmacy.Modules.Sales.Contracts;
 namespace Pharmacy.Modules.Finance.Infrastructure.Reports;
 
 /// <param name="BusinessDate">The date on which it was closed.</param>
+/// <param name="RefusedCounts">Counts before the closing that were refused because they differed too much and had no explanation (FR-06-024).</param>
 public sealed record CashSessionRef(
-    Guid Id, DateOnly BusinessDate, Guid CashierId, string CashierName, DateTimeOffset OpenedAt, DateTimeOffset ClosedAt, string ClosedByName, string ClosingType, string? VarianceNote)
+    Guid Id, DateOnly BusinessDate, Guid CashierId, string CashierName, DateTimeOffset OpenedAt, DateTimeOffset ClosedAt, string ClosedByName, string ClosingType, string? VarianceNote,
+    int RefusedCounts)
 {
-    internal static CashSessionRef Of(ClosedCashSession s) => new(s.Id, s.BusinessDate, s.CashierId, s.CashierName, s.OpenedAt, s.ClosedAt, s.ClosedByName, s.ClosingType, s.VarianceNote);
+    internal static CashSessionRef Of(ClosedCashSession s) => new(s.Id, s.BusinessDate, s.CashierId, s.CashierName, s.OpenedAt, s.ClosedAt, s.ClosedByName, s.ClosingType, s.VarianceNote, s.RefusedCounts);
 }
 
 /// <summary>A closed cash session, or the sums of all of them (without <paramref name="Session"/>).</summary>
@@ -34,6 +36,7 @@ public sealed class CashReconciliationReport(ReportRunner reports, ISalesReporti
         new("shortages", "Shortage", "العجز", r => r.Shortages),
         new("overages", "Overage", "الزيادة", r => r.Overages),
         new("varianceNote", "Note", "ملاحظة", r => r.Session?.VarianceNote),
+        new("refusedCounts", "Refused counts", "مرات العد المرفوضة", r => r.Session?.RefusedCounts),
         new("absVariance", "", "", r => Math.Abs(r.Variance), SortOnly: true),
     ]);
 

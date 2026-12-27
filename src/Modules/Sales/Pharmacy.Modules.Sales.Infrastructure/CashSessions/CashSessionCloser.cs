@@ -61,6 +61,7 @@ public sealed class CashSessionCloser(Db db, TimeProvider clock, CashLedger ledg
             var aboveTolerance = CashRules.IsAboveTolerance(variance, tolerance);
             if (aboveTolerance && note is null)
             {
+                await RecordRefusedAsync(s, actor, session, input.CountedCash.Value, forced, request);
                 return Result<CashSessionView>.Failure(NoteRequired);
             }
 
@@ -87,5 +88,24 @@ public sealed class CashSessionCloser(Db db, TimeProvider clock, CashLedger ledg
 
             return Result<CashSessionView>.Success((await CashSessionView.FindAsync(s, actor.OrganizationId, branchId, sessionId))!);
         }, ct);
+    }
+
+    /// <summary>
+    /// Otherwise somebody could try amounts until one is accepted, and nobody would know. Under the lock of the session, so the
+    /// number of a closed session never changes. The expected cash is not in the audit entry: a manager who still has to count
+    /// the own drawer may read the audit log.
+    /// </summary>
+    private async Task RecordRefusedAsync(DbSession s, Actor actor, LockedCashSession session, decimal countedCash, bool forced, IdempotentRequest request)
+    {
+        var recorded = await s.ExecuteAsync("""
+            INSERT INTO sales.refused_cash_counts (id, organization_id, branch_id, cash_session_id, counted_cash, counted_at, counted_by, idempotency_key, request_hash)
+            VALUES (@id, @o, @b, @session, @counted, @now, @u, @key, @hash) ON CONFLICT ON CONSTRAINT uq_refused_cash_counts_request DO NOTHING
+            """, ("id", Guid.CreateVersion7()), ("o", actor.OrganizationId), ("b", session.BranchId), ("session", session.Id), ("counted", countedCash), ("now", clock.GetUtcNow()), ("u", actor.UserId),
+            ("key", request.Key), ("hash", request.Hash));
+        if (recorded > 0)
+        {
+            await s.AuditAsync(actor, "SALES.CASH_COUNT_REFUSED", "CashSession", session.Id, after: new { cashierId = session.UserId, countedCash, forced }, branchId: session.BranchId);
+            s.CommitFailure();
+        }
     }
 }

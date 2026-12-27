@@ -30,7 +30,7 @@ public sealed class Db(string connectionString)
 
     /// <summary>
     /// Runs one business operation in a transaction: commits when it returns success, rolls everything back when it
-    /// returns a failure or throws (BR-G-19). Lock waits are limited to 3 seconds. After a deadlock the whole operation runs
+    /// returns a failure or throws (BR-G-19), unless it asked for <see cref="DbSession.CommitFailure"/>. Lock waits are limited to 3 seconds. After a deadlock the whole operation runs
     /// again, at most twice (DATABASE-DESIGN §8.4), so it must have no effect outside its session.
     /// </summary>
     public async Task<Result<T>> TransactAsync<T>(Func<DbSession, Task<Result<T>>> operation, CancellationToken cancellationToken = default)
@@ -57,7 +57,7 @@ public sealed class Db(string connectionString)
         var session = new DbSession(connection, transaction, ownsConnection: false, cancellationToken);
         await session.ExecuteAsync("SET LOCAL lock_timeout = '3s'");
         var result = await operation(session);
-        if (result.IsSuccess)
+        if (result.IsSuccess || session.CommitsFailure)
         {
             await transaction.CommitAsync(cancellationToken);
         }
@@ -99,12 +99,20 @@ public sealed class DbSession : IAsyncDisposable
 
     public CancellationToken Ct { get; }
 
+    internal bool CommitsFailure { get; private set; }
+
     /// <summary>Joins the transaction another module opened; the caller keeps control of commit and rollback.</summary>
     public static DbSession Join(DbTransaction transaction, CancellationToken cancellationToken)
     {
         var npgsql = (NpgsqlTransaction)transaction;
         return new DbSession(npgsql.Connection!, npgsql, ownsConnection: false, cancellationToken);
     }
+
+    /// <summary>
+    /// Commits what was written although the operation returns a failure: for a refusal that has to be recorded. The operation
+    /// must have written nothing but that record. The Idempotency-Key is not used up.
+    /// </summary>
+    public void CommitFailure() => CommitsFailure = true;
 
     public async Task<int> ExecuteAsync(string sql, params (string Name, object? Value)[] parameters)
     {

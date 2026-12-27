@@ -76,6 +76,7 @@
     "expectedCash": "النقدية المتوقعة",
     "countedCash": "النقدية بعد العد",
     "variance": "الفرق",
+    "refusedCounts": "مرات العد المرفوضة",
     "note": "تفسير الفرق",
     "shortages": "إجمالي العجز",
     "overages": "إجمالي الزيادة",

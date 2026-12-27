@@ -63,6 +63,7 @@ export function ReportView({ branchId, report, readAt }: { branchId: string; rep
             </Line>
           </>
         )}
+        {session.refusedCounts > 0 && <Line label={t('refusedCounts')}>{formatNumber(session.refusedCounts, format)}</Line>}
         {closing?.varianceNote && (
           <Line label={t('varianceNote')}>
             <bdi>{closing.varianceNote}</bdi>

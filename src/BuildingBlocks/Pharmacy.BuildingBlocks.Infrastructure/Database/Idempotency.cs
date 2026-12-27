@@ -16,7 +16,7 @@ namespace Pharmacy.BuildingBlocks.Infrastructure.Database;
 /// wait until the first transaction ends. If it commits they replay its result; if it rolls back the next one runs the
 /// operation. A wait longer than the lock timeout of 3 seconds gives 503, and the client may retry with the same key.
 /// </para>
-/// <para>Failures and exceptions roll the record back as well, so a failed attempt never blocks a later one.</para>
+/// <para>Failures and exceptions roll the record back as well, so a failed attempt never blocks a later one. A failure that is committed (<see cref="DbSession.CommitFailure"/>) deletes it.</para>
 /// </summary>
 public static class Idempotency
 {
@@ -59,6 +59,11 @@ public static class Idempotency
             {
                 await s.ExecuteAsync("UPDATE platform.idempotency_records SET response = @r::jsonb WHERE organization_id = @o AND user_id = @u AND key = @k",
                     ("r", JsonSerializer.Serialize(result.Value, Json)), ("o", request.OrganizationId), ("u", request.UserId), ("k", request.Key));
+            }
+            else if (s.CommitsFailure)
+            {
+                await s.ExecuteAsync("DELETE FROM platform.idempotency_records WHERE organization_id = @o AND user_id = @u AND key = @k",
+                    ("o", request.OrganizationId), ("u", request.UserId), ("k", request.Key));
             }
 
             return result;

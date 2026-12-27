@@ -89,6 +89,79 @@ public sealed class CashSessionClosingTests(TestPharmacy pharmacy) : IClassFixtu
         parameters.GetProperty("cashierName").GetString().Should().Be("Test CASHIER");
     }
 
+    private Task<long> RefusedCountsAsync(CashDrawer drawer) => pharmacy.AuditCountAsync("SALES.CASH_COUNT_REFUSED", drawer.Id);
+
+    [Fact] // US-06-10-AC8, FR-06-024, TS-06-179
+    public async Task Every_refused_count_is_recorded_and_shown_to_the_manager()
+    {
+        var manager = await ManagerAsync();
+        var drawer = await BusyDrawerAsync(manager);
+        var before = (await drawer.User.GetAsync(drawer.Url)).Text;
+
+        var refused = await drawer.CloseAsync(1800.00m);
+        (await drawer.CloseAsync(1821.02m)).Code.Should().Be("SALES.VARIANCE_REASON_REQUIRED", "5.01 is above the tolerance");
+        refused.Text.Should().NotContainAny("26.03", "1826", "1800", "refusedCounts");
+
+        // Not a count of this drawer, or no count at all.
+        (await drawer.CloseAsync(1800.00m, "abc")).Status.Should().Be(400);
+        (await drawer.CloseAsync(1800.00m, denominations: new[] { new { denomination = 200, count = 1 } })).Code.Should().Be("SALES.CASH_COUNT_INVALID");
+        (await drawer.CloseAsync(1800.00m, by: await CashierAsync())).Code.Should().Be("SALES.CASH_SESSION_NOT_OWNED");
+        (await drawer.CloseAsync(1800.00m, by: await pharmacy.UserAsync(SystemRoles.Accountant))).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+
+        (await StatusAsync(drawer)).Should().Be("Open");
+        (await RefusedCountsAsync(drawer)).Should().Be(2);
+        var entries = await pharmacy.ScalarAsync<string>(
+            "SELECT string_agg(after_json::text, ' ' ORDER BY occurred_at) FROM platform.audit_logs WHERE action = 'SALES.CASH_COUNT_REFUSED' AND entity_id = @s AND actor_user_id = @u AND branch_id = @b",
+            ("s", drawer.Id), ("u", drawer.User.Id), ("b", drawer.BranchId));
+        entries.Should().ContainAll("1800.00", "1821.02").And.NotContainAny("expected", "variance", "1826.03", "26.03");
+        (await manager.GetAsync(drawer.Url))["refusedCounts"].GetInt32().Should().Be(2);
+        (await manager.GetAsync($"{Sessions(drawer.BranchId)}?userId={drawer.User.Id}"))["items"][0].GetProperty("refusedCounts").GetInt32().Should().Be(2);
+        (await drawer.User.GetAsync(drawer.Url)).Text.Should().Be(before.Replace("\"refusedCounts\":0", "\"refusedCounts\":2", StringComparison.Ordinal), "nothing else is told to the cashier");
+
+        (await drawer.CloseAsync(1821.03m)).Status.Should().Be(200, "5.00 is within the tolerance");
+        (await drawer.CloseAsync(1.00m)).Code.Should().Be(NotOpen);
+
+        (await RefusedCountsAsync(drawer)).Should().Be(2);
+        (await manager.GetAsync($"{drawer.Url}/report"))["session"].GetProperty("refusedCounts").GetInt32().Should().Be(2);
+        foreach (var sql in new[] { "UPDATE sales.refused_cash_counts SET counted_cash = 1 WHERE cash_session_id = @s", "DELETE FROM sales.refused_cash_counts WHERE cash_session_id = @s" })
+        {
+            await FluentActions.Awaiting(() => pharmacy.ExecuteAsync(sql, ("s", drawer.Id))).Should().ThrowAsync<PostgresException>(sql);
+        }
+    }
+
+    [Fact] // US-06-10-AC8, API-DESIGN §9
+    public async Task A_repeated_refused_count_is_one_attempt_and_blocks_nothing()
+    {
+        var (manager, drawer, key) = (await ManagerAsync(), await OpenAsync(await CashierAsync(), 100), NewKey());
+        Task<ApiResponse> CountAsync(decimal countedCash) => drawer.User.PostAsync($"{drawer.Url}/close", new { countedCash }, key: key);
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => CountAsync(90)));
+
+        answers.Should().OnlyContain(a => a.Code == "SALES.VARIANCE_REASON_REQUIRED");
+        (await CountAsync(90)).Code.Should().Be("SALES.VARIANCE_REASON_REQUIRED");
+        (await RefusedCountsAsync(drawer)).Should().Be(1);
+        (await CountAsync(91)).Code.Should().Be("SALES.VARIANCE_REASON_REQUIRED");
+        (await RefusedCountsAsync(drawer)).Should().Be(2, "another amount is another attempt, also with the key of the first one");
+
+        // The count was right and a movement was missing: the same request closes the session now.
+        (await drawer.MoveAsync(manager, "CashOut", 10)).Status.Should().Be(201);
+        var closed = await CountAsync(90);
+        closed.Status.Should().Be(200, closed.Text);
+        closed["refusedCounts"].GetInt32().Should().Be(2);
+        (await CountAsync(90)).Text.Should().Be(closed.Text);
+    }
+
+    [Fact] // US-06-11-AC2, US-06-10-AC8
+    public async Task A_refused_count_of_a_forced_close_is_recorded_for_the_manager_who_counted()
+    {
+        var (manager, drawer) = (await ManagerAsync(), await OpenAsync(await CashierAsync(), 1250));
+
+        (await drawer.ForceCloseAsync(manager, 1200)).Code.Should().Be("SALES.VARIANCE_REASON_REQUIRED");
+
+        (await pharmacy.ScalarAsync<Guid>("SELECT actor_user_id FROM platform.audit_logs WHERE action = 'SALES.CASH_COUNT_REFUSED' AND entity_id = @s", ("s", drawer.Id))).Should().Be(manager.Id);
+        (await drawer.ForceCloseAsync(manager, 1200, varianceNote: "Drawer was left open"))["refusedCounts"].GetInt32().Should().Be(1);
+    }
+
     [Fact] // US-06-10-AC4, VR-06-024, TS-06-055
     public async Task The_denominations_must_match_the_counted_cash()
     {

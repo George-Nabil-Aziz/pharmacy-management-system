@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime, formatNumber } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useUrlFilters } from '../../lib/useUrlFilters';
 import type { Column } from '../../ui/DataTable';
@@ -38,6 +38,12 @@ export function CashDifferencesPage() {
     { header: t('cash.expectedCash'), sort: 'expectedCash', numeric: true, cell: (r) => <Amount value={r.expectedCash} />, total: <Amount value={totals.expectedCash} /> },
     { header: t('cash.countedCash'), sort: 'countedCash', numeric: true, cell: (r) => <Amount value={r.countedCash} />, total: <Amount value={totals.countedCash} /> },
     { header: t('cash.variance'), sort: 'absVariance', numeric: true, cell: (r) => <Variance value={r.variance} />, total: <Variance value={totals.variance} /> },
+    {
+      header: t('cash.refusedCounts'),
+      sort: 'refusedCounts',
+      numeric: true,
+      cell: ({ session }) => session !== undefined && session.refusedCounts > 0 && <bdi className="text-warning">{formatNumber(session.refusedCounts, format)}</bdi>,
+    },
     { header: t('cash.note'), cell: ({ session }) => <bdi>{session?.varianceNote}</bdi> },
   ];
   return (

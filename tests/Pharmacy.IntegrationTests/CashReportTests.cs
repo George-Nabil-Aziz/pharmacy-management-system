@@ -110,6 +110,8 @@ public sealed class CashReportTests(TestPharmacy pharmacy) : IClassFixture<TestP
         pharmacy.SetClock("2026-11-09T15:00:00");
         (await exact.CloseAsync(50)).Status.Should().Be(200);
         pharmacy.SetClock("2026-11-09T16:00:00");
+        (await short5.CloseAsync(700)).Code.Should().Be("SALES.VARIANCE_REASON_REQUIRED");
+        (await short5.CloseAsync(710)).Code.Should().Be("SALES.VARIANCE_REASON_REQUIRED");
         (await short5.CloseAsync(725)).Status.Should().Be(200);
         pharmacy.SetClock("2026-11-09T22:30:00"); // 00:30 in Cairo, the next day
         await night.CloseAsync(100);
@@ -118,6 +120,8 @@ public sealed class CashReportTests(TestPharmacy pharmacy) : IClassFixture<TestP
         var differences = await accountant.ReportAsync(day + "&nonZeroOnly=true&sort=-absVariance");
         Ids(differences).Should().Equal(short5.Id, over2.Id);
         differences.Items()[0].Numbers("expectedCash", "countedCash", "variance").Should().Equal(730, 725, -5);
+        differences.Items().Select(r => r.GetProperty("session").GetProperty("refusedCounts").GetInt32()).Should().Equal([2, 0], "US-06-10-AC8");
+        Ids(await accountant.ReportAsync(day + "&sort=-refusedCounts"))[0].Should().Be(short5.Id);
 
         var all = await accountant.ReportAsync(day);
         Ids(all).Should().Equal(over2.Id, exact.Id, short5.Id);
@@ -127,7 +131,7 @@ public sealed class CashReportTests(TestPharmacy pharmacy) : IClassFixture<TestP
 
         var csv = await accountant.CsvAsync(day + "&format=csv");
         csv[0].Should().NotContain("");
-        csv[^1].Should().Equal("Total", "", "", "", "", "", "1780.00", "1777.00", "-3.00", "-5.00", "2.00", "");
+        csv[^1].Should().Equal("Total", "", "", "", "", "", "1780.00", "1777.00", "-3.00", "-5.00", "2.00", "", "");
 
         static Guid[] Ids(ApiResponse report) => [.. report.Items().Select(r => r.GetProperty("session").GetProperty("id").GetGuid())];
     }

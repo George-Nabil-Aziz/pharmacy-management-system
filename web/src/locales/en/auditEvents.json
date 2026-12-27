@@ -103,6 +103,7 @@
   "PROCUREMENT.SUPPLIER_RETURN_POSTED": "Supplier return posted",
   "PROCUREMENT.SUPPLIER_UPDATED": "Supplier details changed",
   "SALES.CASH_SESSION_CLOSED": "Cash session closed",
+  "SALES.CASH_COUNT_REFUSED": "Count of a cash drawer refused",
   "SALES.CASH_SESSION_FORCE_CLOSED": "Cash session closed by a manager",
   "SALES.CASH_SESSION_OPENED": "Cash session opened",
   "SALES.DISCOUNT_OVERRIDE_APPROVED": "Extra discount approved",

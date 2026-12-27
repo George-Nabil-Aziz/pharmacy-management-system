@@ -76,6 +76,7 @@
     "expectedCash": "Expected cash",
     "countedCash": "Counted cash",
     "variance": "Difference",
+    "refusedCounts": "Refused counts",
     "note": "Explanation",
     "shortages": "Total missing",
     "overages": "Total too much",

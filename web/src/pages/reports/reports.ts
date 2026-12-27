@@ -65,7 +65,7 @@ export interface Profit {
 }
 
 export interface CashDifference {
-  session?: { id: string; businessDate: string; cashierName: string; openedAt: string; closedAt: string; closedByName: string; varianceNote: string | null };
+  session?: { id: string; businessDate: string; cashierName: string; openedAt: string; closedAt: string; closedByName: string; varianceNote: string | null; refusedCounts: number };
   expectedCash: number;
   countedCash: number;
   /** Counted minus expected: negative when cash is missing. */
