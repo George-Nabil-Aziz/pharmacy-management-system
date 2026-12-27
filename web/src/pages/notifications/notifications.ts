@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../api/client';
 import { formatDate, formatMoney, formatNumber } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
+import { useMedicineNames } from '../../lib/useMedicineNames';
 
 export interface Notification {
   id: string;
@@ -60,12 +61,15 @@ const DATES = ['businessDate'];
 export function useNotificationText() {
   const { t } = useTranslation('notifications');
   const format = useFormatSettings();
+  const nameOf = useMedicineNames();
+  const nameOfMedicine = ({ en, ar }: { en: string; ar: string | null }) => nameOf({ tradeNameEn: en, tradeNameAr: ar }).primary;
   const show = (name: string, value: unknown) => {
     if (value === null || value === undefined) return '';
     if (DATES.includes(name)) return formatDate(String(value), format);
     if (MONEY.includes(name)) return formatMoney(Number(value), format);
     if (typeof value === 'number') return formatNumber(value, format);
-    return `\u2068${String(value)}\u2069`; // keeps an English medicine name in one piece inside Arabic text
+    const text = name === 'medicineName' ? nameOfMedicine(value as { en: string; ar: string | null }) : String(value);
+    return `\u2068${text}\u2069`; // keeps an English medicine name in one piece inside Arabic text
   };
   return (n: Notification) => {
     const values = Object.fromEntries(Object.entries(n.parameters).map(([name, value]) => [name, show(name, value)]));
