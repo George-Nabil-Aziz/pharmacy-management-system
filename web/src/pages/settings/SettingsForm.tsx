@@ -19,9 +19,14 @@ interface Props {
   level: 'Organization' | 'Branch';
   canEdit: boolean;
   onSaved: (settings: Versioned<{ items: Setting[] }>) => void;
-  onReload: () => Promise<unknown>;
+  /** Gives the newest settings, or the old ones when the server does not answer. */
+  onReload: () => Promise<Reread>;
   /** Makes a branch follow the organization again. */
-  onRemove?: (key: string) => Promise<unknown>;
+  onRemove?: (key: string) => Promise<Reread>;
+}
+
+interface Reread {
+  data?: Versioned<unknown>;
 }
 
 const without = <T,>(all: Record<string, T>, key: string) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== key));
@@ -31,6 +36,8 @@ export function SettingsForm({ settings, definitions, path, level, canEdit, onSa
   const { t } = useTranslation('settings');
   const format = useFormatSettings();
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  /** The version that the drafts change. Other parts of the page read the settings again at any time, which must not hide somebody else's change. */
+  const [base, setBase] = useState(settings.etag);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<unknown>(null);
   const [state, setState] = useState<'idle' | 'busy' | 'saved'>('idle');
@@ -41,6 +48,7 @@ export function SettingsForm({ settings, definitions, path, level, canEdit, onSa
     setState('idle');
     const saved = toDraft(settings.data.items.find((i) => i.key === key)!.value);
     setErrors((all) => without(all, key));
+    if (changed === 0) setBase(settings.etag);
     setDrafts((all) => (JSON.stringify(saved) === JSON.stringify(draft) ? without(all, key) : { ...all, [key]: draft }));
   };
 
@@ -71,14 +79,14 @@ export function SettingsForm({ settings, definitions, path, level, canEdit, onSa
       return;
     }
     void run(async () => {
-      onSaved(await apiFetchWithEtag(path, { method: 'PATCH', body: { values }, ifMatch: settings.etag ?? undefined }));
+      onSaved(await apiFetchWithEtag(path, { method: 'PATCH', body: { values }, ifMatch: base ?? undefined }));
       setDrafts({});
     });
   };
 
   const remove = (key: string) =>
     run(async () => {
-      await onRemove!(key);
+      setBase((await onRemove!(key)).data?.etag ?? base);
       setDrafts((all) => without(all, key));
     });
 
@@ -89,7 +97,7 @@ export function SettingsForm({ settings, definitions, path, level, canEdit, onSa
   };
 
   const reload = async () => {
-    await onReload();
+    setBase((await onReload()).data?.etag ?? base);
     setFailure(null);
   };
 

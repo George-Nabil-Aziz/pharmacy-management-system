@@ -98,6 +98,22 @@ public sealed class JobSchedulerTests(PostgreSqlFixture db) : IClassFixture<Post
         await act.Should().NotThrowAsync();
     }
 
+    [Fact] // the clock of a server can be wrong for a while, for example after its battery died
+    public async Task A_job_that_ran_while_the_clock_was_ahead_runs_again_after_the_correction()
+    {
+        var job = new CountingJob("test.clock-" + Guid.NewGuid().ToString("N"), TimeSpan.FromMinutes(30));
+        var (scheduler, clock) = Create(job);
+        var right = clock.Now;
+        clock.Now = right.AddYears(3);
+        await scheduler.RunDueJobsAsync();
+
+        clock.Now = right;
+        await scheduler.RunDueJobsAsync();
+        await scheduler.RunDueJobsAsync(); // not due yet
+
+        job.Runs.Should().Be(2);
+    }
+
     private sealed class BrokenStore : IJobRunStore
     {
         public TaskCompletionSource Called { get; } = new();

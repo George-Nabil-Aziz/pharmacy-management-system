@@ -55,6 +55,18 @@ public sealed class PrescriptionAttachmentsTests(TestPharmacy pharmacy) : IClass
         (await pharmacy.AuditCountAsync("PRESCRIPTIONS.ATTACHMENT_VIEWED", prescription.Id)).Should().Be(1);
     }
 
+    [Fact] // DATABASE-DESIGN §8.4: the second attempt must store the whole picture again
+    public async Task A_picture_is_complete_when_the_upload_was_repeated_after_a_deadlock()
+    {
+        var url = Url(await pharmacy.PrescriptionAsync());
+        ApiResponse uploaded = null!;
+        await pharmacy.DuringAsync("prescriptions.prescription_attachments", Faults.Deadlock(1), async () => uploaded = await pharmacy.Owner.UploadAsync(url, Jpeg));
+
+        uploaded.Status.Should().Be(201, uploaded.Text);
+        using var opened = await OpenAsync(pharmacy.Owner, Content(url, uploaded));
+        (await opened.Content.ReadAsByteArrayAsync()).Should().Equal(Jpeg);
+    }
+
     [Fact] // US-08-05-AC4, AC5, TS-08-025, TS-08-026, SEC-I-06
     public async Task Refused_files_are_not_stored()
     {

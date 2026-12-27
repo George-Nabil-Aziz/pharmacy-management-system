@@ -397,6 +397,7 @@ Implements NFR-G-10, NFR-01-011, SPEC-07 NFR-07-008.
 | Typed sensitivity | DTO properties marked `[Sensitive]` or `[PersonalData]` are masked by a destructuring policy (masked e-mail, last 4 digits of phone) |
 | Exceptions | EF exception messages may contain parameter values: sensitive data logging disabled in all non-local environments; Npgsql parameter logging off |
 | Verification | A log-scanning test runs on the full integration suite and fails on known sensitive fixture values (SPEC-07 §18) |
+| Web server (2026-12-27) | The access log of Caddy leaves out everything after the `?` of an address: it would hold searched names and telephone numbers of patients and the keys of e-mailed links |
 | Audit vs logs | Audit records live in the database (with hashed medical values), not in application logs |
 
 ---
@@ -424,6 +425,8 @@ Notes: Vite builds are configured to emit no inline scripts; the pre-paint langu
 ### 10.2 Client-side rules
 
 Access token in memory only (Zustand, not persisted); patient, prescription and token data never written to `localStorage`/`sessionStorage`; POS cart persistence in `sessionStorage` contains medicine ids, quantities and prices only, plus a patient id when linked (no names or medical data); all caches and stores cleared on logout and on `sessionRevoked`; no third-party scripts, analytics or fonts from external origins in v1.
+
+**Signing out (2026-12-27).** When the server cannot be reached, the refresh cookie survives a sign-out, because only the server can delete it. The browser then keeps the mark `pms-signing-out` (no data of the user) in `localStorage`: the next page load repeats the sign-out and never continues the session; signing in removes the mark. After signing in, the page that was open before is opened again only for the same user.
 
 ---
 

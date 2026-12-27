@@ -53,7 +53,19 @@ public sealed partial record SettingDefinition(
     public bool AllowsBranch => Scope is SettingScope.Branch or SettingScope.OrgWithBranchOverride;
 
     /// <summary>Checks the type and the constraints of a value.</summary>
-    public bool IsValid(JsonElement value) => Type switch
+    public bool IsValid(JsonElement value)
+    {
+        try
+        {
+            return Matches(value);
+        }
+        catch (InvalidOperationException)
+        {
+            return false; // half of a surrogate pair ("\ud800"): the text is only decoded now
+        }
+    }
+
+    private bool Matches(JsonElement value) => Type switch
     {
         SettingType.Boolean => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
         SettingType.WholeNumber => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var whole) && InRange(whole),

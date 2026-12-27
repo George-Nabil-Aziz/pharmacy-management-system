@@ -22,7 +22,8 @@ public sealed partial class JobScheduler(IEnumerable<IBackgroundJob> jobs, IJobR
         {
             var now = clock.GetUtcNow();
             var last = await store.LastStartedAsync(job.Name, cancellationToken);
-            if (last is not null && now - last.Value < job.Interval)
+            // A start in the future comes from a clock that was wrong then. Waiting for that moment would stop the job until then.
+            if (last <= now && now - last.Value < job.Interval)
             {
                 continue;
             }

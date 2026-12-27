@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch } from '../../api/client';
-import { clearSession, useSession } from '../../auth/session';
+import { signOutEverywhere } from '../../auth/actions';
+import { useSession } from '../../auth/session';
 import { Button, ButtonLink } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { PageHeader } from '../../ui/PageHeader';
@@ -42,10 +42,7 @@ export function AccountPage() {
           confirmLabel={t('account.signOutEverywhere')}
           danger
           onClose={() => setSigningOut(false)}
-          onConfirm={async () => {
-            await apiFetch('/auth/logout-all', { method: 'POST' });
-            clearSession();
-          }}
+          onConfirm={signOutEverywhere}
         >
           <p>{t('account.signOutHelp')}</p>
         </ConfirmDialog>

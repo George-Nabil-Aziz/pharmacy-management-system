@@ -137,6 +137,17 @@ describe('registration', () => {
     });
   });
 
+  it('asks before typed items are lost', async () => {
+    await start();
+    await userEvent.type(screen.getByLabelText('Dose'), '500 mg');
+    await userEvent.click(screen.getByRole('link', { name: 'Cancel' }));
+    await userEvent.click(await dialog().findByRole('button', { name: 'Stay on this page' }));
+    expect(screen.getByLabelText('Dose')).toHaveValue('500 mg');
+    await userEvent.click(screen.getByRole('link', { name: 'Cancel' }));
+    await userEvent.click(await dialog().findByRole('button', { name: 'Leave without saving' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/b/b1/prescriptions'));
+  });
+
   // US-08-03-AC2, US-08-04-AC2, US-08-04-AC3
   it('registers a new prescriber and a medicine that is only a text', async () => {
     await start('ar');
