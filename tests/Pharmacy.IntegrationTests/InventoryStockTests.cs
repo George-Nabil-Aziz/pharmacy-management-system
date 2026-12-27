@@ -56,6 +56,21 @@ public sealed class InventoryStockTests(TestPharmacy pharmacy) : InventoryTest(p
         (await cashier.GetAsync($"{Url}/stock?sort=-onHandValue")).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
     }
 
+    [Fact] // US-04-07-AC4, US-04-26: values are rounded for each batch, so that the overview and the value report agree
+    public async Task The_value_in_the_overview_is_that_of_the_report()
+    {
+        var name = Unique("Rounding");
+        var medicine = (await Pharmacy.MedicineAsync(new { tradeNameEn = name })).Id;
+        await Pharmacy.BatchAsync(medicine, 1, cost: 1.0040m);
+        await Pharmacy.BatchAsync(medicine, 1, cost: 2.0040m);
+
+        var row = Items(await Pharmacy.Owner.GetAsync($"{Url}/stock?search={name}")).Single();
+
+        var valuation = await Pharmacy.Owner.GetAsync($"{Url}/valuation");
+        var reported = valuation["items"].EnumerateArray().Single(i => i.GetProperty("medicine").GetProperty("id").GetGuid() == medicine).GetProperty("value").GetDecimal();
+        (row.GetProperty("onHandValue").GetDecimal(), reported).Should().Be((3.00m, 3.00m));
+    }
+
     [Fact] // US-04-07-AC5, US-02-10-AC4, TS-04-052, TS-02-055 (another organization: D-03; one figure for all branches: D-17)
     public async Task Stock_is_visible_with_the_permission_and_in_the_own_branches_only()
     {

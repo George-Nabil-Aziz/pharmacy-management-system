@@ -70,7 +70,7 @@ public sealed class StockOverview(Db db, StockContexts contexts, ISettingsReader
         var medicines = await catalog.GetMedicinesAsync(actor.OrganizationId, null, [.. page.Select(r => r.MedicineId)], null, ct);
         return Result<Page<MedicineStockView>>.Success(new Page<MedicineStockView>(
             [.. page.Select(r => new MedicineStockView(MedicineName.Of(medicines[r.MedicineId]), r.OnHand, r.Reserved, r.Sellable, r.NearExpiry, r.Expired, r.Quarantined, r.EarliestExpiry, reorder.GetValueOrDefault(r.MedicineId)?.Min, IsLow(r),
-                withCosts ? Money.Of(r.Value).RoundToDocument().Amount : null))], paging.Value.Number, paging.Value.Size, rows.Count));
+                withCosts ? r.Value : null))], paging.Value.Number, paging.Value.Size, rows.Count));
     }
 
     private async Task<List<Row>> ReadAsync(Actor actor, Guid branchId, CancellationToken ct)
@@ -85,7 +85,7 @@ public sealed class StockOverview(Db db, StockContexts contexts, ISettingsReader
                 COALESCE(sum(l.on_hand) FILTER (WHERE b.quarantined_at IS NULL AND b.expiry_date <= @today), 0),
                 COALESCE(sum(l.on_hand) FILTER (WHERE b.quarantined_at IS NOT NULL), 0),
                 min(b.expiry_date) FILTER (WHERE {InventoryAllocation.IsSellable}) AS earliest,
-                sum(l.on_hand * b.unit_cost)
+                sum(round(l.on_hand * b.unit_cost, 2)) -- for each batch, as in the valuation
             FROM inventory.batches b JOIN inventory.batch_balances l ON l.batch_id = b.id
             WHERE b.organization_id = @o AND b.branch_id = @b GROUP BY b.medicine_id
             """, r => new Row(r.GetGuid(0), r.GetInt64(1), r.GetInt64(2), r.GetInt64(3), r.GetInt64(4), r.GetInt64(5), r.GetInt64(6), r.Get<DateOnly?>("earliest"), r.GetDecimal(8)),
