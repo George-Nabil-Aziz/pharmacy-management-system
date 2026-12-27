@@ -268,7 +268,7 @@ describe('low stock and levels', () => {
     const rows = within(await screen.findByRole('table', { name: 'Low stock' })).getAllByRole('row');
     expect(cells(rows[1]).slice(1)).toEqual(['18', '30', '120', '102', '6', '24/12/2026 10:00 AM']);
     expect(cells(rows[2])).toEqual(['Brufen', '18', '30', '—', '—', '—', 'Just now']);
-    expect(screen.queryByRole('button', { name: /Change the levels/ })).not.toBeInTheDocument(); // US-04-16-AC7
+    expect(screen.queryByRole('button', { name: /Change levels/ })).not.toBeInTheDocument(); // US-04-16-AC7
   });
 
   // US-04-16-AC1
@@ -278,7 +278,7 @@ describe('low stock and levels', () => {
     api.on(settings, () => page([setting]));
     api.on(put, () => ({ status: 400, body: { code: 'COMMON.VALIDATION_FAILED', errors: { minQuantity: ['INVENTORY.REORDER_SETTING_INVALID'] } } }));
     openAs(`${PAGE}/low-stock`, keeper);
-    await userEvent.click(await screen.findByRole('button', { name: 'Change the levels of Panadol Extra' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Change levels of Panadol Extra' }));
     const minimum = await screen.findByLabelText('Minimum (units)');
     expect(lastQuery(settings)).toEqual({ medicineId: 'm1' });
     expect(minimum).toHaveValue('30');

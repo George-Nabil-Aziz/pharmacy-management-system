@@ -114,7 +114,7 @@
     "help": "The minimum and maximum of each medicine in units, not packs. A medicine without levels uses the minimum from its own page.",
     "empty": "No medicine has levels yet.",
     "set": "Set levels",
-    "changeOf": "Change the levels of {{name}}",
+    "changeOf": "Change levels of {{name}}",
     "min": "Minimum",
     "max": "Maximum",
     "minUnits": "Minimum (units)",

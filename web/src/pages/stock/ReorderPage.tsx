@@ -43,7 +43,7 @@ export function ReorderPage() {
     const label = names(s.medicine).primary;
     return (
       <Button variant="quiet" aria-label={t('reorder.changeOf', { name: label })} onClick={() => setOpen({ medicine: { id: s.medicine.id, label } })}>
-        {t('common:edit')}
+        {t('low.change')}
       </Button>
     );
   };

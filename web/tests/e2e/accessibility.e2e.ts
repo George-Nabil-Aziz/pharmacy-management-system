@@ -3,9 +3,11 @@ import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
 import { otherPages } from './otherPages.ts';
 import { pages } from './pages.ts';
-import { address, expect, test, type Journey } from './pharmacy.ts';
+import { address, expect, ownerToken, test, type Journey } from './pharmacy.ts';
 
 // WCAG 2.2 AA in a real browser (T-9.3): axe with the real layout and colours, and what it cannot see: the keyboard.
+test.describe.configure({ mode: 'parallel' }); // the longest journeys; none depends on another
+
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
 async function audit(page: Page): Promise<string[]> {
@@ -70,14 +72,14 @@ test('the pages of sales, patients, prescriptions, cash and reports', async ({ j
   expect((await check(journey, page, await otherPages(owner.token), ['light', 'dark'])).join('\n')).toBe('');
 });
 
-test('the same pages on a phone', async ({ journey, page }) => {
-  test.setTimeout(300_000);
-  await page.setViewportSize({ width: 375, height: 812 });
-  const owner = await journey.user('OWNER');
-  await journey.signIn(owner.email);
-  const list = { ...(await pages()), ...(await otherPages(owner.token)) };
-  expect((await check(journey, page, list, ['light'])).join('\n')).toBe('');
-});
+for (const [name, list] of Object.entries({ first: pages, second: async () => otherPages(await ownerToken()) })) {
+  test(`the same pages on a phone: the ${name} list`, async ({ journey, page }) => {
+    test.setTimeout(300_000);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await journey.signIn((await journey.user('OWNER')).email);
+    expect((await check(journey, page, await list(), ['light'])).join('\n')).toBe('');
+  });
+}
 
 test('the pages before the sign-in', async ({ journey, page }) => {
   const found: string[] = [];
