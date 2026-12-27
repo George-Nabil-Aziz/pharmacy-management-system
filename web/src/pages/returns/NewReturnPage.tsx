@@ -19,6 +19,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { Section } from '../../ui/Section';
 import { cashKey, cashPage, useOwnSession } from '../cash/cash';
+import { isRefusal } from '../pos/pos';
 import { showExpiry } from '../receipts/receipts';
 import { salesKey, salesPage, salesPath } from '../sales/sales';
 import { RefundFields } from './RefundFields';
@@ -57,6 +58,8 @@ function ReturnForm({ branchId, saleId, sale }: { branchId: string; saleId: stri
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
+  /** A return that was sent and whose result is not known. It may only be sent again exactly like this, or it could be refunded twice. */
+  const [unknown, setUnknown] = useState<{ body: unknown; key: string } | null>(null);
 
   const rows = sale.lines.flatMap((l) => l.batches.map((b) => ({ ...l, ...b, id: b.allocationId })));
   const wrong = (row: (typeof rows)[number]) => {
@@ -93,17 +96,28 @@ function ReturnForm({ branchId, saleId, sale }: { branchId: string; saleId: stri
       saleId, cashSessionId: waits ? null : session.data?.id, lines, reason: reason.trim(), overrideReason: late ? overrideReason.trim() : null, refunds: waits ? null : refunds,
       approvalOverrideId: granted.approval ?? null, refundMethodOverrideId: granted.method ?? null,
     };
+    await post({ body, key: keyFor(body) }, granted);
+  };
+  const post = async (request: NonNullable<typeof unknown>, granted: typeof approvals) => {
     setBusy(true);
     setFailure(null);
     try {
-      const created = await apiFetch<SalesReturn>(returnsPath(branchId), { method: 'POST', body, idempotencyKey: keyFor(body) });
+      const created = await apiFetch<SalesReturn>(returnsPath(branchId), { method: 'POST', body: request.body, idempotencyKey: request.key });
       await Promise.all([salesKey(branchId), returnsKey(branchId), cashKey(branchId)].map((queryKey) => queries.invalidateQueries({ queryKey })));
       await navigate(`${returnsPage(branchId)}/${created.id}`, { state: { message: created.status === 'PendingApproval' ? 'waiting' : 'completed' } });
     } catch (error) {
+      if (!isRefusal(error, unknown !== null)) {
+        setUnknown(request);
+        return setFailure(error);
+      }
+      setUnknown(null);
       const required = error instanceof ApiError ? (error.extensions.requiredOverride as RequiredOverride | undefined) : undefined;
       if (hasCode(error, 'SALES.REFUND_METHOD_NOT_ALLOWED') && required && !granted.method) return setAsking({ kind: 'method', required });
       if (hasCode(error, 'SALES.OVERRIDE_INVALID')) setApprovals({}); // used up or too old: ask again
       setFailure(error);
+      // Somebody else can have returned something meanwhile: then other quantities are left and an approval needs another hash.
+      void queries.invalidateQueries({ queryKey: [...salesKey(branchId), 'returnable', saleId] });
+      void quote.refetch();
     } finally {
       setBusy(false);
     }
@@ -120,14 +134,32 @@ function ReturnForm({ branchId, saleId, sale }: { branchId: string; saleId: stri
     if (needsApproval && !approvals.approval && q.requiredOverride) return setAsking({ kind: 'approval', required: q.requiredOverride });
     void send(approvals);
   };
+  const invoice = (
+    <p className="mb-4">
+      {t('ofInvoice')}{' '}
+      <Link to={`${salesPage(branchId)}/${saleId}`} className="text-accent underline">
+        <bdi dir="ltr">{sale.invoiceNumber}</bdi>
+      </Link>
+    </p>
+  );
+  if (unknown) {
+    return (
+      <div className="max-w-5xl space-y-4">
+        {invoice}
+        <ErrorAlert error={failure} />
+        <Alert tone="danger">
+          <h2 className="font-semibold">{t('unknown.title')}</h2>
+          <p>{t('unknown.help')}</p>
+          <Button className="mt-3" busy={busy} onClick={() => void post(unknown, approvals)}>
+            {t('unknown.repeat')}
+          </Button>
+        </Alert>
+      </div>
+    );
+  }
   return (
     <div className="max-w-5xl">
-      <p className="mb-4">
-        {t('ofInvoice')}{' '}
-        <Link to={`${salesPage(branchId)}/${saleId}`} className="text-accent underline">
-          <bdi dir="ltr">{sale.invoiceNumber}</bdi>
-        </Link>
-      </p>
+      {invoice}
       {sale.outOfWindow && (
         <div className="mb-4">
           <Alert tone="warning">{t('late', { date: formatDate(sale.returnableUntil, format) })}</Alert>

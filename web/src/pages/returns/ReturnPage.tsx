@@ -51,8 +51,11 @@ function ReturnView({ branchId, data: r }: { branchId: string; data: SalesReturn
   const decide = canApprove && r.status === 'PendingApproval' && r.createdByUserId !== userId;
 
   const act = async (action: 'approve' | 'reject', body: unknown) => {
-    await apiFetch(`${returnsPath(branchId)}/${r.id}/${action}`, { method: 'POST', body, idempotencyKey: keyFor([action, body]) });
-    await Promise.all([returnsKey(branchId), salesKey(branchId), cashKey(branchId)].map((queryKey) => queries.invalidateQueries({ queryKey })));
+    try {
+      await apiFetch(`${returnsPath(branchId)}/${r.id}/${action}`, { method: 'POST', body, idempotencyKey: keyFor([action, body]) });
+    } finally {
+      await Promise.all([returnsKey(branchId), salesKey(branchId), cashKey(branchId)].map((queryKey) => queries.invalidateQueries({ queryKey }))); // also when somebody else was faster
+    }
     setOpen(null);
     setMessage(action === 'approve' ? 'completed' : 'rejected');
   };

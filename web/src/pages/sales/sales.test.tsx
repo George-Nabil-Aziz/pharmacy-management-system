@@ -63,6 +63,13 @@ describe('sales history', () => {
     await waitFor(() => expect(Object.fromEntries(api.sent(`GET ${SALES}`).at(-1)!.url.searchParams)).toEqual({ paymentMethod: 'Card', status: 'Completed', cashierUserId: 'u1', invoiceNumber: '000123' }));
   });
 
+  // US-06-18-AC1
+  it('finds a number that was typed with Arabic digits', async () => {
+    openAs(PAGE, { permissions: reader });
+    await userEvent.type(await screen.findByLabelText('Invoice number or its last digits'), '٠٠٠١٢٣');
+    await waitFor(() => expect(api.sent(`GET ${SALES}`).at(-1)!.url.searchParams.get('invoiceNumber')).toBe('000123'));
+  });
+
   // US-06-18-AC4
   it('says when the period is not possible', async () => {
     api.on(`GET ${SALES}`, () => ({ status: 400, body: { code: 'COMMON.VALIDATION_FAILED', errors: { from: ['COMMON.DATE_RANGE_INVALID'] } } }));

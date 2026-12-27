@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { apiFetch, withQuery } from '../../api/client';
-import { formatDateTime, formatMoney } from '../../lib/format';
+import { formatDateTime, formatMoney, toWesternDigits } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useUrlFilters } from '../../lib/useUrlFilters';
 import { DataTable, Pagination, type Page } from '../../ui/DataTable';
@@ -29,7 +29,7 @@ export function SalesPage() {
   const filters = Object.fromEntries(FILTERS.map((name) => [name, get(name)]));
   const sales = useQuery({
     queryKey: [...salesKey(branchId), 'list', filters],
-    queryFn: () => apiFetch<Page<SaleListItem>>(withQuery(salesPath(branchId), filters)),
+    queryFn: () => apiFetch<Page<SaleListItem>>(withQuery(salesPath(branchId), { ...filters, invoiceNumber: toWesternDigits(filters.invoiceNumber) })),
     placeholderData: keepPreviousData,
     staleTime: 0,
   });

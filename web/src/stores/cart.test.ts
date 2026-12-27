@@ -134,6 +134,14 @@ describe('the cart in the browser', () => {
     expect(useCart.getState().cart.pending?.key).toBe('k');
   });
 
+  // US-06-13-AC5, CS-09
+  it('keeps only the reminder to reverse a card after a sign-out', () => {
+    changeCart(key, () => ({ ...cartOf(A), patient: { id: 'p1', name: 'Mona Adel' }, cardCharged: true }));
+    forgetCarts();
+    openCart(key);
+    expect(useCart.getState().cart).toMatchObject({ lines: [], patient: null, cardCharged: true });
+  });
+
   it('follows another window of the same user', () => {
     changeCart(key, () => cartOf(A));
     localStorage.setItem(key, JSON.stringify(newCart()));
