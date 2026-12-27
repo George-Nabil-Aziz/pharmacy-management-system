@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { useFieldArray, useWatch, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
@@ -12,6 +13,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { SelectField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { Section } from '../../ui/Section';
+import { UnsavedWarning } from '../../ui/UnsavedWarning';
 import { useErrorText } from '../../ui/useErrorText';
 import { HeaderFields } from './HeaderFields';
 import { ItemFields, type ItemFieldsProps } from './ItemFields';
@@ -29,6 +31,7 @@ export function NewPrescriptionPage() {
   const { timeZone } = useFormatSettings();
   const validityDays = useOrganizationSetting('PrescriptionValidityDays', 30);
   const idempotencyKey = useIdempotencyKey();
+  const unsaved = useRef(false);
   const { field, errorOf, onSubmit, failure, busy, form } = useApiForm(
     newPrescriptionSchema(timeZone, validityDays),
     { patient: null, prescriberKind: 'known', prescriber: null, newPrescriber: prescriberValues(), prescriptionDate: dayIn(timeZone), notes: '', items: [emptyItem] },
@@ -44,14 +47,20 @@ export function NewPrescriptionPage() {
       };
       const created = await apiFetchWithEtag<Prescription>(prescriptionsPath(branchId), { method: 'POST', body, idempotencyKey: idempotencyKey(body) });
       queries.setQueryData(prescriptionKey(branchId, created.data.id), created); // its page need not read it again, which would be logged again
+      unsaved.current = false;
       await navigate(`${prescriptionsPage(branchId)}/${created.data.id}`, { state: { message: 'created' } });
     },
     SERVER_NAMES,
   );
+  const { isDirty } = form.formState;
+  useEffect(() => {
+    unsaved.current = isDirty;
+  }, [isDirty]);
   const prescriberKind = useWatch({ control: form.control, name: 'prescriberKind' });
   return (
     <>
       <PageHeader title={t('new')} />
+      <UnsavedWarning unsaved={unsaved} />
       <form onSubmit={onSubmit} noValidate className="max-w-5xl">
         <Section title={t('details')}>
           <HeaderFields
