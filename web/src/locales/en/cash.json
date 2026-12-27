@@ -44,6 +44,7 @@
   "surplus": "{{amount}} too much",
   "move": "Add or take cash",
   "moveType": "Operation",
+  "moveUnknown": "It is not known whether it was recorded. Save again: it is never recorded twice.",
   "cashIn": "Cash added",
   "cashOut": "Cash taken",
   "amount": "Amount (EGP)",
