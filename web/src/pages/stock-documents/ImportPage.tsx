@@ -9,6 +9,7 @@ import { useFormatSettings } from '../../lib/useFormatSettings';
 import { ErrorAlert } from '../../ui/Alert';
 import { Button, ButtonLink, FileButton } from '../../ui/Button';
 import { DataTable } from '../../ui/DataTable';
+import { FileColumns, UploadStatus } from '../../ui/ImportFile';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { Section } from '../../ui/Section';
@@ -86,12 +87,7 @@ export function ImportPage() {
                     {t('import.template')}
                   </Button>
                 </div>
-                {busy && (
-                  <div role="status">
-                    {t(sent < 1 ? 'import.sending' : 'import.checking')}
-                    <progress aria-label={t('import.sending')} max={1} value={sent} className="ms-3 align-middle accent-accent" />
-                  </div>
-                )}
+                {busy && <UploadStatus sent={sent} sending={t('import.sending')} working={t('import.checking')} />}
                 {failure !== null && (
                   <div className="space-y-3">
                     <p>
@@ -123,15 +119,10 @@ export function ImportPage() {
               )}
               <Section title={t('import.columns')}>
                 <p className="mb-3">{t('import.rules')}</p>
-                <DataTable
+                <FileColumns
                   caption={t('import.columns')}
-                  rows={COLUMNS.map((id, i) => ({ id, required: i < REQUIRED }))}
-                  empty=""
-                  columns={[
-                    { header: t('import.column'), cell: (c) => <code dir="ltr">{c.id}</code> },
-                    { header: t('import.needed'), cell: (c) => t(c.required ? 'common:yes' : 'common:no') },
-                    { header: t('import.meaning'), cell: (c) => <span className="block min-w-48">{t(`import.meanings.${c.id}`)}</span> },
-                  ]}
+                  headers={[t('import.column'), t('import.needed'), t('import.meaning')]}
+                  columns={COLUMNS.map((id, i) => ({ id, required: i < REQUIRED, meaning: t(`import.meanings.${id}`) }))}
                 />
               </Section>
             </>

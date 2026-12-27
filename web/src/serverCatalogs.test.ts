@@ -4,6 +4,7 @@ import { GOVERNORATES } from './pages/organization/profile';
 import { NOTIFICATION_TYPES } from './pages/notifications/notifications';
 import { DENOMINATIONS, REASON_CATEGORIES } from './pages/cash/cash';
 import { CLASSES, STORAGE, STRENGTH_UNITS } from './pages/catalog/catalog';
+import { FILE_REASONS, MEDICINE_COLUMNS, OUTCOMES } from './pages/catalog/medicineImport';
 import { SEVERITIES, SOURCES } from './pages/patients/allergy';
 import { ROUTES, SCAN_STATUSES, STATUSES, UNITS } from './pages/prescriptions/prescriptions';
 import { PRESETS, STOCK_CLASSES } from './pages/reports/reports';
@@ -62,6 +63,18 @@ describe('server lists have names here', () => {
     expect(all(values[1], /const string \w+ = "(\w+)"/g)).toEqual([...STORAGE]);
     expect(all(source('Composition.cs').split('StrengthUnits')[1].split('];')[0], /"([^"]+)"/g)).toEqual([...STRENGTH_UNITS]);
     expect([...CLASSES.map((c) => `classes.${c}`), ...STORAGE.map((s) => `storages.${s}`)].filter((key) => !i18n.exists(`catalog:${key}`))).toEqual([]);
+  });
+
+  it('columns, reasons and results of a medicine import', () => {
+    const columns = [...source('ImportFile.cs').matchAll(/\("(\w+)", (true|false), /g)].map(([, name, required]) => [name, required === 'true']);
+    expect(columns).toEqual(Object.entries(MEDICINE_COLUMNS));
+    // A file that is too large or too long has an error code of its own.
+    const reasons = source('CsvUpload.cs').split('enum CsvProblem')[1].split('}')[0].match(/\w+(?=,)/g)!.map((r) => r[0].toLowerCase() + r.slice(1));
+    expect(reasons.filter((r) => !r.startsWith('too'))).toEqual([...FILE_REASONS]);
+    expect(all(source('ImportReports.cs').split('Outcomes = [')[1].split(']')[0], /"(\w+)"/g)).toEqual([...OUTCOMES]);
+    const keys = [...columns.map(([name]) => `columns.meanings.${name}`), ...FILE_REASONS.map((r) => `reasons.${r}`), ...OUTCOMES.flatMap((o) => [`counts.${o}`, `saved.${o}`, `rows.${o}`, `outcomes.planned.${o}`]), ...all(source('ImportReferences.cs'), /(?:Categories|"catalog\.\w+"|_) => "(\w+)"/g).map((k) => `newNames.${k}`)];
+    expect(keys.length).toBeGreaterThan(50);
+    expect(keys.filter((key) => !i18n.exists(`medicineImport:${key}`))).toEqual([]);
   });
 
   it('choices of an allergy and the kinds of medical data', () => {

@@ -15,7 +15,7 @@ interface Entry {
   id: string;
   /** Null for the price of the organization. */
   branchId: string | null;
-  changeType: 'Initial' | 'Change' | 'OverrideSet' | 'OverrideRemoved';
+  changeType: 'Initial' | 'Change' | 'OverrideSet' | 'OverrideRemoved' | 'Import';
   oldPackPrice: number | null;
   newPackPrice: number | null;
   oldBaseUnitPrice: number | null;

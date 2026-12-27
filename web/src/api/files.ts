@@ -18,10 +18,18 @@ export async function apiFetchBlob(path: string, body?: unknown): Promise<Blob> 
   return response.ok ? response.blob() : readAnswer<never>(response.status, await response.text());
 }
 
+interface UploadOptions {
+  /** Other fields of the form. */
+  fields?: Record<string, string>;
+  /** Keep the same key when repeating an upload, so it can never happen twice. */
+  idempotencyKey?: string;
+}
+
 /** Sends one file as the form field `file`. `onProgress` gets the part that was sent, from 0 to 1; `fetch` cannot tell it. */
-export async function apiUpload<T>(path: string, file: File, onProgress: (sent: number) => void): Promise<T> {
+export async function apiUpload<T>(path: string, file: File, onProgress: (sent: number) => void, { fields = {}, idempotencyKey }: UploadOptions = {}): Promise<T> {
   const body = new FormData();
   body.append('file', file);
+  for (const [name, value] of Object.entries(fields)) body.append(name, value);
   const { status, text } = await withAccessToken(
     (accessToken) =>
       new Promise<{ status: number; text: string }>((resolve, reject) => {
@@ -29,6 +37,7 @@ export async function apiUpload<T>(path: string, file: File, onProgress: (sent: 
         request.open('POST', `${API_BASE_URL}${path}`);
         request.setRequestHeader('Accept', 'application/json, application/problem+json');
         request.setRequestHeader('Accept-Language', document.documentElement.lang);
+        if (idempotencyKey) request.setRequestHeader('Idempotency-Key', idempotencyKey);
         if (accessToken) request.setRequestHeader('Authorization', `Bearer ${accessToken}`);
         request.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
         request.onload = () => resolve({ status: request.status, text: request.responseText });

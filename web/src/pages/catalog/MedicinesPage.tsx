@@ -22,6 +22,7 @@ const SEARCH_LIMIT = 50;
 export function MedicinesPage() {
   const { t } = useTranslation('catalog');
   const canCreate = useCan('catalog.medicines.create');
+  const canImport = useCan('catalog.medicines.import');
   const { get, set } = useUrlFilters();
   const search = get('search');
   const filters = Object.fromEntries([...FILTERS, 'page'].map((name) => [name, get(name)]));
@@ -43,7 +44,14 @@ export function MedicinesPage() {
 
   return (
     <>
-      <PageHeader title={t('title')}>{canCreate && <ButtonLink to="/catalog/medicines/new">{t('new')}</ButtonLink>}</PageHeader>
+      <PageHeader title={t('title')}>
+        {canImport && (
+          <ButtonLink to="/catalog/medicines/import" variant="secondary">
+            {t('import')}
+          </ButtonLink>
+        )}
+        {canCreate && <ButtonLink to="/catalog/medicines/new">{t('new')}</ButtonLink>}
+      </PageHeader>
       <div role="search" className="mb-4 space-y-4">
         <div className="max-w-xl">
           <SearchField label={t('search')} value={search} onSearch={(text) => set({ search: text })} />
