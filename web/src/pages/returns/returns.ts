@@ -48,6 +48,8 @@ export interface SalesReturn extends ReturnListItem {
   prints: { copyNumber: number }[];
   /** Of a return that waits: how the sale was paid. */
   suggestedRefunds?: ReturnQuote['refunds'];
+  /** Of a return that waits: refunds of the other returns of the sale, which count for the approval limit too. */
+  otherReturnsTotal?: number;
 }
 
 export interface Returnable {
@@ -68,6 +70,8 @@ export interface Returnable {
 
 export interface ReturnQuote {
   refundTotal: number;
+  /** Refunds of the other returns of the sale, waiting ones included: the limit is for all of them together. */
+  otherReturnsTotal: number;
   /** How it was paid: cash first. */
   refunds: { method: (typeof METHODS)[number]; amount: number; cardLast4: string | null }[];
   approvalReasons: ('AmountAboveThreshold' | 'OutsideWindow' | 'ControlledMedicine')[];

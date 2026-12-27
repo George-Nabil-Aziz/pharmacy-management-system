@@ -12,11 +12,13 @@ namespace Pharmacy.Modules.Sales.Infrastructure.Returns;
 /// <param name="CashSessionId">The drawer that paid the refund.</param>
 /// <param name="Approval">Null when nobody approved it.</param>
 /// <param name="SuggestedRefunds">Only for one return that waits: how the sale was paid, for the person who approves it (FR-06-050).</param>
+/// <param name="OtherReturnsTotal">Only for one return that waits: refunds of the other returns of the sale, because the approval limit is for all of them together (FR-06-049).</param>
 public sealed record SalesReturnDetail(
     Guid Id, string? ReturnNumber, string Status, Guid SaleId, string InvoiceNumber, DateOnly BusinessDate, string Reason, bool OutOfWindow, string? OverrideReason,
     decimal RefundTotal, decimal TaxRefundTotal, DateTimeOffset CreatedAt, Guid CreatedByUserId, string CreatedByName, DateTimeOffset? CompletedAt, Guid? CashSessionId,
     ReturnApproval? Approval, ReturnRejection? Rejection, IReadOnlyList<SalesReturnLine> Lines, IReadOnlyList<SaleRefund> Refunds, IReadOnlyList<SalePrint> Prints,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<SuggestedRefund>? SuggestedRefunds = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<SuggestedRefund>? SuggestedRefunds = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? OtherReturnsTotal = null);
 
 public sealed record ReturnApproval(DateTimeOffset ApprovedAt, Guid ApprovedByUserId);
 

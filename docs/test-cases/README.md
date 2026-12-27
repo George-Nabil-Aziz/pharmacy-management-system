@@ -8,13 +8,13 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 
 | Metric | Value |
 |---|---|
-| Test cases | 1235 |
+| Test cases | 1237 |
 | Priority T0 | 172 |
-| Priority T1 | 627 |
+| Priority T1 | 629 |
 | Priority T2 | 298 |
 | Priority T3 | 138 |
 | Release Future | 201 |
-| Release MVP | 789 |
+| Release MVP | 791 |
 | Release V1 | 245 |
 
 ## Test cases touching deferred items
@@ -42,7 +42,7 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 | EPIC-03-MEDICINE-CATALOG | 101 | [TC-EPIC-03-MEDICINE-CATALOG.md](TC-EPIC-03-MEDICINE-CATALOG.md) |
 | EPIC-04-BATCH-INVENTORY | 196 | [TC-EPIC-04-BATCH-INVENTORY.md](TC-EPIC-04-BATCH-INVENTORY.md) |
 | EPIC-05-SUPPLIERS-PROCUREMENT | 105 | [TC-EPIC-05-SUPPLIERS-PROCUREMENT.md](TC-EPIC-05-SUPPLIERS-PROCUREMENT.md) |
-| EPIC-06-SALES-POS | 178 | [TC-EPIC-06-SALES-POS.md](TC-EPIC-06-SALES-POS.md) |
+| EPIC-06-SALES-POS | 180 | [TC-EPIC-06-SALES-POS.md](TC-EPIC-06-SALES-POS.md) |
 | EPIC-07-PATIENT-RECORDS | 115 | [TC-EPIC-07-PATIENT-RECORDS.md](TC-EPIC-07-PATIENT-RECORDS.md) |
 | EPIC-08-PRESCRIPTIONS | 122 | [TC-EPIC-08-PRESCRIPTIONS.md](TC-EPIC-08-PRESCRIPTIONS.md) |
 | EPIC-09-FINANCE-REPORTING | 114 | [TC-EPIC-09-FINANCE-REPORTING.md](TC-EPIC-09-FINANCE-REPORTING.md) |
@@ -52,11 +52,11 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 
 | Type | Count | Execution |
 |---|---|---|
-| Integration | 689 | Automated |
+| Integration | 690 | Automated |
 | Security | 217 | Automated |
 | API | 137 | Automated |
 | Unit | 71 | Automated |
-| Concurrency | 33 | Automated |
+| Concurrency | 34 | Automated |
 | Performance | 26 | Automated |
 | E2E | 16 | Manual |
 | Integration (CS-08) | 7 | Automated |

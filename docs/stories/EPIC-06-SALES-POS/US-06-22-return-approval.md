@@ -81,6 +81,11 @@ Segregation of duties on refunds limits fraud and errors on high-value or unusua
 - **When** they approve
 - **Then** 403 `IDENTITY.PERMISSION_DENIED`, 403 `IDENTITY.BRANCH_ACCESS_DENIED` (CS-07), and 404 `COMMON.NOT_FOUND` (CS-08) (amended 2026-12-24: common error codes)
 
+### US-06-22-AC8: The limit is for all returns of the sale (amended 2026-12-27, owner decision)
+- **Given** a sale with a `Completed` return of 500.00
+- **When** a cashier returns another 500.00 of it, and after that 50.00
+- **Then** the first needs no approval, because 1,000.00 is not above the limit; the quote of the second gives the reason `AmountAboveThreshold` with `otherReturnsTotal` 1,000.00, and without an override it is saved as `PendingApproval`. Waiting returns count, rejected ones do not, and of two simultaneous returns only the one that keeps the sum within the limit is completed
+
 ## Validation Rules
 - VR-06-032, VR-06-036, VR-06-034, VR-06-035.
 
@@ -103,7 +108,7 @@ Segregation of duties on refunds limits fraud and errors on high-value or unusua
 
 ## As Built (2026-12-24)
 - An out-of-window return with an override reason but without an override is saved as `PendingApproval`; without a reason it is always refused.
-- The approval at the POS covers exactly the sale, the quantities and the refund total that the manager saw.
+- The approval at the POS covers exactly the sale, the quantities, the refund total and the total of the other returns that the manager saw.
 - A pending return needs no cash session and ignores `refunds` and dispositions: the approver decides the refund, and the items are inspected afterwards.
 - The approver may refund by another method without a second approval, because `sales.returns.approve` includes it (SPEC-06 §5.2); the audit entry says so.
 - The creator can neither approve nor reject the return. Notifications: `RETURN_PENDING_APPROVAL` to managers and owners, `RETURN_REJECTED` to the creator.
@@ -118,3 +123,4 @@ Segregation of duties on refunds limits fraud and errors on high-value or unusua
 | TS-06-134 | Security | Self-approval 403; out-of-window without reason 422 | US-06-22-AC5 |
 | TS-06-135 | Integration | Controlled medicine return requires approval | US-06-22-AC6 |
 | TS-06-136 | Security | 403 permission; CS-07 cross-branch 403; CS-08 cross-org 404 | US-06-22-AC7 |
+| TS-06-180 | Concurrency | Sum of the returns of a sale at and above the limit; waiting, rejected and simultaneous returns; approval after another return | US-06-22-AC8 |

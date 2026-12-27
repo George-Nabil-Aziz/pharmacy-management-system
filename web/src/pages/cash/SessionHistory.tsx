@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { apiFetch, withQuery } from '../../api/client';
-import { formatDateTime, formatMoney } from '../../lib/format';
+import { formatDateTime, formatMoney, formatNumber } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useUrlFilters } from '../../lib/useUrlFilters';
 import { DataTable, Pagination, type Page } from '../../ui/DataTable';
@@ -71,6 +71,7 @@ export function SessionHistory({ branchId }: { branchId: string }) {
                 { header: t('expectedCash'), numeric: true, cell: (s) => money(s.closing?.expectedCash) },
                 { header: t('countedCash'), numeric: true, cell: (s) => money(s.closing?.countedCash) },
                 { header: t('variance'), numeric: true, cell: (s) => s.closing && <Variance value={s.closing.variance} /> },
+                { header: t('refusedCounts'), numeric: true, cell: (s) => s.refusedCounts > 0 && <bdi className="text-warning">{formatNumber(s.refusedCounts, format)}</bdi> },
               ]}
             />
             <Pagination page={page} onPage={(number) => set({ page: String(number) })} />

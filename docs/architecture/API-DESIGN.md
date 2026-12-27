@@ -223,7 +223,7 @@ For any remaining write endpoint, follow its spec's `Idempotency` column: `Optio
 3. Same key + same request hash replays the stored result: same status and body, plus the header `Idempotency-Replayed: true`. The operation does not run again.
 4. Same key + different hash returns `422 COMMON.IDEMPOTENCY_KEY_REUSED`.
 5. A duplicate that arrives while the first request is still running waits for it (amended 2026-12-24; before: `409 COMMON.CONFLICT`). If the first commits, the duplicate gets the replay. If the first fails, the duplicate runs itself. If the wait takes more than 3 seconds, the answer is `503 COMMON.LOCK_TIMEOUT` and the client retries with the same key.
-6. Only success is stored. A rolled-back or refused attempt stores nothing; retrying with the same key is safe. The client must reuse the key for retries of the same user action and generate a new key after changing the command payload.
+6. Only success is stored. A rolled-back or refused attempt stores nothing under the key; retrying with the same key is safe. The client must reuse the key for retries of the same user action and generate a new key after changing the command payload.
 
 ## 10. Rate limits
 

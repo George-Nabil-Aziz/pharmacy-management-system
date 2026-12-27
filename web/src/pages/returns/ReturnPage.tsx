@@ -96,6 +96,7 @@ function ReturnView({ branchId, data: r }: { branchId: string; data: SalesReturn
               { label: t('createdBy'), value: <bdi>{r.createdByName}</bdi> },
               { label: t('reason'), value: <bdi>{r.reason}</bdi> },
               { label: t('refundTotal'), value: <strong>{money(r.refundTotal)}</strong> },
+              ...(r.otherReturnsTotal ? [{ label: t('otherReturns'), value: money(r.otherReturnsTotal) }] : []),
               ...(r.overrideReason ? [{ label: t('overrideReason'), value: <bdi>{r.overrideReason}</bdi> }] : []),
               ...(r.rejection ? [{ label: t('rejectionReason'), value: <bdi>{r.rejection.reason}</bdi> }] : []),
             ]}

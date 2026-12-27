@@ -135,7 +135,7 @@ describe('gross profit', () => {
 });
 
 describe('cash differences', () => {
-  const session = { id: 'c1', businessDate: '2026-11-09', cashierName: 'علي حسن', openedAt: '2026-11-09T08:00:00Z', closedAt: '2026-11-09T16:00:00Z', closedByName: 'علي حسن', varianceNote: 'Wrong change' };
+  const session = { id: 'c1', businessDate: '2026-11-09', cashierName: 'علي حسن', openedAt: '2026-11-09T08:00:00Z', closedAt: '2026-11-09T16:00:00Z', closedByName: 'علي حسن', varianceNote: 'Wrong change', refusedCounts: 3 };
   const difference: CashDifference = { session, expectedCash: 730, countedCash: 725, variance: -5, shortages: -5, overages: 0 };
 
   // US-09-07-AC5
@@ -143,7 +143,7 @@ describe('cash differences', () => {
     const z: CashReport = {
       type: 'Z', openingFloat: 500, cashSales: 530, cashVoids: 50, cashRefunds: 100, cashIn: 0, cashOut: 150, expectedCash: 730,
       session: {
-        id: 'c1', userId: 'u2', userName: 'علي حسن', status: 'Closed', openedAt: session.openedAt, openingBusinessDate: '2026-11-09', openingFloat: 500,
+        id: 'c1', userId: 'u2', userName: 'علي حسن', status: 'Closed', openedAt: session.openedAt, openingBusinessDate: '2026-11-09', openingFloat: 500, refusedCounts: 3,
         closing: { type: 'Normal', closedAt: session.closedAt, closedByName: 'علي حسن', countedCash: 725, denominations: null, expectedCash: 730, variance: -5, varianceNote: null, forceCloseReason: null },
       },
       sales: { saleCount: 2, grossAmount: 600, discountAmount: 20, taxes: [], totalAmount: 594, voidCount: 1, voidAmount: 50, returnCount: 1, returnTotalAmount: 100, netSalesAmount: 480, payments: [{ method: 'Cash', received: 530, voided: 50, refunded: 100 }, { method: 'Card', received: 114, voided: 0, refunded: 0 }] },
@@ -154,7 +154,9 @@ describe('cash differences', () => {
     const row = await screen.findByRole('row', { name: /علي حسن/ });
     expect(row).toHaveTextContent('EGP 5.00 missing');
     expect(row).toHaveTextContent('Wrong change');
-    await userEvent.click(screen.getByLabelText('Only sessions with a difference'));
+    const column = screen.getAllByRole('columnheader').findIndex((h) => h.textContent === 'Refused counts');
+    expect(within(row).getAllByRole('cell')[column]).toHaveTextContent(/^3$/); // US-06-10-AC8
+    await userEvent.click(screen.getByLabelText('Only sessions with a difference or a refused count'));
     await userEvent.click(screen.getByRole('button', { name: 'Difference' }));
     await waitFor(() => expect(lastQuery('cash-reconciliation')).toEqual({ preset: 'ThisMonth', nonZeroOnly: 'true', sort: '-absVariance' }));
 

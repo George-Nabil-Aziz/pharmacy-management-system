@@ -42,6 +42,7 @@
   "noVariance": "No difference",
   "missing": "{{amount}} missing",
   "surplus": "{{amount}} too much",
+  "refusedCounts": "Refused counts",
   "move": "Add or take cash",
   "moveType": "Operation",
   "moveUnknown": "It is not known whether it was recorded. Save again: it is never recorded twice.",

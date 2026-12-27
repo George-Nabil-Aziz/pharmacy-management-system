@@ -82,6 +82,11 @@ Blind counting is a standard cash-control practice; the Z-report is the daily re
 - **When** they call close on S
 - **Then** D receives 403 `SALES.CASH_SESSION_NOT_OWNED`; the other receives 403 `IDENTITY.PERMISSION_DENIED`; another organization's session id returns 404 (amended 2026-12-24: common error codes)
 
+### US-06-10-AC8: Refused counts are recorded (amended 2026-12-27, owner decision)
+- **Given** `CashVarianceTolerance` = 5.00 and expected cash 1,826.03
+- **When** C counts 1,800.00 and then 1,821.02 without a note, repeats the second request with the same Idempotency-Key, and closes with 1,821.03
+- **Then** both counts are refused with 422 `SALES.VARIANCE_REASON_REQUIRED` without the expected cash or the difference; the audit log has two `SALES.CASH_COUNT_REFUSED` entries with the counted amounts; the session is closed, and a manager sees 2 refused counts in the list of sessions, in the Z-report and in the list of cash differences
+
 ## Validation Rules
 - VR-06-024, VR-06-025, VR-06-021.
 
@@ -112,4 +117,5 @@ Blind counting is a standard cash-control practice; the Z-report is the daily re
 | TS-06-056 | Integration | Z-report totals reconcile with sales, returns, voids, movements | US-06-10-AC5 |
 | TS-06-057 | Concurrency | Close vs in-flight sale; immutability after close | US-06-10-AC6 |
 | TS-06-058 | Security | Non-owner 403 `SALES.CASH_SESSION_NOT_OWNED`; no permission 403; other org 404 | US-06-10-AC7 |
+| TS-06-179 | Integration | Refused counts: audit entry, number, tolerance boundary, repeated and simultaneous requests, no permission | US-06-10-AC8 |
 | TS-06-059 | Performance | Z-report ≤ 2 s for 1,000 sales | US-06-10-AC5 |

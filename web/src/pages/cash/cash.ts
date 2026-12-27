@@ -9,6 +9,8 @@ export interface CashSession {
   openedAt: string;
   openingBusinessDate: string;
   openingFloat: number;
+  /** Counts that were refused because they differed too much and had no explanation. */
+  refusedCounts: number;
   /** Missing while the session is open: the cashier counts without knowing what is expected. */
   closing?: {
     type: 'Normal' | 'Forced';

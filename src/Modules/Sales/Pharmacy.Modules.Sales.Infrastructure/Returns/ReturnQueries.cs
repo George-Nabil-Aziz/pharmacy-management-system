@@ -66,7 +66,12 @@ public sealed class ReturnQueries(Db db, CashLedger cash)
         if (found?.Status == "PendingApproval")
         {
             var (payments, refunded) = await ReturnableSale.PaymentsAsync(s, actor.OrganizationId, found.SaleId);
-            found = found with { SuggestedRefunds = ReturnRules.Suggest(found.RefundTotal, payments, refunded) };
+            found = found with
+            {
+                SuggestedRefunds = ReturnRules.Suggest(found.RefundTotal, payments, refunded),
+                OtherReturnsTotal = await s.ScalarAsync<decimal>("SELECT COALESCE(sum(refund_total), 0) FROM sales.sales_returns WHERE organization_id = @o AND sale_id = @sale AND id <> @id AND status <> 'Rejected'",
+                    ("o", actor.OrganizationId), ("sale", found.SaleId), ("id", returnId)),
+            };
         }
 
         return found is null ? Result<SalesReturnDetail>.Failure(SalesErrors.ReturnNotFound) : Result<SalesReturnDetail>.Success(found);

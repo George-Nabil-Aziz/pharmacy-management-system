@@ -364,6 +364,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 40 | `SALES.REFUND_ISSUED` | SPEC-06 | Refund paid | refund id, amount, method | FIN |
 | 41 | `SALES.DISCOUNT_OVERRIDE_APPROVED` | SPEC-06 | Manager override (BR-G-32) | sale ref, cashier id, approver id, requested %/amount, role limit | FIN |
 | 42 | `SALES.CASH_SESSION_CLOSED` | SPEC-06 | Cash session closed | session id, expected, counted, variance | FIN |
+| 42b | `SALES.CASH_COUNT_REFUSED` | SPEC-06 | Count of a drawer refused: the difference is above the tolerance and has no note (FR-06-024). Written although the closing is refused | session id, cashier id, counted amount, forced or not; never the expected amount or the difference | FIN |
 | 43 | `SALES.CASH_SESSION_FORCE_CLOSED` | SPEC-06 | Manager force-close | session id, cashier id, reason, variance | FIN |
 | 44 | `FINANCE.CASH_MOVEMENT_RECORDED` | SPEC-09 | Cash in/out | amount, direction, reason, session id | FIN |
 | 45 | `FINANCE.EXPENSE_RECORDED` / `FINANCE.EXPENSE_CHANGED` | SPEC-09 | Expense create/change | expense id, diff | FIN |

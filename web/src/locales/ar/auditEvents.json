@@ -103,6 +103,7 @@
   "PROCUREMENT.SUPPLIER_RETURN_POSTED": "ترحيل مرتجع مشتريات",
   "PROCUREMENT.SUPPLIER_UPDATED": "تعديل بيانات مورد",
   "SALES.CASH_SESSION_CLOSED": "إغلاق جلسة خزينة",
+  "SALES.CASH_COUNT_REFUSED": "رفض عد درج الخزينة",
   "SALES.CASH_SESSION_FORCE_CLOSED": "إغلاق إجباري لجلسة خزينة",
   "SALES.CASH_SESSION_OPENED": "فتح جلسة خزينة",
   "SALES.DISCOUNT_OVERRIDE_APPROVED": "الموافقة على خصم زائد",

@@ -84,6 +84,8 @@ function ReturnForm({ branchId, saleId, sale }: { branchId: string; saleId: stri
   const suggested = suggestedInput(q?.refunds ?? []);
   const refunds = refundsOf(total, refund ?? suggested);
   const needsApproval = (q?.approvalReasons.length ?? 0) > 0;
+  /** The refund alone does not explain an approval when earlier returns count too. */
+  const others = q && q.otherReturnsTotal > 0 && q.approvalReasons.includes('AmountAboveThreshold') ? formatMoney(q.otherReturnsTotal, format) : null;
   const late = q?.approvalReasons.includes('OutsideWindow') ?? false;
   const reasonError = reason.trim().length < 5 ? 'SALES.NOTE_INVALID' : undefined;
   const overrideError = late && overrideReason.trim().length < 10 ? 'SALES.REASON_REQUIRED' : undefined;
@@ -231,7 +233,7 @@ function ReturnForm({ branchId, saleId, sale }: { branchId: string; saleId: stri
               <p>{t('approvalNeeded')}</p>
               <ul className="list-disc ps-6">
                 {q.approvalReasons.map((r) => (
-                  <li key={r}>{t(`approvalReasons.${r}`)}</li>
+                  <li key={r}>{r === 'AmountAboveThreshold' && others ? t('aboveWithOthers', { amount: others }) : t(`approvalReasons.${r}`)}</li>
                 ))}
               </ul>
             </Alert>
@@ -278,6 +280,7 @@ function ReturnForm({ branchId, saleId, sale }: { branchId: string; saleId: stri
           }}
         >
           <p>{t(asking.kind === 'approval' ? 'approvalHelp' : 'methodHelp', { amount: formatMoney(total / 100, format) })}</p>
+          {asking.kind === 'approval' && others && <p>{t('approvalOthers', { amount: others })}</p>}
         </OverrideDialog>
       )}
     </div>

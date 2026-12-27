@@ -76,10 +76,11 @@
     "expectedCash": "Expected cash",
     "countedCash": "Counted cash",
     "variance": "Difference",
+    "refusedCounts": "Refused counts",
     "note": "Explanation",
     "shortages": "Total missing",
     "overages": "Total too much",
-    "nonZeroOnly": "Only sessions with a difference"
+    "nonZeroOnly": "Only sessions with a difference or a refused count"
   },
   "stock": {
     "title": "Stock value",
