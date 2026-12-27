@@ -60,7 +60,12 @@ public sealed class BatchStock(BatchFacts facts, int onHand, int reserved, long 
                 : InventoryErrors.ReservationConflict);
         }
 
-        OnHand = checked(OnHand + delta);
+        if ((long)OnHand + delta > int.MaxValue)
+        {
+            return Result<LedgerEntry>.Failure(InventoryErrors.BalanceTooLarge);
+        }
+
+        OnHand += delta;
         return Result<LedgerEntry>.Success(new LedgerEntry(delta, OnHand, ++LastSequence));
     }
 }

@@ -56,6 +56,16 @@ public class BatchStockTests
         stock.Apply(MovementType.AdjustmentDecrease, onHand - reserved).IsSuccess.Should().BeTrue("everything available may go");
     }
 
+    [Fact] // VR-04-001: an opening balance may have 5,000 lines of a million units of one batch
+    public void More_than_a_balance_can_hold_is_refused_and_changes_nothing()
+    {
+        var stock = Stock(int.MaxValue - 1);
+
+        stock.Apply(MovementType.OpeningBalance, 2).Error!.Code.Should().Be("INVENTORY.INVALID_QUANTITY");
+        (stock.OnHand, stock.LastSequence).Should().Be((int.MaxValue - 1, 4L));
+        stock.Apply(MovementType.OpeningBalance, 1).IsSuccess.Should().BeTrue();
+    }
+
     [Fact] // US-04-02-AC5, TS-04-011: SPEC-04 §6.3
     public void Every_movement_type_has_the_sign_and_document_of_the_matrix()
     {
