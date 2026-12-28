@@ -3,6 +3,7 @@ namespace Pharmacy.BuildingBlocks.Infrastructure.Files;
 /// <summary>Storage for uploaded files (ADR-006). The first release uses a private server folder (D-06).</summary>
 public interface IFileStorage
 {
+    /// <summary>The content is on the disk when this returns, so the caller may commit the row that names it.</summary>
     Task<Guid> SaveAsync(Stream content, CancellationToken cancellationToken = default);
 
     /// <summary>Opens a stored file. Throws <see cref="FileNotFoundException"/> when it does not exist.</summary>
@@ -35,6 +36,7 @@ public sealed class LocalFileStorage : IFileStorage
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         await content.CopyToAsync(file, cancellationToken);
+        file.Flush(flushToDisk: true); // otherwise a power failure could lose the file after the database has committed
         return id;
     }
 
