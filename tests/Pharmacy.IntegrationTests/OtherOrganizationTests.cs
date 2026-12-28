@@ -116,6 +116,8 @@ public sealed class TwoPharmacies : IAsyncLifetime
         Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(10)]));
 
         await Pharmacy.UserAsync("CASHIER");
+        await Post("/api/v1/audit/chain/verifications");
+        await Post("/api/v1/audit/exports", new { format = "csv", filter = new { from = "2026-01-01", to = "2026-12-31" } });
         await Pharmacy.ExecuteAsync("""
             INSERT INTO platform.notifications (id, organization_id, type, parameters, created_at) SELECT @id, @o, 'LOW_STOCK', '{}', now();
             INSERT INTO platform.notification_recipients (organization_id, notification_id, user_id, status, created_at) VALUES (@o, @id, @u, 'Unread', now())
@@ -127,7 +129,9 @@ public sealed class TwoPharmacies : IAsyncLifetime
     {
         await using var s = await Db.OpenAsync();
         var tables = await s.QueryAsync("""
-            SELECT table_schema || '.' || table_name FROM information_schema.columns WHERE column_name = 'organization_id' AND table_schema <> 'public' ORDER BY 1
+            SELECT table_schema || '.' || table_name FROM information_schema.columns WHERE column_name = 'organization_id' AND table_schema <> 'public'
+              AND table_name NOT LIKE 'api_action_logs%' -- written a moment later, also for the requests that filled the pharmacy
+            ORDER BY 1
             """, r => r.GetString(0));
         var sums = new Dictionary<string, string>();
         foreach (var table in tables)
@@ -191,6 +195,8 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         ("/", "roleId", "id FROM identity.roles WHERE system_code = 'CASHIER'"),
         ("/imports/", "jobId", "id FROM catalog.import_jobs"),
         ("/logs/", "id", "id FROM platform.audit_logs"),
+        ("/exports/", "id", "id FROM platform.file_exports"),
+        ("/chain/verifications/", "id", "id FROM platform.audit_chain_verifications"),
         ("/notifications/", "id", "id FROM platform.notifications"),
         ("/settings/", "key", "'NearExpiryThresholdDays'"), // the same key for everyone; the branch of the route is what counts
     ];
@@ -211,6 +217,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         _ when path.EndsWith("/return-for-recount", StringComparison.Ordinal) => new { lineIds = new[] { Guid.NewGuid() }, reason = Reason },
         _ when path.EndsWith("/allergy-checks", StringComparison.Ordinal) => new { medicineIds = new[] { two.OutsiderMedicine } },
         _ when path.EndsWith("/roles", StringComparison.Ordinal) => new { roleIds = new[] { Guid.NewGuid() } },
+        _ when path.EndsWith("/clone", StringComparison.Ordinal) => new { nameEn = "A copy", nameAr = "نسخة" },
         _ when path.EndsWith("/scope", StringComparison.Ordinal) => new { allBranches = true },
         _ when path.EndsWith("/password-reset", StringComparison.Ordinal) => new { mode = "temporaryPassword" },
         _ when path.Contains("/contacts", StringComparison.Ordinal) => new { name = "Somebody" },

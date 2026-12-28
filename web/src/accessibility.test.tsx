@@ -15,8 +15,8 @@ const notification = {
   entity: { type: 'Medicine', id: 'm1' }, status: 'Unread', createdAt: '2026-12-24T10:00:00Z',
 };
 const PERMISSIONS = ['catalog.medicines.import', 
-  'catalog.medicines.read', 'catalog.medicines.create', 'identity.users.read', 'identity.users.create', 'identity.roles.read', 'org.branches.read', 'org.organization.read', 'settings.branch.manage',
-  'settings.organization.manage', 'notifications.read', 'audit.logs.read', 'procurement.suppliers.read', 'procurement.suppliers.manage', 'patients.profiles.read', 'patients.profiles.manage',
+  'catalog.medicines.read', 'catalog.medicines.create', 'identity.users.read', 'identity.users.create', 'identity.roles.read', 'identity.roles.manage', 'org.branches.read', 'org.organization.read', 'settings.branch.manage',
+  'settings.organization.manage', 'notifications.read', 'audit.logs.read', 'audit.chain.verify', 'procurement.suppliers.read', 'procurement.suppliers.manage', 'patients.profiles.read', 'patients.profiles.manage',
   'prescriptions.prescriptions.read', 'prescriptions.prescriptions.create', 'sales.cash-sessions.open-close', 'sales.cash-sessions.manage',
   'inventory.stock.read', 'inventory.batches.read', 'inventory.batches.update-metadata', 'inventory.movements.read', 'inventory.reorder-settings.manage', 'inventory.reconciliation.read', 'inventory.batches.quarantine', 'inventory.stocktakes.manage', 'inventory.stocktakes.approve', 'reports.inventory.read', 'reports.export',
   'procurement.supplier-ledger.read', 'procurement.supplier-ledger.manage', 'procurement.supplier-payments.create', 'procurement.supplier-payments.reverse',
@@ -32,10 +32,15 @@ async function violations(): Promise<string[]> {
 function stubData() {
   api.on('GET /users', all([user]));
   api.on('GET /roles', () => ({ body: [role] }));
+  api.on('GET /roles/r1', () => ({ body: { ...role, permissions: ['sales.pos.sell'], description: null, userCount: 1, maxDiscountPercent: null }, etag: '"1"' }));
+  api.on('GET /permissions', () => ({ body: [{ module: 'sales', permissions: [{ code: 'sales.pos.sell', nameEn: 'Sell', nameAr: 'البيع', descriptionEn: 'Complete sales', descriptionAr: 'إتمام البيع' }] }] }));
+  api.on('GET /audit/chain', () => ({ body: { lastSequence: 5, lastHash: 'a'.repeat(64), lastSealedAt: '2026-12-24T10:00:00Z', unsealed: 0 } }));
+  api.on('GET /audit/chain/verifications', all([{ id: 'v1', trigger: 'Scheduled', full: true, requestedBy: null, result: 'Failed', entriesChecked: 5, firstFailingSequence: 6, failureReason: 'SequenceGap', startedAt: '2026-12-24T10:00:00Z' }]));
+  api.on('GET /auth/mfa', () => ({ body: { available: true, enabled: true, enabledAt: '2026-12-24T10:00:00Z', recoveryCodesLeft: 2, requiredByPolicy: false } }));
   api.on('GET /notifications', all([notification]));
   api.on('GET /notifications/unread-count', () => ({ body: { total: 1, byBranch: { b1: 1 } } }));
   api.on('GET /audit/event-types', () => ({ body: [{ code: 'IDENTITY.USER_UPDATED', category: 'Security' }] }));
-  for (const list of ['GET /audit/logs', 'GET /catalog/medicines', 'GET /suppliers', 'GET /patients', 'GET /branches/b1/prescriptions', 'GET /prescribers', 'GET /branches/b1/cash-sessions']) api.on(list, all([]));
+  for (const list of ['GET /audit/logs', 'GET /audit/activity', 'GET /catalog/medicines', 'GET /suppliers', 'GET /patients', 'GET /branches/b1/prescriptions', 'GET /prescribers', 'GET /branches/b1/cash-sessions']) api.on(list, all([]));
   const m = { id: 'm1', code: 'M1', tradeNameEn: 'Panadol', tradeNameAr: 'بنادول', strengthText: null, packSize: 20 };
   const movement = {
     id: 'v1', batchId: 'x1', batchNumber: 'AB1', batchSequence: 1, type: 'Receipt', quantityDelta: 40, balanceAfter: 40, sourceDocumentType: 'GoodsReceipt', sourceDocumentId: 'd1', sourceDocumentNumber: 'CAI01-RCV-2026-000001',
@@ -76,17 +81,18 @@ function stubData() {
   api.on(`GET ${stock}/stocktakes/t1/lines`, all([line, { ...line, id: 'l2', isFound: true, batchId: undefined, countedQuantity: null, excludeReason: 'Other', excludeNote: 'Shelf is closed' }]));
   api.on(`GET ${stock}/stocktakes/t2`, () => ({ body: { ...stocktake, id: 't2', status: 'Counting', round: 2, recountReason: 'Count the shelf again' }, etag: '"1"' }));
   api.on(`GET ${stock}/stocktakes/t2/lines`, all([{ ...line, isOpen: true, isReturned: true }]));
+  api.on('GET /exports', () => ({ body: { items: [{ id: 'e1', kind: 'report', branchId: 'b1', status: 'Completed', fileName: 'profit.csv', rowCount: 9, sizeBytes: 9, failureCode: null, requestedAt: '2026-12-24T10:00:00Z', completedAt: '2026-12-24T10:00:00Z', expiresAt: '2026-12-25T10:00:00Z' }] } }));
   api.on('GET /inventory/reconciliation-runs', all([{ id: 'r1', businessDate: '2026-12-24', runAt: '2026-12-24T10:00:00Z', requestedBy: null, batchesChecked: 1, openFindings: 1, newFindings: 1 }]));
   api.on('GET /inventory/reconciliation-runs/r1/findings', all([{ id: 'f1', branchId: 'b1', batchId: 'x1', batchNumber: 'AB1', checkCode: 'ON_HAND_SUM', expectedValue: '40', actualValue: '41', firstDetectedAt: '2026-12-24T10:00:00Z', resolvedAt: null }]));
 }
 
 // Selling, receiving and dispensing are added here with their screens.
 const PAGES = [
-  '/', '/settings/account', '/notifications', '/audit', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
-  '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles',
+  '/', '/settings/account', '/notifications', '/audit', '/audit/activity', '/audit/chain', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
+  '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles', '/settings/roles/new', '/two-step',
   '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
   '/b/b1/inventory/stocktakes', '/b/b1/inventory/stocktakes/new', '/b/b1/inventory/stocktakes/t1', '/b/b1/inventory/stocktakes/t2',
-  '/suppliers/s1', '/b/b1/procurement/supplier-payments', '/b/b1/procurement/supplier-payments/new?supplierId=s1', '/b/b1/procurement/supplier-payments/p1', '/b/b1/reports/supplier-aging',
+  '/suppliers/s1', '/b/b1/procurement/supplier-payments', '/b/b1/procurement/supplier-payments/new?supplierId=s1', '/b/b1/procurement/supplier-payments/p1', '/b/b1/reports/supplier-aging', '/exports',
 ];
 
 describe.each(['ar', 'en'] as const)('accessibility in %s (US-10-23, FR-10-051, NFR-G-08)', (language) => {

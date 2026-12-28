@@ -44,8 +44,9 @@ public sealed partial class NotificationWriter(IUserDirectory users, TimeProvide
             VALUES (@id, @o, @b, @t, @p::jsonb, @et, @ei, @now)
             """, ("id", id), ("o", e.OrganizationId), ("b", e.BranchId), ("t", e.Type), ("p", JsonSerializer.Serialize(e.Parameters, Json)), ("et", e.EntityType), ("ei", e.EntityId), ("now", now));
 
+        // A custom role has no place in the lists of roles, so its holders get what its permissions are about (US-01-09).
         var recipients = (await users.ListAsync(e.OrganizationId, e.Transaction, cancellationToken))
-            .Where(u => u.IsActive && (e.RecipientUserId is null || u.Id == e.RecipientUserId) && u.Roles.Overlaps(route.Roles) && u.Permissions.Contains("notifications.read") && u.Permissions.Contains(route.Permission)
+            .Where(u => u.IsActive && (e.RecipientUserId is null || u.Id == e.RecipientUserId) && (u.Roles.Overlaps(route.Roles) || u.CustomRolePermissions.Contains(route.Permission)) && u.Permissions.Contains("notifications.read") && u.Permissions.Contains(route.Permission)
                 && (e.BranchId is null || u.HasBranch(e.BranchId.Value)))
             .Select(u => u.Id).ToArray();
         if (recipients.Length == 0)

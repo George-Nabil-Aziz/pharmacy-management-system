@@ -44,6 +44,7 @@ export const NAVIGATION: NavigationItem[] = [
   { path: '/b/:branchId/reports/stock', label: 'stockValue', permission: 'reports.inventory.read', group: 'reports' },
   { path: '/b/:branchId/reports/expiry', label: 'expiringStock', permission: 'reports.inventory.read', group: 'reports' },
   { path: '/b/:branchId/reports/supplier-aging', label: 'supplierAging', permission: 'procurement.supplier-ledger.read', group: 'reports' },
+  { path: '/exports', label: 'myFiles', permission: 'reports.export', group: 'reports' },
   { path: '/catalog/reference-data/categories', label: 'referenceData', permission: 'catalog.reference-data.manage', group: 'administration' },
   { path: '/settings/users', label: 'users', permission: 'identity.users.read', group: 'administration' },
   { path: '/settings/roles', label: 'roles', permission: 'identity.roles.read', group: 'administration' },

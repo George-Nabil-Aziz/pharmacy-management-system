@@ -32,7 +32,11 @@ public sealed record OverrideUse(
     string CorrelationId);
 
 /// <param name="ApproverRoles">System role codes of the approver, for limits that depend on the role (<c>RoleDiscountLimits</c>).</param>
-public sealed record ApprovedOverride(Guid ApprovedByUserId, IReadOnlyList<string> ApproverRoles, string? Reason);
+public sealed record ApprovedOverride(Guid ApprovedByUserId, IReadOnlyList<string> ApproverRoles, string? Reason)
+{
+    /// <summary>The highest discount limit of the custom roles of the approver.</summary>
+    public decimal ApproverCustomDiscountPercent { get; init; }
+}
 
 /// <summary>Manager overrides (US-01-17, BR-G-32). They are granted by <c>POST /branches/{branchId}/auth/override</c>.</summary>
 public interface IManagerOverrides

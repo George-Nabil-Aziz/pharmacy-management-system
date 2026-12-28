@@ -23,7 +23,8 @@
   },
   "severities": {
     "Warning": "Warning",
-    "Critical": "Urgent"
+    "Critical": "Urgent",
+    "Information": "Information"
   },
   "lowStock": {
     "title": "Low stock",
@@ -65,6 +66,10 @@
     "title": "Stock balances do not match",
     "body": "Batches whose balance does not match their movements on {{businessDate}}: {{batchCount}}. Check them with the system administrator."
   },
+  "auditChainFailure": {
+    "title": "The audit log failed its check",
+    "body": "The audit log may have been changed outside the program (first affected entry: {{sequence}}). Open the page of the checks and call whoever looks after the server."
+  },
   "payablesDriftDetected": {
     "title": "Supplier accounts do not match",
     "body": "Suppliers whose invoices or payments do not match their account on {{businessDate}}: {{supplierCount}}. Check them with the system administrator."
@@ -88,5 +93,13 @@
   "returnRejected": {
     "title": "Return rejected",
     "body": "The return of invoice {{invoiceNumber}} for {{amount}} was rejected: {{reason}}"
+  },
+  "exportReady": {
+    "title": "Your file is ready",
+    "body": "{{exportKind}}: {{fileName}}. Download it before it expires."
+  },
+  "exportFailed": {
+    "title": "Your file could not be made",
+    "body": "{{exportKind}}: open your files to see the reason."
   }
 }

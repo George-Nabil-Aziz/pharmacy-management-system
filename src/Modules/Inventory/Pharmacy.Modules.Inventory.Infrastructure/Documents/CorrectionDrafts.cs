@@ -76,12 +76,12 @@ public sealed class CorrectionDrafts(Db db, StockDocuments documents, StockConte
     /// For a user who may not change prices (BR-04-036). A price that the draft already has for the same batch was entered by
     /// somebody who may, so it stays; that is also why submitting the draft does not ask again.
     /// </summary>
-    private static async Task<Error?> CheckPricesAsync(DbSession s, Actor actor, Guid? id, List<DocumentLine> lines)
+    internal static async Task<Error?> CheckPricesAsync(DbSession s, Actor actor, Guid? id, List<DocumentLine> lines, string field = "newBatch.sellingPriceOverride")
     {
         static (Guid, string?, DateOnly?, decimal?) PriceOf(DocumentLine l) => (l.MedicineId, l.BatchNumber, l.ExpiryDate, l.SellingPriceOverride);
         var entered = id is null ? [] : (await StockDocuments.LinesAsync(s, actor.OrganizationId, id.Value)).Where(l => l.BatchId is null).Select(PriceOf).ToHashSet();
         var denied = InventoryErrors.PriceNotPermitted;
-        var wrong = lines.Index().Where(l => l.Item.SellingPriceOverride is not null && !entered.Contains(PriceOf(l.Item))).ToDictionary(l => $"lines[{l.Index}].newBatch.sellingPriceOverride", _ => new[] { denied.Code });
+        var wrong = lines.Index().Where(l => l.Item.SellingPriceOverride is not null && !entered.Contains(PriceOf(l.Item))).ToDictionary(l => $"lines[{l.Index}].{field}", _ => new[] { denied.Code });
         return wrong.Count == 0 ? null : denied with { FieldErrors = wrong };
     }
 

@@ -32,7 +32,7 @@ public sealed class DiscountApprovals(IManagerOverrides overrides, ISettingsRead
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(input);
-        if (discountPercent <= DiscountLimits.For(actor.Roles, limits))
+        if (discountPercent <= DiscountLimits.For(actor.Roles, limits, actor.CustomRoleDiscountPercent))
         {
             return Result<ApprovedOverride?>.Success(null);
         }
@@ -51,7 +51,7 @@ public sealed class DiscountApprovals(IManagerOverrides overrides, ISettingsRead
         var approved = await overrides.ConsumeAsync(transaction, new OverrideUse(
             overrideId, actor.OrganizationId, branchId, actor.UserId, Permission, OverrideContexts.DiscountAboveLimit,
             DiscountOverrideContext.Hash(cartId, percent), "Sale", saleId, actor.CorrelationId), ct);
-        return approved is not null && percent <= DiscountLimits.For(approved.ApproverRoles, limits)
+        return approved is not null && percent <= DiscountLimits.For(approved.ApproverRoles, limits, approved.ApproverCustomDiscountPercent)
             ? Result<ApprovedOverride?>.Success(approved)
             : Result<ApprovedOverride?>.Failure(SalesErrors.OverrideInvalid);
     }

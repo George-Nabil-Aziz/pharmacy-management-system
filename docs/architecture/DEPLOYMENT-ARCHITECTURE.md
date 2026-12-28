@@ -21,12 +21,13 @@ flowchart LR
 | Script in `scripts/server` | What it does |
 |---|---|
 | `publish.ps1` | On the development computer: a package `pharmacy-<version>.zip` with the API (with its .NET runtime), the web application and the scripts, and its checksum |
-| `install.ps1` | Folders, access rights, database with a login of its own, settings with a new signing key, pharmacy and owner, two services, firewall rule, two tasks. `-DryRun` lists all of it and changes nothing. What a failed run created is removed |
+| `install.ps1` | Folders, access rights, database with a login of its own, settings with new keys, pharmacy and owner, two services, firewall rule, two tasks. `-DryRun` lists all of it and changes nothing. What a failed run created is removed |
 | `update.ps1` | Checksum, stop, backup, migrate, start, health check. After a failure the version before runs again. `-BackTo` goes back to an installed version; the last three stay |
 | `backup.ps1` | Database and uploaded files together, with the rows of every table counted in the same snapshot, checksums and retention |
 | `restore.ps1` | Into a new database and a new folder only, and compares every count and total. `-GoLive` lets the application use them |
 | `status.ps1` | Services, backup age, disk space, jobs, stock differences, e-mails, errors in the log. Exit code 1 on any problem |
-| `reset-owner-password.ps1` | A temporary password for an owner who cannot sign in |
+| `reset-owner-password.ps1` | A temporary password for an owner who cannot sign in; also turns off their two-step sign-in |
+| `add-mfa-key.ps1` | The key for two-step sign-in, for a server that was installed without one |
 
 - **Way back after a migration.** The database is never turned back. Every migration script is one transaction, so a failed one leaves nothing, but the scripts of the same release that ran before it stay. The version before must work with them (§7); no test checks this rule. When it does not, the way back is the backup that `update.ps1` made while the application was stopped, and what was entered since is lost.
 - **Account of the application.** One login owns the database and also runs the migrations; it is no administrator of PostgreSQL. Separate roles come with D-02. The audit log is protected by triggers.
@@ -227,6 +228,7 @@ The local PostgreSQL bootstrap creates separate migration-owner and application 
 |---|---|---|
 | `ConnectionStrings:Default` | yes | PostgreSQL 17 or later |
 | `Auth:SigningKeyPem` | yes, outside development | ES256 private key for access tokens |
+| `Auth:MfaKey` | for two-step sign-in | 32 random bytes in base64; encrypts what the authenticators share with the server. Without it the feature is off. Losing it: RUNBOOK, "Lost key of two-step sign-in" |
 | `Files:RootPath` | yes | Private folder for uploaded files, absolute or relative to the application folder. Not inside a folder the web server publishes |
 | `App:PublicUrl` | when e-mail is set up | Address of the web application, start of the links in e-mails |
 | `Email:SmtpHost`, `Email:SmtpPort`, `Email:UseTls`, `Email:SmtpUser`, `Email:SmtpPassword`, `Email:From` | no | Mail server (SPEC-10 §8.8). Without `Email:SmtpHost` e-mails stay queued |

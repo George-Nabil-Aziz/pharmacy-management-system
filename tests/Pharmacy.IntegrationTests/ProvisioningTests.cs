@@ -34,10 +34,10 @@ public sealed class ProvisioningTests(PostgreSqlFixture db) : IClassFixture<Post
 
         result.IsSuccess.Should().BeTrue();
         var created = result.Value!;
-        var login = await new AuthService(db.ConnectionString, new TokenService(System.Security.Cryptography.ECDsa.Create(), "pharmacy", TimeProvider.System), TimeProvider.System)
+        var login = await new AuthService(db.ConnectionString, new TokenService(System.Security.Cryptography.ECDsa.Create(), "pharmacy", TimeProvider.System), MfaKey.CreateRandom(), TimeProvider.System)
             .LoginAsync(definition.Owner.Email, definition.Owner.TemporaryPassword, null, null);
         login.IsSuccess.Should().BeTrue();
-        login.Value!.OrganizationId.Should().Be(created.OrganizationId);
+        login.Value!.Session!.OrganizationId.Should().Be(created.OrganizationId);
 
         var profile = await new UserStore(db.ConnectionString, TimeProvider.System).GetProfileAsync(created.OwnerUserId);
         profile!.MustChangePassword.Should().BeTrue();

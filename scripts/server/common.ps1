@@ -95,6 +95,27 @@ function Get-Lock([string]$Path, [int]$WaitMinutes, [string]$Busy) {
     }
 }
 
+function New-Bytes([int]$Count) {
+    $bytes = New-Object byte[] $Count
+    $random = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $random.GetBytes($bytes)
+    return $bytes
+}
+
+# Encrypts the secrets of two-step sign-in, which are in the database. Losing it: "Lost key of two-step sign-in" in docs\operations\RUNBOOK.md.
+function New-MfaKey { return [Convert]::ToBase64String((New-Bytes 32)) }
+
+# For servers that were installed before there was such a key. An existing one is never replaced. True when one was added.
+function Add-MfaKey([string]$Root) {
+    $file = Join-Path $Root 'config\appsettings.Production.json'
+    $settings = Read-Json $file
+    if ($settings.Auth.MfaKey) { return $false }
+    $settings.Auth | Add-Member MfaKey (New-MfaKey) -Force
+    Write-Utf8 "$file.new" ($settings | ConvertTo-Json -Depth 20)
+    Move-Item -LiteralPath "$file.new" $file -Force # in one step: a half written file would stop the application
+    return $true
+}
+
 # Only administrators, the system and the given service account. Everything below inherits it.
 function Set-Access([string]$Path, [string]$Account, [string]$Right) {
     Invoke-Program 'icacls.exe' @($Path, '/inheritance:r', '/grant:r', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F') | Out-Null

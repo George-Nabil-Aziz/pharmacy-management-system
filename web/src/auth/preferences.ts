@@ -40,10 +40,10 @@ export function chooseTheme(theme: Theme): void {
   savePreferences();
 }
 
-/** Saves a choice of the signed-in user. The server refuses it until a temporary password is changed; loadMe then repeats it. */
+/** Saves a choice of the signed-in user. The server refuses it until a temporary password is changed or two-step sign-in is on; loadMe then repeats it. */
 export function savePreferences(): void {
   const { me } = useSession.getState();
-  if (!unsaved || !me || me.mustChangePassword) return;
+  if (!unsaved || !me || me.mustChangePassword || me.restriction) return;
   unsaved = false;
   const { theme } = usePreferences.getState();
   const body = { language: ownLanguage, theme: theme[0].toUpperCase() + theme.slice(1) };

@@ -2,20 +2,22 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../api/client';
-import { useSession } from '../../auth/session';
+import { useCan, useSession } from '../../auth/session';
 import { dayIn, formatDateTime } from '../../lib/format';
 import { useCursorList } from '../../lib/useCursorList';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useUrlFilters } from '../../lib/useUrlFilters';
 import { Badge } from '../../ui/Badge';
-import { Button } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { DataTable } from '../../ui/DataTable';
 import { SelectField, TextField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { LoadMore, QueryView } from '../../ui/QueryView';
+import { ExportStarted } from '../exports/ExportStarted';
 import { useUserList } from '../users/users';
 import { AuditEntryDialog } from './AuditEntryDialog';
 import { useAuditNames, type AuditEntry } from './audit';
+import { ExportDialog } from './ExportDialog';
 
 const CATEGORIES = ['Security', 'Configuration', 'Financial', 'Medical'];
 
@@ -26,6 +28,10 @@ export function AuditPage() {
   const format = useFormatSettings();
   const branches = useSession((s) => s.me!.branches);
   const users = useUserList();
+  const mayVerify = useCan('audit.chain.verify');
+  const mayExport = useCan('audit.logs.export');
+  const [exporting, setExporting] = useState(false);
+  const [exported, setExported] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
   const { get, set } = useUrlFilters();
   const filters = {
@@ -46,7 +52,22 @@ export function AuditPage() {
 
   return (
     <>
-      <PageHeader title={t('title')} description={t('help')} />
+      <PageHeader title={t('title')} description={t('help')}>
+        <ButtonLink to="/audit/activity" variant="secondary">
+          {t('activity.title')}
+        </ButtonLink>
+        {mayVerify && (
+          <ButtonLink to="/audit/chain" variant="secondary">
+            {t('chain.title')}
+          </ButtonLink>
+        )}
+        {mayExport && (
+          <Button variant="secondary" onClick={() => setExporting(true)}>
+            {t('export.title')}
+          </Button>
+        )}
+      </PageHeader>
+      <div className="mb-4 empty:hidden">{exported && <ExportStarted />}</div>
       <div role="search" className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <TextField label={t('from')} type="date" value={filters.from} max={filters.to} onChange={(e) => set({ from: e.target.value })} />
         <TextField label={t('to')} type="date" value={filters.to} min={filters.from} onChange={(e) => set({ to: e.target.value })} />
@@ -135,6 +156,7 @@ export function AuditPage() {
         )}
       </QueryView>
       <LoadMore query={entries} />
+      {exporting && <ExportDialog filter={filters} onStarted={() => setExported(true)} onClose={() => setExporting(false)} />}
       {opened && (
         <AuditEntryDialog
           id={opened}

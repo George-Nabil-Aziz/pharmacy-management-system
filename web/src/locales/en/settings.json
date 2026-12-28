@@ -24,6 +24,7 @@
   "areas": {
     "formats": "Language and formats",
     "sales": "Sales and returns",
+    "security": "Sign-in",
     "receipts": "Receipts",
     "stock": "Stock",
     "purchasing": "Purchasing",
@@ -47,6 +48,7 @@
     "DateFormat": "Date format",
     "TimeFormat": "Time format",
     "MedicineNameDisplay": "Medicine name shown first",
+    "RequireMfaForOwnerAndManager": "Two-step sign-in required for owners and managers",
     "ReportWeekStartDay": "First day of the week in reports",
     "PricesIncludeTax": "Prices include tax",
     "RoleDiscountLimits": "Highest discount for each role (%)",

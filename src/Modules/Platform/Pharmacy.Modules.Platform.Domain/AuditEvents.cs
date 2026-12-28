@@ -3,8 +3,8 @@ namespace Pharmacy.Modules.Platform.Domain;
 /// <param name="Category">Security, Financial, Medical or Configuration (the retention classes of SPEC-10 §8.3).</param>
 public sealed record AuditEvent(string Code, string Category)
 {
-    /// <summary>Rows are written together with the change, so only the events that record a refusal have failed.</summary>
-    public string Outcome => Code is "IDENTITY.LOGIN_FAILED" or "IDENTITY.OVERRIDE_DENIED" ? "Failed" : "Succeeded";
+    /// <summary>Rows are written together with the change, so only the events that record a refusal or a failed check have failed.</summary>
+    public string Outcome => Code is "IDENTITY.LOGIN_FAILED" or "IDENTITY.OVERRIDE_DENIED" or "AUDIT.CHAIN_VERIFICATION_FAILED" ? "Failed" : "Succeeded";
 
     /// <summary>The specification that defines the event.</summary>
     public string OwnerSpec => Code.Split('.')[0] switch
@@ -38,8 +38,10 @@ public static class AuditEvents
             "IDENTITY.PASSWORD_CHANGED", "IDENTITY.USER_CREATED", "IDENTITY.USER_UPDATED", "IDENTITY.USER_DEACTIVATED", "IDENTITY.USER_REACTIVATED",
             "IDENTITY.ROLE_PERMISSIONS_CHANGED", "IDENTITY.USER_ROLES_CHANGED", "IDENTITY.SESSION_REVOKED", "IDENTITY.REFRESH_TOKEN_REUSE_DETECTED",
             "IDENTITY.ACCOUNT_UNLOCKED", "IDENTITY.USER_ACTIVATED", "IDENTITY.INVITATION_RESENT",
+            "IDENTITY.MFA_ENABLED", "IDENTITY.MFA_DISABLED", "IDENTITY.MFA_RESET", "IDENTITY.MFA_RECOVERY_CODES_REPLACED", "IDENTITY.MFA_RECOVERY_CODE_USED",
             "IDENTITY.OVERRIDE_GRANTED", "IDENTITY.OVERRIDE_DENIED", "IDENTITY.OVERRIDE_CONSUMED",
-            "ORG.BRANCH_ASSIGNMENT_CHANGED"),
+            "ORG.BRANCH_ASSIGNMENT_CHANGED",
+            "AUDIT.LOGS_EXPORTED", "AUDIT.CHAIN_VERIFIED", "AUDIT.CHAIN_VERIFICATION_FAILED"),
         Events("Configuration",
             "ORG.ORGANIZATION_PROVISIONED", "ORG.ORGANIZATION_UPDATED", "ORG.BRANCH_CREATED", "ORG.BRANCH_UPDATED", "ORG.BRANCH_DEACTIVATED",
             "CATALOG.TAX_CATEGORY_CREATED", "CATALOG.TAX_CATEGORY_UPDATED", "CATALOG.TAX_CATEGORY_DEACTIVATED", "CATALOG.TAX_CATEGORY_SET_DEFAULT",

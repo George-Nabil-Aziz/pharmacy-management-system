@@ -15,7 +15,7 @@ describe('audit log', () => {
     api.on('GET /audit/event-types', () => ({ body: [{ code: 'IDENTITY.USER_UPDATED', category: 'Security' }, { code: 'ORG.BRANCH_UPDATED', category: 'Configuration' }] }));
     api.on('GET /audit/logs', ({ url }) =>
       ({ body: url.searchParams.has('cursor') ? { items: [{ ...entry('e2', 'ORG.BRANCH_UPDATED'), actorType: 'System', actorName: null }], nextCursor: null } : { items: [entry('e1', 'IDENTITY.USER_UPDATED')], nextCursor: 'next' } }));
-    api.on('GET /audit/logs/e1', () => ({ body: { ipAddress: '197.32.10.5', userAgent: 'Mozilla/5.0', entry: entry('e1', 'IDENTITY.USER_UPDATED'), changes: { fullName: { before: 'علي', after: 'علي حسن' }, allBranches: { before: false, after: true } } } }));
+    api.on('GET /audit/logs/e1', () => ({ body: { ipAddress: '197.32.10.5', userAgent: 'Mozilla/5.0', sealStatus: 'Sealed', chainSequence: 7, entry: entry('e1', 'IDENTITY.USER_UPDATED'), changes: { fullName: { before: 'علي', after: 'علي حسن' }, allBranches: { before: false, after: true } } } }));
     openAs('/audit', { permissions: ['audit.logs.read'] }, 'ar');
 
     await screen.findByRole('button', { name: 'تعديل بيانات مستخدم' });

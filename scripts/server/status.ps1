@@ -57,6 +57,7 @@ try {
 SELECT 'The background job ' || name || ' failed: ' || left(replace(COALESCE(last_error, ''), E'\n', ' '), 200) FROM platform.job_runs WHERE last_status = 'Failed';
 SELECT 'No background job ran for 15 minutes.' FROM platform.job_runs HAVING max(last_started_at) < now() - interval '15 minutes';
 SELECT 'The stock check found ' || count(*) || ' difference(s) between balances and ledger.' FROM inventory.reconciliation_findings WHERE resolved_at IS NULL HAVING count(*) > 0;
+SELECT 'The audit log failed its last check: ' || failure_reason || COALESCE(', first at entry ' || first_failing_sequence, '') || '.' FROM (SELECT DISTINCT ON (organization_id) * FROM platform.audit_chain_verifications WHERE result <> 'Running' ORDER BY organization_id, started_at DESC) v WHERE result = 'Failed';
 SELECT count(*) || ' e-mail(s) have waited for more than an hour.' FROM platform.emails WHERE status = 'Queued' AND created_at < now() - interval '1 hour' AND $mail HAVING count(*) > 0;
 "@ | Where-Object { $_ } | ForEach-Object { $problems.Add($_) }
     }

@@ -6,7 +6,7 @@
   Needed before: PostgreSQL 17 or later (installer of postgresql.org), caddy.exe (caddyserver.com), a release made by
   publish.ps1 with its .sha256 file, and a definition of the pharmacy like tools\provision.sample.json.
 
-  It creates the folder with its access rights, a database with its own login, the settings with a new signing key, the
+  It creates the folder with its access rights, a database with its own login, the settings with new keys, the
   pharmacy with its owner, two Windows services (PharmacyApi, PharmacyWeb), the firewall rule for HTTPS and two scheduled
   tasks (backup, check). It stops before the first change when anything of it exists already. When a step fails, what this
   run created is removed again; only the logs stay.
@@ -42,13 +42,6 @@ param(
 )
 . (Join-Path $PSScriptRoot 'common.ps1')
 $UseEventLog = $false # its source is created below
-
-function New-Bytes([int]$Count) {
-    $bytes = New-Object byte[] $Count
-    $random = [Security.Cryptography.RandomNumberGenerator]::Create()
-    $random.GetBytes($bytes)
-    return $bytes
-}
 
 # The form in which PostgreSQL stores a password. Sent instead of the password, which could end up in the log of the server.
 function Get-ScramVerifier([string]$Password) {
@@ -154,11 +147,11 @@ try {
     } { Invoke-Sql $PgBin "DROP DATABASE $Database WITH (FORCE);" 'postgres' | Out-Null }
 
     # 4. Settings
-    Step "write the settings and a new signing key into $Root\config" {
+    Step "write the settings and new keys into $Root\config" {
         $logFile = [ordered]@{ path = "$Root\logs\api-.log"; rollingInterval = 'Day'; retainedFileCountLimit = 90; formatter = 'Serilog.Formatting.Compact.CompactJsonFormatter, Serilog.Formatting.Compact' }
         $settings = [ordered]@{
             ConnectionStrings = @{ Default = "Host=$DatabaseHost;Port=$DatabasePort;Username=$Database;Password=$password;Database=$Database" }
-            Auth              = @{ SigningKeyPem = New-SigningKey }
+            Auth              = @{ SigningKeyPem = New-SigningKey; MfaKey = New-MfaKey }
             App               = @{ PublicUrl = "https://$Address" }
             Files             = @{ RootPath = "$Root\files" }
             Urls              = "http://127.0.0.1:$ApiPort"
@@ -205,6 +198,7 @@ try {
     }
     if ($DryRun) { Write-Host 'Nothing was changed.'; exit 0 }
     Write-ServerLog $Root "Version $version installed. Address: https://$Address"
+    Write-Host "Keep a copy of Auth:MfaKey from $Root\config\appsettings.Production.json in a safe place: it is not part of a backup, and two-step sign-in needs it after a restore on another server."
     Write-Host "Now delete $Definition : it contains the temporary password of the owner."
 }
 catch {

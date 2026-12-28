@@ -60,6 +60,22 @@ internal static class IdentityEmails
                 تم تغيير كلمة مرور حسابك في نظام الصيدلية. إذا لم تكن أنت من غيّرها فأبلغ المدير فورًا.
                 """);
 
+    /// <summary>Security notice when an account needs only its password again (SPEC-01 §17).</summary>
+    public static Task QueueMfaRemovedAsync(DbSession s, Account to, DateTime now)
+        => to.Language == "en"
+            ? QueueAsync(s, to, now, "Two-step sign-in was turned off", $"""
+                Hello {to.FullName},
+
+                Two-step sign-in was turned off for your pharmacy account, so the password alone is enough again. You can turn it on under "My account".
+                If you did not expect this, change your password and tell your manager immediately.
+                """)
+            : QueueAsync(s, to, now, "تم إيقاف التحقق بخطوتين", $"""
+                مرحبًا {to.FullName}،
+
+                أُوقف التحقق بخطوتين لحسابك في نظام الصيدلية، فأصبحت كلمة المرور وحدها كافية للدخول. يمكنك تشغيله من صفحة «حسابي».
+                إذا لم تكن تتوقع ذلك فغيّر كلمة المرور وأبلغ المدير فورًا.
+                """);
+
     /// <summary>Security notice after CS-12: a refresh token was used twice, so somebody may have a copy of it.</summary>
     public static Task QueueTokenReusedAsync(DbSession s, Account to, DateTime now)
         => to.Language == "en"
