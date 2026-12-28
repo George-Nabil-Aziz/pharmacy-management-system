@@ -329,7 +329,7 @@ Base: `/api/v1`. Branch-scoped paths prefixed with `/branches/{branchId}`. All m
 | POST | `/prescribers` | Create prescriber (a probable duplicate gives 201 with `warnings`) | `prescriptions.prescriptions.create` | No |
 | PATCH | `/prescribers/{prescriberId}` | Update prescriber | `prescriptions.prescribers.manage` | If-Match |
 | POST | `/prescribers/{prescriberId}/deactivate` | Deactivate prescriber | `prescriptions.prescribers.manage` | If-Match |
-| GET | `/branches/{branchId}/prescriptions` | List/search | `prescriptions.prescriptions.read` | n/a |
+| GET | `/branches/{branchId}/prescriptions` | List/search. With the filter `patientId` the answer is access-logged (2026-12-29) | `prescriptions.prescriptions.read`; with `patientId` also `patients.medical.read` | n/a |
 | POST | `/branches/{branchId}/prescriptions` | Create draft (header + optional items) | `prescriptions.prescriptions.create` | **Required** (a double click must not use two numbers) |
 | GET | `/branches/{branchId}/prescriptions/{id}` | Detail (access-logged) | `prescriptions.prescriptions.read` | n/a |
 | PATCH | `/branches/{branchId}/prescriptions/{id}` | Edit header | `prescriptions.prescriptions.create` | If-Match |

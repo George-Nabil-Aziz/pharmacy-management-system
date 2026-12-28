@@ -11,7 +11,7 @@ namespace Pharmacy.Modules.Prescriptions.Infrastructure.Workflow;
 public sealed record PrescriptionQuery(
     string? Status, DateOnly? DateFrom, DateOnly? DateTo, DateOnly? CreatedFrom, DateOnly? CreatedTo, Guid? PatientId, Guid? PrescriberId, string? Number, bool? HasRemaining, string? Sort, int? Page, int? PageSize);
 
-/// <summary>What a list may show (FR-08-021): nothing about the medicines, so reading it needs no access log.</summary>
+/// <summary>What a list may show (FR-08-021): nothing about the medicines, so reading it needs no access log, unless it is the list of one patient.</summary>
 /// <param name="RemainingItemCount">Items that are not completely dispensed, unresolved ones included.</param>
 public sealed record PrescriptionListItem(
     Guid Id, Guid BranchId, string Number, DateOnly PrescriptionDate, string Status, Guid? PatientId, string? PatientName, string PrescriberName, long ItemCount, long RemainingItemCount);
@@ -20,6 +20,8 @@ public sealed record PrescriptionListItem(
 public sealed class PrescriptionSearch(Db db, IPatientDirectory patients, IMedicalAccessLog accessLog)
 {
     private static readonly Error PatientNotFound = new("PATIENTS.NOT_FOUND", "The patient was not found.", ErrorKind.NotFound);
+
+    private static readonly Error MedicalDenied = new("IDENTITY.PERMISSION_DENIED", "You do not have permission to see the prescriptions of one patient.", ErrorKind.Forbidden);
 
     private static readonly Dictionary<string, string> Sorts = new(StringComparer.Ordinal)
     {
@@ -30,23 +32,41 @@ public sealed class PrescriptionSearch(Db db, IPatientDirectory patients, IMedic
         ["number"] = "p.number, p.id",
     };
 
-    public Task<Result<Page<PrescriptionListItem>>> OfBranchAsync(Actor actor, Guid branchId, PrescriptionQuery query, CancellationToken ct)
-        => FindAsync(actor, [.. actor.Branches.Where(b => b.Id == branchId)], query, ct);
-
-    /// <summary>
-    /// Only from the branches of the user; nothing tells that there are others (FR-08-025). All prescriptions of one person are
-    /// medical data, so the answer is logged, also an empty one, and without the entry there is none (FR-07-017, FR-07-018).
-    /// </summary>
-    public async Task<Result<Page<PrescriptionListItem>>> OfPatientAsync(Actor actor, Guid? branchId, string endpoint, Guid patientId, PrescriptionQuery query, CancellationToken ct)
+    /// <summary>With the filter for one patient it is the same as <see cref="OfPatientAsync"/>, so it follows the same rules.</summary>
+    public Task<Result<Page<PrescriptionListItem>>> OfBranchAsync(Actor actor, Guid branchId, string endpoint, PrescriptionQuery query, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(query);
+        IReadOnlyList<ActorBranch> branch = [.. actor.Branches.Where(b => b.Id == branchId)];
+        return query.PatientId is { } patientId ? FindOfPatientAsync(actor, branch, branchId, endpoint, patientId, query, ct) : FindAsync(actor, branch, query, ct);
+    }
+
+    /// <summary>Only from the branches of the user; nothing tells that there are others (FR-08-025).</summary>
+    public Task<Result<Page<PrescriptionListItem>>> OfPatientAsync(Actor actor, Guid? branchId, string endpoint, Guid patientId, PrescriptionQuery query, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(query);
+        return FindOfPatientAsync(actor, actor.Branches, branchId, endpoint, patientId, query with { PatientId = patientId }, ct);
+    }
+
+    /// <summary>
+    /// All prescriptions of one person are medical data, so the user needs the permission to read it and the answer is logged, also an
+    /// empty one; without the entry there is none (FR-07-017, FR-07-018).
+    /// </summary>
+    private async Task<Result<Page<PrescriptionListItem>>> FindOfPatientAsync(
+        Actor actor, IReadOnlyList<ActorBranch> branches, Guid? branchId, string endpoint, Guid patientId, PrescriptionQuery query, CancellationToken ct)
+    {
+        if (!actor.Can("patients.medical.read"))
+        {
+            return Result<Page<PrescriptionListItem>>.Failure(MedicalDenied);
+        }
+
         if (!(await patients.FindAsync(actor.OrganizationId, [patientId], null, ct)).ContainsKey(patientId))
         {
             return Result<Page<PrescriptionListItem>>.Failure(PatientNotFound);
         }
 
-        var page = await FindAsync(actor, actor.Branches, query with { PatientId = patientId }, ct);
+        var page = await FindAsync(actor, branches, query, ct);
         return page.IsSuccess
             ? await db.TransactAsync(async s => await accessLog.TryRecordAsync(s.Transaction!, new MedicalDataAccess(actor.OrganizationId, branchId, patientId, actor.UserId, actor.FullName, endpoint, actor.CorrelationId), ct)
                 ? page

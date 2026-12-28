@@ -141,7 +141,8 @@ test('E2E-42 a pharmacist links an alternative that has the same composition, an
   await expect(page.getByRole('table', { name: journey.t('catalog:alternatives.title') })).toContainText(other.name);
 
   await counter.open();
-  await (await counter.find(counter.search(), wanted.name)).click();
+  await counter.find(counter.search(), wanted.name);
+  await page.keyboard.press('Enter'); // it cannot be added, but it can be chosen
   await expect(journey.text('pos:alternatives.title')).toBeVisible();
   await expect(counter.lines(other)).toHaveCount(0);
   await page.getByRole('button', { name: journey.t('pos:alternatives.addOf', { name: other.name }), exact: true }).click();

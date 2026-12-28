@@ -13,7 +13,9 @@ public sealed class PatientAnonymizationTests(TestPharmacy pharmacy) : IClassFix
 
     // Everything typed about the person of the first test contains one of these, and nothing else in the database does.
     private const string FullName = "Zaghloula Qassimeyya زغلولة القاسمية", OwnPhone = "01155667788", NationalId = "28812240199887", Marker = "zzperson";
-    private static readonly string[] Traces = ["Zaghloula", "Qassimeyya", "زغلول", "قاسمي", "1155667788", "8877665511", NationalId, "9887", Marker, "1988-12-24"];
+    // The last four digits of the national ID alone also occur in random ids, so they are searched as a whole value (column, JSON) and masked.
+    private const string LastFour = ",9887,";
+    private static readonly string[] Traces = ["Zaghloula", "Qassimeyya", "زغلول", "قاسمي", "1155667788", "8877665511", NationalId, LastFour, "\"9887\"", "•9887", Marker, "1988-12-24"];
 
     private static string Url(Guid patient, string path = "") => $"/api/v1/patients/{patient}{path}";
 
@@ -98,7 +100,7 @@ public sealed class PatientAnonymizationTests(TestPharmacy pharmacy) : IClassFix
         var export = await OkAsync(owner.PostAsync($"{url}/exports", key: CashDrawer.NewKey()));
         await pharmacy.RunExportsAsync();
         (await FilesWithAsync(Marker)).Should().Be(1);
-        (await PatientPrivacyTests.LeftoversAsync(pharmacy, Traces)).Should().NotBeEmpty("the search finds what is there");
+        (await PatientPrivacyTests.LeftoversAsync(pharmacy, Traces)).Should().Contain([$"patients.patients: {LastFour}", "sales.sales: Zaghloula", $"patients.patient_notes: {Marker}"], "the search finds what is there");
         var before = await CountsAsync(id);
         before.Values.Should().OnlyContain(count => count > 0);
 
@@ -198,9 +200,14 @@ public sealed class PatientAnonymizationTests(TestPharmacy pharmacy) : IClassFix
         (refused.Status, refused.Code).Should().Be((400, "COMMON.VALIDATION_FAILED"));
         refused.FieldError("confirmationCode").Should().Be("PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH");
         refused.FieldError("reason").Should().Be("PATIENTS.REASON_REQUIRED");
-        foreach (var reason in new[] { $"Asked by {Name.ToUpperInvariant()} herself", $"She called from {Phone}" })
+        var known = await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = "Samira Adel Mansour", mobilePhone = Phone, email = "samira@example.eg" });
+        foreach (var (who, reason) in new[]
         {
-            (await AnonymizeAsync(patient, reason: reason)).FieldError("reason").Should().Be("PATIENTS.REASON_NAMES_PATIENT");
+            (patient, $"Asked by {Name.ToUpperInvariant()} herself"), (patient, $"She called from {Phone}"), (known, "Mansour, Samira asked for it"), (known, "Mail from SAMIRA@example.eg"),
+            (known, "Her ID is ٢٩٠٠١٠١ 1234567"),
+        })
+        {
+            (await AnonymizeAsync(who, reason: reason)).FieldError("reason").Should().Be("PATIENTS.REASON_NAMES_PATIENT", reason);
         }
 
         (await pharmacy.Owner.PostAsync(Url(patient.Id, "/anonymize"), new { confirmationCode = patient["patientCode"].GetString(), reason = "Patient erasure request" })).Code.Should().Be("COMMON.IDEMPOTENCY_KEY_REQUIRED");

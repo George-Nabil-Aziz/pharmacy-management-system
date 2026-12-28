@@ -170,7 +170,7 @@
   "PATIENTS.INVALID_NATIONAL_ID": "الرقم القومي 14 رقمًا.",
   "PATIENTS.ANONYMIZATION_NOT_PERMITTED": "لا يمكن إخفاء هوية المريض الآن.",
   "PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH": "الكود لا يطابق كود هذا المريض.",
-  "PATIENTS.REASON_NAMES_PATIENT": "لا تكتب اسم المريض أو رقمه في السبب، لأن السبب يبقى في سجل المراجعة.",
+  "PATIENTS.REASON_NAMES_PATIENT": "لا تكتب في السبب اسم المريض أو هاتفه أو بريده أو رقمه القومي، لأن السبب يبقى في سجل المراجعة.",
   "PATIENTS.NATIONAL_ID_UNAVAILABLE": "لا يمكن حفظ الرقم القومي أو عرضه الآن، لأن مفتاح تشفيره غير موجود على الخادم. أخبر المسؤول عن الخادم.",
   "PATIENTS.INVALID_CONDITION": "القيمة غير صحيحة. اسم المرض 200 حرف على الأكثر، والسنة ليست قبل ميلاد المريض ولا في المستقبل، ونظام الأكواد يحتاج كودًا.",
   "PATIENTS.INVALID_NOTE": "اكتب ملاحظة من 2000 حرف على الأكثر.",

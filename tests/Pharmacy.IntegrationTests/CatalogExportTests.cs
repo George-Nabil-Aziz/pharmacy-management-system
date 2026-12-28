@@ -110,6 +110,14 @@ public sealed class CatalogExportTests(TestPharmacy pharmacy) : IClassFixture<Te
         rows[0]["code"].Should().StartWith("MED", "the order of the list applies");
         (await pharmacy.ScalarAsync<string>("SELECT after_json ->> 'rowCount' FROM platform.audit_logs WHERE action = 'CATALOG.MEDICINES_EXPORTED' AND after_json ->> 'exportId' = @e", ("e", queued.Id.ToString()))).Should().Be("5001");
         (await pharmacy.Owner.GetAsync($"/api/v1/exports/{queued.Id}")).Status.Should().Be(404, "it belongs to who asked for it");
+
+        // The file has costs, so it is lost with the permission to see them.
+        var own = await pharmacy.Owner.PostAsync($"{Url}?categoryId={category}");
+        await pharmacy.RunExportsAsync();
+        await using var host = pharmacy.Factory.Without("catalog.costs.read");
+        using var client = await host.ClientAsync(pharmacy);
+        using var refused = await client.GetAsync(new Uri($"/api/v1/exports/{own.Id}/file", UriKind.Relative));
+        (await TestUser.ReadAsync(refused)).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
     }
 
     [Fact] // US-03-16-AC4 and error scenarios, TS-03-089

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Audit;
@@ -19,7 +20,7 @@ public sealed record AnonymizedPatient(Guid Id, string PatientCode, string Statu
 /// keys and all free text about them, also in copies outside this module. What stays: the row with its code, coded medical values,
 /// consents, access log, and the documents of other modules with their link to the row.
 /// </summary>
-public sealed class PatientAnonymization(Db db, TimeProvider clock, IEnumerable<IPatientDocuments> documents, FileExports exports)
+public sealed partial class PatientAnonymization(Db db, TimeProvider clock, IEnumerable<IPatientDocuments> documents, FileExports exports)
 {
     /// <summary>Stored instead of the name; migrations of Sales know it too.</summary>
     public const string ReplacementName = "Anonymized patient";
@@ -54,13 +55,13 @@ public sealed class PatientAnonymization(Db db, TimeProvider clock, IEnumerable<
                 return Result<AnonymizedPatient>.Failure(patient.Error!);
             }
 
-            var before = (await s.FirstAsync("SELECT patient_code, name_normalized, mobile_phone_e164 FROM patients.patients WHERE organization_id = @o AND id = @p",
-                r => (Code: r.GetString(0), Name: r.GetString(1), Phone: r.GetString(2)).ToTuple(), ("o", actor.OrganizationId), ("p", patientId)))!;
+            var before = (await s.FirstAsync("SELECT patient_code, name_normalized, mobile_phone_e164, email FROM patients.patients WHERE organization_id = @o AND id = @p",
+                r => new Identity(r.GetString(0), r.GetString(1), r.GetString(2), r.Get<string>("email")), ("o", actor.OrganizationId), ("p", patientId)))!;
             var reason = Text.Clean(input.Reason);
             var errors = new List<(string, string)>();
-            if (!string.Equals(Text.Clean(input.ConfirmationCode), before.Item1, StringComparison.OrdinalIgnoreCase)) errors.Add(("confirmationCode", "PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH"));
+            if (!string.Equals(Text.Clean(input.ConfirmationCode), before.Code, StringComparison.OrdinalIgnoreCase)) errors.Add(("confirmationCode", "PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH"));
             if (reason is not { Length: >= 5 and <= 500 }) errors.Add(("reason", "PATIENTS.REASON_REQUIRED"));
-            else if (Names(reason, before.Item2, before.Item3)) errors.Add(("reason", "PATIENTS.REASON_NAMES_PATIENT")); // the reason stays in the audit log for good
+            else if (Names(reason, before)) errors.Add(("reason", "PATIENTS.REASON_NAMES_PATIENT")); // the reason stays in the audit log for good
             if (errors.Count > 0)
             {
                 return Result<AnonymizedPatient>.Failure(Errors.Validation([.. errors]));
@@ -87,12 +88,28 @@ public sealed class PatientAnonymization(Db db, TimeProvider clock, IEnumerable<
             await Idempotency.EditResponsesAsync(s, actor.OrganizationId, patientId, response => ReplaceName(response, patientId));
             await s.AuditAsync(actor, "PATIENTS.ANONYMIZED", "Patient", patientId, new { status = patient.Value!.Status }, new { status = "Anonymized", reason });
             await exports.DeleteFilesAsync(s, actor.OrganizationId, ExportKind, ExportPatientParameter, patientId.ToString()); // last: a file does not come back when the transaction fails
-            return Result<AnonymizedPatient>.Success(new AnonymizedPatient(patientId, before.Item1, "Anonymized", now));
+            return Result<AnonymizedPatient>.Success(new AnonymizedPatient(patientId, before.Code, "Anonymized", now));
         }, ct);
     }
 
-    private static bool Names(string reason, string name, string phone)
-        => $" {SearchText.Normalize(reason)} ".Contains($" {name} ", StringComparison.Ordinal) || SearchText.CompactNumber(reason).Contains(phone[^9..], StringComparison.Ordinal);
+    private sealed record Identity(string Code, string Name, string Phone, string? Email);
+
+    /// <summary>
+    /// Two words of the name are enough, because people rarely write all of it. One word alone may be an ordinary word. Any 14 digits
+    /// can be a national ID, whether it is recorded or not.
+    /// </summary>
+    private static bool Names(string reason, Identity patient)
+    {
+        var name = patient.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+        var number = SearchText.CompactNumber(reason);
+        return name.Intersect(SearchText.Normalize(reason).Split(' ')).Count() >= Math.Min(2, name.Count)
+            || number.Contains(patient.Phone[^9..], StringComparison.Ordinal)
+            || FourteenDigits().IsMatch(number)
+            || (patient.Email is { } email && reason.Contains(email, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [GeneratedRegex("[0-9]{14}")]
+    private static partial Regex FourteenDigits();
 
     /// <summary>Stored answers of the last day that would be sent again: <c>{ id, fullName }</c> of a sale, <c>patientId</c> with <c>patientName</c> of a prescription.</summary>
     private static void ReplaceName(JsonNode? node, Guid patientId)

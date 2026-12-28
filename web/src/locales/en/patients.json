@@ -73,7 +73,7 @@
     "anonymizeCleared": "Removed: name, phone, e-mail, address, birth, gender and national ID, every text about allergies, conditions and notes, and copies of the data that were made before.",
     "anonymizeKept": "Kept: the code of the patient, the sales without the name, the prescriptions with their images and texts, the consents and the access log. The image of a prescription may show the name.",
     "confirmationCode": "Type the patient code {{code}} to confirm",
-    "reasonHint": "The reason stays in the audit log, so do not write the name or number of the patient.",
+    "reasonHint": "The reason stays in the audit log, so do not write the name, phone, e-mail or national ID of the patient.",
     "blocking": {
       "ActivePrescription": "The patient has a prescription that is not finished. Dispense it completely or cancel it first.",
       "ControlledRegisterEntry": "The patient is named in the register of controlled medicines, which must be kept."

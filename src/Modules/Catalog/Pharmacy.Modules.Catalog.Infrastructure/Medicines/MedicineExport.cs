@@ -23,6 +23,13 @@ public sealed class MedicineFile(Db db) : IFileExportKind
     public const string FileName = "medicines.csv";
     public const string ContentType = "text/csv; charset=utf-8";
     private const string CostColumn = "lastPurchaseCost";
+    private const string ReadCosts = "catalog.costs.read";
+
+    /// <param name="WithCost">Decided when the file is asked for. A user who loses the permission afterwards does not get the file either.</param>
+    internal sealed record Request(MedicineFilter Filter, bool WithCost)
+    {
+        public static Request Of(Actor actor, MedicineFilter filter) => new(filter, actor.Can(ReadCosts));
+    }
 
     /// <summary>Lists are written as the import reads them: <c>A &gt; B</c>, <c>Name:Value:Unit;…</c> and <c>INT:</c> before a code of the pharmacy.</summary>
     private const string Sql = $"""
@@ -48,31 +55,35 @@ public sealed class MedicineFile(Db db) : IFileExportKind
 
     public TimeSpan Lifetime => TimeSpan.FromHours(24);
 
-    public Error? Check(Actor actor, FileExport export) => ExportAccess.Require(actor, null, "catalog.medicines.export");
+    public Error? Check(Actor actor, FileExport export)
+    {
+        ArgumentNullException.ThrowIfNull(export);
+        return ExportAccess.Require(actor, null, export.Read<Request>().WithCost ? ["catalog.medicines.export", ReadCosts] : ["catalog.medicines.export"]);
+    }
 
     public async Task<Result<ExportedFile>> WriteAsync(Actor actor, FileExport export, Stream output, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(export);
-        return Result<ExportedFile>.Success(new ExportedFile(FileName, ContentType, await WriteAsync(actor, export.Read<MedicineFilter>(), output, cancellationToken)));
+        return Result<ExportedFile>.Success(new ExportedFile(FileName, ContentType, await WriteAsync(actor, export.Read<Request>(), output, cancellationToken)));
     }
 
     public Task OnFinishedAsync(DbSession s, Actor actor, FileExport export)
     {
         ArgumentNullException.ThrowIfNull(export);
-        return AuditAsync(s, actor, export.Read<MedicineFilter>(), export.RowCount, export.Id, export.Status);
+        return AuditAsync(s, actor, export.Read<Request>(), export.RowCount, export.Id, export.Status);
     }
 
-    internal static Task AuditAsync(DbSession s, Actor actor, MedicineFilter filter, long? rows, Guid? exportId, string outcome)
+    internal static Task AuditAsync(DbSession s, Actor actor, Request request, long? rows, Guid? exportId, string outcome)
         => s.AuditAsync(actor, "CATALOG.MEDICINES_EXPORTED", "Organization", actor.OrganizationId, after: new
         {
-            exportId, outcome, rowCount = rows, withCost = actor.Can("catalog.costs.read"),
-            filters = JsonSerializer.SerializeToNode(filter, JsonSerializerOptions.Web)!.AsObject().Where(f => f.Value is not null).ToDictionary(f => f.Key, f => f.Value!.ToString()),
+            exportId, outcome, rowCount = rows, request.WithCost,
+            filters = JsonSerializer.SerializeToNode(request.Filter, JsonSerializerOptions.Web)!.AsObject().Where(f => f.Value is not null).ToDictionary(f => f.Key, f => f.Value!.ToString()),
         });
 
-    internal async Task<long> WriteAsync(Actor actor, MedicineFilter filter, Stream output, CancellationToken ct)
+    internal async Task<long> WriteAsync(Actor actor, Request request, Stream output, CancellationToken ct)
     {
-        var query = MedicineList.Prepare(actor, filter).Value!; // checked when it was asked for
-        var columns = ImportFile.AllColumns.Where(c => c != CostColumn || actor.Can("catalog.costs.read")).ToList();
+        var query = MedicineList.Prepare(actor, request.Filter).Value!; // checked when it was asked for
+        var columns = ImportFile.AllColumns.Where(c => c != CostColumn || request.WithCost).ToList();
         long rows = 0;
         await using var s = await db.OpenAsync(ct);
         await using var csv = new CsvLines(output);
@@ -132,8 +143,8 @@ public sealed class MedicineExport(Db db, FileExports exports, IEnumerable<IFile
     /// <param name="format">Only <c>csv</c>, which is the default (D-21).</param>
     public async Task<Result<MedicineExportResult>> ExportAsync(Actor actor, MedicineFilter filter, string? format, CancellationToken ct)
     {
-        var wanted = filter with { Page = null, PageSize = null };
-        var query = MedicineList.Prepare(actor, wanted);
+        var wanted = MedicineFile.Request.Of(actor, filter with { Page = null, PageSize = null });
+        var query = MedicineList.Prepare(actor, wanted.Filter);
         if (format is not (null or "csv") || !query.IsSuccess)
         {
             return Result<MedicineExportResult>.Failure(query.Error ?? Errors.Validation(("format", "COMMON.INVALID_ENUM")));

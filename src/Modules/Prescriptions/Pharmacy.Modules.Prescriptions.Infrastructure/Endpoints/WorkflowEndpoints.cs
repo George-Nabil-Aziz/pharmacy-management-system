@@ -36,7 +36,7 @@ internal static class WorkflowEndpoints
         var prescriptions = app.MapGroup("/api/v1/branches/{branchId}/prescriptions");
 
         prescriptions.MapGet("", async (Guid branchId, [AsParameters] PrescriptionQuery query, HttpContext http, PrescriptionSearch search, CancellationToken ct)
-            => Reply(http, await search.OfBranchAsync(http.Actor(), branchId, query, ct))).RequirePermission(PrescriptionEndpoints.Read);
+            => Reply(http, await search.OfBranchAsync(http.Actor(), branchId, http.EndpointName(), query, ct))).RequirePermission(PrescriptionEndpoints.Read);
 
         prescriptions.MapGet("{prescriptionId:guid}/history", async (Guid branchId, Guid prescriptionId, HttpContext http, PrescriptionReader reader, CancellationToken ct)
             => http.Reply(await reader.GetHistoryAsync(BranchAccess.Of(http, branchId), prescriptionId, ct))).RequirePermission(PrescriptionEndpoints.Read);
