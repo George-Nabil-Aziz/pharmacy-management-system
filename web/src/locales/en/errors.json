@@ -197,6 +197,7 @@
   "PROCUREMENT.INVALID_DISCOUNT": "The discount must be between 0 and 100%.",
   "PROCUREMENT.RETURN_NO_LINES": "Add at least one medicine.",
   "PROCUREMENT.RETURN_NOT_DRAFT": "This return is no longer a draft. Reload it.",
+  "PROCUREMENT.RETURN_SECOND_PERSON_REQUIRED": "This return contains controlled medicines, so somebody who did not write or change it has to post it.",
   "PROCUREMENT.RETURN_BATCH_SUPPLIER_MISMATCH": "This batch did not come from this supplier.",
   "INVENTORY.INSUFFICIENT_STOCK": "There is not enough stock.",
   "INVENTORY.BATCH_NOT_SELLABLE": "This batch may not be sold.",

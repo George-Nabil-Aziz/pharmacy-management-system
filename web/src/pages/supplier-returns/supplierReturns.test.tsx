@@ -23,7 +23,7 @@ const old: EligibleBatch = { batchId: 'x1', medicine: panadol, batchNumber: 'OLD
 const fresh: EligibleBatch = { batchId: 'x2', medicine: panadol, batchNumber: 'NEW2', expiryDate: '2028-05-31', state: null, available: 10 };
 const line: ReturnLine = { id: 'l1', medicine: panadol, batchId: 'x1', batchNumber: 'OLD1', expiryDate: '2026-11-30', quantity: 4, unitCost: 12.5, lineValue: 50, selectionMode: 'Fefo' };
 const draft: SupplierReturn = {
-  id: 'r1', status: 'Draft', number: null, supplier, reasonCode: 'Expired', notes: null, totalValue: 62.5, postedAt: null, postedBy: null, createdAt: '2026-12-20T08:00:00Z', createdBy: 'u1',
+  id: 'r1', status: 'Draft', number: null, supplier, reasonCode: 'Expired', notes: null, totalValue: 62.5, postedAt: null, postedBy: null, createdAt: '2026-12-20T08:00:00Z', createdBy: 'u1', needsAnotherPerson: false,
   lines: [line, { ...line, id: 'l2', batchId: 'x2', batchNumber: 'NEW2', expiryDate: '2028-05-31', quantity: 1, lineValue: 12.5 }],
 };
 const posted: SupplierReturn = { ...draft, status: 'Posted', number: 'CAI01-SRT-2026-000001', postedAt: '2026-12-24T08:00:00Z', postedBy: 'u1' };
@@ -216,16 +216,54 @@ describe('posting', () => {
     expect([second.headers.get('Idempotency-Key'), second.headers.get('If-Match')]).toEqual([first.headers.get('Idempotency-Key'), '1']);
   });
 
-  it('saves changes first and warns about controlled medicines', async () => {
-    server.saved = { ...draft, lines: [{ ...line, medicine: { ...panadol, isControlled: true } }] };
+  it('saves changes first', async () => {
     await openDraft();
     await userEvent.type(screen.getByLabelText('Notes'), 'x');
     await userEvent.click(button('Post'));
-    expect(await screen.findByText(/contains controlled medicines/)).toBeInTheDocument();
+    await screen.findByRole('dialog');
     expect(api.sent(`PUT ${RETURN}`)).toHaveLength(1);
     await userEvent.click(dialog().getByRole('button', { name: 'Take out of stock' }));
     await screen.findByRole('heading', { level: 1, name: posted.number! });
     expect(api.sent(`POST ${RETURN}/post`)[0].headers.get('If-Match')).toBe('2');
+  });
+});
+
+describe('controlled medicines', () => {
+  const controlled = { ...draft, lines: [{ ...line, medicine: { ...panadol, isControlled: true } }] };
+  const required = /is posted by somebody who did not write or change it/;
+
+  it('are posted by another person, who must leave the draft as it is', async () => {
+    server.saved = controlled;
+    await openDraft();
+    expect(screen.getByText(/You can post it as it is/)).toBeInTheDocument();
+    await userEvent.click(button('Post'));
+    expect(await dialog().findByText(/not written into the controlled medicines register/)).toBeInTheDocument();
+    api.on(`POST ${RETURN}/post`, () => ({ status: 403, body: { code: 'PROCUREMENT.RETURN_SECOND_PERSON_REQUIRED' } }));
+    await userEvent.click(dialog().getByRole('button', { name: 'Take out of stock' }));
+    expect(await dialog().findByRole('alert')).toHaveTextContent(/somebody who did not write or change it has to post it/);
+    await userEvent.click(dialog().getByRole('button', { name: 'Cancel' }));
+    await userEvent.type(screen.getByLabelText('Notes'), 'x');
+    expect(screen.getByText(required)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Post' })).not.toBeInTheDocument();
+  });
+
+  it.each([['the editor', manager], ['the page without the editor', [`${P}read`, `${P}post`]]])('are not posted by their writer: %s', async (_, permissions) => {
+    server.saved = { ...controlled, needsAnotherPerson: true };
+    openAs(`${PAGE}/r1`, { permissions });
+    expect(await screen.findByText(required)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Post' })).not.toBeInTheDocument();
+  });
+
+  it('open no confirmation when the first save shows that another person is needed', async () => {
+    server.saved = { ...controlled, needsAnotherPerson: true };
+    openAs(`${PAGE}/new`, { permissions: manager });
+    await chooseSupplier();
+    await userEvent.selectOptions(screen.getByLabelText('Reason'), 'Expired');
+    await scan('6221000000017');
+    await userEvent.type(await screen.findByLabelText('Units'), '4');
+    await userEvent.click(button('Post'));
+    expect(await screen.findByText(required)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 

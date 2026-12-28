@@ -29,9 +29,12 @@ public sealed record SupplierReturnLineView(
 }
 
 /// <summary>A return to a supplier with its lines. <see cref="Etag"/> is part of the body because the answer to a posting is stored and replayed.</summary>
+/// <param name="EditedBy">Everybody who saved the draft after it was created.</param>
+/// <param name="NeedsAnotherPerson">The user who asks wrote a part of this draft and may not post it, because it contains a medicine that is controlled now.</param>
 public sealed record SupplierReturnView(
     Guid Id, string Status, string? Number, ReceiptSupplier Supplier, string ReasonCode, string? Notes, decimal TotalValue, DateOnly? BusinessDate, DateTimeOffset? PostedAt, Guid? PostedBy,
-    DateTimeOffset CreatedAt, Guid CreatedBy, DateTimeOffset UpdatedAt, string Etag, IReadOnlyList<SupplierReturnLineView> Lines)
+    DateTimeOffset CreatedAt, Guid CreatedBy, IReadOnlyList<Guid> EditedBy, DateTimeOffset UpdatedAt, bool NeedsAnotherPerson, string Etag,
+    IReadOnlyList<SupplierReturnLineView> Lines)
 {
     internal const string Select = $"""
         SELECT r.*, r.xmin::text AS etag, {ReceiptSupplier.Columns}
@@ -41,6 +44,6 @@ public sealed record SupplierReturnView(
 
     internal static SupplierReturnView Map(NpgsqlDataReader r) => new(
         r.Get<Guid>("id"), r.Get<string>("status")!, r.Get<string>("number"), ReceiptSupplier.Map(r), r.Get<string>("reason_code")!, r.Get<string>("notes"), r.Get<decimal>("total_value"),
-        r.Get<DateOnly?>("business_date"), r.Get<DateTimeOffset?>("posted_at"), r.Get<Guid?>("posted_by"), r.Get<DateTimeOffset>("created_at"), r.Get<Guid>("created_by"), r.Get<DateTimeOffset>("updated_at"),
-        r.ETag(), []);
+        r.Get<DateOnly?>("business_date"), r.Get<DateTimeOffset?>("posted_at"), r.Get<Guid?>("posted_by"), r.Get<DateTimeOffset>("created_at"), r.Get<Guid>("created_by"), r.Get<Guid[]>("edited_by")!,
+        r.Get<DateTimeOffset>("updated_at"), false, r.ETag(), []);
 }

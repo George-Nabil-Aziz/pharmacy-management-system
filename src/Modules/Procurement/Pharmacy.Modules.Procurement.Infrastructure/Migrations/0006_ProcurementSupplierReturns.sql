@@ -16,6 +16,7 @@ CREATE TABLE procurement.supplier_returns (
     created_by      uuid          NOT NULL,
     updated_at      timestamptz   NOT NULL,
     updated_by      uuid          NOT NULL,
+    edited_by       uuid[]        NOT NULL DEFAULT '{}', -- everybody who saved the draft after it was created: with controlled medicines they may not post it
     CONSTRAINT uq_supplier_returns_org_id UNIQUE (organization_id, id),
     CONSTRAINT uq_supplier_returns_number UNIQUE (organization_id, branch_id, number),
     CONSTRAINT ck_supplier_returns_posted CHECK (num_nonnulls(number, business_date, posted_at, posted_by) = CASE status WHEN 'Posted' THEN 4 ELSE 0 END),

@@ -59,7 +59,8 @@ public sealed class SupplierReturnService(Db db, ICatalogQueries catalog, IInven
             }
 
             return await SaveAsync(s, actor, context, id, draft.Value!, """
-                UPDATE procurement.supplier_returns SET supplier_id = @supplier, reason_code = @reason, notes = @notes, total_value = @total, updated_at = @at, updated_by = @u
+                UPDATE procurement.supplier_returns SET supplier_id = @supplier, reason_code = @reason, notes = @notes, total_value = @total, updated_at = @at, updated_by = @u,
+                    edited_by = CASE WHEN @u = ANY(edited_by) THEN edited_by ELSE edited_by || @u END
                 WHERE organization_id = @o AND branch_id = @b AND id = @id
                 """);
         }, ct);
@@ -92,7 +93,7 @@ public sealed class SupplierReturnService(Db db, ICatalogQueries catalog, IInven
         return await db.TransactOnceAsync(request, async s =>
         {
             var draft = await queries.LockAsync(s, actor, branchId, id);
-            if ((CheckDraft(draft) ?? (ifMatch is not null && draft!.Etag != ifMatch ? Errors.Concurrency : null)) is { } refused)
+            if ((CheckDraft(draft) ?? (ifMatch is not null && draft!.Etag != ifMatch ? Errors.Concurrency : draft!.NeedsAnotherPerson ? SupplierReturnErrors.SecondPersonRequired : null)) is { } refused)
             {
                 return Result<SupplierReturnView>.Failure(refused);
             }

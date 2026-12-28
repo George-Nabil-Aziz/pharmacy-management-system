@@ -110,7 +110,11 @@ public sealed class SupplierReturnQueries(Db db, ICatalogQueries catalog, IInven
         var ids = await s.QueryAsync("SELECT medicine_id, batch_id FROM procurement.supplier_return_lines WHERE organization_id = @o AND supplier_return_id = @id", r => (Medicine: r.GetGuid(0), Batch: r.GetGuid(1)), parameters);
         var medicines = await catalog.GetMedicinesAsync(actor.OrganizationId, null, [.. ids.Select(i => i.Medicine).Distinct()], s.Transaction, s.Ct);
         var labels = await stock.GetLabelsAsync(s.Transaction!, actor.OrganizationId, [.. ids.Select(i => i.Batch)], s.Ct);
-        return found with { Lines = await s.QueryAsync(SupplierReturnLineView.Select, r => SupplierReturnLineView.Map(r, medicines, labels), parameters) };
+        return found with
+        {
+            Lines = await s.QueryAsync(SupplierReturnLineView.Select, r => SupplierReturnLineView.Map(r, medicines, labels), parameters),
+            NeedsAnotherPerson = found.Status == "Draft" && medicines.Values.Any(m => m.IsControlled) && (found.CreatedBy == actor.UserId || found.EditedBy.Contains(actor.UserId)),
+        };
     }
 
     /// <summary>Locks the return until the transaction ends, so that edits, discarding and posting of one return run one after the other, and returns it as it is then.</summary>

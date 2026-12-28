@@ -43,6 +43,8 @@ export interface SupplierReturn {
   postedBy: string | null;
   createdAt: string;
   createdBy: string;
+  /** The user wrote a part of this draft and may not post it: it contains controlled medicines. */
+  needsAnotherPerson: boolean;
   lines: ReturnLine[];
 }
 
@@ -61,6 +63,8 @@ export interface EligibleBatch {
   state: 'Quarantined' | 'Expired' | 'DoNotSellWindow' | null;
   available: number;
 }
+
+export const hasControlled = (r: SupplierReturn) => r.lines.some((l) => l.medicine.isControlled);
 
 export const returnsPath = (branchId: string) => `/branches/${branchId}/supplier-returns`;
 export const returnsPage = (branchId: string) => `/b/${branchId}/procurement/supplier-returns`;

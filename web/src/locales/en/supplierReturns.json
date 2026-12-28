@@ -31,6 +31,10 @@
   "chosen": "Batch chosen by hand",
   "controlled": "Controlled",
   "controlledHelp": "This return contains controlled medicines. It is not written into the controlled medicines register: keep the signed paper.",
+  "secondPerson": {
+    "required": "A return with controlled medicines is posted by somebody who did not write or change it. Save it and ask another manager.",
+    "untouched": "This return contains controlled medicines. You can post it as it is; if you change it, another person has to post it."
+  },
   "statuses": {
     "Draft": "Draft",
     "Posted": "Posted"

@@ -49,9 +49,12 @@ export function SupplierReturnView({ branchId, record, posted, onPosted, onReloa
           <Button variant="secondary" onClick={() => printPage('A4')}>
             {t('print')}
           </Button>
-          {canPost && r.status === 'Draft' && <Button onClick={() => setPosting(true)}>{t('post.open')}</Button>}
+          {canPost && r.status === 'Draft' && !r.needsAnotherPerson && <Button onClick={() => setPosting(true)}>{t('post.open')}</Button>}
         </PageHeader>
-        <div className="mb-4 empty:hidden">{posted && r.status === 'Posted' && <Alert>{t('messages.posted')}</Alert>}</div>
+        <div className="mb-4 empty:hidden">
+          {posted && r.status === 'Posted' && <Alert>{t('messages.posted')}</Alert>}
+          {canPost && r.needsAnotherPerson && <Alert tone="warning">{t('secondPerson.required')}</Alert>}
+        </div>
       </div>
       <article aria-label={title} className="print-area space-y-4">
         <header className="hidden print:block">

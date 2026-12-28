@@ -24,7 +24,7 @@ import { useMedicineChoices } from '../catalog/useMedicineChoices';
 import { supplierChoices } from '../suppliers/suppliers';
 import { PostReturnDialog } from './PostReturnDialog';
 import { ReturnLineRow } from './ReturnLineRow';
-import { MAX_LINES, newLine, REASONS, returnBody, returnSchema, returnsKey, returnsPage, returnsPath, returnValues, withExpiring, type EligibleBatch, type ReturnLine, type ReturnMedicine, type ReturnValues, type SupplierReturn } from './supplierReturns';
+import { hasControlled, MAX_LINES, newLine, REASONS, returnBody, returnSchema, returnsKey, returnsPage, returnsPath, returnValues, withExpiring, type EligibleBatch, type ReturnLine, type ReturnMedicine, type ReturnValues, type SupplierReturn } from './supplierReturns';
 import { SupplierReturnStatus } from './SupplierReturnStatus';
 
 interface Props {
@@ -89,6 +89,7 @@ export function SupplierReturnEditor({ branchId, record, onCreated, onPosted, on
     setMessage(t('messages.saved'));
     void queries.invalidateQueries({ queryKey: [...returnsKey(branchId), 'eligible'] });
     if (!server) onCreated(next);
+    return next.data;
   };
 
   const { field, errorOf, onSubmit, busy, form } = useApiForm(
@@ -97,8 +98,8 @@ export function SupplierReturnEditor({ branchId, record, onCreated, onPosted, on
     async (values) => {
       setProblem(null);
       try {
-        if (wanted.current === 'save' || unsaved.current || !server) await save(values);
-        if (wanted.current === 'post') setPosting(true);
+        const saved = wanted.current === 'save' || unsaved.current || !server ? await save(values) : server.data;
+        if (wanted.current === 'post' && !saved.needsAnotherPerson) setPosting(true);
       } catch (error) {
         setMessage(null);
         setProblem(error);
@@ -171,6 +172,9 @@ export function SupplierReturnEditor({ branchId, record, onCreated, onPosted, on
     }
   };
 
+  const controlled = server !== undefined && hasControlled(server.data);
+  // Saving a change makes the user one of those who wrote it.
+  const needsAnother = controlled && (server.data.needsAnotherPerson || hasChanges);
   const outdated = problem instanceof ApiError && problem.status === 412;
   const noLines = errorOf('lines');
   return (
@@ -289,11 +293,12 @@ export function SupplierReturnEditor({ branchId, record, onCreated, onPosted, on
               {t('common:reload')}
             </Button>
           )}
+          {canPost && controlled && <Alert tone="warning">{t(needsAnother ? 'secondPerson.required' : 'secondPerson.untouched')}</Alert>}
           <div className="flex flex-wrap gap-3">
-            <Button type="button" variant={canPost ? 'secondary' : 'primary'} busy={busy} onClick={() => send('save')}>
+            <Button type="button" variant={canPost && !needsAnother ? 'secondary' : 'primary'} busy={busy} onClick={() => send('save')}>
               {t('save')}
             </Button>
-            {canPost && (
+            {canPost && !needsAnother && (
               <Button busy={busy} onClick={() => send('post')}>
                 {t('post.open')}
               </Button>

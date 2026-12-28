@@ -7,7 +7,7 @@ import { useIdempotencyKey } from '../../lib/useIdempotencyKey';
 import type { Versioned } from '../../lib/useRecord';
 import { Alert } from '../../ui/Alert';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
-import { returnsPath, type SupplierReturn } from './supplierReturns';
+import { hasControlled, returnsPath, type SupplierReturn } from './supplierReturns';
 
 interface Props {
   branchId: string;
@@ -35,7 +35,7 @@ export function PostReturnDialog({ branchId, record: { data: r, etag }, onPosted
     >
       <p>{t('post.summary', { supplier: localName(r.supplier, format.language), batches: formatNumber(r.lines.length, format), total: formatMoney(r.totalValue, format) })}</p>
       <p className="text-muted">{t('post.help')}</p>
-      {r.lines.some((l) => l.medicine.isControlled) && <Alert tone="warning">{t('controlledHelp')}</Alert>}
+      {hasControlled(r) && <Alert tone="warning">{t('controlledHelp')}</Alert>}
     </ConfirmDialog>
   );
 }

@@ -10,6 +10,10 @@ internal static class SupplierReturnErrors
     public static readonly Error MedicineNotFound = new("COMMON.NOT_FOUND", "A medicine was not found.", ErrorKind.NotFound);
     public static readonly Error NotDraft = new("PROCUREMENT.RETURN_NOT_DRAFT", "The supplier return is not a draft any more.", ErrorKind.Conflict);
 
+    /// <summary>The rule of write-offs (BR-04-014, BR-G-28): controlled medicines leave the stock only when two people agree.</summary>
+    public static readonly Error SecondPersonRequired
+        = new("PROCUREMENT.RETURN_SECOND_PERSON_REQUIRED", "This return contains controlled medicines, so somebody who did not write it has to post it.", ErrorKind.Forbidden);
+
     public static readonly Error NoLines = new("PROCUREMENT.RETURN_NO_LINES", "The supplier return has no lines.", ErrorKind.Unprocessable,
         new Dictionary<string, string[]> { ["lines"] = ["PROCUREMENT.RETURN_NO_LINES"] });
 

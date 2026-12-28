@@ -197,6 +197,7 @@
   "PROCUREMENT.INVALID_DISCOUNT": "الخصم يجب أن يكون بين 0 و100%.",
   "PROCUREMENT.RETURN_NO_LINES": "أضف صنفًا واحدًا على الأقل.",
   "PROCUREMENT.RETURN_NOT_DRAFT": "هذا المرتجع لم يعد مسودة. أعد تحميله.",
+  "PROCUREMENT.RETURN_SECOND_PERSON_REQUIRED": "في هذا المرتجع أدوية خاضعة للرقابة، فلا بد أن يرحّله شخص لم يكتبه ولم يعدّله.",
   "PROCUREMENT.RETURN_BATCH_SUPPLIER_MISMATCH": "هذه التشغيلة لم تأتِ من هذا المورد.",
   "INVENTORY.INSUFFICIENT_STOCK": "الكمية المتاحة لا تكفي.",
   "INVENTORY.BATCH_NOT_SELLABLE": "لا يمكن بيع هذه التشغيلة.",

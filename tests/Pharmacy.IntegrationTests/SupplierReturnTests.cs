@@ -459,6 +459,55 @@ public sealed class SupplierReturnPostingTests(TestPharmacy pharmacy) : Supplier
         (await DebtAsync()).Should().Be(-125.00m);
     }
 
+    [Fact] // BR-04-014 and BR-G-28 for returns: whoever wrote a part of the draft may not post controlled medicines
+    public async Task Controlled_medicines_need_a_second_person()
+    {
+        var medicine = (await Pharmacy.MedicineAsync(new { prescriptionClass = "Controlled" })).Id;
+        var batch = await StockAsync(medicine, 10);
+        var (editor, last) = (await Pharmacy.UserAsync(SystemRoles.Manager), await Pharmacy.UserAsync(SystemRoles.Manager));
+        var draft = Ok(await CreateAsync(Body(Back(medicine, 1)), Pharmacy.Owner), 201);
+        var path = $"{Returns}/{draft.Id}";
+        draft["needsAnotherPerson"].GetBoolean().Should().BeTrue();
+        var edited = Ok(await editor.PutAsync(path, Body(Back(medicine, 2)), draft.ETag));
+        edited = Ok(await editor.PutAsync(path, Body(Back(medicine, 3)), edited.ETag));
+        edited = Ok(await last.PutAsync(path, Body(Back(medicine, 4)), edited.ETag));
+        edited["editedBy"].EnumerateArray().Select(u => u.GetGuid()).Should().Equal([editor.Id, last.Id], "everybody once");
+
+        foreach (var writer in new[] { Pharmacy.Owner, editor, last })
+        {
+            Ok(await writer.GetAsync(path))["needsAnotherPerson"].GetBoolean().Should().BeTrue();
+            Answer(await PostReturnAsync(draft.Id, user: writer)).Should().Be((403, "PROCUREMENT.RETURN_SECOND_PERSON_REQUIRED"));
+        }
+
+        (await StockOfAsync(batch)).Should().Be((10, 4));
+        (await DebtAsync()).Should().Be(0);
+        Ok(await Manager.GetAsync(path))["needsAnotherPerson"].GetBoolean().Should().BeFalse();
+        Ok(await PostReturnAsync(draft.Id))["needsAnotherPerson"].GetBoolean().Should().BeFalse();
+        (await StockOfAsync(batch)).Should().Be((6, 0));
+    }
+
+    [Fact] // the classification at the moment of the posting counts
+    public async Task A_medicine_that_became_controlled_after_the_draft_needs_a_second_person()
+    {
+        var medicine = await MedicineAsync();
+        var batch = await StockAsync(medicine, 10);
+        async Task ClassifyAsync(string prescriptionClass)
+        {
+            var url = $"{CatalogData.Medicines}/{medicine}";
+            Ok(await Pharmacy.Owner.PutAsync(url + "/classification", new { prescriptionClass, reason = "Decree of the ministry" }, (await Pharmacy.Owner.GetAsync(url)).ETag));
+        }
+
+        var draft = Ok(await CreateAsync(Body(Back(medicine, 4)), Manager), 201);
+        draft["needsAnotherPerson"].GetBoolean().Should().BeFalse();
+        await ClassifyAsync("Controlled");
+        Answer(await PostReturnAsync(draft.Id, ifMatch: draft.ETag)).Should().Be((403, "PROCUREMENT.RETURN_SECOND_PERSON_REQUIRED"));
+        (await StockOfAsync(batch)).Should().Be((10, 4));
+
+        await ClassifyAsync("OTC");
+        Ok(await PostReturnAsync(draft.Id)); // without controlled medicines one person is enough
+        (await StockOfAsync(batch)).Should().Be((6, 0));
+    }
+
     [Fact] // BR-05-020: each batch is rounded, then added
     public async Task The_value_is_the_sum_of_rounded_batches()
     {
