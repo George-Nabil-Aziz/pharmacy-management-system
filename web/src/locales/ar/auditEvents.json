@@ -54,6 +54,8 @@
   "INVENTORY.REORDER_SETTING_CHANGED": "تغيير حد إعادة الطلب",
   "INVENTORY.STOCKTAKE_APPROVED": "اعتماد جرد",
   "INVENTORY.STOCKTAKE_POSTED": "ترحيل جرد",
+  "INVENTORY.STOCKTAKE_COUNT_CHANGED": "تعديل عدّ في جرد",
+  "INVENTORY.STOCKTAKE_STATUS_CHANGED": "تغيير حالة جرد",
   "INVENTORY.TRANSFER_STATUS_CHANGED": "تغيير حالة تحويل مخزني",
   "INVENTORY.WRITE_OFF_APPROVED": "اعتماد إعدام مخزون",
   "INVENTORY.WRITE_OFF_POSTED": "ترحيل إعدام مخزون",

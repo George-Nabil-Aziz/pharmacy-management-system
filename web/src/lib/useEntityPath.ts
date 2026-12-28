@@ -17,6 +17,7 @@ const PAGES: Record<string, { permission: string; path: (id: string, branchId: s
   StockAdjustment: { permission: 'inventory.movements.read', path: (id, branchId) => `/b/${branchId}/inventory/adjustments/${id}` },
   WriteOff: { permission: 'inventory.write-offs.create', path: (id, branchId) => `/b/${branchId}/inventory/write-offs/${id}` },
   OpeningBalance: { permission: 'inventory.opening-balances.manage', path: (id, branchId) => `/b/${branchId}/inventory/opening-balances/${id}` },
+  Stocktake: { permission: 'inventory.stocktakes.manage', path: (id, branchId) => `/b/${branchId}/inventory/stocktakes/${id}` },
   Patient: { permission: 'patients.profiles.read', path: (id) => `/patients/${id}` },
   Prescription: { permission: 'prescriptions.prescriptions.read', path: (id, branchId) => `/b/${branchId}/prescriptions/${id}` },
   Prescriber: { permission: 'prescriptions.prescriptions.read', path: () => '/prescribers' },

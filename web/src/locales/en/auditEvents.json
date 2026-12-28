@@ -54,6 +54,8 @@
   "INVENTORY.REORDER_SETTING_CHANGED": "Reorder level changed",
   "INVENTORY.STOCKTAKE_APPROVED": "Stocktake approved",
   "INVENTORY.STOCKTAKE_POSTED": "Stocktake posted",
+  "INVENTORY.STOCKTAKE_COUNT_CHANGED": "Count of a stocktake changed",
+  "INVENTORY.STOCKTAKE_STATUS_CHANGED": "Stocktake status changed",
   "INVENTORY.TRANSFER_STATUS_CHANGED": "Transfer status changed",
   "INVENTORY.WRITE_OFF_APPROVED": "Write-off approved",
   "INVENTORY.WRITE_OFF_POSTED": "Write-off posted",

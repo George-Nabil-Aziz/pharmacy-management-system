@@ -25,7 +25,7 @@ const walk = (dir) =>
 const plan = read('docs/roadmap/RELEASE-PLAN.md');
 const mvp = plan.slice(plan.indexOf('<!-- BEGIN:MVP -->'), plan.indexOf('<!-- END:MVP -->'));
 // Stories of later releases count from the day they are built.
-const BUILT = /^US-(05-(09|1\d|2[01])|09-13)$/;
+const BUILT = /^US-(04-(17|2[345])|05-(09|1\d|2[01])|09-13)$/;
 const v1 = plan.slice(plan.indexOf('<!-- BEGIN:V1 -->'), plan.indexOf('<!-- END:V1 -->')).split('\n').filter((l) => BUILT.test(l.match(/US-\d\d-\d\d/)?.[0])).join('\n');
 const stories = [...(mvp + v1).matchAll(/\[(US-\d\d-\d\d)\]\(\.\.\/([^)]+)\)[^|]*\| ([^|]+) \|/g)].map(([, id, file, title]) => {
   const text = read(`docs/${file}`);

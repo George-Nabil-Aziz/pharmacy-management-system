@@ -44,7 +44,9 @@ public sealed class BatchCorrection(Db db, StockContexts contexts, IMedicineLock
                 return invalid;
             }
 
-            if (stock.LastSequence > 1)
+            // The people who count look for the label that is in their list (FR-04-041).
+            var isCounted = await s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM inventory.stocktake_lines WHERE organization_id = @o AND batch_id = @id AND in_progress)", ("o", actor.OrganizationId), ("id", id));
+            if (stock.LastSequence > 1 || isCounted)
             {
                 return InventoryErrors.BatchMetadataLocked;
             }
@@ -114,10 +116,11 @@ public sealed class BatchCorrection(Db db, StockContexts contexts, IMedicineLock
     private static async Task<Error?> FindConflictAsync(DbSession s, StockContext context, BatchFacts batch, string number, DateOnly expiry)
     {
         var others = await s.QueryAsync("""
-            SELECT o.expiry_date, o.unit_cost = b.unit_cost AND o.supplier_id IS NOT DISTINCT FROM b.supplier_id FROM inventory.batches o JOIN inventory.batches b ON b.id = @id
+            SELECT o.expiry_date, o.unit_cost = b.unit_cost AND o.supplier_id IS NOT DISTINCT FROM b.supplier_id, o.quarantined_at IS NOT NULL FROM inventory.batches o JOIN inventory.batches b ON b.id = @id
             WHERE o.organization_id = @o AND o.branch_id = @b AND o.medicine_id = b.medicine_id AND o.batch_number = @number AND o.id <> b.id
-            """, r => (Expiry: r.GetFieldValue<DateOnly>(0), Same: r.GetBoolean(1)), ("id", batch.Id), ("o", context.OrganizationId), ("b", context.BranchId), ("number", number));
-        return others.Exists(b => b.Expiry == expiry && b.Same) ? InventoryErrors.BatchExists
+            """, r => (Expiry: r.GetFieldValue<DateOnly>(0), Same: r.GetBoolean(1), IsQuarantined: r.GetBoolean(2)), ("id", batch.Id), ("o", context.OrganizationId), ("b", context.BranchId), ("number", number));
+        return !batch.IsQuarantined && others.Exists(b => b.IsQuarantined) ? InventoryErrors.BatchQuarantined([new { medicineId = batch.MedicineId, batchNumber = number }])
+            : others.Exists(b => b.Expiry == expiry && b.Same) ? InventoryErrors.BatchExists
             : others.Count > 0 && others.TrueForAll(b => b.Expiry != expiry) ? InventoryErrors.ExpiryMismatch(batch.MedicineId, number, others[0].Expiry) : null;
     }
 }

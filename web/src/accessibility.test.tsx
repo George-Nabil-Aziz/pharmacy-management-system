@@ -18,7 +18,7 @@ const PERMISSIONS = ['catalog.medicines.import',
   'catalog.medicines.read', 'catalog.medicines.create', 'identity.users.read', 'identity.users.create', 'identity.roles.read', 'org.branches.read', 'org.organization.read', 'settings.branch.manage',
   'settings.organization.manage', 'notifications.read', 'audit.logs.read', 'procurement.suppliers.read', 'procurement.suppliers.manage', 'patients.profiles.read', 'patients.profiles.manage',
   'prescriptions.prescriptions.read', 'prescriptions.prescriptions.create', 'sales.cash-sessions.open-close', 'sales.cash-sessions.manage',
-  'inventory.stock.read', 'inventory.batches.read', 'inventory.batches.update-metadata', 'inventory.movements.read', 'inventory.reorder-settings.manage', 'inventory.reconciliation.read', 'reports.inventory.read', 'reports.export',
+  'inventory.stock.read', 'inventory.batches.read', 'inventory.batches.update-metadata', 'inventory.movements.read', 'inventory.reorder-settings.manage', 'inventory.reconciliation.read', 'inventory.batches.quarantine', 'inventory.stocktakes.manage', 'inventory.stocktakes.approve', 'reports.inventory.read', 'reports.export',
   'procurement.supplier-ledger.read', 'procurement.supplier-ledger.manage', 'procurement.supplier-payments.create', 'procurement.supplier-payments.reverse',
 ];
 
@@ -42,7 +42,7 @@ function stubData() {
     occurredAt: '2026-12-24T10:00:00Z', businessDate: '2026-12-24', userId: 'u2', unitCost: 2,
   };
   const batch = {
-    id: 'x1', medicine: m, batchNumber: 'AB1', expiryDate: '2027-08-31', supplierId: null, sellingPriceOverride: null, status: 'Active', onHand: 40, reserved: 0, sellable: 0, ineligibleReason: 'DoNotSellWindow', quarantineReason: null,
+    id: 'x1', medicine: m, batchNumber: 'AB1', expiryDate: '2027-08-31', supplierId: null, sellingPriceOverride: null, status: 'Active', onHand: 40, reserved: 0, sellable: 0, ineligibleReason: 'DoNotSellWindow', quarantinedAt: null, quarantinedBy: null, recallReference: null, quarantineReason: null,
     createdAt: '2026-12-24T10:00:00Z', unitCost: 2, onHandValue: 80, movements: [movement],
   };
   const stock = '/branches/b1/inventory';
@@ -66,6 +66,16 @@ function stubData() {
   api.on('GET /branches/b1/supplier-payments/p1', () => ({ body: payment }));
   api.on('GET /branches/b1/suppliers/s1/open-invoices', () => ({ body: { items: [{ id: 'i1', number: 'CAI01-SINV-2026-000001', supplierInvoiceNumber: 'A-1', dueDate: '2026-12-01', isOverdue: true, outstandingAmount: 5, proposedAmount: 0 }], totalOutstanding: 5, balance: 5, unallocatedPayments: 0 } }));
   api.on('GET /branches/b1/supplier-aging', () => ({ body: { items: [aging], totals: { ...aging, supplier: null }, page: 1, pageSize: 25, totalCount: 1, meta: { report: 'supplier-aging', businessDate: '2026-12-24', asOf: '2026-12-24', currency: 'EGP', dataAsOf: '2026-12-24T10:00:00Z' } } }));
+  const stocktake = {
+    id: 't1', type: 'Cycle', number: 'CAI01-STK-2026-000001', status: 'PendingApproval', note: null, round: 1, recountReason: null, lineCount: 2, openCount: 0, excludedCount: 1, createdAt: '2026-12-24T10:00:00Z', createdBy: 'u2',
+    startedAt: '2026-12-24T10:00:00Z', startedBy: 'u2', submittedAt: '2026-12-24T12:00:00Z', submittedBy: 'u2', needsAnotherPerson: false, medicines: [m], categoryIds: [], totals: { lines: 1, surplus: 0, shortage: -6, withoutCost: 1 },
+  };
+  const line = { id: 'l1', medicine: m, batchNumber: 'AB1', expiryDate: '2027-08-31', isFound: false, sharesLabel: true, isOpen: false, isReturned: false, countedQuantity: 37, countedAt: '2026-12-24T11:00:00Z', countedBy: 'u2', excludeReason: null, excludeNote: null, batchId: 'x1', expected: 40, variance: -3, varianceValue: -6, unitCost: 2 };
+  api.on(`GET ${stock}/stocktakes`, all([stocktake]));
+  api.on(`GET ${stock}/stocktakes/t1`, () => ({ body: stocktake, etag: '"1"' }));
+  api.on(`GET ${stock}/stocktakes/t1/lines`, all([line, { ...line, id: 'l2', isFound: true, batchId: undefined, countedQuantity: null, excludeReason: 'Other', excludeNote: 'Shelf is closed' }]));
+  api.on(`GET ${stock}/stocktakes/t2`, () => ({ body: { ...stocktake, id: 't2', status: 'Counting', round: 2, recountReason: 'Count the shelf again' }, etag: '"1"' }));
+  api.on(`GET ${stock}/stocktakes/t2/lines`, all([{ ...line, isOpen: true, isReturned: true }]));
   api.on('GET /inventory/reconciliation-runs', all([{ id: 'r1', businessDate: '2026-12-24', runAt: '2026-12-24T10:00:00Z', requestedBy: null, batchesChecked: 1, openFindings: 1, newFindings: 1 }]));
   api.on('GET /inventory/reconciliation-runs/r1/findings', all([{ id: 'f1', branchId: 'b1', batchId: 'x1', batchNumber: 'AB1', checkCode: 'ON_HAND_SUM', expectedValue: '40', actualValue: '41', firstDetectedAt: '2026-12-24T10:00:00Z', resolvedAt: null }]));
 }
@@ -75,6 +85,7 @@ const PAGES = [
   '/', '/settings/account', '/notifications', '/audit', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
   '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles',
   '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
+  '/b/b1/inventory/stocktakes', '/b/b1/inventory/stocktakes/new', '/b/b1/inventory/stocktakes/t1', '/b/b1/inventory/stocktakes/t2',
   '/suppliers/s1', '/b/b1/procurement/supplier-payments', '/b/b1/procurement/supplier-payments/new?supplierId=s1', '/b/b1/procurement/supplier-payments/p1', '/b/b1/reports/supplier-aging',
 ];
 
@@ -83,7 +94,7 @@ describe.each(['ar', 'en'] as const)('accessibility in %s (US-10-23, FR-10-051, 
     stubData();
     openAs(path, { permissions: PERMISSIONS } satisfies Partial<Me>, language);
     await screen.findByRole('heading', { level: 1 });
-    if (path.includes('/stock') || path.includes('supplier-') || path === '/suppliers/s1') await screen.findByRole('table');
+    if ((path.includes('/stock') && !path.endsWith('/stocktakes/new')) || path.includes('supplier-') || path === '/suppliers/s1') await screen.findByRole('table');
     await waitFor(() => expect(document.documentElement).toHaveAttribute('lang', language));
 
     expect(await violations()).toEqual([]);

@@ -67,6 +67,9 @@ const InspectionPage = lazyPage(() => import('./pages/returns/InspectionPage'), 
 const CashSessionsPage = lazyPage(() => import('./pages/cash/CashSessionsPage'), 'CashSessionsPage');
 const CashSessionPage = lazyPage(() => import('./pages/cash/CashSessionPage'), 'CashSessionPage');
 const CloseSessionPage = lazyPage(() => import('./pages/cash/CloseSessionPage'), 'CloseSessionPage');
+const StocktakesPage = lazyPage(() => import('./pages/stocktakes/StocktakesPage'), 'StocktakesPage');
+const NewStocktakePage = lazyPage(() => import('./pages/stocktakes/NewStocktakePage'), 'NewStocktakePage');
+const StocktakePage = lazyPage(() => import('./pages/stocktakes/StocktakePage'), 'StocktakePage');
 const StockPage = lazyPage(() => import('./pages/stock/StockPage'), 'StockPage');
 const StockCardPage = lazyPage(() => import('./pages/stock/StockCardPage'), 'StockCardPage');
 const BatchesPage = lazyPage(() => import('./pages/stock/BatchesPage'), 'BatchesPage');
@@ -137,6 +140,9 @@ export const routes: RouteObject[] = [
               only('inventory.movements.read', '/b/:branchId/inventory/adjustments/:documentId', <DocumentPage key="adjustments" kind="adjustments" />),
               only('inventory.write-offs.create', '/b/:branchId/inventory/write-offs', <DocumentsPage key="writeOffs" kind="writeOffs" />),
               only('inventory.write-offs.create', '/b/:branchId/inventory/write-offs/:documentId', <DocumentPage key="writeOffs" kind="writeOffs" />),
+              only('inventory.stocktakes.manage', '/b/:branchId/inventory/stocktakes', <StocktakesPage />),
+              only('inventory.stocktakes.manage', '/b/:branchId/inventory/stocktakes/new', <NewStocktakePage />),
+              only('inventory.stocktakes.manage', '/b/:branchId/inventory/stocktakes/:stocktakeId', <StocktakePage />),
               only('patients.profiles.read', '/patients', <PatientsPage />),
               only('patients.profiles.manage', '/patients/new', <NewPatientPage />),
               only('patients.profiles.read', '/patients/:patientId', <PatientPage />),

@@ -50,7 +50,7 @@ public sealed class ReceiptPostingService(Db db, ISettingsReader settings, IInve
                 [.. receipt!.Lines.Select(l => new InboundLine(l.Id, l.Medicine.Id, l.PackSize, l.BatchNumber, l.ExpiryDate, l.EffectiveUnitCost, l.ReceivedBaseUnits, receipt.Supplier.Id))], s.Ct);
             if (received.Failure is not null)
             {
-                return Result<ReceiptView>.Failure(ToError(received.Failure));
+                return Result<ReceiptView>.Failure(received.Failure.Code == "INVENTORY.BATCH_QUARANTINED" ? Quarantined(receipt, received.Failure) : ToError(received.Failure));
             }
 
             // The last line of a medicine that was paid for gives its purchase cost; free goods say nothing about it (FR-05-019).
@@ -143,6 +143,13 @@ public sealed class ReceiptPostingService(Db db, ISettingsReader settings, IInve
             return new { lineId = line.Id, batchId, required, available = shortage.GetProperty("sellable").GetInt32() };
         });
         return ReceiptErrors.QuantityConsumed([.. shortages]);
+    }
+
+    /// <summary>Names every line whose batch number is in quarantine (US-05-06-AC3).</summary>
+    private static Error Quarantined(ReceiptView receipt, StockFailure failure)
+    {
+        var blocked = JsonSerializer.SerializeToElement(failure.Extensions!["batches"]).EnumerateArray().Select(b => (b.GetProperty("medicineId").GetGuid(), b.GetProperty("batchNumber").GetString())).ToHashSet();
+        return ReceiptErrors.Combine([.. receipt.Lines.Index().Where(l => blocked.Contains((l.Item.Medicine.Id, BatchFormat.NormalizeNumber(l.Item.BatchNumber)))).Select(l => ($"lines[{l.Index}].batchNumber", ReceiptErrors.BatchQuarantined))])!;
     }
 
     private static object Summary(ReceiptView receipt, string number) => new { number, supplierId = receipt.Supplier.Id, purchaseOrder = receipt.PurchaseOrder?.Number, lineCount = receipt.Lines.Count, receipt.TotalNetAmount };
