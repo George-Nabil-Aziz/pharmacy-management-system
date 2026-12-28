@@ -33,4 +33,7 @@ public sealed record ActorBranch(Guid Id, string Code, string Name, string TimeZ
 public interface IActorLoader
 {
     Task<Actor?> LoadAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken);
+
+    /// <summary>For work that goes on after the request, when the user may have signed out. Null when the user is no longer active.</summary>
+    Task<Actor?> LoadAsync(Guid userId, CancellationToken cancellationToken);
 }

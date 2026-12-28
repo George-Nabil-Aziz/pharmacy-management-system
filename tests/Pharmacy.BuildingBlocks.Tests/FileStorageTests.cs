@@ -36,6 +36,26 @@ public sealed class FileStorageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_file_written_piece_by_piece_has_its_id_and_size_and_can_be_deleted_while_it_is_read()
+    {
+        var storage = new LocalFileStorage(_root);
+        var id = Guid.CreateVersion7();
+        var size = await storage.SaveAsync(id, async output =>
+        {
+            await output.WriteAsync(Png);
+            await output.WriteAsync(Jpeg);
+        });
+
+        size.Should().Be(Png.Length + Jpeg.Length);
+        await using var stream = await storage.OpenReadAsync(id);
+        await storage.DeleteAsync(id);
+        using var copy = new MemoryStream();
+        await stream.CopyToAsync(copy);
+        copy.ToArray().Should().Equal([.. Png, .. Jpeg]);
+        await FluentActions.Awaiting(() => storage.OpenReadAsync(id)).Should().ThrowAsync<FileNotFoundException>();
+    }
+
+    [Fact]
     public async Task Opening_an_unknown_file_fails()
     {
         var storage = new LocalFileStorage(_root);

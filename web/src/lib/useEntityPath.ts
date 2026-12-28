@@ -23,6 +23,7 @@ const PAGES: Record<string, { permission: string; path: (id: string, branchId: s
   Sale: { permission: 'sales.sales.read', path: (id, branchId) => `/b/${branchId}/sales/${id}` },
   SalesReturn: { permission: 'sales.sales.read', path: (id, branchId) => `/b/${branchId}/returns/${id}` },
   CashSession: { permission: 'sales.cash-sessions.open-close', path: (id, branchId) => `/b/${branchId}/cash-sessions/${id}` },
+  FileExport: { permission: 'notifications.read', path: () => '/exports' },
   TaxCategory: { permission: 'catalog.medicines.read', path: () => '/catalog/reference-data/tax-categories' },
 };
 

@@ -522,6 +522,8 @@ public sealed class CatalogImportPermissionTests(TestPharmacy pharmacy) : IClass
     {
         public async Task<Actor?> LoadAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken)
             => await inner.LoadAsync(userId, sessionId, cancellationToken) is { } actor ? actor with { Permissions = actor.Permissions.Append("catalog.medicines.import").ToHashSet() } : null;
+
+        public Task<Actor?> LoadAsync(Guid userId, CancellationToken cancellationToken) => inner.LoadAsync(userId, cancellationToken);
     }
 
     private static MultipartFormDataContent Form(string csv, string createMissing = "false") => new()

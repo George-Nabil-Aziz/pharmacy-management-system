@@ -52,6 +52,12 @@ public static class NotificationType
 
     /// <summary>Parameters: supplierCount, businessDate.</summary>
     public const string PayablesDriftDetected = "PAYABLES_DRIFT_DETECTED";
+
+    /// <summary>To the requester only. Parameters: exportKind, fileName.</summary>
+    public const string ExportReady = "EXPORT_READY";
+
+    /// <summary>To the requester only. Parameters: exportKind.</summary>
+    public const string ExportFailed = "EXPORT_FAILED";
 }
 
 /// <summary>

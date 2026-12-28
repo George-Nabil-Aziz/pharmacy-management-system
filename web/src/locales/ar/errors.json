@@ -363,5 +363,11 @@
   "CATALOG.IMPORT_NUMBER_INVALID": "اكتب رقمًا فقط، والكسور بالنقطة مثل 12.50، بدون فاصلة أو مسافة أو عملة. عدد الوحدات بدون كسور.",
   "CATALOG.IMPORT_BARCODE_SHORTENED": "اختصر Excel هذا الباركود وضاعت أرقامه الأخيرة. اجعل تنسيق العمود «نص» ثم امسح العبوة مرة أخرى.",
   "CATALOG.IMPORT_BARCODE_LENGTH": "الباركود من 8 أو 12 أو 13 أو 14 رقمًا. ربما حذف Excel أصفارًا من أوله: اجعل تنسيق العمود «نص» ثم امسح العبوة مرة أخرى. وإذا كان كودًا وضعته بنفسك فاكتب قبله INT:",
-  "CATALOG.IMPORT_INGREDIENTS_INVALID": "اكتب كل مادة هكذا: الاسم:القيمة:الوحدة، مثل Paracetamol:500:mg، وبين المواد فاصلة منقوطة إنجليزية (;). الوحدات: mg وg وmcg وIU وmL و% وmg/mL وmg/5mL وmcg/mL وIU/mL وmg/g وmcg/dose وmg/dose."
+  "CATALOG.IMPORT_INGREDIENTS_INVALID": "اكتب كل مادة هكذا: الاسم:القيمة:الوحدة، مثل Paracetamol:500:mg، وبين المواد فاصلة منقوطة إنجليزية (;). الوحدات: mg وg وmcg وIU وmL و% وmg/mL وmg/5mL وmcg/mL وIU/mL وmg/g وmcg/dose وmg/dose.",
+  "EXPORTS.NOT_READY": "الملف غير جاهز بعد.",
+  "EXPORTS.FAILED": "تعذّر تجهيز الملف. اطلبه من جديد.",
+  "EXPORTS.EXPIRED": "انتهت مدة الملف وحُذف. اطلبه من جديد.",
+  "EXPORTS.TOO_MANY": "ثلاثة من ملفاتك ما زالت قيد التجهيز. انتظر حتى يجهز أحدها.",
+  "EXPORTS.PERMISSION_REVOKED": "لم تعد لديك صلاحية لهذا الملف.",
+  "EXPORTS.GENERATION_FAILED": "تعذّر تجهيز الملف بعد ثلاث محاولات. اطلبه من جديد أو أبلغ مسؤول النظام."
 }

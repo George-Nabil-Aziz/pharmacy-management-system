@@ -24,6 +24,8 @@ public sealed class AttachmentScanTests(TestPharmacy pharmacy) : IClassFixture<T
     {
         public Task<Guid> SaveAsync(Stream content, CancellationToken cancellationToken = default) => inner.SaveAsync(content, cancellationToken);
 
+        public Task<long> SaveAsync(Guid id, Func<Stream, Task> write, CancellationToken cancellationToken = default) => inner.SaveAsync(id, write, cancellationToken);
+
         public Task<Stream> OpenReadAsync(Guid id, CancellationToken cancellationToken = default) => inner.OpenReadAsync(id, cancellationToken);
 
         public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new IOException("in use");
