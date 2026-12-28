@@ -343,10 +343,10 @@ The default tax category is not a setting: it is the flag `IsDefault` on `TaxCat
 As built (2026-12-27):
 
 - A row needs a barcode or a code (`CATALOG.IMPORT_KEY_REQUIRED`). Without a key, a repeated file would add the medicine again.
-- Digits without `INT:` are always a `Gtin`. Digits of another length are an error (`CATALOG.IMPORT_BARCODE_LENGTH`), because a spreadsheet removes zeros at the start and the rest would become a wrong internal code.
+- Digits without `INT:` are always a `Gtin`. Digits of another length are an error (`CATALOG.IMPORT_BARCODE_LENGTH`), because a spreadsheet removes zeros at the start and the rest would become a wrong internal code. A number with a point (`6224000123456.0`) is the same error.
 - What a spreadsheet damaged is refused with a reason of its own and never guessed: shortened numbers (`6.22E+12`), dates in `code`, `strengthText`, `barcodes` and numbers, `#####`, `#N/A`, and letters that became question marks. Decimals have a point: `12,50` is an error. A row with more cells than the header is an error.
 - The example of the template has the code `EXAMPLE`, and a row with this code is refused.
-- `createMissingReferenceData` adds categories, manufacturers, ingredients, and dosage forms with an English name (its code is made from the name). It never adds a tax category, which needs a rate. The report lists every name that is new.
+- `createMissingReferenceData` adds categories, manufacturers, ingredients, and dosage forms with an English name (its code is made from the name). It never adds a tax category, which needs a rate. The code of a dosage form or tax category comes before a name, and a name that two of them have is an error (`CATALOG.IMPORT_REFERENCE_AMBIGUOUS`). The report lists every name that is new.
 - A new medicine with the name, dosage form and strength of another one, in the catalog or in the file, is an error (FR-03-012) unless `confirmDuplicates = true`. `confirmLargePriceChanges` does the same for FR-03-020.
 - An import needs `catalog.medicines.create` and `catalog.medicines.update` too, and changing `status` needs `catalog.medicines.deactivate`. A medicine in stock keeps its pack size and stays active.
 
@@ -383,7 +383,7 @@ Field-level failures return 400 `COMMON.VALIDATION_FAILED` with per-field codes 
 | VR-03-024 | Search `q` / `limit` | `q` 1–100 characters; non-exact queries ≥ 2 normalized characters; `limit` 1–50 | `CATALOG.SEARCH_QUERY_TOO_SHORT`, `COMMON.OUT_OF_RANGE` |
 | VR-03-025 | Alternative | Target ≠ source; target Active; not already linked; ≤ 20 per medicine | 422 `CATALOG.ALTERNATIVE_SELF_REFERENCE`, 422 `CATALOG.MEDICINE_INACTIVE`, 409 `CATALOG.ALTERNATIVE_DUPLICATE`, 422 `CATALOG.ALTERNATIVE_LIMIT_EXCEEDED` |
 | VR-03-026 | Import file | `.csv` (UTF-8) or `.xlsx`; ≤ 10 MB; ≤ 20,000 data rows; the columns with `*` in §8.6 and `barcodes` or `code` present; no unknown columns | 400 `CATALOG.IMPORT_FILE_INVALID`, 413 `CATALOG.IMPORT_FILE_TOO_LARGE`, 422 `CATALOG.IMPORT_TOO_MANY_ROWS` |
-| VR-03-027 | Import row | Key unique within file; matches ≤ 1 medicine; permission-gated columns allowed | `CATALOG.IMPORT_DUPLICATE_KEY_IN_FILE`, `CATALOG.IMPORT_AMBIGUOUS_MATCH`, `CATALOG.IMPORT_COLUMN_NOT_PERMITTED`, `CATALOG.IMPORT_KEY_REQUIRED` |
+| VR-03-027 | Import row | Key unique within file; matches ≤ 1 medicine; permission-gated columns allowed; names mean one entry | `CATALOG.IMPORT_REFERENCE_AMBIGUOUS`, `CATALOG.IMPORT_DUPLICATE_KEY_IN_FILE`, `CATALOG.IMPORT_AMBIGUOUS_MATCH`, `CATALOG.IMPORT_COLUMN_NOT_PERMITTED`, `CATALOG.IMPORT_KEY_REQUIRED` |
 | VR-03-031 | Import cell | Readable value that a spreadsheet did not damage (§8.6) | `CATALOG.IMPORT_COLUMN_COUNT`, `CATALOG.IMPORT_NUMBER_INVALID`, `CATALOG.IMPORT_DATE_IN_CELL`, `CATALOG.IMPORT_CELL_DAMAGED`, `CATALOG.IMPORT_TEXT_LOST`, `CATALOG.IMPORT_BARCODE_SHORTENED`, `CATALOG.IMPORT_BARCODE_LENGTH`, `CATALOG.IMPORT_INGREDIENTS_INVALID`, `CATALOG.IMPORT_EXAMPLE_ROW` |
 | VR-03-028 | Shelf-label request | 1–500 distinct active medicines; copies 1–100 each; total ≤ 2,000 | 422 `CATALOG.LABEL_LIMIT_EXCEEDED`, 422 `CATALOG.MEDICINE_INACTIVE` |
 | VR-03-029 | Settings | `PriceChangeConfirmThresholdPercent` 1–1000; `InternalBarcodePrefix` `20`–`29` | `COMMON.OUT_OF_RANGE` |

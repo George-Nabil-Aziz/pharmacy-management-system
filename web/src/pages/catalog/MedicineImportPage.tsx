@@ -18,6 +18,13 @@ import { CATALOG } from './catalog';
 import { FILE_REASONS, MEDICINE_COLUMNS, IMPORTS, MAX_FILE_BYTES, type ImportJob, type ImportOptions } from './medicineImport';
 import { ImportReport } from './ImportReport';
 
+interface Preview {
+  job: ImportJob;
+  key: string;
+  file: File;
+  options: ImportOptions;
+}
+
 const CONFIRMATIONS = ['createMissingReferenceData', 'confirmDuplicates', 'confirmLargePriceChanges'] as const;
 
 /** Medicines from a spreadsheet: first a preview that changes nothing, then the import (US-03-14, US-03-15). */
@@ -29,8 +36,8 @@ export function MedicineImportPage() {
   const canEnterStock = useCan('inventory.opening-balances.manage');
   const [options, setOptions] = useState<ImportOptions>({ matchBy: 'Barcode', createMissingReferenceData: false, confirmLargePriceChanges: false, confirmDuplicates: false });
   const [file, setFile] = useState<File | null>(null);
-  /** `key` belongs to the import of what this preview shows, so pressing the button twice never imports twice. */
-  const [preview, setPreview] = useState<{ job: ImportJob; key: string } | null>(null);
+  /** What the preview showed is what the import sends. `key` belongs to that import, so pressing the button twice never imports twice. */
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [done, setDone] = useState<ImportJob | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [work, setWork] = useState<{ sent: number; importing: boolean } | null>(null);
@@ -50,7 +57,7 @@ export function MedicineImportPage() {
     setWork({ sent: 0, importing: false });
     try {
       if (chosen.size > MAX_FILE_BYTES) throw new ApiError(413, 'CATALOG.IMPORT_FILE_TOO_LARGE', '');
-      setPreview({ job: await send(chosen, choice, false, crypto.randomUUID()), key: crypto.randomUUID() });
+      setPreview({ job: await send(chosen, choice, false, crypto.randomUUID()), key: crypto.randomUUID(), file: chosen, options: choice });
     } catch (error) {
       setFailure(error);
     } finally {
@@ -59,6 +66,7 @@ export function MedicineImportPage() {
   };
 
   const choose = async (picked: File) => {
+    setWork({ sent: 0, importing: false }); // no other choice while the file is read
     // A copy, so that the import sends exactly what the preview showed, also when the file was saved again in the meantime.
     const copy = await picked.arrayBuffer().then((bytes) => new File([bytes], picked.name, { type: 'text/csv' }), () => picked);
     setFile(copy);
@@ -71,19 +79,19 @@ export function MedicineImportPage() {
     if (file && !done) void show(file, choice);
   };
 
-  const runImport = async ({ job, key }: { job: ImportJob; key: string }) => {
+  const runImport = async ({ job, key, file: chosen, options: choice }: Preview) => {
     setWork({ sent: 0, importing: true });
+    setFailure(null);
     try {
-      const result = await send(file!, options, true, key, job.counts.error > 0 ? 'SkipInvalid' : 'AllOrNothing');
+      const result = await send(chosen, choice, true, key, job.counts.error > 0 ? 'SkipInvalid' : 'AllOrNothing');
       setDone(result);
       setPreview(null);
-      setFailure(null);
       void queries.invalidateQueries({ queryKey: CATALOG });
     } catch (error) {
-      // Something changed since the preview: the new report says what, and it needs a new decision.
+      setFailure(error); // also on the page, because the dialog may be closed by now
       if (!hasCode(error, 'CATALOG.IMPORT_HAS_ERRORS')) throw error;
-      setPreview({ job: await apiFetch<ImportJob>(`${IMPORTS}/${String(error.extensions.jobId)}`), key: crypto.randomUUID() });
-      setFailure(error);
+      // Something changed since the preview: the new report says what, and it needs a new decision.
+      setPreview({ job: await apiFetch<ImportJob>(`${IMPORTS}/${String(error.extensions.jobId)}`), key: crypto.randomUUID(), file: chosen, options: choice });
     } finally {
       setWork(null);
     }
@@ -149,7 +157,7 @@ export function MedicineImportPage() {
               {t('file.name')} <bdi>{file.name}</bdi>
             </p>
           )}
-          {work && !confirming && <UploadStatus sent={work.sent} sending={t('sending')} working={t('checking')} />}
+          {work && !confirming && <UploadStatus sent={work.sent} sending={t('sending')} working={t(work.importing ? 'importing' : 'checking')} />}
           <ErrorAlert error={failure} />
           {reason && <p>{t(`reasons.${reason}`, { column: String((failure as ApiError).extensions.column ?? '') })}</p>}
         </div>

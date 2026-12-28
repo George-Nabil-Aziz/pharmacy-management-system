@@ -413,7 +413,8 @@ internal sealed class ImportPlan
 
     /// <summary>
     /// The pack size is fixed and the medicine stays active while there is stock (BR-03-006, FR-03-026). The medicine is locked first, as
-    /// a receipt or sale does, so its stock cannot appear in the meantime.
+    /// a receipt or sale does, so its stock cannot appear in the meantime. An import locks all medicines that it changes here, because
+    /// locking the rest of them later could wait for a receipt that waits for these.
     /// </summary>
     private async Task CheckStockAsync(IMedicineStockProbe stock)
     {
@@ -423,7 +424,8 @@ internal sealed class ImportPlan
             return;
         }
 
-        await _s.ExecuteAsync("SELECT 1 FROM catalog.medicines WHERE organization_id = @o AND id = ANY(@ids) ORDER BY id FOR NO KEY UPDATE", ("o", _actor.OrganizationId), ("ids", affected.Select(m => m.Current!.Id).ToArray()));
+        var locked = _options.DryRun ? affected : Medicines.Values.Where(m => m.Outcome == "Update");
+        await _s.ExecuteAsync("SELECT 1 FROM catalog.medicines WHERE organization_id = @o AND id = ANY(@ids) ORDER BY id FOR NO KEY UPDATE", ("o", _actor.OrganizationId), ("ids", locked.Select(m => m.Current!.Id).ToArray()));
         foreach (var medicine in affected)
         {
             var found = await stock.GetStockAsync(_s.Transaction!, _actor.OrganizationId, medicine.Current!.Id, _s.Ct);

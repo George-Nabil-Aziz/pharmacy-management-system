@@ -317,6 +317,7 @@
   "CATALOG.IMPORT_KEY_REQUIRED": "اكتب الباركود، أو كودًا من عندك مثل A-100. بدون أحدهما يُضاف الدواء من جديد في كل مرة.",
   "CATALOG.IMPORT_DUPLICATE_KEY_IN_FILE": "في صف آخر من الملف نفس الباركود أو الكود أو نفس الدواء. اترك واحدًا منهما.",
   "CATALOG.IMPORT_AMBIGUOUS_MATCH": "هذه الباركودات لدواءين مختلفين.",
+  "CATALOG.IMPORT_REFERENCE_AMBIGUOUS": "هذا الاسم مسجل مرتين. اكتب كود المقصود بدلًا من الاسم.",
   "CATALOG.IMPORT_COLUMN_NOT_PERMITTED": "ليست لديك صلاحية تغيير هذه القيمة. اترك الخانة فارغة.",
   "CATALOG.IMPORT_EXAMPLE_ROW": "هذا صف المثال في النموذج. احذفه.",
   "CATALOG.IMPORT_CELL_DAMAGED": "كتب Excel خطأ أو ##### بدل القيمة. وسّع العمود في Excel أو اكتب القيمة من جديد.",

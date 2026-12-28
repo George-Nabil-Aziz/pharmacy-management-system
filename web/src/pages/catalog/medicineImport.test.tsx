@@ -110,6 +110,22 @@ describe('import of medicines', () => {
     expect(second.headers.get('Idempotency-Key')).toBe(first.headers.get('Idempotency-Key'));
   });
 
+  // US-03-15-AC3
+  it('says that an import failed also after its dialog was closed', async () => {
+    let answer = () => {};
+    serve([job('p1', true, { create: 1, update: 0, unchanged: 0, error: 0 }), { status: 409, body: { code: 'CATALOG.IMPORT_IN_PROGRESS' } }]);
+    open();
+    await choose();
+    await userEvent.click(await screen.findByRole('button', { name: 'Import the medicines (1)' }));
+    api.uploadsWaitFor = new Promise((resolve) => (answer = resolve));
+    await userEvent.click(button('Import now'));
+    await userEvent.click(button('Cancel'));
+    expect(button('Import the medicines (1)')).toBeDisabled();
+    answer();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Another import is running');
+    expect(button('Import the medicines (1)')).toBeEnabled();
+  });
+
   // US-03-15-AC2: somebody changed the catalog between the preview and the import
   it('shows the new report when the import found errors', async () => {
     serve([job('p1', true, { create: 1, update: 0, unchanged: 0, error: 0 }), { status: 422, body: { code: 'CATALOG.IMPORT_HAS_ERRORS', jobId: 'p2' } }]);

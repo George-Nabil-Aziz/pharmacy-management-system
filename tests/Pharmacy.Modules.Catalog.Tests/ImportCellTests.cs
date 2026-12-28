@@ -38,6 +38,12 @@ public class ImportCellTests
     public void A_value_that_a_spreadsheet_lost_is_recognised(string cell, string? error) => ImportCell.Damage(cell).Should().Be(error);
 
     [Theory]
+    [InlineData(0xFFFD)]
+    [InlineData(0xFFFE)]
+    [InlineData(0xFFFF)]
+    public void A_code_that_is_no_character_is_lost_text(int code) => ImportCell.Damage("Panadol" + (char)code).Should().Be(ImportCell.TextLost);
+
+    [Theory]
     [InlineData("10-May", true)]
     [InlineData("May-10", true)]
     [InlineData("05-Oct-26", true)]
@@ -64,6 +70,10 @@ public class ImportCellTests
     [InlineData("4,00638E+12", ImportCell.BarcodeShortened)]
     [InlineData("4E12", ImportCell.BarcodeShortened)]
     [InlineData("10-May", ImportCell.DateInCell)]
+    [InlineData("4006381333931.0", ImportCell.BarcodeLength)] // written as a number by another program
+    [InlineData("4006381333931.", ImportCell.BarcodeLength)]
+    [InlineData("4006381333931,00", ImportCell.BarcodeLength)]
+    [InlineData("INT:12.5", "12.5 Internal")]
     [InlineData("two words", Barcode.InvalidFormat)]
     [InlineData("INT:", Barcode.InvalidFormat)]
     public void Barcodes_are_never_guessed(string cell, string expected)

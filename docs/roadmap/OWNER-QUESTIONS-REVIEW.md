@@ -13,6 +13,7 @@ Written on 2026-12-27, when the whole first release was reviewed. Nothing was de
 | R-5 | **The approval limit of returns** counts each return alone: two returns of 900 on one sale need nobody, one of 1,800 does | Each return alone | Add up all returns of the same sale. **Decided 2026-12-27: as recommended, built** |
 | R-6 | **Old notifications.** Somebody who loses a role or a branch still sees the notifications of that time, some with stock values | They stay visible | Hide them, after the first release |
 | R-7 | **Allergies written as free text** never stop a sale; the cashier sees only how many there are (SPEC-07) | As specified | Keep it, and teach the staff to choose the ingredient from the catalog |
+| R-8 | **New pack price without a new unit price** (added 2026-12-28). When an import file changes only `sellingPrice` of a medicine that has its own price for one unit, that unit price stays, because an empty cell changes nothing (SPEC-03 §8.6). Single tablets then sell at the old price | The unit price stays, and the preview does not mention it | Keep the rule, and show a note on such rows in the preview |
 
 ## 2. Known and not corrected
 

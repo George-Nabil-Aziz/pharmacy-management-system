@@ -423,6 +423,43 @@ public sealed class CatalogImportTests(TestPharmacy pharmacy, Xunit.Abstractions
         answer.ToString().Should().StartWith("HTTP/1.1 413").And.Contain("COMMON.PAYLOAD_TOO_LARGE");
     }
 
+    [Fact] // FR-03-036: a rate is never chosen by chance
+    public async Task A_name_of_two_tax_categories_is_refused_and_a_code_means_its_own()
+    {
+        async Task<Guid> TaxAsync(string code, string name) => (await pharmacy.Owner.PostAsync("/api/v1/catalog/tax-categories", new { code, nameEn = name, ratePercent = 5 })).Id;
+        await TaxAsync("TWIN14", "Twin tax");
+        var five = await TaxAsync("TWIN5", "Twin tax");
+        await TaxAsync("OTHER", "TWIN5"); // later than the category whose code it has as a name
+        var (category, right) = (await CategoryNameAsync(), Gtin());
+
+        var job = await AcceptedAsync($"{Header},taxCategory\n{Gtin()},Twin {right},{category},TABLET,20,tablet,50,twin tax\n{right},Right {right},{category},TABLET,20,tablet,50,TWIN5", dryRun: false, new { mode = "SkipInvalid" });
+
+        (await OutcomesAsync(job)).Should().Equal("2 Error taxCategory:CATALOG.IMPORT_REFERENCE_AMBIGUOUS", "3 Create");
+        (await pharmacy.ScalarAsync<Guid>("SELECT m.tax_category_id FROM catalog.medicines m JOIN catalog.medicine_barcodes b ON b.medicine_id = m.id WHERE b.code = @c", ("c", right))).Should().Be(five);
+    }
+
+    [Fact] // BR-03-021: others who may import read the same report
+    public async Task The_report_never_repeats_a_cost()
+    {
+        var job = await AcceptedAsync($"{Header},lastPurchaseCost\n{Gtin()},Cost,{await CategoryNameAsync()},TABLET,20,tablet,50,\"77,75\"");
+
+        (await OutcomesAsync(job)).Should().Equal("2 Error lastPurchaseCost:CATALOG.IMPORT_NUMBER_INVALID");
+        (await RowsAsync(job)).Single().GetRawText().Should().NotContain("77,75");
+        (await pharmacy.Owner.GetAsync($"{Imports}/{job.Id}/report")).Text.Should().NotContain("77,75");
+    }
+
+    [Fact] // FR-03-002: the next number may be the code that another row gives to a medicine
+    public async Task An_automatic_code_is_never_one_that_the_same_file_gives()
+    {
+        var (category, old, added) = (await CategoryNameAsync(), Gtin(), Gtin());
+        await AcceptedAsync($"{Header}\n{old},Old {old},{category},TABLET,20,tablet,50", dryRun: false);
+        var next = $"MED-{await pharmacy.ScalarAsync<int>("SELECT last_value FROM catalog.medicine_code_counters WHERE organization_id = @o", ("o", pharmacy.OrganizationId)) + 1:D6}";
+
+        var job = await AcceptedAsync($"code,{Header}\n{next},{old},,,,,,\n,{added},New {added},{category},TABLET,20,tablet,50", dryRun: false);
+
+        (await OutcomesAsync(job)).Should().Equal("2 Update", "3 Create");
+    }
+
     [Fact] // US-03-15-AC1: the report is kept for 30 days
     public async Task A_report_is_deleted_after_thirty_days()
     {

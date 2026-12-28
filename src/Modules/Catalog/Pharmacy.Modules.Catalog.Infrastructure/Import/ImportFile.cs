@@ -135,7 +135,7 @@ internal sealed class ImportRow(CsvUpload file, int index)
     {
         if (!IsRefused(column))
         {
-            var text = file.Text(index, column);
+            var text = column == "lastPurchaseCost" ? "" : file.Text(index, column); // others who may read the report may not see costs (BR-03-021)
             _problems.Add(new RowProblem(column, code, text.Length > MaxValueLength ? text[..MaxValueLength] + "…" : text.Length == 0 ? null : text, otherRow, medicine));
         }
     }

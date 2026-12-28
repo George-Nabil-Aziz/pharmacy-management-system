@@ -317,6 +317,7 @@
   "CATALOG.IMPORT_KEY_REQUIRED": "Write the barcode, or a code of your own such as A-100. Without one of them, the medicine would be added again each time.",
   "CATALOG.IMPORT_DUPLICATE_KEY_IN_FILE": "Another row of the file has the same barcode or code, or means the same medicine. Keep one of them.",
   "CATALOG.IMPORT_AMBIGUOUS_MATCH": "These barcodes belong to two different medicines.",
+  "CATALOG.IMPORT_REFERENCE_AMBIGUOUS": "Two entries have this name. Write the code of the right one instead.",
   "CATALOG.IMPORT_COLUMN_NOT_PERMITTED": "You do not have the permission to change this. Leave the cell empty.",
   "CATALOG.IMPORT_EXAMPLE_ROW": "This is the example of the template. Delete this row.",
   "CATALOG.IMPORT_CELL_DAMAGED": "Excel wrote an error or ##### instead of the value. Widen the column in Excel, or type the value again.",

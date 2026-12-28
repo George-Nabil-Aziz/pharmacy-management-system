@@ -21,6 +21,8 @@ export const api = {
   on(name: string, handler: Handler) {
     api.handlers[name] = handler;
   },
+  /** Uploads get their answer after this. */
+  uploadsWaitFor: undefined as Promise<void> | undefined,
   /** The requests made so far to one endpoint. */
   sent: (name: string) => api.requests.filter((r) => r.name === name),
 };
@@ -56,6 +58,7 @@ class StubUpload {
     const { method, path, headers } = this.request;
     this.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 2 });
     setTimeout(async () => {
+      await api.uploadsWaitFor;
       const response = answer(method, path, headers, body);
       this.status = response.status;
       this.responseText = await response.text();
@@ -68,6 +71,7 @@ class StubUpload {
 export function stubApi() {
   beforeEach(() => {
     api.requests = [];
+    api.uploadsWaitFor = undefined;
     api.handlers = { 'POST /auth/refresh': () => ({ status: 401, body: { code: 'IDENTITY.REFRESH_TOKEN_INVALID' } }) };
     vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => answer(init.method ?? 'GET', path, new Headers(init.headers), init.body ? (JSON.parse(init.body as string) as unknown) : undefined));
     vi.stubGlobal('XMLHttpRequest', StubUpload);

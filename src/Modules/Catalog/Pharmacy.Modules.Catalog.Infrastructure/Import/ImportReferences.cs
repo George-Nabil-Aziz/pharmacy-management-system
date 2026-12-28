@@ -21,6 +21,7 @@ internal sealed partial class ImportReferences
     private readonly bool _createMissing;
     private readonly Dictionary<(string Table, Guid? Parent, string Name), (Guid Id, bool IsActive)> _known = [];
     private readonly Dictionary<Guid, Pending> _pending = [];
+    private readonly HashSet<(string Table, string Name)> _ambiguous = [];
 
     private ImportReferences(bool createMissing) => _createMissing = createMissing;
 
@@ -53,7 +54,11 @@ internal sealed partial class ImportReferences
             {
                 references.Know(table, null, item.Ar, item.Id, item.Active);
                 references.Know(table, null, item.En, item.Id, item.Active);
-                references.Know(table, null, item.Code, item.Id, item.Active);
+            }
+
+            foreach (var item in items)
+            {
+                references.KnowCode(table, item.Code, item.Id, item.Active);
             }
         }
 
@@ -134,6 +139,11 @@ internal sealed partial class ImportReferences
             return (null, CatalogErrors.ReferenceNotFound.Code);
         }
 
+        if (_ambiguous.Contains((table, key)))
+        {
+            return (null, "CATALOG.IMPORT_REFERENCE_AMBIGUOUS");
+        }
+
         if (_known.TryGetValue((table, parent, key), out var known))
         {
             return (known.Id, known.IsActive ? null : CatalogErrors.ReferenceInactive.Code);
@@ -159,7 +169,23 @@ internal sealed partial class ImportReferences
     {
         if (name.Normalized() is { } key)
         {
+            // Only dosage forms and tax categories may share a name, and their codes tell them apart.
+            if (isActive && table is "catalog.dosage_forms" or "catalog.tax_categories" && _known.TryGetValue((table, parent, key), out var other) && other.IsActive && other.Id != id)
+            {
+                _ambiguous.Add((table, key));
+            }
+
             _known[(table, parent, key)] = (id, isActive);
+        }
+    }
+
+    /// <summary>A code is unique, so it means its own entry also when another one has it as a name. An inactive entry does not take a name away.</summary>
+    private void KnowCode(string table, string? code, Guid id, bool isActive)
+    {
+        if (code.Normalized() is { } key && (isActive || !(_known.TryGetValue((table, null, key), out var named) && named.IsActive)))
+        {
+            _known[(table, null, key)] = (id, isActive);
+            _ambiguous.Remove((table, key));
         }
     }
 }

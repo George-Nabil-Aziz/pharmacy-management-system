@@ -28,12 +28,16 @@ public static partial class ImportCell
     [GeneratedRegex(@"^[0-9]+([.,][0-9]+)?E\+?[0-9]+\z", RegexOptions.IgnoreCase)]
     private static partial Regex ShortenedNumber();
 
+    /// <summary>What a program makes of a barcode that it took for a number: <c>6224000123456.0</c>.</summary>
+    [GeneratedRegex(@"^[0-9]+[.,][0-9]*\z")]
+    private static partial Regex Decimal();
+
     /// <summary>Why no cell may have this value, or null.</summary>
     public static string? Damage(string cell)
     {
         ArgumentNullException.ThrowIfNull(cell);
         return SpreadsheetError().IsMatch(cell) ? Damaged
-            : cell.Contains("???", StringComparison.Ordinal) || cell.Contains('\uFFFD', StringComparison.Ordinal) ? TextLost
+            : cell.Contains("???", StringComparison.Ordinal) || cell.AsSpan().ContainsAny('\uFFFD', '\uFFFE', '\uFFFF') ? TextLost
             : null;
     }
 
@@ -78,7 +82,7 @@ public static partial class ImportCell
             var error = isInternal ? null
                 : ShortenedNumber().IsMatch(code) ? BarcodeShortened
                 : IsDate(code) ? DateInCell
-                : digits && code.Length is not (8 or 12 or 13 or 14) ? BarcodeLength
+                : (digits && code.Length is not (8 or 12 or 13 or 14)) || Decimal().IsMatch(code) ? BarcodeLength
                 : null;
             var format = digits ? Barcode.Gtin : Barcode.Internal;
             if ((error ?? Barcode.Validate(code, format)) is { } invalid)

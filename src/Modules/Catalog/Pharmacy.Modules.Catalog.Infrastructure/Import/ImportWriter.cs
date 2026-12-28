@@ -166,7 +166,7 @@ internal sealed class ImportWriter(DbSession s, Actor actor, ImportPlan plan, st
     /// <summary>The codes in the file, and the next MED-NNNNNN for the medicines without one; skips numbers that somebody typed as a code.</summary>
     private async Task<List<string>> CodesAsync(List<PlannedMedicine> added)
     {
-        var used = added.Select(m => m.Input.Code).OfType<string>().ToHashSet();
+        var used = plan.Medicines.Values.Select(m => m.Input.Code).OfType<string>().ToHashSet();
         var next = new Queue<string>();
         for (var missing = added.Count(m => m.Input.Code is null); missing > 0; missing = added.Count(m => m.Input.Code is null) - next.Count)
         {
