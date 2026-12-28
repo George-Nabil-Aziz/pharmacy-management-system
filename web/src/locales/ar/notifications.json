@@ -23,7 +23,8 @@
   },
   "severities": {
     "Warning": "تحذير",
-    "Critical": "عاجل"
+    "Critical": "عاجل",
+    "Information": "معلومة"
   },
   "lowStock": {
     "title": "مخزون منخفض",
@@ -65,6 +66,10 @@
     "title": "فرق في أرصدة المخزون",
     "body": "عدد التشغيلات التي لا يطابق رصيدها حركاتها يوم {{businessDate}}: {{batchCount}}. راجعها مع مدير النظام."
   },
+  "auditChainFailure": {
+    "title": "فحص سجل التدقيق وجد مشكلة",
+    "body": "ربما عُدّل سجل التدقيق من خارج البرنامج (أول قيد متأثر: {{sequence}}). افتح صفحة الفحص واتصل بالمسؤول عن السيرفر."
+  },
   "payablesDriftDetected": {
     "title": "فرق في حسابات الموردين",
     "body": "عدد الموردين الذين لا تطابق فواتيرهم أو دفعاتهم كشف الحساب يوم {{businessDate}}: {{supplierCount}}. راجعها مع مدير النظام."
@@ -88,5 +93,13 @@
   "returnRejected": {
     "title": "رُفض المرتجع",
     "body": "رُفض مرتجع الفاتورة {{invoiceNumber}} بمبلغ {{amount}}: {{reason}}"
+  },
+  "exportReady": {
+    "title": "ملفك جاهز",
+    "body": "{{exportKind}}: {{fileName}}. نزّله قبل انتهاء مدته."
+  },
+  "exportFailed": {
+    "title": "تعذّر تجهيز ملفك",
+    "body": "{{exportKind}}: افتح ملفاتك لمعرفة السبب."
   }
 }

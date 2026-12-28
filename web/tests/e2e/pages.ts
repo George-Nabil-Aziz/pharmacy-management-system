@@ -106,11 +106,14 @@ export async function pages(): Promise<Record<string, string>> {
     newUser: '/settings/users/new',
     user: `/settings/users/${userId}`,
     roles: '/settings/roles',
+    newRole: '/settings/roles/new',
     organization: '/settings/organization',
     organizationSettings: '/settings/organization/settings',
     branch: `/settings/branches/${branch}`,
     branchSettings: `/settings/branches/${branch}/settings`,
     notifications: '/notifications',
     audit: '/audit',
+    auditActivity: '/audit/activity',
+    auditCheck: '/audit/chain',
   };
 }

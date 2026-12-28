@@ -26,6 +26,8 @@ public sealed class SignInCleanupJob(Db db, TimeProvider clock, TimeSpan loginAt
                 SELECT t.id FROM identity.refresh_tokens t JOIN identity.sessions s ON s.id = t.session_id WHERE s.created_at < @t LIMIT @n)
             """, now - AuthService.RefreshAbsoluteLifetime - TokenRetention);
 
+        await DeleteAsync(s, "DELETE FROM identity.mfa_challenges WHERE id IN (SELECT id FROM identity.mfa_challenges WHERE expires_at < @t LIMIT @n)", now.AddDays(-1));
+
         // A counter has no time limit (FR-01-016), so failures are forgotten only when the attempts themselves are. A sign-in at the same
         // moment changes the counter, and then its row stays.
         await DeleteAsync(s, """

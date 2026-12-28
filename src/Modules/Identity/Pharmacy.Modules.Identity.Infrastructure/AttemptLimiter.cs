@@ -21,6 +21,12 @@ public sealed class AttemptLimiter(TimeProvider clock)
     public TimeSpan? Login(string ip, string normalizedEmail)
         => TryAcquire(new($"login-ip:{ip}", 30, Minute), new($"login:{ip}|{normalizedEmail}", 10, Minute));
 
+    /// <summary>The second step of the sign-in: 30 per minute per IP, counted apart from the passwords. Five wrong codes end the attempt anyway.</summary>
+    public TimeSpan? LoginCode(string ip) => TryAcquire(new AttemptLimit($"login-code:{ip}", 30, Minute));
+
+    /// <summary>The first code of an enrollment: 10 in 15 minutes per user, because whoever guesses it gets the recovery codes.</summary>
+    public TimeSpan? EnrollmentCode(Guid userId) => TryAcquire(new AttemptLimit($"enrollment-code:{userId}", 10, TimeSpan.FromMinutes(15)));
+
     /// <summary>Forgot password: 3 per hour per e-mail and 10 per hour per IP (US-01-06-AC6).</summary>
     public TimeSpan? ForgotPassword(string ip, string normalizedEmail)
         => TryAcquire(new($"forgot-ip:{ip}", 10, Hour), new($"forgot:{normalizedEmail}", 3, Hour));

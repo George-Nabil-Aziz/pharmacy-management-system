@@ -136,6 +136,14 @@ public sealed class QuoteTests(TestPharmacy pharmacy) : IClassFixture<TestPharma
         await pharmacy.ExecuteAsync("INSERT INTO identity.user_roles (organization_id, user_id, role_id) SELECT organization_id, @u, id FROM identity.roles WHERE system_code = 'PHARMACIST'", ("u", cashier.Id));
         (await NeedsManagerAsync(8)).Should().BeFalse("the higher limit of the two roles applies");
 
+        // A custom role has its own limit (US-01-09).
+        (await NeedsManagerAsync(12)).Should().BeTrue();
+        await pharmacy.ExecuteAsync("""
+            INSERT INTO identity.roles (id, organization_id, name_en, name_ar, is_system, max_discount_percent) SELECT @r, organization_id, 'Discounts', 'Discounts', false, 12 FROM identity.users WHERE id = @u;
+            INSERT INTO identity.user_roles (organization_id, user_id, role_id) SELECT organization_id, @u, @r FROM identity.users WHERE id = @u;
+            """, ("r", Guid.CreateVersion7()), ("u", cashier.Id));
+        (await NeedsManagerAsync(12)).Should().BeFalse();
+
         async Task<bool> NeedsManagerAsync(decimal percent)
         {
             var quote = await cashier.PostAsync(Url, new { lines = new[] { Line(medicine) }, invoiceDiscount = Percent(percent) });

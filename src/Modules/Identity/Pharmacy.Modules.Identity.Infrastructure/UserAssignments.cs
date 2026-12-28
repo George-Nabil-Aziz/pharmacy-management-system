@@ -12,19 +12,20 @@ namespace Pharmacy.Modules.Identity.Infrastructure;
 /// Roles, branches and organization-wide scope of a user (US-01-14, US-02-09). Every request reads them from the
 /// database, so a change applies to the user's next request without signing in again.
 /// </summary>
-public sealed class UserAssignments(Db db, IBranchDirectory branches, TimeProvider clock)
+public sealed class UserAssignments(Db db, IBranchDirectory branches, ISettingsReader settings, TimeProvider clock)
 {
     private static readonly Error OwnerScopeFixed = new("ORG.OWNER_SCOPE_FIXED", "An owner always has access to all branches.", ErrorKind.Unprocessable);
 
-    public Task<Result<UserDetails>> ReplaceRolesAsync(Actor actor, Guid userId, Guid[]? roleIds, string? ifMatch, CancellationToken cancellationToken)
+    public async Task<Result<UserDetails>> ReplaceRolesAsync(Actor actor, Guid userId, Guid[]? roleIds, string? ifMatch, CancellationToken cancellationToken)
     {
         var ids = (roleIds ?? []).Distinct().ToArray();
         if (ids.Length == 0)
         {
-            return Task.FromResult(Result<UserDetails>.Failure(Errors.Validation(("roleIds", "IDENTITY.ROLES_REQUIRED"))));
+            return Result<UserDetails>.Failure(Errors.Validation(("roleIds", "IDENTITY.ROLES_REQUIRED")));
         }
 
-        return db.TransactAsync(async s =>
+        var ceiling = await settings.DiscountCeilingAsync(actor, cancellationToken);
+        return await db.TransactAsync(async s =>
         {
             var now = clock.GetUtcNow().UtcDateTime;
             await Owners.LockAsync(s, actor.OrganizationId);
@@ -35,9 +36,9 @@ public sealed class UserAssignments(Db db, IBranchDirectory branches, TimeProvid
             }
 
             var user = found.Value!;
-            var roles = (await RoleStore.ListAsync(s, actor.OrganizationId)).Where(r => ids.Contains(r.Id)).ToList();
+            var roles = await RoleStore.LockForGrantAsync(s, actor.OrganizationId, ids);
             var added = roles.Where(r => user.Roles.All(x => x.Id != r.Id));
-            var refused = roles.Count != ids.Length ? UserAccess.RoleNotFound : UserAccess.CheckGrant(actor, added, allBranches: false);
+            var refused = roles.Count != ids.Length ? UserAccess.RoleNotFound : UserAccess.CheckGrant(actor, added, allBranches: false, ceiling);
             if (refused is not null)
             {
                 return Result<UserDetails>.Failure(refused);

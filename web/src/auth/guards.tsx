@@ -15,6 +15,7 @@ export function SignedIn() {
   const { pathname } = useLocation();
   if (status !== 'signedIn') return <Navigate to="/login" replace state={{ from: pathname, userId: lastUserId } satisfies Origin} />;
   if (me?.mustChangePassword && pathname !== '/change-password') return <Navigate to="/change-password" replace />;
+  if (me?.restriction === 'MfaEnrollmentRequired' && pathname !== '/two-step') return <Navigate to="/two-step" replace />;
   return <Outlet />;
 }
 

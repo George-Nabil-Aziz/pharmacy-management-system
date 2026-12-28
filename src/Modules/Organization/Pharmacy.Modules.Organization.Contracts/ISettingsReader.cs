@@ -24,6 +24,9 @@ public static class PharmacySettings
     public static readonly Setting<string> TimeFormat = new("TimeFormat");
     public static readonly Setting<string> MedicineNameDisplay = new("MedicineNameDisplay");
 
+    // Sign-in (SPEC-01)
+    public static readonly Setting<bool> RequireMfaForOwnerAndManager = new("RequireMfaForOwnerAndManager");
+
     // Reports (SPEC-09)
     public static readonly Setting<string> ReportWeekStartDay = new("ReportWeekStartDay");
 

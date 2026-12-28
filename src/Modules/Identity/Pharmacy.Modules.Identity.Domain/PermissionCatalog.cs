@@ -178,6 +178,11 @@ public static class PermissionCatalog
     /// <summary>Permissions an organization role can hold: the catalog without the platform-only permissions.</summary>
     public static IReadOnlyList<PermissionDefinition> OrganizationPermissions { get; } = [.. All.Where(p => !p.IsPlatformOnly)];
 
+    private static readonly HashSet<string> OrganizationCodes = new(OrganizationPermissions.Select(p => p.Code), StringComparer.Ordinal);
+
+    /// <summary>True for a code that a role of a pharmacy can have.</summary>
+    public static bool IsForOrganizations(string? code) => code is not null && OrganizationCodes.Contains(code);
+
     private static PermissionDefinition P(string code, string nameEn, string nameAr)
         => new(code, code.Split('.')[0], nameEn, nameAr);
 

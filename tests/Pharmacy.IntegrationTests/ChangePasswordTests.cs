@@ -11,7 +11,7 @@ public sealed class ChangePasswordTests(PostgreSqlFixture db) : IClassFixture<Po
     private const string Original = "Nile-Pharma-2026";
     private readonly Guid _org = Guid.CreateVersion7();
 
-    private AuthService Auth => new(db.ConnectionString, new TokenService(ECDsa.Create(ECCurve.NamedCurves.nistP256), "pharmacy", TimeProvider.System), TimeProvider.System);
+    private AuthService Auth => new(db.ConnectionString, new TokenService(ECDsa.Create(ECCurve.NamedCurves.nistP256), "pharmacy", TimeProvider.System), MfaKey.CreateRandom(), TimeProvider.System);
 
     private async Task<(Guid UserId, string Email)> UserAsync(bool mustChange = false)
     {
@@ -33,8 +33,8 @@ public sealed class ChangePasswordTests(PostgreSqlFixture db) : IClassFixture<Po
     public async Task Changing_the_password_keeps_this_session_and_revokes_the_others()
     {
         var (userId, email) = await UserAsync(mustChange: true);
-        var current = (await Auth.LoginAsync(email, Original, null, null)).Value!;
-        var other = (await Auth.LoginAsync(email, Original, null, null)).Value!;
+        var current = (await Auth.LoginAsync(email, Original, null, null)).Value!.Session!;
+        var other = (await Auth.LoginAsync(email, Original, null, null)).Value!.Session!;
 
         var result = await Auth.ChangePasswordAsync(userId, current.SessionId, Original, "Delta-Clinic-77");
 
@@ -50,7 +50,7 @@ public sealed class ChangePasswordTests(PostgreSqlFixture db) : IClassFixture<Po
     public async Task Policy_violations_are_returned_as_field_errors()
     {
         var (userId, email) = await UserAsync();
-        var session = (await Auth.LoginAsync(email, Original, null, null)).Value!;
+        var session = (await Auth.LoginAsync(email, Original, null, null)).Value!.Session!;
 
         var result = await Auth.ChangePasswordAsync(userId, session.SessionId, Original, "abc");
 
@@ -62,7 +62,7 @@ public sealed class ChangePasswordTests(PostgreSqlFixture db) : IClassFixture<Po
     public async Task The_last_five_passwords_cannot_be_reused()
     {
         var (userId, email) = await UserAsync();
-        var session = (await Auth.LoginAsync(email, Original, null, null)).Value!;
+        var session = (await Auth.LoginAsync(email, Original, null, null)).Value!.Session!;
         string[] sequence = ["Rotation-Pass-01", "Rotation-Pass-02", "Rotation-Pass-03", "Rotation-Pass-04", "Rotation-Pass-05"];
         var previous = Original;
         foreach (var next in sequence)
@@ -82,8 +82,8 @@ public sealed class ChangePasswordTests(PostgreSqlFixture db) : IClassFixture<Po
     public async Task A_wrong_current_password_is_refused_without_revoking_sessions()
     {
         var (userId, email) = await UserAsync();
-        var current = (await Auth.LoginAsync(email, Original, null, null)).Value!;
-        var other = (await Auth.LoginAsync(email, Original, null, null)).Value!;
+        var current = (await Auth.LoginAsync(email, Original, null, null)).Value!.Session!;
+        var other = (await Auth.LoginAsync(email, Original, null, null)).Value!.Session!;
 
         var result = await Auth.ChangePasswordAsync(userId, current.SessionId, "Not-My-Password-1", "Delta-Clinic-77");
 
@@ -95,7 +95,7 @@ public sealed class ChangePasswordTests(PostgreSqlFixture db) : IClassFixture<Po
     public async Task Five_wrong_current_passwords_lock_the_account()
     {
         var (userId, email) = await UserAsync();
-        var session = (await Auth.LoginAsync(email, Original, null, null)).Value!;
+        var session = (await Auth.LoginAsync(email, Original, null, null)).Value!.Session!;
         for (var i = 0; i < 5; i++)
         {
             await Auth.ChangePasswordAsync(userId, session.SessionId, "Not-My-Password-1", "Delta-Clinic-77");

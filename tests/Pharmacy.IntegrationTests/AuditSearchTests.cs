@@ -108,7 +108,7 @@ public sealed partial class AuditSearchTests(TestPharmacy pharmacy) : IClassFixt
         var old = Ids(await pharmacy.Owner.GetAsync($"{Logs}?from=2025-07-02&to=2025-07-02&entityId={list}")).Single();
         (await pharmacy.Owner.GetAsync($"{Logs}/{old}"))["changes"].GetRawText().Should().Be("""{"items":{"before":[{"code":"1"}],"after":[]}}""", "older entries of barcodes are lists");
 
-        detail["sealStatus"].GetString().Should().Be("Unsealed");
+        detail["sealStatus"].GetString().Should().Be("Unsealed", "the job that seals does not run here (AuditChainTests)");
         (await pharmacy.Owner.GetAsync($"{Logs}/{Guid.NewGuid()}")).Code.Should().Be("COMMON.NOT_FOUND");
     }
 

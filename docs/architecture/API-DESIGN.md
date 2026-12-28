@@ -265,6 +265,8 @@ Return `202 Accepted` for work that exceeds the interactive budget or is explici
 
 The client polls the status resource with bounded backoff. On completion, notify through SignalR as a hint and require a subsequent authorized REST read/download. Re-check the requester's authorization at job execution and download time. Store generated files privately and return a pre-signed URL only after authorization. Synchronous report responses must honor SPEC-09's range/row limits.
 
+**As built (2026-12-28):** all background files work alike. The endpoint of the module answers 202 with the export; then `GET /api/v1/exports` (own files, newest first), `GET /api/v1/exports/{id}` (`Queued`, `Running`, `Completed`, `Failed`, `Expired`; `failureCode`) and `GET /api/v1/exports/{id}/file`, which streams the file. They need a signed-in user; which permission a kind needs is checked by the service each time, together with the branch. Errors: 404 `COMMON.NOT_FOUND` for the file of another user, 409 `EXPORTS.NOT_READY` or `EXPORTS.FAILED`, 410 `EXPORTS.EXPIRED`, 429 `EXPORTS.TOO_MANY` for a fourth unfinished file. There are no signed links (D-06).
+
 ## 14. SignalR contract
 
 > **Deferred (D-09).** The web application reads `GET /api/v1/notifications/unread-count` every 60 seconds and when the window gets the focus.
@@ -297,15 +299,15 @@ All paths start with `/api/v1`. Details and permissions are in the owning specif
 
 | Area | Endpoints |
 |---|---|
-| Sign-in | `POST /auth/{login,refresh,logout,logout-all}`, `GET /auth/me`, `POST /auth/password/{forgot,reset,change}`, `POST /auth/invitations/{validate,accept}`, `GET /auth/sessions`, `DELETE /auth/sessions/{sessionId}`, `POST /branches/{branchId}/auth/override` |
-| Users and roles | `GET /users`, `GET, PATCH /users/{userId}`, `POST /users/{userId}/{deactivate,reactivate,unlock,password-reset}`, `PUT /users/{userId}/{roles,branches,scope}`, `GET /users/{userId}/login-attempts`, `GET, DELETE /users/{userId}/sessions[/{sessionId}]`, `POST /users/invitations`, `POST /users/{userId}/invitation/resend`, `DELETE /users/{userId}/invitation`, `GET /permissions`, `GET /roles[/{roleId}]` |
+| Sign-in | `POST /auth/{login,login/mfa,refresh,logout,logout-all}`, `GET /auth/mfa`, `POST, DELETE /auth/mfa/totp[/{enroll,confirm}]`, `POST /auth/mfa/recovery-codes`, `GET /auth/me`, `POST /auth/password/{forgot,reset,change}`, `POST /auth/invitations/{validate,accept}`, `GET /auth/sessions`, `DELETE /auth/sessions/{sessionId}`, `POST /branches/{branchId}/auth/override` |
+| Users and roles | `GET /users`, `GET, PATCH /users/{userId}`, `POST /users/{userId}/{deactivate,reactivate,unlock,password-reset}`, `PUT /users/{userId}/{roles,branches,scope}`, `GET /users/{userId}/login-attempts`, `GET, DELETE /users/{userId}/sessions[/{sessionId}]`, `POST /users/invitations`, `POST /users/{userId}/invitation/resend`, `DELETE /users/{userId}/invitation`, `DELETE /users/{userId}/mfa`, `GET /permissions`, `GET, POST /roles`, `GET, PUT, DELETE /roles/{roleId}`, `POST /roles/{roleId}/clone` |
 | Organization | `GET, PUT /organization`, `GET, POST /branches`, `GET, PUT /branches/{branchId}`, `GET /me/branches`, `GET /settings/definitions`, `GET, PATCH /settings/organization`, `GET, PATCH /branches/{branchId}/settings`, `DELETE /branches/{branchId}/settings/{key}` |
 | Catalog | Medicines, prices, branch prices, barcodes, classification, status and reference data: SPEC-03 §9 |
 | Suppliers | `/suppliers` with contacts, deactivate and reactivate: SPEC-05 §9 |
 | Patients | `/patients` with consents, allergies, allergy status and access log; `GET /patients/{patientId}/prescriptions`: SPEC-07 §9, SPEC-08 §9 |
 | Prescriptions | `/branches/{branchId}/prescriptions` with items, resolve, submit, verify, cancel, history and attachments; `/prescribers`: SPEC-08 §9 |
 | POS and cash | `GET /branches/{branchId}/pos/medicines/search`, `GET …/pos/medicines/by-barcode/{code}`, `POST …/pos/quote`, `/branches/{branchId}/cash-sessions` with `current`, movements, close, force-close and report: SPEC-06 §9 |
-| Platform | `/notifications` with `unread-count`, `read-all`, read and dismiss; `GET /audit/{event-types,logs}`, `GET /audit/logs/{id}`, `GET, PUT /me/preferences`, `GET /health/live` |
+| Platform | `/notifications` with `unread-count`, `read-all`, read and dismiss; `GET /audit/{event-types,logs,activity}`, `GET /audit/logs/{id}`, `GET /audit/chain`, `GET, POST /audit/chain/verifications`, `POST /audit/exports`, `GET /audit/chain/verifications/{id}`, `GET, PUT /me/preferences`, `GET /health/live` |
 
 There is no `/settings/patients` or `/settings/prescriptions`: those settings are rows of the settings registry (SPEC-10 §8.3).
 

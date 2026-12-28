@@ -87,7 +87,7 @@ public sealed class QuoteService(Db db, CartReader carts, DiscountApprovals appr
 
         var percent = priced.Value!.Amounts.DiscountPercent;
         var limits = await approvals.LimitsAsync(actor, ct);
-        var limit = DiscountLimits.For(actor.Roles, limits);
+        var limit = DiscountLimits.For(actor.Roles, limits, actor.CustomRoleDiscountPercent);
         var refusal = percent <= limit ? null
             : input.OverrideId is null ? SalesErrors.DiscountLimitExceeded
             : await TryOverrideAsync(actor, branchId, percent, input, limits, ct);

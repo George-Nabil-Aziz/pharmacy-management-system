@@ -15,27 +15,31 @@ public sealed record NewUser(string? Email, string? FullName, string? PhoneNumbe
 public sealed record UserWithPassword(Guid Id, string Status, string TemporaryPassword);
 
 /// <summary>Creates users, directly (US-01-12) or for an invitation (US-01-11).</summary>
-public sealed class UserCreation(Db db, IBranchDirectory branches, TimeProvider clock)
+public sealed class UserCreation(Db db, IBranchDirectory branches, ISettingsReader settings, TimeProvider clock)
 {
     private static readonly Error EmailExists = new("IDENTITY.EMAIL_ALREADY_EXISTS", "This e-mail already belongs to a user.", ErrorKind.Conflict);
 
     /// <summary>An active user who must replace the returned password at the first login.</summary>
-    public Task<Result<UserWithPassword>> CreateAsync(Actor actor, NewUser request, CancellationToken cancellationToken)
+    public async Task<Result<UserWithPassword>> CreateAsync(Actor actor, NewUser request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(request);
-        return db.TransactAsync(async s =>
+        var ceiling = await CeilingAsync(actor, cancellationToken);
+        return await db.TransactAsync(async s =>
         {
             var password = UserPasswords.GenerateTemporary(EmailAddress.Normalize(request.Email ?? ""));
-            var created = await InsertAsync(s, actor, request, "Active", password);
+            var created = await InsertAsync(s, actor, request, "Active", password, ceiling);
             return created.IsSuccess
                 ? Result<UserWithPassword>.Success(new UserWithPassword(created.Value!.Id, created.Value.Status, password))
                 : Result<UserWithPassword>.Failure(created.Error!);
         }, cancellationToken);
     }
 
+    /// <summary>For <see cref="InsertAsync"/>; read before the transaction is opened.</summary>
+    internal Task<DiscountCeiling> CeilingAsync(Actor actor, CancellationToken cancellationToken) => settings.DiscountCeilingAsync(actor, cancellationToken);
+
     /// <summary>Checks and inserts a user on the caller's transaction; without a password when they are invited.</summary>
-    internal async Task<Result<Account>> InsertAsync(DbSession s, Actor actor, NewUser request, string status, string? temporaryPassword)
+    internal async Task<Result<Account>> InsertAsync(DbSession s, Actor actor, NewUser request, string status, string? temporaryPassword, DiscountCeiling discounts)
     {
         var email = EmailAddress.Normalize(request.Email ?? "");
         var fullName = request.FullName?.Trim();
@@ -55,10 +59,10 @@ public sealed class UserCreation(Db db, IBranchDirectory branches, TimeProvider 
             return Result<Account>.Failure(Errors.Validation([.. errors]));
         }
 
-        var roles = (await RoleStore.ListAsync(s, actor.OrganizationId)).Where(r => roleIds.Contains(r.Id)).ToList();
+        var roles = await RoleStore.LockForGrantAsync(s, actor.OrganizationId, roleIds);
         var allBranches = request.AllBranches || roles.Any(r => r.SystemCode == SystemRoles.Owner); // BR-01-010
         var refused = roles.Count != roleIds.Length ? UserAccess.RoleNotFound
-            : UserAccess.CheckGrant(actor, roles, allBranches)
+            : UserAccess.CheckGrant(actor, roles, allBranches, discounts)
               ?? UserAccess.CheckBranches(actor, await branches.ListAsync(actor.OrganizationId, s.Ct), assignments, required: !allBranches);
         if (refused is not null)
         {

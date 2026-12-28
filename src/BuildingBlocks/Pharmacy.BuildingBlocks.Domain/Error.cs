@@ -7,6 +7,7 @@ public enum ErrorKind
     Forbidden,
     NotFound,
     Conflict,
+    Gone,
     PreconditionFailed,
     PreconditionRequired,
     Unprocessable,

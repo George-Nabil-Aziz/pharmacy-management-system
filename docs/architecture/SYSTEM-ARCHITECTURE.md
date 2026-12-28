@@ -32,7 +32,7 @@ This section says what the code does today. Where a later section describes some
 | Migrations | Embedded files `Migrations/NNNN_Name.sql` per module, applied once in file order by `SqlMigrator`, recorded in `public.schema_migrations` and protected by an advisory lock. Module order: building blocks (platform tables), Organization, Identity, Catalog, Inventory, Procurement, Patients, Prescriptions, Sales, Finance, Platform |
 | Host commands | `Pharmacy.Host migrate` applies migrations and exits. `Pharmacy.Host provision <file.json> [--add-organization]` migrates and creates the organization, first branch, reference data and Owner. In development `Database:MigrateOnStartup` migrates at startup |
 | Authorization data | Read from the database on every request (one query for the user, one for the branch). Nothing about users, permissions, branches or settings is cached, so a change is effective on the next request |
-| Permissions | The permission catalog and the six system roles are defined in code (`SystemRoles`) and not stored in the database. The database holds which user has which role. Custom roles come with US-01-09 |
+| Permissions | The permission catalog and the six system roles are defined in code (`SystemRoles`). The database holds which user has which role, and the custom roles with their permissions (`identity.role_permissions`). `RoleAccess` puts both together for every reader: the signed-in user, the user directory and the approver of an override |
 | Logging | Serilog, one JSON object per line on stdout, with a redacting enricher. No tracing or metrics export (D-14) |
 | Correlation | `X-Correlation-Id` is taken from the request or created, returned in the response header, used as `traceId` in Problem Details and stored on audit rows |
 | Health | `GET /health/live` only |
@@ -48,11 +48,11 @@ Shared code in `src/BuildingBlocks`:
 
 ### 0.2 Request pipeline
 
-1. `CorrelationIdMiddleware`, then `SecurityHeadersMiddleware` (browser headers of every answer).
+1. `CorrelationIdMiddleware`, then `SecurityHeadersMiddleware` (browser headers of every answer), then `ActionLogMiddleware`, which notes every `POST`, `PUT`, `PATCH` and `DELETE` of a signed-in user with the status that the user gets (US-10-06).
 2. Exception handler. PostgreSQL lock timeout → 503 `COMMON.LOCK_TIMEOUT`; a deadlock or serialization failure that repeats three times (`Db.TransactAsync`) → 503 `COMMON.TRANSIENT_CONFLICT`; both with `Retry-After: 1`. An audit entry that cannot be written → 500 `AUDIT.WRITE_FAILED`. Anything else → 500 `COMMON.INTERNAL_ERROR` without details.
 3. Status-code pages: malformed JSON → 400 `COMMON.VALIDATION_FAILED`; unknown route → 404 `COMMON.NOT_FOUND`; method that the route does not have → 405 `COMMON.METHOD_NOT_ALLOWED`.
 4. Address of the client behind a web server on the same computer; `RequestSourceMiddleware` keeps address and browser for the audit log. JWT authentication. `UserRateLimitMiddleware`: more than 300 requests a minute of one user → 429.
-5. `AuthorizationMiddleware`, in this order: no valid token → 401 `IDENTITY.UNAUTHENTICATED`; session revoked or user deactivated → 401 `IDENTITY.SESSION_REVOKED`; temporary password → 403 `IDENTITY.PASSWORD_CHANGE_REQUIRED`; branch in the route malformed, unknown or of another organization → 404 `ORG.BRANCH_NOT_FOUND`; permission missing → 403 `IDENTITY.PERMISSION_DENIED`; branch not assigned → 403 `IDENTITY.BRANCH_ACCESS_DENIED`. An endpoint without a declared policy is denied to everybody.
+5. `AuthorizationMiddleware`, in this order: no valid token → 401 `IDENTITY.UNAUTHENTICATED`; session revoked or user deactivated → 401 `IDENTITY.SESSION_REVOKED`; temporary password → 403 `IDENTITY.PASSWORD_CHANGE_REQUIRED`; two-step sign-in required and not turned on → 403 `IDENTITY.MFA_ENROLLMENT_REQUIRED`; branch in the route malformed, unknown or of another organization → 404 `ORG.BRANCH_NOT_FOUND`; permission missing → 403 `IDENTITY.PERMISSION_DENIED`; branch not assigned → 403 `IDENTITY.BRANCH_ACCESS_DENIED`. An endpoint without a declared policy is denied to everybody.
 6. The endpoint calls one service method. The service validates, opens the transaction, writes the audit row and returns a `Result`, which becomes the response.
 
 A lockout after wrong passwords stops new sign-ins only; it does not end sessions that are already open.
@@ -64,9 +64,10 @@ A lockout after wrong passwords stops new sign-ins only; it does not end session
 | Job | Interval | Work |
 |---|---|---|
 | `EmailJob` | every tick (30 s) | Sends queued rows of `platform.emails` (SPEC-10 §8.8) |
+| `FileExportJob` | every tick (30 s) | Makes the files that users asked for, one after the other, and deletes files after their time. A lock of the database lets only one run work; a run takes no further file after one minute |
 | `IdempotencyCleanupJob` | 1 hour | Deletes idempotency records older than 24 hours |
 | `NotificationPurgeJob` | 1 day | Deletes old notifications |
-| `SignInCleanupJob` (Identity) | 1 day | Deletes old login attempts, ended refresh tokens (SPEC-01 NFR-01-013) and failure counters that no longer count |
+| `SignInCleanupJob` (Identity) | 1 day | Deletes old login attempts, ended refresh tokens (SPEC-01 NFR-01-013) failure counters that no longer count, and old tokens of the second sign-in step |
 | `OpenSessionNoticeJob` (Sales) | 1 hour | Tells the managers once a day about cash sessions open for more than 24 hours |
 | `ExpiryJob` (Prescriptions) | 30 minutes | Expires prescriptions whose last valid business day of the branch has passed |
 | `AttachmentScanJob` (Prescriptions) | every tick (30 s) | Scans prescription images for malware, new files first |
@@ -75,6 +76,12 @@ A lockout after wrong passwords stops new sign-ins only; it does not end session
 | `NightlyStockJob` (Inventory) | 30 minutes, works once a night after 01:30 | Values the stock of the day that ended and compares balances with the ledger |
 | `PayablesCheckJob` (Procurement) | 1 day | Compares supplier invoices and payments with their allocations and the ledger; reports differences and changes nothing |
 | `ImportCleanupJob` (Catalog) | 1 day | Deletes import reports older than 30 days |
+
+| `AuditSealingJob` (Platform) | every tick (30 s) | Seals new audit entries into the hash chain (US-10-03) |
+| `AuditVerificationJob` (Platform) | every tick, works when somebody asked, once a night after 02:30 and on Sundays after 03:30 | Checks the hash chain; tells the owners about a failure |
+| `ActionLogMaintenanceJob` | 1 day | Creates the partition of the next month and drops months of the action log older than 180 days |
+
+Beside the jobs, `ActionLogWriter` stores the action log every two seconds.
 
 The other jobs of §12 are deferred.
 

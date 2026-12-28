@@ -95,6 +95,7 @@ Adopt **Option A**:
 | 2026-12-24 | The refresh cookie is named `pms_refresh`. `POST /auth/logout` is anonymous and works with the cookie or the token | US-01-04 |
 | 2026-12-24 | The id of a manager override is not a secret token; what protects it is the binding of decision 7 | SPEC-01 BR-01-021 |
 | 2026-12-24 | Only parts of the hashers of ASP.NET Core Identity are used (`PasswordHasher`); users and sessions are stored with plain SQL. The allow-list of decision 4 is the address in `App:PublicUrl` and the host of the request itself; a request without `Origin` and `Referer` is refused | IMPLEMENTATION-CONVENTIONS, SPEC-01 §6 |
+| 2026-12-28 | **MFA as built:** TOTP and recovery codes for organization users (US-01-18, US-01-19). A user with a factor gets no session, token or cookie before the second step, so the token has no `amr`. The secret is encrypted with a key of its own from the configuration (`Auth:MfaKey`), not with the data-protection keys of ASP.NET Core. MFA for platform administrators stays with D-01 | SPEC-01 FR-01-041…044 |
 
 ## 9. Related Documents
 
