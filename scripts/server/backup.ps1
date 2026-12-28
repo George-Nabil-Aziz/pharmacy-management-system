@@ -7,6 +7,9 @@
   <backupPath>\pharmacy-<time>\files.csv       the uploaded files that belong to this backup: name, size, SHA-256
   <backupPath>\pharmacy-<time>\backup.json     rows of every table, totals and checksums; restore.ps1 compares them
   <backupPath>\files                           the uploaded files themselves. A file never changes, so each is copied once.
+                                               Every run compares a 61st part of the copies with their SHA-256, so with a
+                                               backup every 10 minutes each copy is checked after about 10 hours of work.
+                                               A damaged copy is made again.
                                                Copy this folder too when you copy a backup to another place.
 
   A backup is complete when its folder has no ".partial" at the end. On a failure the script writes the reason to
@@ -75,14 +78,21 @@ try {
     # 2. Files that the dump knows. The application stores a file before the row, so all of them are there by now.
     $store = Join-Path $target 'files'
     $lost = @()
+    $damaged = @()
     $list = @()
+    $turn = [math]::Floor($started.ToUniversalTime().Ticks / [TimeSpan]::TicksPerMinute / 10) % 61 # a prime, so every part gets its turn also with another interval
     foreach ($line in $known) {
         $file, $size, $hash = $line.Split(',')
         $copy = Join-Path $store "$($file.Substring(0, 2))\$file"
         $source = Join-Path $server.FilesPath "$($file.Substring(0, 2))\$file"
         $isLost = -not (Test-Path -LiteralPath $source)
         if ($isLost) { $lost += $file }
-        if (-not (Test-Path -LiteralPath $copy) -or (Get-Item -LiteralPath $copy).Length -ne [long]$size) {
+        $isGood = (Test-Path -LiteralPath $copy) -and (Get-Item -LiteralPath $copy).Length -eq [long]$size
+        if ($isGood -and [Convert]::ToInt32($hash.Substring(0, 4), 16) % 61 -eq $turn) {
+            try { $isGood = (Get-FileHash -LiteralPath $copy -Algorithm SHA256).Hash -eq $hash } catch { $isGood = $false } # a disk that cannot read it
+            if (-not $isGood) { $damaged += $file }
+        }
+        if (-not $isGood) {
             if ($isLost) { continue }
             New-Item -ItemType Directory (Split-Path $copy) -Force | Out-Null
             Copy-Item -LiteralPath $source "$copy.new" -Force
@@ -125,6 +135,7 @@ try {
 
     $size = [math]::Round((Get-Item -LiteralPath (Join-Path $target "$name\database.dump")).Length / 1MB, 1)
     Write-ServerLog $Root ("Backup $name complete: database $size MB, $($list.Count) files, {0:n0} seconds" -f ((Get-Date) - $started).TotalSeconds)
+    if ($damaged.Count -gt 0) { Write-ServerLog $Root "$($damaged.Count) file(s) on the backup disk were damaged. First: $($damaged[0]). Each was copied again if the server still has it. See `"Damaged copy`" in the runbook." -Failure }
     if ($lost.Count -gt 0) {
         Write-ServerLog $Root "Backup $name is complete, but $($lost.Count) uploaded file(s) are missing or damaged in $($server.FilesPath). First: $($lost[0]). See `"Lost file`" in the runbook." -Failure
         exit 2

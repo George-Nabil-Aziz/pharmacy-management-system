@@ -169,6 +169,37 @@ try {
         try { AssertRun (Run 'backup.ps1' @('-Root', $root)) 2 'missing or damaged' } finally { Rename-Item -LiteralPath "$stored.away" $file }
         Assert ((Read-Json "$((Get-Backups)[-1].FullName)\backup.json").files -eq 1) 'the file is not in the backup'
     }
+    Check 'backup: a damaged copy of the same length is found in its turn and copied again' {
+        # The names of the parts are in backup.ps1. Files for this turn and the next one, because the turn may change while this runs.
+        $turn = [math]::Floor([datetime]::UtcNow.Ticks / [TimeSpan]::TicksPerMinute / 10)
+        $sha = [Security.Cryptography.SHA256]::Create()
+        $texts = foreach ($part in ($turn % 61), (($turn + 1) % 61)) {
+            $number = 1000
+            while ([Convert]::ToInt32(([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::ASCII.GetBytes("picture $number"))) -replace '-').Substring(0, 4), 16) % 61 -ne $part) { $number++ }
+            "picture $number"
+        }
+        $pictures = foreach ($text in $texts) {
+            $name = [guid]::NewGuid().ToString('N')
+            $path = "$($name.Substring(0, 2))\$name"
+            New-Item -ItemType Directory (Split-Path "$root\files\$path") -Force | Out-Null
+            [IO.File]::WriteAllText("$root\files\$path", $text)
+            Invoke-Admin "SET session_replication_role = replica; INSERT INTO prescriptions.prescription_attachments (id, organization_id, branch_id, prescription_id, file_id, content_type, size_bytes, sha256, uploaded_by, uploaded_at) VALUES (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), '$name', 'image/jpeg', $($text.Length), '$((Get-FileHash -LiteralPath "$root\files\$path").Hash.ToLowerInvariant())', gen_random_uuid(), now());" $id | Out-Null
+            [pscustomobject]@{ Name = $name; Path = $path; Text = $text }
+        }
+        try {
+            AssertRun (Run 'backup.ps1' @('-Root', $root)) 0 'complete'
+            foreach ($picture in $pictures) { [IO.File]::WriteAllText("$backups\files\$($picture.Path)", ('x' * $picture.Text.Length)) }
+            AssertRun (Run 'backup.ps1' @('-Root', $root)) 0 'on the backup disk were damaged'
+            Assert (@($pictures | Where-Object { [IO.File]::ReadAllText("$backups\files\$($_.Path)") -eq $_.Text }).Count -eq 1) 'exactly the copy whose turn it is must be whole again'
+        }
+        finally {
+            foreach ($picture in $pictures) {
+                Invoke-Admin "SET session_replication_role = replica; DELETE FROM prescriptions.prescription_attachments WHERE file_id = '$($picture.Name)';" $id | Out-Null
+                Remove-Item -LiteralPath "$root\files\$($picture.Path)", "$backups\files\$($picture.Path)" -Force -ErrorAction SilentlyContinue
+            }
+            Get-Backups | Where-Object { (Read-Json "$($_.FullName)\backup.json").files -gt 1 } | Remove-Item -Recurse -Force
+        }
+    }
     Check 'backup: retention keeps 48 hours, then one a day for 35 days, and always the newest 10' {
         $now = Get-Date
         $old = foreach ($hours in (1..70 | ForEach-Object { 12 * $_ })) { $now.AddHours(-$hours) }
