@@ -167,6 +167,23 @@ describe('session of somebody else', () => {
     expect(second.headers.get('Idempotency-Key')).toBe(first.headers.get('Idempotency-Key'));
   });
 
+  it('records two equal cash movements as two', async () => {
+    serve(other);
+    api.on(`POST ${PATH}/c1/movements`, () => ({ status: 201, body: {} }));
+    openAs(`${PAGE}/c1`, { permissions: manager });
+    for (let i = 1; i <= 2; i++) {
+      await userEvent.click(await screen.findByRole('button', { name: 'Add or take cash' }));
+      const dialog = within(screen.getByRole('dialog'));
+      await userEvent.type(dialog.getByLabelText(/^Amount/), '100');
+      await userEvent.type(dialog.getByLabelText('Note'), 'Change coins');
+      await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    }
+    const keys = api.sent(`POST ${PATH}/c1/movements`).map((s) => s.headers.get('Idempotency-Key'));
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).not.toBe(keys[0]); // with the same key the server would only repeat the first answer
+  });
+
   describe('and a cash movement whose answer was lost, after the page was loaded again', () => {
     const MOVEMENTS = `${PATH}/c1/movements`;
     let answer: null | 'lost' | { status: number; code: string };

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { apiFetch } from '../../api/client';
 import { useSession } from '../../auth/session';
-import { useIdempotencyKey } from '../../lib/useIdempotencyKey';
 import { isRefusal, isTooOld } from './pos';
 
 /** A request that was sent and whose result is not known. It may only be sent again exactly like this. */
@@ -32,11 +31,11 @@ function write(name: string, request: Unconfirmed): void {
  * Sends requests that move money, like a sale of the POS: each is written down before it is sent, so that whatever happens to
  * the answer, the page or the browser, the same request is repeated with the same key until the server says what became of it
  * (CS-11). It belongs to one user, one branch and one document (`id`), and stays after a sign-out.
+ * Everything else is new and gets a new key, also when it looks the same: two equal cash movements are two.
  */
 export function useUnconfirmed(kind: 'return' | 'cash-movement', branchId: string, id: string) {
   const userId = useSession((s) => s.me!.userId);
   const name = `pms-unconfirmed:${kind}:${userId}:${branchId}:${id}`;
-  const keyFor = useIdempotencyKey();
   const [waiting, setWaiting] = useState(() => read(name));
 
   const forget = (request: Unconfirmed) => {
@@ -54,7 +53,7 @@ export function useUnconfirmed(kind: 'return' | 'cash-movement', branchId: strin
       setWaiting({ ...known });
       return null;
     }
-    const request = known ?? { key: keyFor(body), body, sentAt: new Date().toISOString() };
+    const request = known ?? { key: crypto.randomUUID(), body, sentAt: new Date().toISOString() };
     write(name, request);
     try {
       const answer = await apiFetch<T>(path, { method: 'POST', body: request.body, idempotencyKey: request.key });
