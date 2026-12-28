@@ -47,7 +47,7 @@ Updated 2026-12-28. Which acceptance criteria have a test is measured by `node s
 | 7 | T-7.1 to T-7.5 with their screens and E2E-15 | — |
 | 8 | T-8.1 to T-8.3 with E2E-16 to E2E-19 | — |
 | V1.1 | T-10.1 to T-10.5 with all screens, journeys and guide chapters | — |
-| V1.2 to V1.4 | — | Not started. Write the task breakdown of an increment before it starts |
+| V1.2 to V1.4 | — | Started 2026-12-28: [task breakdown](2026-12-28-v1-remaining-increments.md) |
 | 9 | T-9.1 ([results](../../test-plans/SECURITY-AND-ACCESSIBILITY-RESULTS.md)), T-9.3 without a screen reader, T-9.4 scripts, T-9.5 with generated data, T-9.7 runbooks, checklist and [user guide](../../user-guide/README.md) | T-9.2: every limit met on the development computer; G9 needs a run on the real server ([results](../../test-plans/PERFORMANCE-RESULTS.md)). T-9.4: restore with the real `pg_dump` and on a second machine (G12). T-9.6, UAT, and everything marked OPEN in the [checklist](../../operations/GO-LIVE-CHECKLIST.md) |
 
 ## How to read the task tables
