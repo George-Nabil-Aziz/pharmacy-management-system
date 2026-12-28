@@ -39,6 +39,8 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   PO_CANCELLED: 'orderCancelled',
   PO_CLOSED: 'orderClosed',
   PAYABLES_DRIFT_DETECTED: 'payablesDriftDetected',
+  EXPORT_READY: 'exportReady',
+  EXPORT_FAILED: 'exportFailed',
 };
 
 /** Asked every minute and when the window gets the focus again (DEFERRED-SCOPE D-09). */
@@ -65,7 +67,7 @@ const DATES = ['businessDate'];
 
 /** The title and the text of a notification in the user's language and formats. */
 export function useNotificationText() {
-  const { t } = useTranslation('notifications');
+  const { t } = useTranslation(['notifications', 'exports']);
   const format = useFormatSettings();
   const nameOf = useMedicineNames();
   const nameOfMedicine = ({ en, ar }: { en: string; ar: string | null }) => nameOf({ tradeNameEn: en, tradeNameAr: ar }).primary;
@@ -73,6 +75,7 @@ export function useNotificationText() {
     if (value === null || value === undefined) return '';
     if (DATES.includes(name)) return formatDate(String(value), format);
     if (MONEY.includes(name)) return formatMoney(Number(value), format);
+    if (name === 'exportKind') return t(`exports:kinds.${String(value)}`);
     if (typeof value === 'number') return formatNumber(value, format);
     const text = name === 'medicineName' ? nameOfMedicine(value as { en: string; ar: string | null }) : String(value);
     return `\u2068${text}\u2069`; // keeps an English medicine name in one piece inside Arabic text

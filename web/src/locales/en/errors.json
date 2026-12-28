@@ -371,5 +371,11 @@
   "CATALOG.MEDICINE_INACTIVE": "An inactive medicine cannot be linked.",
   "CATALOG.ALTERNATIVE_SELF_REFERENCE": "A medicine is not an alternative to itself.",
   "CATALOG.ALTERNATIVE_DUPLICATE": "This alternative is already linked.",
-  "CATALOG.ALTERNATIVE_LIMIT_EXCEEDED": "A medicine can have at most 20 alternatives."
+  "CATALOG.ALTERNATIVE_LIMIT_EXCEEDED": "A medicine can have at most 20 alternatives.",
+  "EXPORTS.NOT_READY": "The file is not ready yet.",
+  "EXPORTS.FAILED": "The file could not be made. Ask for it again.",
+  "EXPORTS.EXPIRED": "The time of this file is over and it was deleted. Ask for it again.",
+  "EXPORTS.TOO_MANY": "Three of your files are still being made. Wait until one of them is ready.",
+  "EXPORTS.PERMISSION_REVOKED": "You no longer have permission for this file.",
+  "EXPORTS.GENERATION_FAILED": "The file could not be made after three attempts. Ask for it again, or tell the system administrator."
 }

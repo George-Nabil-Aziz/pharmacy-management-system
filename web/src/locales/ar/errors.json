@@ -371,5 +371,11 @@
   "CATALOG.MEDICINE_INACTIVE": "الدواء موقوف ولا يمكن ربطه.",
   "CATALOG.ALTERNATIVE_SELF_REFERENCE": "الدواء لا يكون بديلًا لنفسه.",
   "CATALOG.ALTERNATIVE_DUPLICATE": "هذا البديل مربوط بالفعل.",
-  "CATALOG.ALTERNATIVE_LIMIT_EXCEEDED": "للدواء 20 بديلًا على الأكثر."
+  "CATALOG.ALTERNATIVE_LIMIT_EXCEEDED": "للدواء 20 بديلًا على الأكثر.",
+  "EXPORTS.NOT_READY": "الملف غير جاهز بعد.",
+  "EXPORTS.FAILED": "تعذّر تجهيز الملف. اطلبه من جديد.",
+  "EXPORTS.EXPIRED": "انتهت مدة الملف وحُذف. اطلبه من جديد.",
+  "EXPORTS.TOO_MANY": "ثلاثة من ملفاتك ما زالت قيد التجهيز. انتظر حتى يجهز أحدها.",
+  "EXPORTS.PERMISSION_REVOKED": "لم تعد لديك صلاحية لهذا الملف.",
+  "EXPORTS.GENERATION_FAILED": "تعذّر تجهيز الملف بعد ثلاث محاولات. اطلبه من جديد أو أبلغ مسؤول النظام."
 }

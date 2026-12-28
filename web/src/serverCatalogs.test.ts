@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import i18n from './i18n';
 import { GOVERNORATES } from './pages/organization/profile';
+import { EXPORT_KINDS, EXPORT_STATUSES } from './pages/exports/exports';
 import { NOTIFICATION_TYPES } from './pages/notifications/notifications';
 import { DENOMINATIONS, REASON_CATEGORIES } from './pages/cash/cash';
 import { CLASSES, STORAGE, STRENGTH_UNITS } from './pages/catalog/catalog';
@@ -34,7 +35,7 @@ describe('server lists have names here', () => {
   });
 
   it('error codes', () => {
-    const codes = all(Object.values(files).join('\n'), /"((?:COMMON|IDENTITY|ORG|SETTINGS|AUDIT|NOTIFICATIONS|CATALOG|PROCUREMENT|PATIENTS|SALES|PRESCRIPTIONS|INVENTORY|REPORTS)\.[A-Z_]+)"/g)
+    const codes = all(Object.values(files).join('\n'), /"((?:COMMON|IDENTITY|ORG|SETTINGS|AUDIT|NOTIFICATIONS|CATALOG|PROCUREMENT|PATIENTS|SALES|PRESCRIPTIONS|INVENTORY|REPORTS|FINANCE|EXPORTS)\.[A-Z_]+)"/g)
       .concat(all(source('PrescriptionErrors.cs'), /Unprocessable\("([A-Z_]+)"/g).map((name) => `PRESCRIPTIONS.${name}`))
       .filter((code) => !auditEvents.includes(code));
     expect(codes.length).toBeGreaterThan(50);
@@ -59,6 +60,13 @@ describe('server lists have names here', () => {
       const used = all(i18n.t(`notifications:${name}.body`, { skipInterpolation: true }), /\{\{(\w+)\}\}/g);
       expect(all(parameters, /"(\w+)"/g), name).toEqual(expect.arrayContaining(used));
     }
+  });
+
+  it('kinds and states of background files', () => {
+    const kinds = all(Object.entries(files).filter(([, text]) => /IFileExportKind\b/.test(text)).map(([, text]) => text).join('\n'), /string Kind => "(\w+)"/g);
+    expect(kinds.filter((k) => !(EXPORT_KINDS as readonly string[]).includes(k))).toEqual([]);
+    expect(all(source('IFileExportKind.cs').split('class ExportStatus')[1].split('}')[0], /"(\w+)"/g)).toEqual([...EXPORT_STATUSES]);
+    expect([...EXPORT_KINDS.map((k) => `kinds.${k}`), ...EXPORT_STATUSES.map((s) => `statuses.${s}`)].filter((key) => !i18n.exists(`exports:${key}`))).toEqual([]);
   });
 
   it('choices of a medicine', () => {

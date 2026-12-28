@@ -1,0 +1,27 @@
+{
+  "title": "My files",
+  "help": "Large files are made in the background. Download a file before it expires; then ask for it again.",
+  "empty": "You have not asked for any file.",
+  "kind": "File",
+  "requestedAt": "Requested",
+  "status": "State",
+  "rows": "Rows",
+  "expiresAt": "Available until",
+  "download": "Download",
+  "downloadOf": "Download {{name}}",
+  "statuses": {
+    "Queued": "Waiting",
+    "Running": "Being made",
+    "Completed": "Ready",
+    "Failed": "Failed",
+    "Expired": "Deleted after its time"
+  },
+  "started": "The file is being made. You get a notification when it is ready.",
+  "open": "Open my files",
+  "kinds": {
+    "report": "Report",
+    "auditLog": "Audit log",
+    "medicines": "Medicines",
+    "patientData": "Data of a patient"
+  }
+}
