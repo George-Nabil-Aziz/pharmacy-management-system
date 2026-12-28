@@ -8,7 +8,7 @@ public enum FilePurpose
     /// <summary>Prescription image or scan (JPEG, PNG, PDF, HEIC; the size limit is a setting).</summary>
     PrescriptionImage,
 
-    /// <summary>Supplier invoice or purchase document (JPEG, PNG, PDF; up to 10 MB).</summary>
+    /// <summary>Supplier invoice, purchase document or receipt of an expense (JPEG, PNG, PDF; up to 10 MB).</summary>
     SupplierDocument,
 
     /// <summary>Catalog or opening-balance import (CSV, XLSX; up to 20 MB).</summary>

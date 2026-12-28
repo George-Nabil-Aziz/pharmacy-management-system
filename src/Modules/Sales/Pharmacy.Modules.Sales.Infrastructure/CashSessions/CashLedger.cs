@@ -30,7 +30,7 @@ public sealed record CashMovement(CashMovementType Type, decimal Amount, string 
 public sealed record CashMovementView(Guid Id, Guid CashSessionId, string Type, decimal Amount, string? ReasonCategory, string? Note, DateOnly BusinessDate, DateTimeOffset OccurredAt, Guid UserId);
 
 /// <summary>
-/// The only code that writes cash movements. Sales, voids, refunds, cash in/out and closing all lock the session row
+/// The only code that writes cash movements. Sales, voids, refunds, expenses, cash in/out and closing all lock the session row
 /// first, so they run one after the other: a movement is either part of the expected cash of the close or refused.
 /// </summary>
 public sealed class CashLedger(TimeProvider clock)
@@ -58,38 +58,55 @@ public sealed class CashLedger(TimeProvider clock)
         return error is null ? Result<LockedCashSession>.Success(new LockedCashSession(sessionId, branchId, row!.UserId, row.UserName)) : Result<LockedCashSession>.Failure(error);
     }
 
+    /// <summary>The own open session of a user in the branch, locked like above; null when there is none.</summary>
+    public static Task<LockedCashSession?> LockOwnOpenAsync(DbSession s, Guid organizationId, Guid branchId, Guid userId)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        return s.FirstAsync("SELECT id, user_name FROM sales.cash_sessions WHERE organization_id = @o AND branch_id = @b AND user_id = @u AND status = 'Open' FOR UPDATE",
+            r => new LockedCashSession(r.GetGuid(0), branchId, userId, r.GetString(1)), ("o", organizationId), ("b", branchId), ("u", userId));
+    }
+
     /// <summary>
     /// The sum of the movements. It stays correct until the transaction ends, so check a cash payment against it before
     /// appending. Never show it to the owner of the session (blind count).
     /// </summary>
     public static Task<decimal> ExpectedCashAsync(DbSession s, Actor actor, LockedCashSession session)
     {
-        ArgumentNullException.ThrowIfNull(s);
         ArgumentNullException.ThrowIfNull(actor);
+        return ExpectedCashAsync(s, actor.OrganizationId, session);
+    }
+
+    internal static Task<decimal> ExpectedCashAsync(DbSession s, Guid organizationId, LockedCashSession session)
+    {
+        ArgumentNullException.ThrowIfNull(s);
         ArgumentNullException.ThrowIfNull(session);
-        return s.ScalarAsync<decimal>("SELECT coalesce(sum(amount), 0) FROM sales.cash_movements WHERE organization_id = @o AND cash_session_id = @id", ("o", actor.OrganizationId), ("id", session.Id));
+        return s.ScalarAsync<decimal>("SELECT coalesce(sum(amount), 0) FROM sales.cash_movements WHERE organization_id = @o AND cash_session_id = @id", ("o", organizationId), ("id", session.Id));
     }
 
     /// <summary>Adds a movement to the locked session, in the same transaction. The caller audits its own operation.</summary>
-    public async Task<CashMovementView> AppendAsync(DbSession s, Actor actor, LockedCashSession session, CashMovement movement)
+    public Task<CashMovementView> AppendAsync(DbSession s, Actor actor, LockedCashSession session, CashMovement movement)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(session);
+        return AppendAsync(s, actor.OrganizationId, actor.UserId, actor.Branches.First(b => b.Id == session.BranchId).TimeZone, session, movement);
+    }
+
+    internal async Task<CashMovementView> AppendAsync(DbSession s, Guid organizationId, Guid userId, string timeZone, LockedCashSession session, CashMovement movement)
     {
         ArgumentNullException.ThrowIfNull(s);
-        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(movement);
         var at = movement.At ?? clock.GetUtcNow();
         var view = new CashMovementView(Guid.CreateVersion7(), session.Id, movement.Type.ToString(), movement.Type.LedgerAmount(movement.Amount), movement.ReasonCategory, movement.Note,
-            BusinessDateOf(actor, session.BranchId, at), at, actor.UserId);
+            new BusinessCalendar(clock).BusinessDateOf(at, timeZone), at, userId);
         await s.ExecuteAsync("""
             INSERT INTO sales.cash_movements (id, organization_id, branch_id, cash_session_id, type, amount, reason_category, note, source_document_type, source_document_id, business_date, occurred_at, user_id)
             VALUES (@id, @o, @b, @session, @type, @amount, @category, @note, @documentType, @document, @date, @at, @u)
-            """, ("id", view.Id), ("o", actor.OrganizationId), ("b", session.BranchId), ("session", session.Id), ("type", view.Type), ("amount", view.Amount), ("category", view.ReasonCategory),
-            ("note", view.Note), ("documentType", movement.SourceDocumentType), ("document", movement.SourceDocumentId), ("date", view.BusinessDate), ("at", view.OccurredAt), ("u", actor.UserId));
+            """, ("id", view.Id), ("o", organizationId), ("b", session.BranchId), ("session", session.Id), ("type", view.Type), ("amount", view.Amount), ("category", view.ReasonCategory),
+            ("note", view.Note), ("documentType", movement.SourceDocumentType), ("document", movement.SourceDocumentId), ("date", view.BusinessDate), ("at", view.OccurredAt), ("u", userId));
         return view;
     }
 
     /// <summary>BR-06-029: the date in the time zone of the branch, which must be one of the user's branches.</summary>
-    internal DateOnly BusinessDateNow(Actor actor, Guid branchId) => BusinessDateOf(actor, branchId, clock.GetUtcNow());
-
-    private DateOnly BusinessDateOf(Actor actor, Guid branchId, DateTimeOffset at) => new BusinessCalendar(clock).BusinessDateOf(at, actor.Branches.First(b => b.Id == branchId).TimeZone);
+    internal DateOnly BusinessDateNow(Actor actor, Guid branchId) => new BusinessCalendar(clock).BusinessDateNow(actor.Branches.First(b => b.Id == branchId).TimeZone);
 }

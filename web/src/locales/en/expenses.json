@@ -1,0 +1,79 @@
+{
+  "title": "Expenses",
+  "help": "What the pharmacy pays besides goods: rent, electricity, salaries.",
+  "new": "Record an expense",
+  "record": "Record the expense",
+  "empty": "No expenses match.",
+  "date": "Date",
+  "from": "From",
+  "to": "To",
+  "category": "Category",
+  "choose": "Choose",
+  "description": "Description",
+  "reference": "Number of the receipt or invoice (optional)",
+  "source": "Paid from",
+  "method": "Payment method",
+  "amount": "Amount",
+  "amountInput": "Amount ({{currency}})",
+  "by": "By",
+  "count": "Number of expenses",
+  "sources": {
+    "CashDrawer": "My cash drawer",
+    "External": "Elsewhere (bank, safe, owner)"
+  },
+  "methods": {
+    "Cash": "Cash",
+    "Card": "Card",
+    "BankTransfer": "Bank transfer",
+    "MobileWallet": "Mobile wallet",
+    "Other": "Other"
+  },
+  "statuses": {
+    "Approved": "Recorded",
+    "Reversed": "Reversed"
+  },
+  "drawerHint": "The money leaves your open cash session, in cash.",
+  "noSession": "You have no open cash session in this branch.",
+  "openSession": "Open a session",
+  "noCategories": "There are no categories yet. Add one first, such as rent or electricity.",
+  "recordedAt": "Recorded",
+  "reversedAt": "Reversed",
+  "reversalReason": "Reason",
+  "returnedTo": "Money returned to",
+  "reverse": "Reverse the expense",
+  "reverseHelp": "The expense stays on its day, and {{amount}} is taken off the expenses of today.",
+  "reverseDrawerHelp": "Put {{amount}} into your drawer. The expense stays on its day, and the amount is taken off the expenses of today.",
+  "messages": {
+    "recorded": "The expense was recorded.",
+    "reversed": "The expense was reversed."
+  },
+  "files": {
+    "title": "Receipts",
+    "empty": "No receipt was added.",
+    "name": "Receipt {{number}}",
+    "takePhoto": "Take a photo",
+    "choose": "Choose a file",
+    "sending": "Sending the file…",
+    "limits": "Photo or PDF, up to {{size}} MB; at most {{count}} files, which cannot be removed."
+  },
+  "unknown": {
+    "help": "It is not known whether this expense was recorded. Send it again: it is recorded only once.",
+    "expired": "It is not known whether this expense was recorded, and it is too old to be sent again. Look for it in the list.",
+    "repeat": "Send it again",
+    "giveUp": "Start a new expense",
+    "giveUpHelp": "Look in the list first: the expense may already be there."
+  },
+  "categories": {
+    "title": "Expense categories",
+    "help": "The same for all branches. Reports add up the expenses of each category.",
+    "add": "Add a category",
+    "empty": "There are no categories yet.",
+    "nameAr": "Name in Arabic",
+    "nameEn": "Name in English",
+    "actionOf": "{{action}}: {{name}}",
+    "confirm": {
+      "deactivate": "New expenses can no longer use it. Old ones keep it.",
+      "reactivate": "New expenses can use it again."
+    }
+  }
+}

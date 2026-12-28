@@ -64,6 +64,7 @@ public sealed class CashRulesTests
             + CashMovementType.RefundCash.LedgerAmount(73.97m) + CashMovementType.CashIn.LedgerAmount(200m) + CashMovementType.CashOut.LedgerAmount(600m);
 
         expected.Should().Be(1826.03m);
+        (expected + CashMovementType.ExpensePayout.LedgerAmount(125m) + CashMovementType.ExpensePayoutReversal.LedgerAmount(25m)).Should().Be(1726.03m); // US-09-15
     }
 
     [Theory] // FR-06-024: only above the tolerance, in both directions

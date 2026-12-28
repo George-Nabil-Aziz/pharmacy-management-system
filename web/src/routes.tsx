@@ -82,6 +82,11 @@ const ClosedSessionPage = lazyPage(() => import('./pages/reports/ClosedSessionPa
 const StockValuePage = lazyPage(() => import('./pages/reports/StockValuePage'), 'StockValuePage');
 const ExpiringStockPage = lazyPage(() => import('./pages/reports/ExpiringStockPage'), 'ExpiringStockPage');
 const SupplierAgingPage = lazyPage(() => import('./pages/reports/SupplierAgingPage'), 'SupplierAgingPage');
+const ExpensesPage = lazyPage(() => import('./pages/expenses/ExpensesPage'), 'ExpensesPage');
+const NewExpensePage = lazyPage(() => import('./pages/expenses/NewExpensePage'), 'NewExpensePage');
+const ExpensePage = lazyPage(() => import('./pages/expenses/ExpensePage'), 'ExpensePage');
+const ExpenseCategoriesPage = lazyPage(() => import('./pages/expenses/ExpenseCategoriesPage'), 'ExpenseCategoriesPage');
+const ExpensesReportPage = lazyPage(() => import('./pages/reports/ExpensesReportPage'), 'ExpensesReportPage');
 const ExportsPage = lazyPage(() => import('./pages/exports/ExportsPage'), 'ExportsPage');
 
 /** A page for users with one permission. */
@@ -171,6 +176,11 @@ export const routes: RouteObject[] = [
               only('reports.finance.read', '/b/:branchId/reports/profit', <ProfitPage />),
               only('reports.finance.read', '/b/:branchId/reports/cash-sessions', <CashDifferencesPage />),
               only('reports.finance.read', '/b/:branchId/reports/cash-sessions/:sessionId', <ClosedSessionPage />),
+              only('reports.finance.read', '/b/:branchId/reports/expenses', <ExpensesReportPage />),
+              only('finance.expenses.manage', '/b/:branchId/expenses', <ExpensesPage />),
+              only('finance.expenses.manage', '/b/:branchId/expenses/new', <NewExpensePage />),
+              only('finance.expenses.manage', '/b/:branchId/expenses/:expenseId', <ExpensePage />),
+              only('finance.expenses.manage', '/expense-categories', <ExpenseCategoriesPage />),
               only('reports.inventory.read', '/b/:branchId/reports/stock', <StockValuePage />),
               only('reports.inventory.read', '/b/:branchId/reports/expiry', <ExpiringStockPage />),
               only('procurement.supplier-ledger.read', '/b/:branchId/reports/supplier-aging', <SupplierAgingPage />),

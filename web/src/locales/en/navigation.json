@@ -53,5 +53,7 @@
   "cashDifferences": "Cash differences",
   "stockValue": "Stock value",
   "expiringStock": "Expiring stock",
-  "myFiles": "My files"
+  "myFiles": "My files",
+  "expenses": "Expenses",
+  "expensesReport": "Expenses report"
 }

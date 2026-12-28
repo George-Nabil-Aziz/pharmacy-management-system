@@ -374,7 +374,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 42b | `SALES.CASH_COUNT_REFUSED` | SPEC-06 | Count of a drawer refused: the difference is above the tolerance and has no note (FR-06-024). Written although the closing is refused | session id, cashier id, counted amount, forced or not; never the expected amount or the difference | FIN |
 | 43 | `SALES.CASH_SESSION_FORCE_CLOSED` | SPEC-06 | Manager force-close | session id, cashier id, reason, variance | FIN |
 | 44 | `FINANCE.CASH_MOVEMENT_RECORDED` | SPEC-09 | Cash in/out | amount, direction, reason, session id | FIN |
-| 45 | `FINANCE.EXPENSE_RECORDED` / `FINANCE.EXPENSE_CHANGED` | SPEC-09 | Expense create/change | expense id, diff | FIN |
+| 45 | `FINANCE.EXPENSE_RECORDED` / `FINANCE.EXPENSE_CHANGED` / `FINANCE.EXPENSE_CATEGORY_CHANGED` | SPEC-09 | Expense create; reversal and added file; category created, renamed, activated or deactivated (2026-12-28) | expense id, diff | FIN |
 | 46 | `FINANCE.REPORT_EXPORTED` | SPEC-09 | Report exported | report type, filter, row count | CFG |
 | 47 | `PATIENTS.MEDICAL_DATA_READ` | SPEC-07 / SPEC-10 | Any read returning medical data or prescription content | patient id, sections read | PHI |
 | 48 | `PATIENTS.MEDICAL_DATA_CHANGED` | SPEC-07 | Allergy/condition/history change | patient id, changed field names (no values and no hashes) | PHI |

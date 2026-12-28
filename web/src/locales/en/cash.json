@@ -93,5 +93,7 @@
   "card": "Card payments",
   "cardReceived": "Received by card",
   "cardVoided": "Voided",
-  "cardRefunded": "Refunded to cards"
+  "cardRefunded": "Refunded to cards",
+  "expensePayouts": "Expenses paid from the drawer",
+  "expensePayoutReversals": "Money of reversed expenses"
 }

@@ -9,11 +9,13 @@ public enum CashMovementType
     RefundCash,
     CashIn,
     CashOut,
+    ExpensePayout,
+    ExpensePayoutReversal,
 }
 
 public static class CashMovementTypes
 {
     /// <summary>The ledger amount of a movement: negative when the cash leaves the drawer (BR-06-028).</summary>
     public static decimal LedgerAmount(this CashMovementType type, decimal amount)
-        => type is CashMovementType.SaleVoid or CashMovementType.RefundCash or CashMovementType.CashOut ? -amount : amount;
+        => type is CashMovementType.SaleVoid or CashMovementType.RefundCash or CashMovementType.CashOut or CashMovementType.ExpensePayout ? -amount : amount;
 }

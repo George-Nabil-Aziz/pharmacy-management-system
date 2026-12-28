@@ -26,6 +26,7 @@ public static class PharmacySettings
 
     // Reports (SPEC-09)
     public static readonly Setting<string> ReportWeekStartDay = new("ReportWeekStartDay");
+    public static readonly Setting<int> ExpenseBackdateDays = new("ExpenseBackdateDays");
 
     // Sales, returns and cash (SPEC-06)
     public static readonly Setting<bool> PricesIncludeTax = new("PricesIncludeTax");

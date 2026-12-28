@@ -372,5 +372,20 @@
   "EXPORTS.GENERATION_FAILED": "تعذّر تجهيز الملف بعد ثلاث محاولات. اطلبه من جديد أو أبلغ مسؤول النظام.",
   "REPORTS.DATE_RANGE_TOO_LARGE": "الملف يغطي خمس سنوات على الأكثر. اختر فترة أقصر.",
   "REPORTS.EXPORT_ROW_LIMIT_EXCEEDED": "التقرير فيه أكثر من 1,000,000 صف. اختر فترة أقصر.",
-  "REPORTS.UNKNOWN_REPORT_TYPE": "هذا التقرير غير موجود."
+  "REPORTS.UNKNOWN_REPORT_TYPE": "هذا التقرير غير موجود.",
+  "FINANCE.EXPENSE_AMOUNT_INVALID": "اكتب مبلغًا أكبر من 0 وحتى 9,999,999.99، بمنزلتين عشريتين على الأكثر.",
+  "FINANCE.EXPENSE_CATEGORY_INACTIVE": "اختر بندًا مفعّلًا.",
+  "FINANCE.EXPENSE_DATE_OUT_OF_RANGE": "التاريخ بعد اليوم أو قديم جدًا. الإعدادات تحدد أقصى تأخير لتاريخ المصروف.",
+  "FINANCE.EXPENSE_PAYMENT_INVALID": "اختر طريقة الدفع. الدفع من الدرج نقدًا فقط.",
+  "FINANCE.EXPENSE_FIELD_INVALID": "اكتب نصًا بالطول المناسب: السبب من 5 إلى 500 حرف.",
+  "FINANCE.EXPENSE_CATEGORY_NAME_INVALID": "اكتب اسمًا لا يزيد عن 100 حرف.",
+  "FINANCE.EXPENSE_CATEGORY_NAME_DUPLICATE": "يوجد بند آخر بهذا الاسم.",
+  "FINANCE.EXPENSE_CATEGORY_NOT_FOUND": "البند غير موجود.",
+  "FINANCE.EXPENSE_NOT_FOUND": "المصروف غير موجود.",
+  "FINANCE.EXPENSE_NOT_REVERSIBLE": "تم عكس هذا المصروف من قبل.",
+  "FINANCE.CASH_SESSION_NOT_OPEN": "افتح جلسة الخزينة أولًا، فالمبلغ يمر بدرجك.",
+  "FINANCE.INSUFFICIENT_DRAWER_CASH": "لا يوجد في الدرج نقدية تكفي.",
+  "FINANCE.ATTACHMENT_INVALID": "أضف صورة (JPEG أو PNG) أو ملف PDF لا يزيد عن 10 ميجابايت.",
+  "FINANCE.ATTACHMENT_LIMIT_EXCEEDED": "للمصروف 5 ملفات على الأكثر.",
+  "FINANCE.ATTACHMENT_NOT_CHECKED": "تعذّر حفظ الملف أو فحصه من البرامج الضارة. حاول بعد دقائق."
 }

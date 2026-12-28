@@ -187,9 +187,9 @@ Canonical permissions (Conventions §5.2): `reports.sales.read`, `reports.invent
 | FR-09-030 | The purchase report shall return, for a period, posted goods receipt cost (quantity × batch unit cost), receipt reversals, supplier returns, and net purchases, grouped by `supplier`, `medicine`, `category`, or `day`. | P1 | BRQ-06, BRQ-10 | US-09-12 |
 | FR-09-031 | The supplier balances report shall show, per supplier as of a business date, the payable balance = Σ signed `SupplierLedgerEntry.Amount` with entry business date ≤ as-of date. | P1 | BRQ-06, BRQ-10 | US-09-13 |
 | FR-09-032 | The supplier aging report shall distribute each supplier's open invoice amounts by days past due as of the as-of date into buckets `NotDue`, `1-30`, `31-60`, `61-90`, `>90`, show unallocated payments and credits separately, and the sum of buckets minus unallocated credits shall equal the supplier balance (RC-07). | P1 | BRQ-06, BRQ-10 | US-09-13 |
-| FR-09-033 | The system shall let users with `finance.expenses.manage` create, rename, deactivate, and reactivate organization-level expense categories with unique Arabic and English names; categories referenced by expenses cannot be deleted. | P1 | BRQ-10 | US-09-14 |
+| FR-09-033 | The system shall let users with `finance.expenses.manage` create, rename, deactivate, and reactivate organization-level expense categories with unique Arabic and English names; categories referenced by expenses cannot be deleted. (amended 2026-12-28: no category can be deleted, only deactivated.) | P1 | BRQ-10 | US-09-14 |
 | FR-09-034 | The system shall record an expense for a branch with category, amount, expense date, payment method, payment source, description, optional reference number, and up to 5 attachments, writing an audit entry in the same transaction. | P1 | BRQ-10, BRQ-12 | US-09-14 |
-| FR-09-035 | The expenses report shall list expenses for a period filtered by branch, category, status, and payment method, with totals per category and an overall total that counts only expenses that reached `Approved` (net of reversals per BR-09-012). | P1 | BRQ-10 | US-09-14 |
+| FR-09-035 | The expenses report shall list expenses for a period filtered by branch, category, status, and payment method, with totals per category and an overall total that counts only expenses that reached `Approved` (net of reversals per BR-09-012). (amended 2026-12-28: each reversal is a line of its own with a negative amount on its own date, so the lines always add up to the total; `groupBy` = `expense` or `category`.) | P1 | BRQ-10 | US-09-14 |
 | FR-09-036 | When an expense's payment source is `CashDrawer`, the system shall, in the same transaction as the expense reaching `Approved`, append a `CashMovement` of type `ExpensePayout` (negative amount) to the recording user's open cash session in that branch. | P1 | BRQ-07, BRQ-10 | US-09-15 |
 | FR-09-037 | The system shall allow reversal of an `Approved` expense with a mandatory reason, setting status `Reversed`, attributing the reversal to the reversal business date, and for drawer-paid expenses appending a compensating `CashMovement` of type `ExpensePayoutReversal` to the reversing user's open cash session. | P1 | BRQ-10, BRQ-12 | US-09-15 |
 | FR-09-038 | When the organization setting `ExpenseApprovalThreshold` is set and an expense amount ≥ threshold, the system shall create the expense in `PendingApproval`; a different user with `finance.expenses.approve` shall approve (→ `Approved`) or reject with reason (→ `Rejected`). | P2 | BRQ-10, BRQ-12 | US-09-16 |
@@ -302,7 +302,7 @@ Revenue 480.00 ≠ gross profit 140.00 ≠ net cash flow −656.00 ≠ inventory
 
 ### 6.5 Report data strategy
 
-> **As built (2026-12-24), first release:** daily sales, gross profit, cash reconciliation, current valuation and near expiry. All are read from the live tables, today and the past alike; `DailyBranchSummary` and everything that maintains it (points 2 to 5) come with US-09-02 (V1). Finance reads no table of another module: Sales gives the figures through `ISalesReporting` and Inventory through `IStockOnHand`, each figure as one SQL statement, so it belongs to one moment. The X- and Z-report is the report of SPEC-06, also under the path of this module. The time limit is the 30 seconds of the database driver. Returns come from `sales.sales_returns`, `sales_return_lines` and `refunds`: only `Completed` ones, on the business date of the completion (that is the approval for a return that had to wait), and `cogsRestocked` from the cost of the lines on the business date of their disposition; both equal the `SalesReturn` movements of the ledger (RC-05). Expenses come with US-09-15 (V1). Until then a pharmacy records an expense from the drawer as cash out, so the expected cash of the worked example is 730.00 all the same. **Measured 2026-12-25:** an index on `sales.sales_returns` by business date changes nothing noticeable with one year of data, so it is not created ([PERFORMANCE-RESULTS](../test-plans/PERFORMANCE-RESULTS.md) §5).
+> **As built (2026-12-24), first release:** daily sales, gross profit, cash reconciliation, current valuation and near expiry. All are read from the live tables, today and the past alike; `DailyBranchSummary` and everything that maintains it (points 2 to 5) come with US-09-02 (V1). Finance reads no table of another module: Sales gives the figures through `ISalesReporting` and Inventory through `IStockOnHand`, each figure as one SQL statement, so it belongs to one moment. The X- and Z-report is the report of SPEC-06, also under the path of this module. The time limit is the 30 seconds of the database driver. Returns come from `sales.sales_returns`, `sales_return_lines` and `refunds`: only `Completed` ones, on the business date of the completion (that is the approval for a return that had to wait), and `cogsRestocked` from the cost of the lines on the business date of their disposition; both equal the `SalesReturn` movements of the ledger (RC-05). Expenses paid from the drawer are movements of their own since US-09-15 (2026-12-28); `ReferenceDayTests` makes every event of the worked example through the API. **Measured 2026-12-25:** an index on `sales.sales_returns` by business date changes nothing noticeable with one year of data, so it is not created ([PERFORMANCE-RESULTS](../test-plans/PERFORMANCE-RESULTS.md) §5).
 
 1. **Detail reports** (sales analysis, returns, Z-report, valuation, near-expiry, losses, purchases, aging, tax, expenses) read OLTP tables directly with read-only transactions, `READ COMMITTED`, statement timeout 30 s, using composite indexes beginning with `(organization_id, branch_id, business_date)` on `sales.sales`, `sales.sales_returns`, `sales.payments`, `sales.refunds`, `sales.cash_movements`, `inventory.stock_movements`, `procurement.goods_receipts`, `procurement.supplier_ledger_entries`, `finance.expenses`, and `(organization_id, branch_id, expiry_date)` on `inventory.batches`.
 2. **Summary reports** (daily sales, gross profit by day, dashboard, branch comparison, operating summary, sales trend) read `DailyBranchSummary` for completed business dates and compute the current business date live from OLTP, merging both; `meta.dataAsOf` reports the oldest `LastRecomputedAt`/event watermark used.
@@ -340,6 +340,8 @@ Revenue 480.00 ≠ gross profit 140.00 ≠ net cash flow −656.00 ≠ inventory
 
 ### 8.1 Entities owned by Finance (`finance` schema)
 
+> **As built (2026-12-28), US-09-14 and US-09-15:** `0001_FinanceExpenses` creates `expense_categories`, `expenses` and `expense_attachments`. `Expense.Status` is `Approved` or `Reversed`; the approval states, columns and endpoints come with US-09-16 (P2). An expense keeps the names of its users as they were. A trigger refuses every change except one reversal. Attachments hold the id, type and size of the file; when a malware scanner is configured, a file is checked before it is accepted, and refused with 503 `FINANCE.ATTACHMENT_NOT_CHECKED` when there is no answer. The cash of a drawer is written by Sales (`IExpenseCash`) in the same transaction: `ExpensePayout` from the own open session of the user, `ExpensePayoutReversal` into the own open session of the user who reverses. The closed session that paid never changes.
+
 **`ExpenseCategory`** (org-level master data): `Id`, `OrganizationId`, `NameAr` (1–100), `NameEn` (1–100), `IsActive`, `DeactivatedAt`, audit columns, `RowVersion`. Unique (OrganizationId, lower(NameAr)) and (OrganizationId, lower(NameEn)).
 
 **`Expense`** (branch document): `Id`, `OrganizationId`, `BranchId`, `ExpenseCategoryId`, `Amount numeric(19,2)`, `ExpenseDate date` (business date), `PaymentMethod` (`Cash`, `Card`, `BankTransfer`, `MobileWallet`, `Other`), `PaymentSource` (`CashDrawer`, `External`), `CashSessionId uuid?`, `Description` (1–500), `ReferenceNumber` (≤ 50, nullable), `Status` (`PendingApproval`, `Approved`, `Rejected`, `Reversed`), `ApprovedBy`, `ApprovedAt`, `RejectedBy`, `RejectedAt`, `RejectionReason`, `ReversedBy`, `ReversedAt`, `ReversalBusinessDate`, `ReversalReason`, `ReversalCashSessionId?`, audit columns, `RowVersion`.
@@ -364,8 +366,8 @@ Expected snapshot fields on SPEC-06 lines (assumption, to be confirmed by SPEC-0
 
 | Setting | Level | Default | Purpose |
 |---|---|---|---|
-| `ReportWeekStartDay` | Organization | `Saturday` | Week presets (OD-09-02): `Saturday` or `Sunday`. The only one of these settings that exists in the first release |
-| `ExpenseBackdateDays` | Organization | 31 | Max days an expense date may precede the current business date (0–366) |
+| `ReportWeekStartDay` | Organization | `Saturday` | Week presets (OD-09-02): `Saturday` or `Sunday` |
+| `ExpenseBackdateDays` | Organization | 31 | Max days an expense date may precede the current business date (0–366). Exists since 2026-12-28 |
 | `ExpenseApprovalThreshold` | Organization | `null` (approval disabled) | Amount at or above which expenses need approval (P2) |
 
 ### 8.4 Sample report response (daily sales, abbreviated)
@@ -449,7 +451,7 @@ All money values are exact JSON numbers (amended 2026-12-24: before, strings; AP
 | GET | `/api/v1/branches/{b}/reports/purchases?groupBy=` | Purchase report | `reports.finance.read` | N/A |
 | GET | `/api/v1/branches/{b}/reports/supplier-aging?asOf=` | Supplier balances & aging (branch documents) | `reports.finance.read` | N/A |
 | GET | `/api/v1/branches/{b}/reports/tax-summary` | Tax summary | `reports.finance.read` | N/A |
-| GET | `/api/v1/branches/{b}/reports/expenses` | Expenses report | `reports.finance.read` or `finance.expenses.manage` | N/A |
+| GET | `/api/v1/branches/{b}/reports/expenses` | Expenses report | `reports.finance.read` (amended 2026-12-28) | N/A |
 | GET | `/api/v1/branches/{b}/dashboard` | Branch dashboard | per tile | N/A |
 | GET | `/api/v1/dashboard` | Organization dashboard | `reports.organization.read` + per tile | N/A |
 | GET | `/api/v1/reports/branch-comparison` | Branch comparison | `reports.organization.read` + `reports.sales.read` + `reports.finance.read` | N/A |
@@ -462,14 +464,14 @@ All money values are exact JSON numbers (amended 2026-12-24: before, strings; AP
 | GET | `/api/v1/exports/{exportId}` | State of a file | as above (requester only) | N/A |
 | GET | `/api/v1/exports/{exportId}/file` | The file | as above (requester only) | N/A |
 | POST | `/api/v1/branches/{b}/reports/projections/rebuild` | Rebuild `DailyBranchSummary` `{from, to}` → 202 | `reports.projections.manage` | Required |
-| GET | `/api/v1/expense-categories` | List categories | `finance.expenses.manage` or `reports.finance.read` | N/A |
+| GET | `/api/v1/expense-categories` | List categories | `finance.expenses.manage` (amended 2026-12-28) | N/A |
 | POST | `/api/v1/expense-categories` | Create category | `finance.expenses.manage` | N/A |
 | PUT | `/api/v1/expense-categories/{id}` | Rename (`If-Match`) | `finance.expenses.manage` | N/A (ETag) |
 | POST | `/api/v1/expense-categories/{id}/deactivate` · `/activate` | Toggle active | `finance.expenses.manage` | N/A |
-| GET | `/api/v1/branches/{b}/expenses` · `/{expenseId}` | List / detail | `finance.expenses.manage` or `reports.finance.read` | N/A |
+| GET | `/api/v1/branches/{b}/expenses` · `/{expenseId}` | List / detail | `finance.expenses.manage` (amended 2026-12-28) | N/A |
 | POST | `/api/v1/branches/{b}/expenses` | Record expense | `finance.expenses.manage` (+ `finance.cash.manage` for `CashDrawer`) | Required |
 | POST | `/api/v1/branches/{b}/expenses/{expenseId}/attachments` | Add attachment (multipart) | `finance.expenses.manage` | N/A |
-| GET | `/api/v1/branches/{b}/expenses/{expenseId}/attachments/{attachmentId}` | 302 to pre-signed URL | `finance.expenses.manage` or `reports.finance.read` | N/A |
+| GET | `/api/v1/branches/{b}/expenses/{expenseId}/attachments/{attachmentId}` | The file (amended 2026-12-28, D-06) | `finance.expenses.manage` | N/A |
 | POST | `/api/v1/branches/{b}/expenses/{expenseId}/reverse` | Reverse `{reason}` | `finance.expenses.manage` (+ `finance.cash.manage` if drawer) | Required |
 | POST | `/api/v1/branches/{b}/expenses/{expenseId}/approve` · `/reject` | Approve / reject (P2) | `finance.expenses.approve` | Required |
 
@@ -487,7 +489,7 @@ All money values are exact JSON numbers (amended 2026-12-24: before, strings; AP
 
 Responses use RFC 9457 Problem Details with `code`, `traceId`, `errors`.
 
-Amended 2026-12-24: wrong parameters (the 400 row) answer `COMMON.VALIDATION_FAILED` with these codes under the field in `errors`, as in every module. Amended 2026-12-28: the codes `REPORTS.EXPORT_NOT_FOUND`, `EXPORT_NOT_READY`, `EXPORT_EXPIRED`, `TOO_MANY_CONCURRENT_EXPORTS`, `EXPORT_PERMISSION_REVOKED` and `EXPORT_GENERATION_FAILED` below are `COMMON.NOT_FOUND`, `EXPORTS.NOT_READY`, `EXPORTS.EXPIRED`, `EXPORTS.TOO_MANY`, `EXPORTS.PERMISSION_REVOKED` and `EXPORTS.GENERATION_FAILED`, because all modules share the background files.
+Amended 2026-12-24: wrong parameters (the 400 row) answer `COMMON.VALIDATION_FAILED` with these codes under the field in `errors`, as in every module. Amended 2026-12-28: wrong fields of an expense or category answer 400 with their `FINANCE.*` code under the field; a name that exists is 409. The other `FINANCE.*` codes are 422 as below. Amended 2026-12-28: the codes `REPORTS.EXPORT_NOT_FOUND`, `EXPORT_NOT_READY`, `EXPORT_EXPIRED`, `TOO_MANY_CONCURRENT_EXPORTS`, `EXPORT_PERMISSION_REVOKED` and `EXPORT_GENERATION_FAILED` below are `COMMON.NOT_FOUND`, `EXPORTS.NOT_READY`, `EXPORTS.EXPIRED`, `EXPORTS.TOO_MANY`, `EXPORTS.PERMISSION_REVOKED` and `EXPORTS.GENERATION_FAILED`, because all modules share the background files.
 
 | HTTP | Code | When |
 |---|---|---|

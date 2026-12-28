@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import i18n from './i18n';
 import { GOVERNORATES } from './pages/organization/profile';
+import { METHODS as EXPENSE_METHODS, SOURCES as EXPENSE_SOURCES, STATUSES as EXPENSE_STATUSES } from './pages/expenses/expenses';
 import { EXPORT_KINDS, EXPORT_STATUSES } from './pages/exports/exports';
 import { NOTIFICATION_TYPES } from './pages/notifications/notifications';
 import { DENOMINATIONS, REASON_CATEGORIES } from './pages/cash/cash';
@@ -59,6 +60,15 @@ describe('server lists have names here', () => {
       const used = all(i18n.t(`notifications:${name}.body`, { skipInterpolation: true }), /\{\{(\w+)\}\}/g);
       expect(all(parameters, /"(\w+)"/g), name).toEqual(expect.arrayContaining(used));
     }
+  });
+
+  it('payment and states of an expense', () => {
+    const input = source('ExpenseInput.cs');
+    expect(all(input.split('Methods = [')[1].split(']')[0], /"(\w+)"/g)).toEqual([...EXPENSE_METHODS]);
+    expect([input.match(/Drawer = "(\w+)"/)![1], ...all(input.split('Sources = [')[1].split(']')[0], /"(\w+)"/g)]).toEqual([...EXPENSE_SOURCES]);
+    expect(all(source('ExpenseView.cs'), /const string (?:Approved|Reversed) = "(\w+)"/g)).toEqual([...EXPENSE_STATUSES]);
+    const keys = [...EXPENSE_METHODS.map((m) => `methods.${m}`), ...EXPENSE_SOURCES.map((s) => `sources.${s}`), ...EXPENSE_STATUSES.map((s) => `statuses.${s}`)];
+    expect(keys.filter((key) => !i18n.exists(`expenses:${key}`))).toEqual([]);
   });
 
   it('kinds and states of background files', () => {

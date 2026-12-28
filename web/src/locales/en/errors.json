@@ -372,5 +372,20 @@
   "EXPORTS.GENERATION_FAILED": "The file could not be made after three attempts. Ask for it again, or tell the system administrator.",
   "REPORTS.DATE_RANGE_TOO_LARGE": "A file covers at most five years. Choose a shorter period.",
   "REPORTS.EXPORT_ROW_LIMIT_EXCEEDED": "The report has more than 1,000,000 rows. Choose a shorter period.",
-  "REPORTS.UNKNOWN_REPORT_TYPE": "There is no such report."
+  "REPORTS.UNKNOWN_REPORT_TYPE": "There is no such report.",
+  "FINANCE.EXPENSE_AMOUNT_INVALID": "Enter an amount above 0 and up to 9,999,999.99, with at most 2 decimals.",
+  "FINANCE.EXPENSE_CATEGORY_INACTIVE": "Choose a category that is in use.",
+  "FINANCE.EXPENSE_DATE_OUT_OF_RANGE": "The date is after today or too long ago. The settings say how far back an expense may be dated.",
+  "FINANCE.EXPENSE_PAYMENT_INVALID": "Choose how it was paid. A drawer pays in cash only.",
+  "FINANCE.EXPENSE_FIELD_INVALID": "Write a text of the right length: a reason has 5 to 500 letters.",
+  "FINANCE.EXPENSE_CATEGORY_NAME_INVALID": "Write a name with at most 100 letters.",
+  "FINANCE.EXPENSE_CATEGORY_NAME_DUPLICATE": "Another category has this name.",
+  "FINANCE.EXPENSE_CATEGORY_NOT_FOUND": "The category was not found.",
+  "FINANCE.EXPENSE_NOT_FOUND": "The expense was not found.",
+  "FINANCE.EXPENSE_NOT_REVERSIBLE": "The expense was already reversed.",
+  "FINANCE.CASH_SESSION_NOT_OPEN": "Open your cash session first: the money goes through your drawer.",
+  "FINANCE.INSUFFICIENT_DRAWER_CASH": "There is not that much cash in the drawer.",
+  "FINANCE.ATTACHMENT_INVALID": "Add a photo (JPEG or PNG) or a PDF of at most 10 MB.",
+  "FINANCE.ATTACHMENT_LIMIT_EXCEEDED": "An expense has at most 5 files.",
+  "FINANCE.ATTACHMENT_NOT_CHECKED": "The file could not be saved or checked for malware. Try again in a few minutes."
 }

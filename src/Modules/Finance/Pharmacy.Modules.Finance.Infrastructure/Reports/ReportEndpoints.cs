@@ -15,7 +15,7 @@ namespace Pharmacy.Modules.Finance.Infrastructure.Reports;
 /// <summary>A path for every report (SPEC-09 §10). The X- and Z-report of one cash session is an endpoint of Sales.</summary>
 public static class ReportEndpoints
 {
-    private static readonly ReportInfo[] All = [DailySalesReport.About, ProfitReport.About, CashReconciliationReport.About, ValuationReport.About, NearExpiryReport.About, SupplierAgingReport.About];
+    private static readonly ReportInfo[] All = [DailySalesReport.About, ProfitReport.About, CashReconciliationReport.About, ValuationReport.About, NearExpiryReport.About, SupplierAgingReport.About, ExpensesReport.About];
 
     public static IEndpointRouteBuilder MapReportEndpoints(this IEndpointRouteBuilder app)
     {

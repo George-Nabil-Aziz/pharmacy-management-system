@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Infrastructure.Exports;
+using Pharmacy.Modules.Finance.Infrastructure.Expenses;
 using Pharmacy.Modules.Finance.Infrastructure.Reports;
 
 namespace Pharmacy.Modules.Finance.Infrastructure;
@@ -10,6 +11,10 @@ public static class FinanceModule
 {
     public static IServiceCollection AddFinanceModule(this IServiceCollection services)
         => services
+            .AddSingleton<ExpenseCategories>()
+            .AddSingleton<ExpenseService>()
+            .AddSingleton<ExpenseAttachments>()
+            .AddSingleton<ExpenseEntries>()
             .AddSingleton<ReportRunner>()
             .AddSingleton<ReportExports>()
             .AddSingleton<IFileExportKind, ReportFile>()
@@ -18,7 +23,8 @@ public static class FinanceModule
             .AddSingleton<IReport, CashReconciliationReport>()
             .AddSingleton<IReport, ValuationReport>()
             .AddSingleton<IReport, NearExpiryReport>()
+            .AddSingleton<IReport, ExpensesReport>()
             .AddSingleton<IReport, SupplierAgingReport>();
 
-    public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app) => app.MapReportEndpoints();
+    public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app) => app.MapReportEndpoints().MapExpenseEndpoints();
 }

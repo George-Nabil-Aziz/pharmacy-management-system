@@ -28,7 +28,8 @@
     "day": "Day",
     "medicine": "Medicine",
     "category": "Category",
-    "batch": "Batch"
+    "batch": "Batch",
+    "expense": "Expense"
   },
   "classes": {
     "Sellable": "Sellable",
@@ -124,5 +125,9 @@
     "balance": "Balance",
     "overdue": "Overdue in all"
   },
-  "inBackground": "Make the file in the background"
+  "inBackground": "Make the file in the background",
+  "expensesReport": {
+    "title": "Expenses",
+    "help": "Expenses on their own day. A reversed expense has a second line with a minus on the day of the reversal."
+  }
 }

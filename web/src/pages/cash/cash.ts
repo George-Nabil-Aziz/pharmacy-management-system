@@ -36,6 +36,9 @@ export interface CashReport {
   cashRefunds: number;
   cashIn: number;
   cashOut: number;
+  expensePayouts: number;
+  /** Into this drawer; the expense can have been paid from another one. */
+  expensePayoutReversals: number;
   expectedCash: number;
   /** Voided sales are only in the figures of the voids. Returns belong to the session that paid the refund. */
   sales: {

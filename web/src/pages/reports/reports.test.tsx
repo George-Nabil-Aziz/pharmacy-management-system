@@ -152,7 +152,7 @@ describe('cash differences', () => {
   // US-09-07-AC5
   it('are listed with what is missing and lead to the report of the session', async () => {
     const z: CashReport = {
-      type: 'Z', openingFloat: 500, cashSales: 530, cashVoids: 50, cashRefunds: 100, cashIn: 0, cashOut: 150, expectedCash: 730,
+      type: 'Z', openingFloat: 500, cashSales: 530, cashVoids: 50, cashRefunds: 100, cashIn: 0, cashOut: 0, expensePayouts: 150, expensePayoutReversals: 0, expectedCash: 730,
       session: {
         id: 'c1', userId: 'u2', userName: 'علي حسن', status: 'Closed', openedAt: session.openedAt, openingBusinessDate: '2026-11-09', openingFloat: 500, refusedCounts: 3,
         closing: { type: 'Normal', closedAt: session.closedAt, closedByName: 'علي حسن', countedCash: 725, denominations: null, expectedCash: 730, variance: -5, varianceNote: null, forceCloseReason: null },
@@ -175,7 +175,7 @@ describe('cash differences', () => {
     // US-09-07-AC1: the figures of the sales are on the report too.
     const report = await screen.findByRole('article', { name: 'Cash closing report (Z)' });
     const figure = (label: string) => within(report).getByText(label).nextElementSibling;
-    for (const [label, text] of [['Expected cash', 'EGP 730.00'], ['Counted cash', 'EGP 725.00'], ['Refunds to customers', 'EGP 100.00'], ['Number of sales', '2'], ['Number of voided sales', '1'], ['Number of returns', '1'], ['Received by card', 'EGP 114.00']]) {
+    for (const [label, text] of [['Expected cash', 'EGP 730.00'], ['Counted cash', 'EGP 725.00'], ['Refunds to customers', 'EGP 100.00'], ['Expenses paid from the drawer', 'EGP 150.00'], ['Number of sales', '2'], ['Number of voided sales', '1'], ['Number of returns', '1'], ['Received by card', 'EGP 114.00']]) {
       expect(figure(label), label).toHaveTextContent(text);
     }
   });
