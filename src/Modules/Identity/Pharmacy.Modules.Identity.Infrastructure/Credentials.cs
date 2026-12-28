@@ -34,8 +34,8 @@ internal static class Credentials
     public static async Task<Result<Account>> VerifyAsync(DbSession s, string email, string password, AttemptSource source, DateTime now)
     {
         var emailHash = TokenService.Hash(email);
-        await s.ExecuteAsync("INSERT INTO identity.login_locks (email_hash) VALUES (@h) ON CONFLICT DO NOTHING", ("h", emailHash));
-        var row = (await s.FirstAsync("SELECT failed_count, locked_until FROM identity.login_locks WHERE email_hash = @h FOR UPDATE",
+        // One statement that creates or locks the row: between two of them the clean-up could delete it.
+        var row = (await s.FirstAsync("INSERT INTO identity.login_locks AS l (email_hash) VALUES (@h) ON CONFLICT (email_hash) DO UPDATE SET failed_count = l.failed_count RETURNING failed_count, locked_until",
             r => new LockRow(r.GetInt32(0), r.IsDBNull(1) ? null : r.GetDateTime(1)), ("h", emailHash)))!;
         var account = await FindForUpdateAsync(s, email);
 

@@ -12,7 +12,7 @@ const fieldsOf = (body: unknown) => Object.fromEntries([...(body as FormData)].f
 
 const POST = 'POST /catalog/imports';
 const owner = { allBranches: true, permissions: ['catalog.medicines.read', 'catalog.medicines.create', 'catalog.medicines.import', 'inventory.opening-balances.manage'] };
-const job = (id: string, dryRun: boolean, counts: ImportJob['counts'], more: Partial<ImportJob> = {}): ImportJob => ({ id, dryRun, status: counts.error > 0 ? 'CompletedWithErrors' : 'Completed', totalRows: counts.create + counts.update + counts.unchanged + counts.error, counts, newReferenceData: [], ...more });
+const job = (id: string, dryRun: boolean, counts: ImportJob['counts'], more: Partial<ImportJob> = {}): ImportJob => ({ id, dryRun, status: counts.error > 0 ? 'CompletedWithErrors' : 'Completed', totalRows: counts.create + counts.update + counts.unchanged + counts.error, counts, newReferenceData: [], unitPriceStays: 0, ...more });
 const row = (r: Partial<ImportRow>): ImportRow => ({ row: 2, outcome: 'Create', medicineId: null, code: null, name: 'Panadol', errors: [], changes: [], ...r });
 
 /** Answers the uploads one after the other, and the rows of every report. */
@@ -41,7 +41,7 @@ describe('import of medicines', () => {
   // US-03-14-AC2, US-03-15-AC1
   it('shows what will happen, and imports after a confirmation', async () => {
     serve([job('p1', true, { create: 1200, update: 1, unchanged: 3, error: 0 }, { newReferenceData: [{ kind: 'category', name: 'Medicines > Painkillers' }] }), job('d1', false, { create: 1200, update: 1, unchanged: 3, error: 0 })], [
-      row({ row: 2 }), row({ row: 3, outcome: 'Update', name: 'Brufen', medicineId: 'm7', code: 'MED-000007', changes: [{ column: 'sellingPrice', from: '50', to: '55.5' }, { column: 'tradeNameAr', from: null, to: 'بروفين' }] }),
+      row({ row: 2 }), row({ row: 3, outcome: 'Update', name: 'Brufen', medicineId: 'm7', code: 'MED-000007', changes: [{ column: 'sellingPrice', from: '50', to: '55.5', unitPriceStays: null }, { column: 'tradeNameAr', from: null, to: 'بروفين', unitPriceStays: null }] }),
     ]);
     open();
     await choose();
@@ -62,6 +62,28 @@ describe('import of medicines', () => {
     expect(fieldsOf(preview.body)).toEqual({ matchBy: 'Barcode', createMissingReferenceData: 'false', confirmDuplicates: 'false', confirmLargePriceChanges: 'false', dryRun: 'true', mode: 'AllOrNothing' });
     expect(fieldsOf(real.body)).toMatchObject({ dryRun: 'false', mode: 'AllOrNothing' });
     expect(real.headers.get('Idempotency-Key')).not.toBe(preview.headers.get('Idempotency-Key'));
+  });
+
+  // SPEC-03 §8.6, decision R-8
+  it('notes a price of one unit that stays, and finds such rows in a large file', async () => {
+    serve([job('p1', true, { create: 0, update: 5000, unchanged: 0, error: 1 }, { unitPriceStays: 1200 })], [row({ row: 3, outcome: 'Update', name: 'Brufen', changes: [{ column: 'sellingPrice', from: '50', to: '55.5', unitPriceStays: '3.25' }] })]);
+    open();
+    await choose();
+    expect(await screen.findByText(/^Rows with a new pack price where the price of one unit stays: 1,200\./)).toBeInTheDocument();
+    expect(within(await screen.findByRole('table', { name: 'Rows of the file' })).getAllByRole('row')[1]).toHaveTextContent('sellingPrice: from 50 to 55.5The price of one unit stays 3.25.');
+    await userEvent.click(button('Show these rows'));
+    expect(screen.getByLabelText('Show')).toHaveDisplayValue('Unit price stays (1,200)');
+    await waitFor(() => expect(Object.fromEntries(api.sent('GET /catalog/imports/p1/rows').at(-1)!.url.searchParams)).toEqual({ unitPriceStays: 'true', page: '1', pageSize: '25' }));
+    expect(button('Import only the correct medicines (5,000)')).toBeEnabled();
+  });
+
+  it('says nothing about unit prices when none stays', async () => {
+    serve([job('p1', true, { create: 1, update: 0, unchanged: 0, error: 0 })]);
+    open();
+    await choose();
+    await screen.findByRole('table', { name: 'Rows of the file' });
+    expect(screen.queryByText(/price of one unit stays/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /^Unit price stays/ })).not.toBeInTheDocument();
   });
 
   // US-03-14-AC2, US-03-14-AC3: every reason is a sentence, and says what to do on this page
@@ -175,7 +197,7 @@ describe('import of medicines', () => {
 describe.each(['ar', 'en'] as const)('accessibility in %s', (language) => {
   beforeEach(() => void vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null));
   it('a preview with errors has no violation', async () => {
-    serve([job('p1', true, { create: 1, update: 1, unchanged: 0, error: 1 }, { newReferenceData: [{ kind: 'manufacturer', name: 'GSK' }] })], [row({ outcome: 'Error', errors: [{ column: 'code', code: 'CATALOG.CODE_INVALID', value: 'ا', otherRow: null, medicine: null }] })]);
+    serve([job('p1', true, { create: 1, update: 1, unchanged: 0, error: 1 }, { newReferenceData: [{ kind: 'manufacturer', name: 'GSK' }], unitPriceStays: 1 })], [row({ outcome: 'Error', errors: [{ column: 'code', code: 'CATALOG.CODE_INVALID', value: 'ا', otherRow: null, medicine: null }] })]);
     open(language);
     await waitFor(() => expect(document.querySelector('input[type=file]')).toBeInTheDocument());
     await userEvent.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, new File(['x'], 'a.csv', { type: 'text/csv' }));

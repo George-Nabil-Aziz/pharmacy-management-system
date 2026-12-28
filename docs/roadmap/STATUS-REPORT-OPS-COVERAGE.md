@@ -114,7 +114,7 @@ SAC-09-02: 1,838 comparisons of the reports with payments, drawers and ledger ov
 | Drafts of an import cannot be deleted | There is no DELETE for `…/inventory/opening-balances/{id}` | New endpoint; not requested |
 | Found stock takes a selling price without `catalog.prices.update` | As INVENTORY, submit a `FoundStock` line with `newBatch.sellingPriceOverride` | Permission: owner question 4 |
 | A deactivated medicine with its own reorder level still raises low-stock notices | Set a level, deactivate the medicine, run `LowStockJob` | Owner question 5 |
-| Saving a user answers 412 after that user signed in | GET the user, let them sign in, PATCH with the old ETag | Needs a migration: owner question 6 |
+| Saving a user answers 412 after that user signed in | GET the user, let them sign in, PATCH with the old ETag | Corrected 2026-12-28 without a migration |
 | Quantities above 2,147,483,647 base units overflow | 5,000 lines of 1,000,000 units of one medicine | Far from real use. Found by reading, not reproduced |
 | A branch code changed in the same instant as the first document may leave the old code in its number | Two simultaneous requests | Found by reading, not reproduced |
 
@@ -162,7 +162,7 @@ Full text: [OWNER-QUESTIONS-COVERAGE](OWNER-QUESTIONS-COVERAGE.md) (C) and [OWNE
 | C3 | Which stock screens belong to the first release? `main` says they are being built, so only the list is open | Opening balances, adjustments and write-offs with approval, stock overview | Server only on this branch |
 | C4 | Does the price of found stock need `catalog.prices.update`? | Yes | No permission needed |
 | C5 | Leave deactivated medicines out of low-stock notices? | Yes | They are included |
-| C6 | Correct the 412 after a sign-in of the edited user? | Later | The administrator saves again |
+| C6 | Correct the 412 after a sign-in of the edited user? | Later. **Corrected 2026-12-28** | The administrator saves again |
 | O1 | Is a full backup every 10 minutes enough instead of point-in-time recovery? | Yes | Every 10 minutes |
 | O2 | How are the backups protected? | BitLocker on both disks | Not encrypted by the script |
 | O3 | Who keeps a copy outside the pharmacy? | The owner, an encrypted disk changed weekly | No copy outside |

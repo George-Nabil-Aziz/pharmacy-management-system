@@ -260,7 +260,7 @@ Conventions of DOCUMENTATION-CONVENTIONS §6 apply (UUIDv7 `Id`, `OrganizationId
 |---|---|---|
 | `identity.users` | `User` | One `email` column, already normalized (unique on the platform). `status`, `locked_until`, `must_change_password`, `security_stamp`, `all_branches` (organization-wide scope), `phone_number`, `preferred_language`, `deactivated_at/by`, `deactivation_reason`, `last_login_at`. ETag: a hash of the row without `last_login_at` and `password_hash` (amended 2026-12-28, before: `xmin`), so a sign-in of the edited user is no conflict; every change of the user, the roles, the branches and the status is one. No `EmailVerifiedAt`, `MfaEnabled` |
 | `identity.password_history` | `UserPasswordHistory` | Replaced password hashes; the last 5 passwords are the current one and the 4 newest rows |
-| `identity.login_locks` | Failed-attempt counter and `locked_until` | Keyed by the SHA-256 of the e-mail, so an unknown e-mail locks exactly like a real account |
+| `identity.login_locks` | Failed-attempt counter and `locked_until` | Keyed by the SHA-256 of the e-mail, so an unknown e-mail locks exactly like a real account. `SignInCleanupJob` deletes a row whose lock is over when it counts no failure, or when all attempts of the address are older than `Identity:LoginAttemptRetentionDays` |
 | `identity.roles`, `identity.user_roles` | `Role`, `UserRole` | System roles only (`system_code`); permissions come from code |
 | `identity.user_branches` | `UserBranchAssignment` | Partial unique index: one default branch per user |
 | `identity.sessions` | `UserSession` | The session is the token family. The device label is derived from the user agent when read; the restriction is derived from `must_change_password` |

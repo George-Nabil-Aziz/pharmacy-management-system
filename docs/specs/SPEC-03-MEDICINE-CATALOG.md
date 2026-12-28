@@ -348,6 +348,7 @@ As built (2026-12-27):
 - The example of the template has the code `EXAMPLE`, and a row with this code is refused.
 - `createMissingReferenceData` adds categories, manufacturers, ingredients, and dosage forms with an English name (its code is made from the name). It never adds a tax category, which needs a rate. The code of a dosage form or tax category comes before a name, and a name that two of them have is an error (`CATALOG.IMPORT_REFERENCE_AMBIGUOUS`). The report lists every name that is new.
 - A new medicine with the name, dosage form and strength of another one, in the catalog or in the file, is an error (FR-03-012) unless `confirmDuplicates = true`. `confirmLargePriceChanges` does the same for FR-03-020.
+- When a row changes `sellingPrice` of a medicine that has its own price for one unit, and `baseUnitPrice` is empty or missing, the price of one unit stays (an empty cell changes nothing). The report then has a note on that row with the price that stays (`unitPriceStays` of the change), also in the CSV report. It is not an error and blocks nothing. The job has the number of such rows, and the page can show only these. There is no note when the row switches `allowSplitPack` off, because the price of one unit is then removed. (Decision of the owner, 2026-12-28.)
 - An import needs `catalog.medicines.create` and `catalog.medicines.update` too, and changing `status` needs `catalog.medicines.deactivate`. A medicine in stock keeps its pack size and stays active.
 
 ## 9. Validation Rules
@@ -434,7 +435,7 @@ Alternatives, export, shelf labels and generated barcodes are V1 or later and no
 | GET | `/catalog/imports/template?format=csv` | Template download | `catalog.medicines.import` | N/A |
 | POST | `/catalog/imports` (multipart: file, dryRun, matchBy, mode, createMissingReferenceData, confirmLargePriceChanges, confirmDuplicates) | Dry run (the default) or commit → 202 + finished job; 60 an hour per user | `catalog.medicines.import` | **Required**, also for a dry run (amended 2026-12-27) |
 | GET | `/catalog/imports/{jobId}` | Job status and totals | `catalog.medicines.import` | N/A |
-| GET | `/catalog/imports/{jobId}/rows?outcome=&page=&pageSize=` | Rows of the report, page by page | `catalog.medicines.import` | N/A |
+| GET | `/catalog/imports/{jobId}/rows?outcome=&unitPriceStays=&page=&pageSize=` | Rows of the report, page by page; `unitPriceStays=true` gives only the rows with the note of §8.6 | `catalog.medicines.import` | N/A |
 | GET | `/catalog/imports/{jobId}/report` | The whole report as a CSV file, with messages in the language of the request | `catalog.medicines.import` | N/A |
 | GET | `/catalog/medicines/export?format=csv\|xlsx&<filters>` | Export (direct ≤ 5,000 rows, else 202 + job) | `catalog.medicines.export` | N/A |
 | GET | `/catalog/exports/{jobId}` | Export job status and pre-signed link | `catalog.medicines.export` | N/A |

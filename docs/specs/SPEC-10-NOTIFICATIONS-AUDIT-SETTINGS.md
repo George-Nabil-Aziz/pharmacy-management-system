@@ -202,7 +202,7 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | BR-10-007 | Notifications are informational; no business decision (sale, allocation, approval) depends on a notification being delivered or read. | Real-time baseline §7 |
 | BR-10-008 | A user receives a notification only if, at creation time, they could open the linked entity (branch assignment + type's required permission). | BR-G-17 |
 | BR-10-009 | Notification titles, bodies, and real-time payloads never contain patient names, contact details, or medical data. | BRQ-08, NFR-G-10 |
-| BR-10-010 | At most one `LOW_STOCK` notification per (organization, branch, medicine) is created within any rolling 24 h window. | Owner scope |
+| BR-10-010 | At most one `LOW_STOCK` notification per (organization, branch, medicine) is created within any rolling 24 h window. A last one more than 1 h in the future comes from a wrong server clock and does not count. | Owner scope |
 | BR-10-011 | `ADJUSTMENT_PENDING_APPROVAL` is never delivered to the user who submitted the document. | BR-G-28 |
 | BR-10-012 | Mandatory notification types (`AUDIT_CHAIN_INTEGRITY_FAILURE`, `RECONCILIATION_DRIFT_DETECTED`, `SYSTEM_MAINTENANCE`) cannot be disabled; their rules always include all active Owners. | BRQ-12, BRQ-14 |
 | BR-10-013 | Notification rule changes apply only to notifications created after the change; existing recipient records are not altered. Rule changes are audited (`NOTIFICATIONS.RULE_CHANGED`). | BRQ-12 |

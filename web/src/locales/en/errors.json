@@ -321,6 +321,7 @@
   "CATALOG.IMPORT_REFERENCE_AMBIGUOUS": "Two entries have this name. Write the code of the right one instead.",
   "CATALOG.IMPORT_COLUMN_NOT_PERMITTED": "You do not have the permission to change this. Leave the cell empty.",
   "CATALOG.IMPORT_EXAMPLE_ROW": "This is the example of the template. Delete this row.",
+  "CATALOG.IMPORT_UNIT_PRICE_STAYS": "The price of one unit stays as it is. To change it, write the new price in the column baseUnitPrice.",
   "CATALOG.IMPORT_CELL_DAMAGED": "Excel wrote an error or ##### instead of the value. Widen the column in Excel, or type the value again.",
   "CATALOG.IMPORT_TEXT_LOST": "The letters were lost and became question marks. Save the original file again as “CSV UTF-8”.",
   "CATALOG.IMPORT_DATE_IN_CELL": "Excel turned this value into a date. Format the column as “Text” and type the value again.",

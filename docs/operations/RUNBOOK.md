@@ -119,6 +119,10 @@ A failed backup never removes an older one. Until backups work again, everything
 
 "… uploaded file(s) are missing or damaged" (exit code 2) means that the backup is complete, but a picture is no longer in the folder of the application. The message gives the name of the file. Copy it back from the backup: for the file `01ab…` from `E:\PharmacyBackup\files\01\` to the folder `01` in `Files.RootPath` (see `appsettings.Production.json`). Tell the manager, because somebody or something deleted it.
 
+### Damaged copy
+
+"… file(s) on the backup disk were damaged" means that the backup is complete, but the backup disk changed a picture that was copied before. The backup copies it again from the application; if the application lost it too, the message of "Lost file" comes as well. Each backup checks a part of the pictures, and all of them are checked after about 10 hours of work. If the message comes again, the disk is failing: replace it.
+
 ## Restore
 
 Use it when data is lost or damaged, or when no version runs. It puts a backup into a **new** database and a **new** folder. It never overwrites the ones in use.

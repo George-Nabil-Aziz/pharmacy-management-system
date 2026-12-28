@@ -66,7 +66,7 @@ A lockout after wrong passwords stops new sign-ins only; it does not end session
 | `EmailJob` | every tick (30 s) | Sends queued rows of `platform.emails` (SPEC-10 §8.8) |
 | `IdempotencyCleanupJob` | 1 hour | Deletes idempotency records older than 24 hours |
 | `NotificationPurgeJob` | 1 day | Deletes old notifications |
-| `SignInCleanupJob` (Identity) | 1 day | Deletes old login attempts and ended refresh tokens (SPEC-01 NFR-01-013) |
+| `SignInCleanupJob` (Identity) | 1 day | Deletes old login attempts, ended refresh tokens (SPEC-01 NFR-01-013) and failure counters that no longer count |
 | `OpenSessionNoticeJob` (Sales) | 1 hour | Tells the managers once a day about cash sessions open for more than 24 hours |
 | `ExpiryJob` (Prescriptions) | 30 minutes | Expires prescriptions whose last valid business day of the branch has passed |
 

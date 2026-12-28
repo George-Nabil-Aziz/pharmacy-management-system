@@ -14,8 +14,9 @@ public sealed record ImportCounts(int Create, int Update, int Unchanged, int Err
 
 /// <param name="Status"><c>Completed</c>, <c>CompletedWithErrors</c> or <c>Failed</c>; only a failed import has a <paramref name="FailureCode"/>.</param>
 /// <param name="Counts">Of a preview or a failed import: what would have happened.</param>
+/// <param name="UnitPriceStays">Rows with a new pack price whose price for one unit stays.</param>
 /// <param name="NewReferenceData">Categories, manufacturers, ingredients and dosage forms that were missing.</param>
-public sealed record ImportJob(Guid Id, string FileName, bool DryRun, string MatchBy, string Mode, string Status, string? FailureCode, int TotalRows, ImportCounts Counts,
+public sealed record ImportJob(Guid Id, string FileName, bool DryRun, string MatchBy, string Mode, string Status, string? FailureCode, int TotalRows, ImportCounts Counts, int UnitPriceStays,
     IReadOnlyList<NewReference> NewReferenceData, DateTimeOffset StartedAt, DateTimeOffset FinishedAt, DateTimeOffset ExpiresAt);
 
 public sealed record ImportRowResult(int Row, string Outcome, Guid? MedicineId, string? Code, string? Name, IReadOnlyList<RowProblem> Errors, IReadOnlyList<FieldChange> Changes);
@@ -25,6 +26,8 @@ internal sealed class ImportReports(Db db, TimeProvider clock)
 {
     public static readonly TimeSpan Kept = TimeSpan.FromDays(30);
     private static readonly string[] Outcomes = ["Create", "Update", "Unchanged", "Error"];
+    private const string UnitPriceStays = "jsonb_path_exists(changes, '$[*] ? (@.unitPriceStays != null)')";
+    private const string UnitPriceStaysCode = "CATALOG.IMPORT_UNIT_PRICE_STAYS";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public async Task<Result<ImportJob>> GetAsync(Actor actor, Guid id, CancellationToken ct)
@@ -33,7 +36,7 @@ internal sealed class ImportReports(Db db, TimeProvider clock)
         return await FindAsync(s, actor, id) is { } job ? Result<ImportJob>.Success(job) : Result<ImportJob>.Failure(CatalogErrors.ImportJobNotFound);
     }
 
-    public async Task<Result<Page<ImportRowResult>>> RowsAsync(Actor actor, Guid id, string? outcome, Paging paging, CancellationToken ct)
+    public async Task<Result<Page<ImportRowResult>>> RowsAsync(Actor actor, Guid id, string? outcome, bool unitPriceStays, Paging paging, CancellationToken ct)
     {
         if (outcome is not null && !Outcomes.Contains(outcome))
         {
@@ -46,12 +49,12 @@ internal sealed class ImportReports(Db db, TimeProvider clock)
             return Result<Page<ImportRowResult>>.Failure(CatalogErrors.ImportJobNotFound);
         }
 
-        var total = outcome switch { "Create" => job.Counts.Create, "Update" => job.Counts.Update, "Unchanged" => job.Counts.Unchanged, "Error" => job.Counts.Error, _ => job.TotalRows };
-        return Result<Page<ImportRowResult>>.Success(new Page<ImportRowResult>(await ReadAsync(s, actor, id, outcome, paging.Size, paging.Offset), paging.Number, paging.Size, total));
+        var total = unitPriceStays ? (outcome is null or "Update" ? job.UnitPriceStays : 0) : outcome switch { "Create" => job.Counts.Create, "Update" => job.Counts.Update, "Unchanged" => job.Counts.Unchanged, "Error" => job.Counts.Error, _ => job.TotalRows };
+        return Result<Page<ImportRowResult>>.Success(new Page<ImportRowResult>(await ReadAsync(s, actor, id, outcome, unitPriceStays, paging.Size, paging.Offset), paging.Number, paging.Size, total));
     }
 
     /// <summary>The whole report as a CSV file: one line for each error or change.</summary>
-    /// <param name="message">The text of an error code in the language of the user.</param>
+    /// <param name="message">The text of an error code or note in the language of the user.</param>
     public async Task<Result<byte[]>> FileAsync(Actor actor, Guid id, Func<string, string> message, CancellationToken ct)
     {
         await using var s = await db.OpenAsync(ct);
@@ -61,7 +64,7 @@ internal sealed class ImportReports(Db db, TimeProvider clock)
         }
 
         var text = new StringBuilder("\uFEFF").Append(Csv.Line("row", "outcome", "code", "name", "column", "value", "newValue", "errorCode", "message"));
-        foreach (var row in await ReadAsync(s, actor, id, null, ImportFile.MaxRows, 0))
+        foreach (var row in await ReadAsync(s, actor, id, null, false, ImportFile.MaxRows, 0))
         {
             foreach (var e in row.Errors)
             {
@@ -70,7 +73,7 @@ internal sealed class ImportReports(Db db, TimeProvider clock)
 
             foreach (var c in row.Changes)
             {
-                text.Append(Csv.Line(row.Row, row.Outcome, row.Code, row.Name, c.Column, c.From, c.To, null, null));
+                text.Append(Csv.Line(row.Row, row.Outcome, row.Code, row.Name, c.Column, c.From, c.To, null, c.UnitPriceStays is { } price ? $"{message(UnitPriceStaysCode)} ({price})" : null));
             }
 
             if (row.Errors.Count + row.Changes.Count == 0)
@@ -109,14 +112,17 @@ internal sealed class ImportReports(Db db, TimeProvider clock)
             ("changes", rows.Select(r => JsonSerializer.Serialize(r.Changes, Json)).ToArray()));
     }
 
-    private static Task<List<ImportRowResult>> ReadAsync(DbSession s, Actor actor, Guid id, string? outcome, int limit, int offset) => s.QueryAsync("""
-        SELECT * FROM catalog.import_rows WHERE organization_id = @o AND job_id = @id AND (@outcome::text IS NULL OR outcome = @outcome) ORDER BY row_number LIMIT @limit OFFSET @offset
+    private static Task<List<ImportRowResult>> ReadAsync(DbSession s, Actor actor, Guid id, string? outcome, bool unitPriceStays, int limit, int offset) => s.QueryAsync($"""
+        SELECT * FROM catalog.import_rows WHERE organization_id = @o AND job_id = @id AND (@outcome::text IS NULL OR outcome = @outcome) AND (NOT @stays OR {UnitPriceStays}) ORDER BY row_number LIMIT @limit OFFSET @offset
         """, r => new ImportRowResult(r.Get<int>("row_number"), r.Get<string>("outcome")!, r.Get<Guid?>("medicine_id"), r.Get<string>("code"), r.Get<string>("name"),
-            Read<RowProblem>(r, "errors"), Read<FieldChange>(r, "changes")), ("o", actor.OrganizationId), ("id", id), ("outcome", outcome), ("limit", limit), ("offset", offset));
+            Read<RowProblem>(r, "errors"), Read<FieldChange>(r, "changes")), ("o", actor.OrganizationId), ("id", id), ("outcome", outcome), ("stays", unitPriceStays), ("limit", limit), ("offset", offset));
 
-    private Task<ImportJob?> FindAsync(DbSession s, Actor actor, Guid id) => s.FirstAsync("SELECT * FROM catalog.import_jobs WHERE organization_id = @o AND id = @id AND expires_at > @now",
+    private Task<ImportJob?> FindAsync(DbSession s, Actor actor, Guid id) => s.FirstAsync($"""
+        SELECT *, (SELECT count(*)::int FROM catalog.import_rows WHERE organization_id = @o AND job_id = @id AND {UnitPriceStays}) AS unit_price_stays
+        FROM catalog.import_jobs WHERE organization_id = @o AND id = @id AND expires_at > @now
+        """,
         r => new ImportJob(r.Get<Guid>("id"), r.Get<string>("file_name")!, r.Get<bool>("dry_run"), r.Get<string>("match_by")!, r.Get<string>("mode")!, r.Get<string>("status")!, r.Get<string>("failure_code"), r.Get<int>("total_rows"),
-            new ImportCounts(r.Get<int>("create_count"), r.Get<int>("update_count"), r.Get<int>("unchanged_count"), r.Get<int>("error_count")), Read<NewReference>(r, "new_reference_data"),
+            new ImportCounts(r.Get<int>("create_count"), r.Get<int>("update_count"), r.Get<int>("unchanged_count"), r.Get<int>("error_count")), r.Get<int>("unit_price_stays"), Read<NewReference>(r, "new_reference_data"),
             r.Get<DateTimeOffset>("started_at"), r.Get<DateTimeOffset>("finished_at"), r.Get<DateTimeOffset>("expires_at")),
         ("o", actor.OrganizationId), ("id", id), ("now", clock.GetUtcNow()));
 

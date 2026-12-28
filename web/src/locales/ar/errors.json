@@ -321,6 +321,7 @@
   "CATALOG.IMPORT_REFERENCE_AMBIGUOUS": "هذا الاسم مسجل مرتين. اكتب كود المقصود بدلًا من الاسم.",
   "CATALOG.IMPORT_COLUMN_NOT_PERMITTED": "ليست لديك صلاحية تغيير هذه القيمة. اترك الخانة فارغة.",
   "CATALOG.IMPORT_EXAMPLE_ROW": "هذا صف المثال في النموذج. احذفه.",
+  "CATALOG.IMPORT_UNIT_PRICE_STAYS": "سعر الوحدة يبقى كما هو. لتغييره اكتب السعر الجديد في العمود baseUnitPrice.",
   "CATALOG.IMPORT_CELL_DAMAGED": "كتب Excel خطأ أو ##### بدل القيمة. وسّع العمود في Excel أو اكتب القيمة من جديد.",
   "CATALOG.IMPORT_TEXT_LOST": "ضاعت الحروف وأصبحت علامات استفهام. احفظ الملف الأصلي مرة أخرى بصيغة «CSV UTF-8».",
   "CATALOG.IMPORT_DATE_IN_CELL": "حوّل Excel هذه القيمة إلى تاريخ. اجعل تنسيق العمود «نص» ثم اكتب القيمة من جديد.",

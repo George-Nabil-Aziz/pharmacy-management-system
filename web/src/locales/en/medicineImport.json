@@ -95,6 +95,12 @@
       "Unchanged": "No change"
     }
   },
+  "unitPrice": {
+    "stays": "The price of one unit stays {{price}}.",
+    "rows": "Rows with a new pack price where the price of one unit stays: {{total}}. If the price of one unit must change too, write it in the column “baseUnitPrice”.",
+    "show": "Show these rows",
+    "filter": "Unit price stays ({{total}})"
+  },
   "inTheFile": "In the file:",
   "otherRow": "(row {{row}})",
   "otherMedicine": "({{code}})",

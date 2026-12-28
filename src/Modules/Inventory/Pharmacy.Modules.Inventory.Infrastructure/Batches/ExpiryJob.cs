@@ -46,7 +46,7 @@ public sealed class ExpiryJob(Db db, StockBranches branches, ISettingsReader set
         }
     }
 
-    /// <summary>One notification a day about the batches with stock that were not reported before, also those of days on which the job did not run.</summary>
+    /// <summary>One notification a day about the batches with stock that were not reported before, also those of days on which the job did not run. A report in the future comes from a clock that was wrong then.</summary>
     private Task<Result> ReportAsync(StockContext context, string type, string reportedOn, string isDue, int nearDays, CancellationToken ct)
         => db.TransactAsync(async s =>
         {
@@ -58,7 +58,7 @@ public sealed class ExpiryJob(Db db, StockBranches branches, ISettingsReader set
 
             var values = await s.QueryAsync($"""
                 UPDATE inventory.batches b SET {reportedOn} = @today FROM inventory.batch_balances l
-                WHERE l.batch_id = b.id AND b.organization_id = @o AND b.branch_id = @b AND b.{reportedOn} IS NULL AND l.on_hand > 0 AND {isDue} RETURNING round(l.on_hand * b.unit_cost, 2) -- for each batch, as in the reports
+                WHERE l.batch_id = b.id AND b.organization_id = @o AND b.branch_id = @b AND (b.{reportedOn} IS NULL OR b.{reportedOn} > @today) AND l.on_hand > 0 AND {isDue} RETURNING round(l.on_hand * b.unit_cost, 2) -- for each batch, as in the reports
                 """, r => r.GetDecimal(0), parameters);
             if (values.Count > 0)
             {

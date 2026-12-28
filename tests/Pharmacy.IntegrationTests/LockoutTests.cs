@@ -1,4 +1,6 @@
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Modules.Identity.Domain;
 
 namespace Pharmacy.IntegrationTests;
@@ -72,5 +74,44 @@ public sealed class LockoutTests(TestPharmacy pharmacy) : IClassFixture<TestPhar
         });
 
         (await pharmacy.LoginAsync(email, created["temporaryPassword"].GetString()!)).Status.Should().Be(200);
+    }
+
+    private Task CleanUpAsync() => pharmacy.Factory.Services.GetServices<IBackgroundJob>().Single(j => j.Name == "identity.sign-in-cleanup").RunAsync(CancellationToken.None);
+
+    [Fact] // NFR-01-013, FR-01-016: only what no longer counts is deleted
+    public async Task The_clean_up_forgets_addresses_whose_lock_and_attempts_are_over()
+    {
+        async Task<string> TryAsync(int times)
+        {
+            var email = $"unknown{Guid.NewGuid():N}@example.eg";
+            for (var i = 0; i < times; i++) await pharmacy.LoginAsync(email, "Wrong-Pass-123");
+            return email;
+        }
+
+        static string Hash(string email) => Pharmacy.Modules.Identity.Infrastructure.TokenService.Hash(email);
+        Task<long> RowsAsync(string email) => pharmacy.ScalarAsync<long>("SELECT count(*) FROM identity.login_locks WHERE email_hash = @h", ("h", Hash(email)));
+        var (counting, locked, unlocked, old) = (await TryAsync(4), await TryAsync(5), await TryAsync(5), await TryAsync(4));
+        await pharmacy.ExecuteAsync("UPDATE identity.login_locks SET locked_until = now() - interval '1 second' WHERE email_hash = @h", ("h", Hash(unlocked)));
+        await pharmacy.ExecuteAsync("UPDATE identity.login_attempts SET occurred_at = now() - interval '181 days' WHERE email_hash = @h", ("h", Hash(old)));
+
+        await CleanUpAsync();
+
+        (await RowsAsync(counting), await RowsAsync(locked), await RowsAsync(unlocked), await RowsAsync(old)).Should().Be((1, 1, 0, 0));
+        (await pharmacy.LoginAsync(locked, "Wrong-Pass-123")).Status.Should().Be(423);
+        (await pharmacy.LoginAsync(counting, "Wrong-Pass-123")).Status.Should().Be(423, "the fifth attempt still locks");
+        (await pharmacy.LoginAsync(unlocked, "Wrong-Pass-123")).Status.Should().Be(401);
+    }
+
+    [Fact] // the clean-up deletes the row of an address in the moment somebody signs in with it
+    public async Task A_clean_up_during_sign_ins_disturbs_nobody()
+    {
+        var user = await pharmacy.UserAsync(SystemRoles.Cashier);
+        using var stop = new CancellationTokenSource();
+        var cleaning = Task.Run(async () => { while (!stop.IsCancellationRequested) await CleanUpAsync(); });
+
+        for (var i = 0; i < 40; i++) (await pharmacy.LoginAsync(user.Email)).Status.Should().Be(200);
+
+        await stop.CancelAsync();
+        await cleaning;
     }
 }

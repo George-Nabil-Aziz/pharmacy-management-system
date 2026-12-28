@@ -13,24 +13,19 @@ Written on 2026-12-27, when the whole first release was reviewed. Nothing was de
 | R-5 | **The approval limit of returns** counts each return alone: two returns of 900 on one sale need nobody, one of 1,800 does | Each return alone | Add up all returns of the same sale. **Decided 2026-12-27: as recommended, built** |
 | R-6 | **Old notifications.** Somebody who loses a role or a branch still sees the notifications of that time, some with stock values | They stay visible | Hide them, after the first release |
 | R-7 | **Allergies written as free text** never stop a sale; the cashier sees only how many there are (SPEC-07) | As specified | Keep it, and teach the staff to choose the ingredient from the catalog |
-| R-8 | **New pack price without a new unit price** (added 2026-12-28). When an import file changes only `sellingPrice` of a medicine that has its own price for one unit, that unit price stays, because an empty cell changes nothing (SPEC-03 §8.6). Single tablets then sell at the old price | The unit price stays, and the preview does not mention it | Keep the rule, and show a note on such rows in the preview |
+| R-8 | **New pack price without a new unit price** (added 2026-12-28). When an import file changes only `sellingPrice` of a medicine that has its own price for one unit, that unit price stays, because an empty cell changes nothing (SPEC-03 §8.6). Single tablets then sell at the old price | The unit price stays, and the preview does not mention it | Keep the rule, and show a note on such rows in the preview. **Decided 2026-12-28: as recommended, built** |
 
-## 2. Known and not corrected
+## 2. Known defects
 
-Found by reading, not reproduced. None gives a wrong sale in normal use.
+All defects that this review had listed here were corrected on 2026-12-28, each with a test except the flush to the disk, which a test cannot see. What is left is small, and none gives a wrong sale in normal use.
 
 | Subject | Effect |
 |---|---|
-| Sale paid with two cards | The return offers one card refund with one reference. A terminal may refuse to give back more than one card paid |
-| Return or cash movement whose answer was lost | It can be repeated safely only while the page or dialog is open; the point of sale also remembers it after a reload |
-| Payment dialog | It closes when the price cannot be calculated for a moment, and typed card references are lost |
-| Reclassification into an existing batch with a price of its own | The moved stock takes that price without a message |
-| Total in the expiry notification | Rounded once and not for each batch, so it can differ from the report by piasters |
-| Reorder level that somebody else created meanwhile | Saving is refused without a button to reload |
-| Reference data deleted in the moment a medicine is saved with it | Suspected: answers 500 instead of a clear refusal |
-| Patient, user and settings pages | They do not ask before typed values are lost |
-| Search of patients | After another user signed in in the same tab, Back can show what the user before searched for |
-| New pictures of prescriptions | Not flushed to the disk before the database commits; a power failure in that moment can lose one (go-live check 1.2, power supply) |
-| `identity.login_locks` | Keeps a row for each unknown address that somebody tried |
-| Alerts after the clock of the server was ahead | A repeated alert can stay silent until that date |
-| Backup of files | A file that was copied before is compared by its length only; the monthly restore test finds a damaged one |
+| Dialogs, and the forms of suppliers and medicines | They do not ask before typed values are lost. The pages of patients, users and settings do |
+| Record of a patient or their prescriptions, in the history of the browser | After another user signed in in the same tab, Back can open it, with the permissions of that user only. It shows which patient was looked at before |
+| Browser that stores nothing (private window, storage blocked) | A return or cash movement whose answer was lost can be repeated safely only while the page is open |
+| Sale paid with several cards | The refund is divided over the cards in the order of the payments. To let the staff choose the card, refunds need a new column |
+| Drafts of found stock with a selling price, saved before 2026-12-28 | The permission of whoever typed the price was not checked, and is not checked later |
+| Selling price in opening balances and their import | Needs no price permission. No role can use this today; decide it together with custom roles (US-01-09) |
+| Address that was tried 1 to 4 times with a wrong password | Its counter stays until the attempts are deleted, 180 days by default |
+| Alerts after a clock that was ahead by less than an hour | A repeated alert can stay silent for up to 25 hours |

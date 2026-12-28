@@ -72,7 +72,7 @@ internal sealed class MedicineImport(Db db, ISettingsReader settings, IMedicineS
         int Count(string outcome) => plan.Medicines.Values.Count(m => m.Outcome == outcome);
         var finishedAt = Now();
         var job = new ImportJob(id, fileName, options.DryRun, options.MatchBy, options.Mode, failed ? "Failed" : errors > 0 ? "CompletedWithErrors" : "Completed", failed ? CatalogErrors.ImportHasErrors.Code : null,
-            plan.Rows.Count, new ImportCounts(Count("Create"), Count("Update"), Count("Unchanged"), errors), plan.References.New(plan.Medicines.Values.SelectMany(m => m.References)), startedAt, finishedAt, finishedAt + ImportReports.Kept);
+            plan.Rows.Count, new ImportCounts(Count("Create"), Count("Update"), Count("Unchanged"), errors), plan.Medicines.Values.Count(m => m.UnitPriceStays), plan.References.New(plan.Medicines.Values.SelectMany(m => m.References)), startedAt, finishedAt, finishedAt + ImportReports.Kept);
         await ImportReports.SaveAsync(s, actor, job, plan, writer.Saved);
         if (!options.DryRun && !failed)
         {
