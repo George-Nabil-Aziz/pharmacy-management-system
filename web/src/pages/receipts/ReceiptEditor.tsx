@@ -21,18 +21,21 @@ import { Section } from '../../ui/Section';
 import { UnsavedWarning } from '../../ui/UnsavedWarning';
 import { useMedicineChoices } from '../catalog/useMedicineChoices';
 import { supplierChoices } from '../suppliers/suppliers';
-import { COLUMNS, errorCodes } from './lineRow';
+import { COLUMNS, errorCodes, moveOnEnter } from './lineRow';
+import { OrderLink } from './OrderLink';
 import { PostDialog } from './PostDialog';
-import { MAX_LINES, newLine, receiptBody, receiptSchema, receiptValues, SERVER_NAMES, withLine, type ReceiptValues } from './receiptForm';
+import { MAX_LINES, newLine, orderedValues, receiptBody, receiptSchema, receiptValues, SERVER_NAMES, withLine, type ReceiptValues } from './receiptForm';
 import { ReceiptLineRow } from './ReceiptLineRow';
 import { ReceiptProblem } from './ReceiptProblem';
-import { receiptsKey, receiptsPage, receiptsPath, type Receipt, type ReceiptLine, type ShortShelfLife } from './receipts';
+import { receiptsKey, receiptsPage, receiptsPath, type OrderedLine, type Receipt, type ReceiptLine, type ReceivableOrder, type ShortShelfLife } from './receipts';
 import { ReceiptStatus } from './ReceiptStatus';
 
 interface Props {
   branchId: string;
   /** Missing for a new receipt. */
   record?: Versioned<Receipt>;
+  /** What a new receipt is for: its lines start with the packs that are still to come. */
+  order?: ReceivableOrder;
   onCreated: (record: Versioned<Receipt>) => void;
   onPosted: (record: Versioned<Receipt>) => void;
   /** Drops what was typed and opens the newest version. */
@@ -46,11 +49,13 @@ type Intent = 'save' | 'check' | 'post';
 
 const headings = ['medicine', 'line.batch', 'line.expiry', 'line.paid', 'line.bonus', 'line.cost', 'line.discount', 'line.net'];
 
+const orderedOf = (receipt?: Receipt) => (receipt?.lines ?? []).flatMap((l) => (l.orderLine ? [[l.medicine.id, l.orderLine] as const] : []));
+
 /**
  * A draft goods receipt (US-05-04), made for a barcode scanner and the keyboard: scan a medicine, then Enter moves from its
  * batch to the expiry date, the packs, the bonus and the cost, and back to the scanner.
  */
-export function ReceiptEditor({ branchId, record, onCreated, onPosted, onReload }: Props) {
+export function ReceiptEditor({ branchId, record, order, onCreated, onPosted, onReload }: Props) {
   const { t } = useTranslation('receipts');
   const format = useFormatSettings();
   const navigate = useNavigate();
@@ -75,7 +80,11 @@ export function ReceiptEditor({ branchId, record, onCreated, onPosted, onReload 
   const [deleting, setDeleting] = useState(false);
 
   const today = dayIn(format.timeZone);
-  const [initial] = useState(() => receiptValues(record?.data, today, format.language, (l: ReceiptLine) => [names(l.medicine).primary, l.medicine.strengthText].filter(Boolean).join(' · ')));
+  const nameOf = ({ medicine }: Pick<ReceiptLine, 'medicine'>) => [names(medicine).primary, medicine.strengthText].filter(Boolean).join(' · ');
+  const [initial] = useState(() => ({ ...receiptValues(record?.data, today, format.language, nameOf), ...(order && orderedValues(order, format.language, nameOf)) }));
+  const [purchaseOrder] = useState(record?.data.purchaseOrder ?? order);
+  /** What was ordered, by medicine. */
+  const [ordered, setOrdered] = useState(() => new Map<string, OrderedLine>([...(order?.lines ?? []).map((l) => [l.medicine.id, l] as const), ...orderedOf(record?.data)]));
   const path = (id = server!.data.id) => `${receiptsPath(branchId)}/${id}`;
 
   const changed = (now = true) => {
@@ -89,10 +98,11 @@ export function ReceiptEditor({ branchId, record, onCreated, onPosted, onReload 
     // oxlint-disable-next-line react/immutability -- runs only when the form below is sent
     const lineTexts = () => new Map(form.getValues('lines').map((l) => [l.key, JSON.stringify(l)]));
     const [sent, sentLines] = [JSON.stringify(form.getValues()), lineTexts()];
-    const next = await apiFetchWithEtag<Receipt>(server ? path() : receiptsPath(branchId), { method: server ? 'PUT' : 'POST', body: receiptBody(values), ifMatch: etag.current });
+    const next = await apiFetchWithEtag<Receipt>(server ? path() : receiptsPath(branchId), { method: server ? 'PUT' : 'POST', body: { ...receiptBody(values), purchaseOrderId: purchaseOrder?.id }, ifMatch: etag.current });
     etag.current = next.etag ?? undefined;
     const now = lineTexts();
     setCalculated(new Map(values.lines.flatMap((l, i) => (now.get(l.key) === sentLines.get(l.key) ? [[l.key, next.data.lines[i]] as const] : []))));
+    setOrdered((known) => new Map([...known, ...orderedOf(next.data)]));
     changed(JSON.stringify(form.getValues()) !== sent);
     setServer(next);
     setMessage('saved');
@@ -133,7 +143,7 @@ export function ReceiptEditor({ branchId, record, onCreated, onPosted, onReload 
   // A draft is opened to add to it; a new receipt starts with its supplier.
   useEffect(() => {
     if (record) scan.current?.focus();
-    else form.setFocus('supplier');
+    else form.setFocus(order ? 'supplierDeliveryNoteNumber' : 'supplier');
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- only when it opens
   }, []);
 
@@ -173,26 +183,16 @@ export function ReceiptEditor({ branchId, record, onCreated, onPosted, onReload 
     send('post');
   };
 
-  /** Enter moves on instead of sending the form: a scanner presses it after every code. */
   const onKeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
       e.preventDefault();
       if (!busy) send('save');
       return;
     }
-    if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement)) return;
-    const handled = e.defaultPrevented; // a list took it to pick a choice
-    e.preventDefault();
-    if (handled || e.target === scan.current) return;
-    const area = e.target.closest('[role=group], [data-header]');
-    const inputs = [...(area?.querySelectorAll<HTMLInputElement>(area.hasAttribute('data-header') ? 'input' : 'input[data-enter]') ?? [])];
-    const next = inputs[inputs.indexOf(e.target) + 1];
-    const target = inputs.includes(e.target) && next ? next : scan.current;
-    target?.focus();
-    target?.select();
+    moveOnEnter(e, scan.current);
   };
 
-  const rows = useMemo(() => fields.map((f) => ({ id: f.id, key: f.key, name: f.medicineName, hasDetails: f.manufactureDate !== '' || f.shelfLifeOverrideReason !== '' })), [fields]);
+  const rows = useMemo(() => fields.map((f) => ({ id: f.id, key: f.key, medicineId: f.medicineId, name: f.medicineName, hasDetails: f.manufactureDate !== '' || f.shelfLifeOverrideReason !== '' })), [fields]);
 
   return (
     <>
@@ -205,24 +205,39 @@ export function ReceiptEditor({ branchId, record, onCreated, onPosted, onReload 
       </PageHeader>
       <form onSubmit={onSubmit} onChange={() => changed()} onKeyDown={onKeyDown} noValidate>
         <Section title={t('delivery')}>
+          {purchaseOrder && (
+            <p className="mb-4">
+              {t('order.title')}: <OrderLink order={purchaseOrder} />
+              <span className="block text-sm text-muted">{t('order.help')}</span>
+            </p>
+          )}
           <div data-header className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Controller
-              control={form.control}
-              name="supplier"
-              render={({ field: f }) => (
-                <Combobox
-                  ref={f.ref}
-                  label={t('supplier')}
-                  error={errorOf('supplier')}
-                  value={f.value}
-                  onChange={(choice) => {
-                    f.onChange(choice);
-                    changed();
-                  }}
-                  {...supplierChoices(format.language)}
-                />
-              )}
-            />
+            {purchaseOrder ? (
+              <dl className="space-y-1">
+                <dt className="font-medium">{t('supplier')}</dt>
+                <dd>
+                  <bdi>{initial.supplier?.label}</bdi>
+                </dd>
+              </dl>
+            ) : (
+              <Controller
+                control={form.control}
+                name="supplier"
+                render={({ field: f }) => (
+                  <Combobox
+                    ref={f.ref}
+                    label={t('supplier')}
+                    error={errorOf('supplier')}
+                    value={f.value}
+                    onChange={(choice) => {
+                      f.onChange(choice);
+                      changed();
+                    }}
+                    {...supplierChoices(format.language)}
+                  />
+                )}
+              />
+            )}
             <TextField label={t('deliveryNote')} dir="ltr" autoComplete="off" maxLength={50} {...field('supplierDeliveryNoteNumber')} />
             <TextField label={t('invoiceReference')} dir="ltr" autoComplete="off" maxLength={50} {...field('supplierInvoiceReference')} />
             <TextField label={t('deliveryDate')} type="date" max={today} min={dayIn(format.timeZone, -90)} {...field('supplierDeliveryDate')} />
@@ -258,6 +273,7 @@ export function ReceiptEditor({ branchId, record, onCreated, onPosted, onReload 
                       setValue={form.setValue}
                       errors={errorCodes(lineErrors?.[i])}
                       saved={calculated.get(row.key)}
+                      ordered={ordered.get(row.medicineId)}
                       onRemove={removeLine}
                     />
                   ))}

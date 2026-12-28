@@ -41,6 +41,26 @@
     "title": "فرق كبير في الخزينة",
     "body": "جلسة {{cashierName}} يوم {{businessDate}}: الفرق {{variance}}."
   },
+  "orderPendingApproval": {
+    "title": "أمر شراء ينتظر الاعتماد",
+    "body": "{{userName}} يطلب اعتماد أمر الشراء {{orderNumber}} للمورد {{supplierName}} بمبلغ {{amount}}."
+  },
+  "orderApproved": {
+    "title": "اعتُمد أمر الشراء",
+    "body": "اعتُمد أمر الشراء {{orderNumber}} بمبلغ {{amount}}."
+  },
+  "orderRejected": {
+    "title": "أُعيد أمر الشراء",
+    "body": "رُفض أمر الشراء {{orderNumber}} بمبلغ {{amount}} وعاد مسودة: {{reason}}"
+  },
+  "orderCancelled": {
+    "title": "أُلغي أمر الشراء",
+    "body": "أُلغي أمر الشراء {{orderNumber}} بمبلغ {{amount}}: {{reason}}"
+  },
+  "orderClosed": {
+    "title": "أُغلق أمر الشراء",
+    "body": "أُغلق أمر الشراء {{orderNumber}} بمبلغ {{amount}}. لن يُستلم عليه شيء آخر."
+  },
   "reconciliationDriftDetected": {
     "title": "فرق في أرصدة المخزون",
     "body": "عدد التشغيلات التي لا يطابق رصيدها حركاتها يوم {{businessDate}}: {{batchCount}}. راجعها مع مدير النظام."

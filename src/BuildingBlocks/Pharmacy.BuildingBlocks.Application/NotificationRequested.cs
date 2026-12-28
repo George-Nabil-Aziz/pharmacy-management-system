@@ -34,6 +34,21 @@ public static class NotificationType
 
     /// <summary>Parameters: batchCount, businessDate.</summary>
     public const string ReconciliationDriftDetected = "RECONCILIATION_DRIFT_DETECTED";
+
+    /// <summary>Parameters: userName, supplierName, orderNumber, amount.</summary>
+    public const string PurchaseOrderPendingApproval = "PO_PENDING_APPROVAL";
+
+    /// <summary>To the submitter only. Parameters: orderNumber, amount.</summary>
+    public const string PurchaseOrderApproved = "PO_APPROVED";
+
+    /// <summary>To the submitter only. Parameters: orderNumber, amount, reason.</summary>
+    public const string PurchaseOrderRejected = "PO_REJECTED";
+
+    /// <summary>To the submitter, or the writer of a draft. Parameters: orderNumber, amount, reason.</summary>
+    public const string PurchaseOrderCancelled = "PO_CANCELLED";
+
+    /// <summary>To the submitter only. Parameters: orderNumber, amount.</summary>
+    public const string PurchaseOrderClosed = "PO_CLOSED";
 }
 
 /// <summary>

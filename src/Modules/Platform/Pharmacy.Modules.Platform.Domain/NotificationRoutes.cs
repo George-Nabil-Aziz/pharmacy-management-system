@@ -23,5 +23,10 @@ public static class NotificationRoutes
         new("RETURN_PENDING_APPROVAL", "returnPendingApproval", "Warning", "sales.returns.approve", ["MANAGER", "OWNER"], ["userName", "invoiceNumber", "amount"]),
         new("RETURN_REJECTED", "returnRejected", "Warning", "sales.returns.create", ["CASHIER", "PHARMACIST", "MANAGER", "OWNER"], ["invoiceNumber", "amount", "reason"]),
         new("RECONCILIATION_DRIFT_DETECTED", "reconciliationDriftDetected", "Critical", "inventory.stock.read", ["OWNER", "MANAGER"], ["batchCount", "businessDate"]),
+        new("PO_PENDING_APPROVAL", "orderPendingApproval", "Warning", "procurement.purchase-orders.approve", ["MANAGER", "OWNER"], ["userName", "supplierName", "orderNumber", "amount"]),
+        new("PO_APPROVED", "orderApproved", "Information", "procurement.purchase-orders.read", ["INVENTORY", "MANAGER", "OWNER"], ["orderNumber", "amount"]),
+        new("PO_REJECTED", "orderRejected", "Warning", "procurement.purchase-orders.read", ["INVENTORY", "MANAGER", "OWNER"], ["orderNumber", "amount", "reason"]),
+        new("PO_CANCELLED", "orderCancelled", "Warning", "procurement.purchase-orders.read", ["INVENTORY", "MANAGER", "OWNER"], ["orderNumber", "amount", "reason"]),
+        new("PO_CLOSED", "orderClosed", "Information", "procurement.purchase-orders.read", ["INVENTORY", "MANAGER", "OWNER"], ["orderNumber", "amount"]),
     }.ToDictionary(r => r.Type, StringComparer.Ordinal);
 }

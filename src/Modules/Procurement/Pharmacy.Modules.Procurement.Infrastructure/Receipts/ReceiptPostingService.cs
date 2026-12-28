@@ -8,13 +8,14 @@ using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
 using Pharmacy.Modules.Procurement.Domain;
+using Pharmacy.Modules.Procurement.Infrastructure.Orders;
 using Pharmacy.Modules.Procurement.Infrastructure.Suppliers;
 
 namespace Pharmacy.Modules.Procurement.Infrastructure.Receipts;
 
 /// <summary>
 /// Posts a goods receipt to stock and reverses it (US-05-06, US-05-07). Each is one transaction that runs at most once per
-/// key. Lock order: idempotency record, receipt and supplier, medicines and balances (Inventory), document number.
+/// key. Lock order: idempotency record, receipt and supplier, purchase order, medicines and balances (Inventory), document number.
 /// </summary>
 public sealed class ReceiptPostingService(Db db, ISettingsReader settings, IInventoryLedger ledger, ICatalogPurchaseCosts costs, IDocumentNumbers numbers, ReceiptReader reader)
 {
@@ -54,6 +55,7 @@ public sealed class ReceiptPostingService(Db db, ISettingsReader settings, IInve
             // The last line of a medicine that was paid for gives its purchase cost; free goods say nothing about it (FR-05-019).
             await costs.RecordAsync(s.Transaction!, actor.OrganizationId, context.At,
                 receipt.Lines.Where(l => l.EffectiveUnitCost > 0).GroupBy(l => l.Medicine.Id).ToDictionary(g => g.Key, g => g.Last().EffectiveUnitCost), s.Ct);
+            await OrderReceiving.CountAsync(s, actor, receipt, reversed: false, context.At);
             await SavePostedLinesAsync(s, actor, receipt, received.BatchIds, shortDated, context.BusinessDate);
             if (shortDated.Count > 0)
             {
@@ -105,6 +107,7 @@ public sealed class ReceiptPostingService(Db db, ISettingsReader settings, IInve
                 UPDATE procurement.goods_receipts SET status = 'Reversed', reversed_at = @at, reversed_by = @u, reversal_reason = @reason, updated_at = @at, updated_by = @u
                 WHERE organization_id = @o AND id = @id
                 """, ("at", context.At), ("u", actor.UserId), ("reason", clean), ("o", actor.OrganizationId), ("id", id));
+            await OrderReceiving.CountAsync(s, actor, receipt, reversed: true, context.At);
             await s.AuditAsync(actor, "PROCUREMENT.RECEIPT_REVERSED", "GoodsReceipt", id, before: Summary(receipt, receipt.Number!), after: new { status = "Reversed", reason = clean }, branchId: branchId);
             return Result<ReceiptView>.Success((await reader.ReadAsync(s, actor, branchId, id))!);
         }, ct);
@@ -136,7 +139,7 @@ public sealed class ReceiptPostingService(Db db, ISettingsReader settings, IInve
         return ReceiptErrors.QuantityConsumed([.. shortages]);
     }
 
-    private static object Summary(ReceiptView receipt, string number) => new { number, supplierId = receipt.Supplier.Id, lineCount = receipt.Lines.Count, receipt.TotalNetAmount };
+    private static object Summary(ReceiptView receipt, string number) => new { number, supplierId = receipt.Supplier.Id, purchaseOrder = receipt.PurchaseOrder?.Number, lineCount = receipt.Lines.Count, receipt.TotalNetAmount };
 
     private static Error ToError(StockFailure failure) => new(failure.Code, failure.Message, Enum.Parse<ErrorKind>(failure.Kind.ToString()), failure.FieldErrors, failure.Extensions);
 }

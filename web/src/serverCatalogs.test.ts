@@ -8,6 +8,7 @@ import { FILE_REASONS, MEDICINE_COLUMNS, OUTCOMES } from './pages/catalog/medici
 import { SEVERITIES, SOURCES } from './pages/patients/allergy';
 import { ROUTES, SCAN_STATUSES, STATUSES, UNITS } from './pages/prescriptions/prescriptions';
 import { PRESETS, STOCK_CLASSES } from './pages/reports/reports';
+import { STATUSES as ORDER_STATUSES } from './pages/purchase-orders/orders';
 import { STATUSES as RECEIPT_STATUSES } from './pages/receipts/receipts';
 import { FORMATS, METHODS, STATUSES as SALE_STATUSES } from './pages/sales/sales';
 import { AREAS } from './pages/settings/settings';
@@ -106,6 +107,11 @@ describe('server lists have names here', () => {
   it('statuses of a goods receipt', () => {
     expect(all(source('ReceiptQueries.cs').match(/Status is not \(null or (.*?)\)/)![1], /"(\w+)"/g)).toEqual([...RECEIPT_STATUSES]);
     expect(RECEIPT_STATUSES.filter((s) => !i18n.exists(`receipts:statuses.${s}`))).toEqual([]);
+  });
+
+  it('statuses of a purchase order', () => {
+    expect(all(source('PurchaseOrderQueries.cs').match(/Status is null or (.*?);/)![1], /"(\w+)"/g)).toEqual([...ORDER_STATUSES]);
+    expect(ORDER_STATUSES.filter((s) => !i18n.exists(`purchaseOrders:statuses.${s}`))).toEqual([]);
   });
 
   it('statuses, reasons and import columns of the stock documents', () => {

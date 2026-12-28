@@ -6,6 +6,7 @@ using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
 using Pharmacy.Modules.Procurement.Domain;
+using Pharmacy.Modules.Procurement.Infrastructure.Orders;
 using Pharmacy.Modules.Procurement.Infrastructure.Suppliers;
 
 namespace Pharmacy.Modules.Procurement.Infrastructure.Receipts;
@@ -33,15 +34,15 @@ public sealed class ReceiptDraftService(Db db, TimeProvider clock, ISettingsRead
 
         return await db.TransactAsync(async s =>
         {
-            if (await CheckSupplierAsync(s, actor, draft.Value!.SupplierId) is { } refused)
+            if ((await CheckSupplierAsync(s, actor, draft.Value!.SupplierId) ?? await OrderReceiving.CheckDraftAsync(s, actor, branchId, draft.Value, null)) is { } refused)
             {
                 return Result<ReceiptView>.Failure(refused);
             }
 
             return await SaveAsync(s, actor, branchId, Guid.CreateVersion7(), draft.Value, """
-                INSERT INTO procurement.goods_receipts (id, organization_id, branch_id, supplier_id, status, supplier_delivery_note_number, supplier_invoice_reference, supplier_delivery_date, notes,
+                INSERT INTO procurement.goods_receipts (id, organization_id, branch_id, supplier_id, purchase_order_id, status, supplier_delivery_note_number, supplier_invoice_reference, supplier_delivery_date, notes,
                     total_net_amount, created_at, created_by, updated_at, updated_by)
-                VALUES (@id, @o, @b, @supplier, 'Draft', @note, @reference, @date, @notes, @total, @now, @u, @now, @u)
+                VALUES (@id, @o, @b, @supplier, @order, 'Draft', @note, @reference, @date, @notes, @total, @now, @u, @now, @u)
                 """);
         }, ct);
     }
@@ -66,6 +67,7 @@ public sealed class ReceiptDraftService(Db db, TimeProvider clock, ISettingsRead
                 // A draft of a supplier that was deactivated can still be corrected (SPEC-05 E-14); posting it is refused.
                 : before.Supplier.Id != draft.Value!.SupplierId ? await CheckSupplierAsync(s, actor, draft.Value.SupplierId)
                 : null;
+            refused ??= await OrderReceiving.CheckDraftAsync(s, actor, branchId, draft.Value!, before!.PurchaseOrder?.Id);
             if (refused is not null)
             {
                 return Result<ReceiptView>.Failure(refused);
@@ -73,7 +75,7 @@ public sealed class ReceiptDraftService(Db db, TimeProvider clock, ISettingsRead
 
             await DeleteLinesAsync(s, actor, id);
             return await SaveAsync(s, actor, branchId, id, draft.Value!, """
-                UPDATE procurement.goods_receipts SET supplier_id = @supplier, supplier_delivery_note_number = @note, supplier_invoice_reference = @reference, supplier_delivery_date = @date, notes = @notes,
+                UPDATE procurement.goods_receipts SET supplier_id = @supplier, purchase_order_id = @order, supplier_delivery_note_number = @note, supplier_invoice_reference = @reference, supplier_delivery_date = @date, notes = @notes,
                     total_net_amount = @total, updated_at = @now, updated_by = @u
                 WHERE organization_id = @o AND branch_id = @b AND id = @id
                 """);
@@ -111,7 +113,7 @@ public sealed class ReceiptDraftService(Db db, TimeProvider clock, ISettingsRead
 
     private DateOnly BusinessDate(Actor actor, Guid branchId) => new BusinessCalendar(clock).BusinessDateNow(actor.Branches.First(b => b.Id == branchId).TimeZone);
 
-    private static async Task<Error?> CheckSupplierAsync(DbSession s, Actor actor, Guid supplierId)
+    internal static async Task<Error?> CheckSupplierAsync(DbSession s, Actor actor, Guid supplierId)
         => await SupplierService.LockActiveAsync(s, actor.OrganizationId, supplierId) switch
         {
             null => SupplierService.NotFound,
@@ -131,9 +133,9 @@ public sealed class ReceiptDraftService(Db db, TimeProvider clock, ISettingsRead
             return Result<ReceiptView>.Failure(priced.Error!);
         }
 
-        await s.ExecuteAsync(headerSql, ("id", id), ("o", actor.OrganizationId), ("b", branchId), ("supplier", draft.SupplierId), ("note", draft.SupplierDeliveryNoteNumber),
+        await s.ExecuteAsync(headerSql, ("id", id), ("o", actor.OrganizationId), ("b", branchId), ("supplier", draft.SupplierId), ("order", draft.PurchaseOrderId), ("note", draft.SupplierDeliveryNoteNumber),
             ("reference", draft.SupplierInvoiceReference), ("date", draft.SupplierDeliveryDate), ("notes", draft.Notes), ("total", priced.Value!.Sum(l => l.Amounts.Net)), ("now", clock.GetUtcNow()), ("u", actor.UserId));
-        await InsertLinesAsync(s, actor, id, priced.Value!);
+        await InsertLinesAsync(s, actor, id, draft.PurchaseOrderId, priced.Value!);
         return Result<ReceiptView>.Success((await reader.ReadAsync(s, actor, branchId, id))!);
     }
 
@@ -160,16 +162,17 @@ public sealed class ReceiptDraftService(Db db, TimeProvider clock, ISettingsRead
         return error is null ? Result<IReadOnlyList<PricedLine>>.Success(priced) : Result<IReadOnlyList<PricedLine>>.Failure(error);
     }
 
-    private static Task<int> InsertLinesAsync(DbSession s, Actor actor, Guid receiptId, IReadOnlyList<PricedLine> lines)
+    private static Task<int> InsertLinesAsync(DbSession s, Actor actor, Guid receiptId, Guid? orderId, IReadOnlyList<PricedLine> lines)
     {
         T[] Column<T>(Func<PricedLine, T> value) => [.. lines.Select(value)];
         return s.ExecuteAsync("""
             INSERT INTO procurement.goods_receipt_lines (id, organization_id, goods_receipt_id, line_no, medicine_id, pack_size, batch_number, expiry_date, manufacture_date, paid_packs, bonus_packs,
-                unit_cost_per_pack, discount_percent, gross_amount, discount_amount, net_amount, received_base_units, effective_unit_cost, shelf_life_override_reason)
-            SELECT l.id, @o, @receipt, l.no, l.medicine, l.pack, l.batch, l.expiry, l.made, l.paid, l.bonus, l.cost, l.percent, l.gross, l.discount, l.net, l.units, l.unit_cost, l.reason
+                unit_cost_per_pack, discount_percent, gross_amount, discount_amount, net_amount, received_base_units, effective_unit_cost, shelf_life_override_reason, purchase_order_line_id)
+            SELECT l.id, @o, @receipt, l.no, l.medicine, l.pack, l.batch, l.expiry, l.made, l.paid, l.bonus, l.cost, l.percent, l.gross, l.discount, l.net, l.units, l.unit_cost, l.reason, p.id
             FROM unnest(@ids, @medicines, @packs, @batches, @expiries, @mades, @paids, @bonuses, @costs, @percents, @grosses, @discounts, @nets, @units, @unitCosts, @reasons) WITH ORDINALITY
                 AS l (id, medicine, pack, batch, expiry, made, paid, bonus, cost, percent, gross, discount, net, units, unit_cost, reason, no)
-            """, ("o", actor.OrganizationId), ("receipt", receiptId), ("ids", Column(_ => Guid.CreateVersion7())), ("medicines", Column(l => l.Input.MedicineId)), ("packs", Column(l => l.PackSize)),
+                LEFT JOIN procurement.purchase_order_lines p ON p.organization_id = @o AND p.purchase_order_id = @order AND p.medicine_id = l.medicine
+            """, ("o", actor.OrganizationId), ("receipt", receiptId), ("order", orderId), ("ids", Column(_ => Guid.CreateVersion7())), ("medicines", Column(l => l.Input.MedicineId)), ("packs", Column(l => l.PackSize)),
             ("batches", Column(l => l.Input.BatchNumber)), ("expiries", Column(l => l.Input.ExpiryDate)), ("mades", Column(l => l.Input.ManufactureDate)), ("paids", Column(l => l.Input.PaidPacks)),
             ("bonuses", Column(l => l.Input.BonusPacks)), ("costs", Column(l => l.Input.UnitCostPerPack)), ("percents", Column(l => l.Input.DiscountPercent)), ("grosses", Column(l => l.Amounts.Gross)),
             ("discounts", Column(l => l.Amounts.Discount)), ("nets", Column(l => l.Amounts.Net)), ("units", Column(l => l.Amounts.BaseUnits)), ("unitCosts", Column(l => l.Amounts.UnitCost)),

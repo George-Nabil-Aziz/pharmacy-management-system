@@ -13,6 +13,10 @@ export async function pages(): Promise<Record<string, string>> {
   const draft = await api<{ id: string }>(token, 'POST', receipts, body);
   const posted = await api<{ id: string }>(token, 'POST', receipts, body);
   await api(token, 'POST', `${receipts}/${posted.id}/post`, undefined, { 'Idempotency-Key': crypto.randomUUID() });
+  const orders = `/branches/${branch}/purchase-orders`;
+  const order = () => api<{ id: string }>(token, 'POST', orders, { supplierId: supplier.id, notes: 'By phone', lines: [{ medicineId: medicine.id, orderedPacks: 10, expectedBonusPacks: 1, expectedUnitCostPerPack: 50 }] }, { 'Idempotency-Key': crypto.randomUUID() });
+  const [draftOrder, submittedOrder] = [await order(), await order()];
+  await api(token, 'POST', `${orders}/${submittedOrder.id}/submit`);
   const inventory = `/branches/${branch}/inventory`;
   const opening = await api<{ id: string }>(token, 'POST', `${inventory}/opening-balances`, { lines: [{ medicineId: medicine.id, batchNumber: `C${unique()}`, expiry: line.expiryDate, unitCost: 100, units: 20, sellingPriceOverride: 95 }] });
   const { items } = await api<{ items: { id: string }[] }>(token, 'GET', `${inventory}/batches?medicineId=${medicine.id}`);
@@ -40,6 +44,10 @@ export async function pages(): Promise<Record<string, string>> {
     newSupplier: '/suppliers/new',
     supplier: `/suppliers/${supplier.id}`,
     editSupplier: `/suppliers/${supplier.id}/edit`,
+    purchaseOrders: `/b/${branch}/procurement/purchase-orders`,
+    newPurchaseOrder: `/b/${branch}/procurement/purchase-orders/new`,
+    draftPurchaseOrder: `/b/${branch}/procurement/purchase-orders/${draftOrder.id}`,
+    submittedPurchaseOrder: `/b/${branch}/procurement/purchase-orders/${submittedOrder.id}`,
     receipts: `/b/${branch}/procurement/receipts`,
     newReceipt: `/b/${branch}/procurement/receipts/new`,
     draftReceipt: `/b/${branch}/procurement/receipts/${draft.id}`,

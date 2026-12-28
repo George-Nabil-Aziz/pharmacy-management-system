@@ -16,6 +16,8 @@ import { MedicineName } from '../../ui/MedicineName';
 import { PageHeader } from '../../ui/PageHeader';
 import { Facts } from '../../ui/Section';
 import { useUserNames } from '../users/users';
+import { OrderLink } from './OrderLink';
+import { PriceDifference } from './PriceDifference';
 import { receiptsPath, showExpiry, type Receipt, type ReceiptLine } from './receipts';
 import { ReceiptStatus } from './ReceiptStatus';
 import { ReverseDialog } from './ReverseDialog';
@@ -80,6 +82,7 @@ export function ReceiptView({ branchId, receipt: r, posted, onSaved }: Props) {
                 supplier
               ),
             },
+            ...(r.purchaseOrder ? [{ label: t('order.title'), value: <OrderLink order={r.purchaseOrder} /> }] : []),
             { label: t('deliveryNote'), value: r.supplierDeliveryNoteNumber ? <bdi dir="ltr">{r.supplierDeliveryNoteNumber}</bdi> : t('notRecorded') },
             { label: t('invoiceReference'), value: r.supplierInvoiceReference ? <bdi dir="ltr">{r.supplierInvoiceReference}</bdi> : t('notRecorded') },
             { label: t('deliveryDate'), value: <bdi>{formatDate(r.supplierDeliveryDate, format)}</bdi> },
@@ -142,9 +145,10 @@ function Lines({ lines }: { lines: ReceiptLine[] }) {
         { header: t('line.batch'), cell: (l) => <bdi dir="ltr">{l.batchNumber}</bdi> },
         { header: t('line.expiry'), cell: (l) => <bdi dir="ltr">{showExpiry(l.expiryDate)}</bdi> },
         { header: t('line.paid'), numeric: true, cell: (l) => number(l.paidPacks) },
+        ...(lines.some((l) => l.orderLine) ? [{ header: t('order.outstandingColumn'), numeric: true, cell: (l: ReceiptLine) => l.orderLine && number(l.orderLine.outstandingPacks) }] : []),
         { header: t('line.bonus'), numeric: true, cell: (l) => number(l.bonusPacks) },
         { header: t('line.unitsColumn'), numeric: true, cell: (l) => number(l.receivedBaseUnits) },
-        { header: t('line.cost'), numeric: true, cell: (l) => <bdi>{formatMoney(l.unitCostPerPack, format, 4)}</bdi> },
+        { header: t('line.cost'), numeric: true, cell: (l) => <><bdi>{formatMoney(l.unitCostPerPack, format, 4)}</bdi>{l.orderLine && <PriceDifference line={l.orderLine} />}</> },
         { header: t('line.discount'), numeric: true, cell: (l) => number(l.discountPercent) },
         { header: t('line.net'), numeric: true, cell: (l) => <bdi>{formatMoney(l.netAmount, format)}</bdi> },
         { header: t('line.unitCost'), numeric: true, cell: (l) => <bdi>{formatMoney(l.effectiveUnitCost, format, 4)}</bdi> },

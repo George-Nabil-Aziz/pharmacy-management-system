@@ -31,7 +31,7 @@ export function ReceiptProblem({ error, onOverwrite, onReload }: { error: unknow
           {t('knownExpiry')} <bdi dir="ltr">{showExpiry(knownExpiry)}</bdi>
         </p>
       )}
-      {hasCode(error, 'PROCUREMENT.RECEIPT_NOT_DRAFT') && (
+      {(hasCode(error, 'PROCUREMENT.RECEIPT_NOT_DRAFT') || hasCode(error, 'PROCUREMENT.PURCHASE_ORDER_INVALID_TRANSITION')) && (
         <Button variant="secondary" onClick={() => void onReload()}>
           {t('common:reload')}
         </Button>

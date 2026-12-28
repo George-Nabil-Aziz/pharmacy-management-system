@@ -1,14 +1,14 @@
-import { memo, useId, useState, type InputHTMLAttributes, type Ref } from 'react';
+import { memo, useState } from 'react';
 import type { UseFormRegister, UseFormSetValue } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { formatMoney, formatNumber } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
-import { Button } from '../../ui/Button';
-import { control } from '../../ui/Field';
 import { useErrorText } from '../../ui/useErrorText';
+import { LineButton, LineField } from './LineFields';
 import { COLUMNS } from './lineRow';
+import { PriceDifference } from './PriceDifference';
 import type { LineValues, ReceiptValues } from './receiptForm';
-import { readExpiry, showExpiry, type ReceiptLine } from './receipts';
+import { readExpiry, showExpiry, type OrderedLine, type ReceiptLine } from './receipts';
 
 interface Props {
   index: number;
@@ -21,6 +21,8 @@ interface Props {
   /** The line as the server calculated it; missing until it is saved. */
   saved: ReceiptLine | undefined;
   hasDetails: boolean;
+  /** What was ordered; missing without a purchase order. */
+  ordered?: OrderedLine;
   onRemove: (key: string) => void;
 }
 
@@ -28,7 +30,7 @@ interface Props {
  * One received medicine. The inputs keep their own text and a line is drawn again only when something about it changes, so
  * typing stays fluent in a receipt of hundreds of lines.
  */
-export const ReceiptLineRow = memo(function ReceiptLineRow({ index, lineKey, name, register, setValue, errors, saved, hasDetails, onRemove }: Props) {
+export const ReceiptLineRow = memo(function ReceiptLineRow({ index, lineKey, name, register, setValue, errors, saved, hasDetails, ordered, onRemove }: Props) {
   const { t } = useTranslation('receipts');
   const format = useFormatSettings();
   const errorText = useErrorText();
@@ -46,6 +48,12 @@ export const ReceiptLineRow = memo(function ReceiptLineRow({ index, lineKey, nam
       <div role="group" aria-label={t('line.of', { number: index + 1, name })} onChange={() => setOutdated(saved)} className={`grid grid-cols-2 items-start gap-2 sm:grid-cols-4 ${COLUMNS}`}>
         <div className="col-span-full lg:col-span-1 lg:pt-1.5">
           <span className="text-sm text-muted">{formatNumber(index + 1, format)}.</span> <bdi>{name}</bdi>
+          {ordered && (
+            <span className="block text-sm text-muted">
+              {t('order.outstanding', { outstanding: formatNumber(ordered.outstandingPacks, format), ordered: formatNumber(ordered.orderedPacks, format), cost: formatMoney(ordered.expectedUnitCostPerPack, format, 4) })}
+            </span>
+          )}
+          {amounts?.orderLine && <PriceDifference line={amounts.orderLine} />}
           {error('medicineId') && (
             <p role="alert" className="text-sm text-danger">
               {errorText(error('medicineId'))}
@@ -94,30 +102,3 @@ export const ReceiptLineRow = memo(function ReceiptLineRow({ index, lineKey, nam
     </li>
   );
 });
-
-/** A narrow input; on a wide screen the heading of its column is visible instead of the label. */
-function LineField({ label, labelShown = false, error, ...input }: { label: string; labelShown?: boolean; error?: string; ref?: Ref<HTMLInputElement> } & InputHTMLAttributes<HTMLInputElement>) {
-  const id = useId();
-  const errorText = useErrorText();
-  return (
-    <div className="min-w-0">
-      <label htmlFor={id} className={`mb-1 block text-sm font-medium ${labelShown ? '' : 'lg:sr-only'}`}>
-        {label}
-      </label>
-      <input id={id} autoComplete="off" aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} className={`${control} px-2 py-1.5`} {...input} />
-      {error && (
-        <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-danger">
-          {errorText(error)}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function LineButton({ label, expanded, onClick, children }: { label: string; expanded?: boolean; onClick: () => void; children: string }) {
-  return (
-    <Button variant="quiet" className="px-2! py-0.5! text-sm" aria-label={label} aria-expanded={expanded} onClick={onClick}>
-      {children}
-    </Button>
-  );
-}

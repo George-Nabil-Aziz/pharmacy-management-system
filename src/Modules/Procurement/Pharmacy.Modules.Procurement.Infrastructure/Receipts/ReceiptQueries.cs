@@ -10,11 +10,11 @@ namespace Pharmacy.Modules.Procurement.Infrastructure.Receipts;
 /// <param name="Number">Part of the receipt number.</param>
 /// <param name="MedicineId">Receipts with a line of this medicine.</param>
 /// <param name="From">First posting date (business date). Drafts have none, so a date filter leaves them out.</param>
-public sealed record ReceiptFilter(string? Status, Guid? SupplierId, string? Number, Guid? MedicineId, DateOnly? From, DateOnly? To, int? Page, int? PageSize);
+public sealed record ReceiptFilter(string? Status, Guid? SupplierId, string? Number, Guid? MedicineId, DateOnly? From, DateOnly? To, int? Page, int? PageSize, Guid? PurchaseOrderId = null);
 
 public sealed record ReceiptListItem(
     Guid Id, string Status, string? Number, ReceiptSupplier Supplier, string? SupplierDeliveryNoteNumber, string? SupplierInvoiceReference, DateOnly SupplierDeliveryDate, DateOnly? BusinessDate, DateTimeOffset? PostedAt,
-    decimal TotalNetAmount, int LineCount, DateTimeOffset CreatedAt);
+    decimal TotalNetAmount, int LineCount, DateTimeOffset CreatedAt, string? PurchaseOrderNumber);
 
 /// <summary>The goods receipts of a branch (US-05-08): drafts first, then by posting date, newest first.</summary>
 public sealed class ReceiptQueries(Db db)
@@ -27,6 +27,7 @@ public sealed class ReceiptQueries(Db db)
            AND (@number::text IS NULL OR position(@number IN r.number) > 0)
            AND (@from::date IS NULL OR r.business_date >= @from)
            AND (@to::date IS NULL OR r.business_date <= @to)
+           AND (@order::uuid IS NULL OR r.purchase_order_id = @order)
            AND (@medicine::uuid IS NULL OR EXISTS (
                SELECT 1 FROM procurement.goods_receipt_lines l WHERE l.organization_id = @o AND l.medicine_id = @medicine AND l.goods_receipt_id = r.id))
         """;
@@ -48,12 +49,13 @@ public sealed class ReceiptQueries(Db db)
         (string, object?)[] parameters =
         [
             ("o", actor.OrganizationId), ("b", branchId), ("status", filter.Status), ("supplier", filter.SupplierId), ("number", number.Length > 0 ? number : null), ("from", filter.From), ("to", filter.To),
-            ("medicine", filter.MedicineId), ("limit", paging.Value!.Size), ("offset", paging.Value.Offset),
+            ("medicine", filter.MedicineId), ("order", filter.PurchaseOrderId), ("limit", paging.Value!.Size), ("offset", paging.Value.Offset),
         ];
         await using var s = await db.OpenAsync(ct);
         var total = await s.ScalarAsync<long>("SELECT count(*)" + From, parameters);
         var items = await s.QueryAsync($"""
-            SELECT r.*, {ReceiptSupplier.Columns}, (SELECT count(*)::integer FROM procurement.goods_receipt_lines l WHERE l.goods_receipt_id = r.id) AS line_count
+            SELECT r.*, {ReceiptSupplier.Columns}, (SELECT count(*)::integer FROM procurement.goods_receipt_lines l WHERE l.goods_receipt_id = r.id) AS line_count,
+                (SELECT p.number FROM procurement.purchase_orders p WHERE p.id = r.purchase_order_id) AS order_number
             {From} ORDER BY r.business_date DESC NULLS FIRST, r.posted_at DESC, r.created_at DESC, r.id LIMIT @limit OFFSET @offset
             """, Map, parameters);
         return Result<Page<ReceiptListItem>>.Success(new Page<ReceiptListItem>(items, paging.Value.Number, paging.Value.Size, total));
@@ -61,5 +63,6 @@ public sealed class ReceiptQueries(Db db)
 
     private static ReceiptListItem Map(NpgsqlDataReader r) => new(
         r.Get<Guid>("id"), r.Get<string>("status")!, r.Get<string>("number"), ReceiptSupplier.Map(r), r.Get<string>("supplier_delivery_note_number"), r.Get<string>("supplier_invoice_reference"),
-        r.Get<DateOnly>("supplier_delivery_date"), r.Get<DateOnly?>("business_date"), r.Get<DateTimeOffset?>("posted_at"), r.Get<decimal>("total_net_amount"), r.Get<int>("line_count"), r.Get<DateTimeOffset>("created_at"));
+        r.Get<DateOnly>("supplier_delivery_date"), r.Get<DateOnly?>("business_date"), r.Get<DateTimeOffset?>("posted_at"), r.Get<decimal>("total_net_amount"), r.Get<int>("line_count"), r.Get<DateTimeOffset>("created_at"),
+        r.Get<string>("order_number"));
 }

@@ -17,6 +17,22 @@ export interface ReceiptMedicine extends TradeNames {
   strengthText: string | null;
 }
 
+/** What was ordered of a medicine. */
+export interface OrderedLine {
+  orderedPacks: number;
+  /** Ordered and not received yet. */
+  outstandingPacks: number;
+  expectedUnitCostPerPack: number;
+}
+
+/** `GET …/purchase-orders/{id}/receivable-lines` */
+export interface ReceivableOrder {
+  id: string;
+  number: string;
+  supplier: ReceiptSupplier;
+  lines: (OrderedLine & { id: string; medicine: ReceiptMedicine; expectedBonusPacks: number; receivedBonusPacks: number })[];
+}
+
 /** The amounts are calculated by the server when the draft is saved. */
 export interface ReceiptLine {
   id: string;
@@ -37,6 +53,8 @@ export interface ReceiptLine {
   shelfLifeOverrideReason: string | null;
   /** Set only when the posting needed the reason. */
   shelfLifeOverrideBy: string | null;
+  /** Only in a receipt for a purchase order. The difference is null when nothing was paid. */
+  orderLine?: (OrderedLine & { priceDifference: number | null; priceDifferencePercent: number | null }) | null;
 }
 
 export interface Receipt {
@@ -44,6 +62,7 @@ export interface Receipt {
   status: (typeof STATUSES)[number];
   /** Given by the posting. */
   number: string | null;
+  purchaseOrder?: { id: string; number: string } | null;
   supplier: ReceiptSupplier;
   supplierDeliveryNoteNumber: string | null;
   supplierInvoiceReference: string | null;
@@ -62,6 +81,7 @@ export interface Receipt {
 export interface ReceiptListItem extends Pick<Receipt, 'id' | 'status' | 'number' | 'supplier' | 'supplierDeliveryNoteNumber' | 'supplierDeliveryDate' | 'totalNetAmount'> {
   /** Day of the posting. */
   businessDate: string | null;
+  purchaseOrderNumber?: string | null;
   lineCount: number;
 }
 

@@ -62,6 +62,14 @@
     "reason": "Reason for accepting a short shelf life",
     "accepted": "Accepted with a shelf life in days of {{days}}. Reason:"
   },
+  "order": {
+    "title": "Purchase order",
+    "help": "Every line starts with the packs that are still to come. Enter batch and expiry, correct the packs, and remove what was not delivered.",
+    "outstanding": "To come: {{outstanding}} of {{ordered}}, at {{cost}}",
+    "outstandingColumn": "Still to come",
+    "dearer": "Dearer than ordered: {{amount}} ({{percent}}%)",
+    "cheaper": "Cheaper than ordered: {{amount}} ({{percent}}%)"
+  },
   "wrongLines": "Check these lines: {{lines}}",
   "save": "Save the draft",
   "close": "Back to the list",
