@@ -51,14 +51,12 @@ public sealed class CustomRoles(Db db, ISettingsReader settings, TimeProvider cl
         }
 
         var ceiling = await settings.DiscountCeilingAsync(actor, ct);
-        var limits = await settings.GetAsync(PharmacySettings.RoleDiscountLimits, actor.OrganizationId, null, ct);
         return await SaveAsync(async s =>
         {
             var source = (await RoleStore.LockForGrantAsync(s, actor.OrganizationId, [sourceId])).SingleOrDefault();
             return source is null
                 ? Result<RoleRow>.Failure(UserAccess.RoleNotFound)
-                : await InsertAsync(s, actor, new Content(input.NameEn!.Trim(), input.NameAr!.Trim(), Clean(input.Description), source.Permissions,
-                    source.SystemCode is null ? source.MaxDiscountPercent : limits.GetValueOrDefault(source.SystemCode)), source.Id, ceiling);
+                : await InsertAsync(s, actor, new Content(input.NameEn!.Trim(), input.NameAr!.Trim(), Clean(input.Description), source.Permissions, ceiling.LimitOf(source.SystemCode, source.MaxDiscountPercent)), source.Id, ceiling);
         }, ct);
     }
 
@@ -111,7 +109,7 @@ public sealed class CustomRoles(Db db, ISettingsReader settings, TimeProvider cl
         }, ct);
     }
 
-    private async Task<Result<RoleRow>> InsertAsync(DbSession s, Actor actor, Content role, Guid? clonedFrom, decimal ceiling)
+    private async Task<Result<RoleRow>> InsertAsync(DbSession s, Actor actor, Content role, Guid? clonedFrom, DiscountCeiling ceiling)
     {
         if (Escalation(actor, role, ceiling) is { } refused)
         {
@@ -142,7 +140,7 @@ public sealed class CustomRoles(Db db, ISettingsReader settings, TimeProvider cl
     }
 
     /// <summary>A custom role that the actor may change, in the version they know, locked until the end of the transaction.</summary>
-    private static async Task<Result<RoleRow>> LockAsync(DbSession s, Actor actor, Guid id, string? ifMatch, decimal ceiling)
+    private static async Task<Result<RoleRow>> LockAsync(DbSession s, Actor actor, Guid id, string? ifMatch, DiscountCeiling ceiling)
     {
         await s.ExecuteAsync("SELECT 1 FROM identity.roles WHERE organization_id = @o AND id = @id AND NOT is_system FOR UPDATE", ("o", actor.OrganizationId), ("id", id));
         var role = await RoleStore.FindAsync(s, actor.OrganizationId, id);
@@ -154,8 +152,8 @@ public sealed class CustomRoles(Db db, ISettingsReader settings, TimeProvider cl
         return refused is null ? Result<RoleRow>.Success(role!) : Result<RoleRow>.Failure(refused);
     }
 
-    private static Error? Escalation(Actor actor, Content role, decimal ceiling)
-        => actor.IsOwner || (role.Permissions.IsSubsetOf(actor.Permissions) && role.MaxDiscountPercent <= ceiling) ? null : UserAccess.Escalation;
+    private static Error? Escalation(Actor actor, Content role, DiscountCeiling ceiling)
+        => actor.IsOwner || (role.Permissions.IsSubsetOf(actor.Permissions) && role.MaxDiscountPercent <= ceiling.Own) ? null : UserAccess.Escalation;
 
     private static Result<Content> Check(RoleInput input)
     {
@@ -192,17 +190,20 @@ public sealed class CustomRoles(Db db, ISettingsReader settings, TimeProvider cl
     }
 }
 
-internal static class DiscountCeiling
+/// <summary>The highest discount limit that a user may give, with a role or by appointing somebody: their own.</summary>
+/// <param name="SystemRoles">The setting <c>RoleDiscountLimits</c>, which has the limits of the system roles.</param>
+internal sealed record DiscountCeiling(decimal Own, IReadOnlyDictionary<string, decimal> SystemRoles)
 {
-    /// <summary>The highest discount limit a user may give to a role: their own. Reads on its own connection, so call it before opening a transaction.</summary>
-    public static async Task<decimal> DiscountCeilingAsync(this ISettingsReader settings, Actor actor, CancellationToken ct)
-    {
-        if (actor.IsOwner)
-        {
-            return 100;
-        }
+    /// <param name="customLimit">Counts when it is no system role.</param>
+    public decimal LimitOf(string? systemCode, decimal customLimit) => systemCode is null ? customLimit : SystemRoles.GetValueOrDefault(systemCode);
+}
 
+internal static class DiscountCeilings
+{
+    /// <summary>Reads on its own connection, so call it before opening a transaction.</summary>
+    public static async Task<DiscountCeiling> DiscountCeilingAsync(this ISettingsReader settings, Actor actor, CancellationToken ct)
+    {
         var limits = await settings.GetAsync(PharmacySettings.RoleDiscountLimits, actor.OrganizationId, null, ct);
-        return actor.Roles.Select(r => limits.GetValueOrDefault(r)).Append(actor.CustomRoleDiscountPercent).Max();
+        return new DiscountCeiling(actor.IsOwner ? 100 : actor.Roles.Select(r => limits.GetValueOrDefault(r)).Append(actor.CustomRoleDiscountPercent).Max(), limits);
     }
 }

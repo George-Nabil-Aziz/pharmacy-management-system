@@ -125,12 +125,14 @@ public sealed class MfaEnrollment(Db db, MfaKey key, ISettingsReader settings, I
     }
 
     /// <summary>For somebody who lost the telephone and the recovery codes. Needs the right to give out passwords, over a user the actor could also appoint.</summary>
-    public Task<Result> ResetAsync(Actor actor, Guid userId, CancellationToken ct)
-        => db.TransactAsync(async s =>
+    public async Task<Result> ResetAsync(Actor actor, Guid userId, CancellationToken ct)
+    {
+        var discounts = await settings.DiscountCeilingAsync(actor, ct);
+        return await db.TransactAsync(async s =>
         {
             var now = clock.GetUtcNow().UtcDateTime;
             var found = await UserAccess.LockManagedAsync(s, actor, userId, now);
-            if ((found.Error ?? UserAccess.CheckTakeover(actor, found.Value!)) is { } refused)
+            if ((found.Error ?? UserAccess.CheckTakeover(actor, found.Value!, discounts)) is { } refused)
             {
                 return Result.Failure(refused);
             }
@@ -144,6 +146,7 @@ public sealed class MfaEnrollment(Db db, MfaKey key, ISettingsReader settings, I
 
             return Result.Success();
         }, ct);
+    }
 
     private async Task<bool> IsRequiredAsync(Actor actor, CancellationToken ct)
         => actor.MfaExpected && await settings.GetAsync(PharmacySettings.RequireMfaForOwnerAndManager, actor.OrganizationId, null, ct);

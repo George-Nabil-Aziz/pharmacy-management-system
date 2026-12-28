@@ -31,8 +31,8 @@ public static class MfaEndpoints
         mfa.MapPost("/totp/enroll", async (MfaPasswordRequest request, HttpContext http, MfaEnrollment enrollment, CancellationToken ct)
             => http.Reply(await enrollment.StartAsync(http.Actor(), request.CurrentPassword, ct))).RequireSignedIn(allowedWhileMfaEnrollmentIsRequired: true);
 
-        mfa.MapPost("/totp/confirm", async (MfaCodeRequest request, HttpContext http, MfaEnrollment enrollment, CancellationToken ct)
-            => http.Reply(await enrollment.ConfirmAsync(http.Actor(), request.Code, ct))).RequireSignedIn(allowedWhileMfaEnrollmentIsRequired: true);
+        mfa.MapPost("/totp/confirm", async (MfaCodeRequest request, HttpContext http, MfaEnrollment enrollment, AttemptLimiter limiter, CancellationToken ct)
+            => limiter.EnrollmentCode(http.Actor().UserId) is { } wait ? http.RateLimited(wait) : http.Reply(await enrollment.ConfirmAsync(http.Actor(), request.Code, ct))).RequireSignedIn(allowedWhileMfaEnrollmentIsRequired: true);
 
         mfa.MapDelete("/totp", async ([FromBody] MfaBothRequest request, HttpContext http, MfaEnrollment enrollment, CancellationToken ct)
             => http.Reply(await enrollment.DisableAsync(http.Actor(), request.CurrentPassword, request.Code, ct))).RequireSignedIn();

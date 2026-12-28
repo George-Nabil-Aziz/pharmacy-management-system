@@ -69,7 +69,8 @@ public sealed class AuthorizationMiddleware(RequestDelegate next)
             return new Error("IDENTITY.PASSWORD_CHANGE_REQUIRED", "Change your password to continue.", ErrorKind.Forbidden);
         }
 
-        if (actor.MfaEnrollmentRequired && policy?.AllowedWhileMfaEnrollmentIsRequired != true)
+        // The password first: with both duties at once each would forbid the endpoint of the other, and nobody could get in any more.
+        if (actor.MfaEnrollmentRequired && !actor.MustChangePassword && policy?.AllowedWhileMfaEnrollmentIsRequired != true)
         {
             return new Error("IDENTITY.MFA_ENROLLMENT_REQUIRED", "Turn on two-step sign-in to continue.", ErrorKind.Forbidden);
         }

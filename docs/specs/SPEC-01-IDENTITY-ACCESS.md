@@ -212,7 +212,7 @@ The matrix is code (`SystemRoles`), not data: a release changes the permissions 
 | BR-01-006 | Access token lifetime is 15 minutes; refresh token lifetime is 14 days sliding and 30 days absolute per family. | ADR-005 |
 | BR-01-007 | Every organization has at least one `Active` user holding `OWNER`. | Analysis |
 | BR-01-008 | A user cannot change their own roles, branch assignments, organization-wide scope, or status. | Analysis |
-| BR-01-009 | An actor can only grant permissions (through role definition or role assignment) that the actor already holds. Exception (owner decision 2026-12-24): `MANAGER` may assign `PHARMACIST` and `CASHIER`, although they hold permissions that `MANAGER` lacks. When roles are replaced, only the added roles are checked. A custom role is changed, copied or deleted only by somebody who holds everything in it, before and after the change, and a temporary password is set only for somebody whose roles the actor could give (US-01-09, 2026-12-28). | Analysis |
+| BR-01-009 | An actor can only grant permissions (through role definition or role assignment) that the actor already holds. Exception (owner decision 2026-12-24): `MANAGER` may assign `PHARMACIST` and `CASHIER`, although they hold permissions that `MANAGER` lacks. When roles are replaced, only the added roles are checked. A custom role is changed, copied or deleted only by somebody who holds everything in it, before and after the change, and a temporary password is set, or a second factor removed, only for somebody whose roles the actor could give (US-01-09, 2026-12-28). The discount limit of a role, custom or system, counts like a permission (2026-12-29); a `MANAGER` who appoints a system role is not limited by it. | Analysis |
 | BR-01-010 | Only an Owner can assign the `OWNER` role or the organization-wide scope flag; holders of `OWNER` always have organization-wide scope. | §5.1 |
 | BR-01-011 | A user without organization-wide scope has ≥1 branch assignment and exactly one default branch among them. | §5.3 |
 | BR-01-012 | System roles are read-only; customization is done by cloning into a custom role. | §5.1 |
@@ -226,7 +226,7 @@ The matrix is code (`SystemRoles`), not data: a release changes the permissions 
 | BR-01-020 | Authorization is enforced on the backend for every request; UI hiding is never the control. | BR-G-17 |
 | BR-01-021 | Refresh, reset, invitation, verification, and MFA tokens are ≥256-bit random values, stored only as SHA-256 hashes, and are single-use. The id of a manager override is not a secret: only the requesting user can use it, in the same branch and for the same permission and context. | Analysis |
 | BR-01-022 | Anonymous account flows (login failure, forgot password) do not reveal whether an email is registered. | Analysis |
-| BR-01-023 | A user holding `MustChangePassword` or an unmet MFA enrollment obligation can only use the endpoints listed for that restriction until the obligation is met. | Analysis |
+| BR-01-023 | A user holding `MustChangePassword` or an unmet MFA enrollment obligation can only use the endpoints listed for that restriction until the obligation is met. With both obligations the password comes first (2026-12-29). | Analysis |
 
 ## 8. Data Requirements
 
