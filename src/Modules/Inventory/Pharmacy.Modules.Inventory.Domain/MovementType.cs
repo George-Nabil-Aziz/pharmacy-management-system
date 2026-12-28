@@ -2,7 +2,7 @@ namespace Pharmacy.Modules.Inventory.Domain;
 
 /// <summary>
 /// Why stock changed (SPEC-04 §6.3). The type decides the sign and the kind of source document, so a movement with a wrong
-/// sign or document cannot be written. Types of later releases (transfers, stocktakes, supplier returns) are added with
+/// sign or document cannot be written. Types of later releases (transfers, stocktakes) are added with
 /// their feature.
 /// </summary>
 public sealed record MovementType
@@ -17,9 +17,10 @@ public sealed record MovementType
     public static readonly MovementType WriteOffDamaged = new("WriteOffDamaged", -1, "WriteOff");
     public static readonly MovementType WriteOffExpired = new("WriteOffExpired", -1, "WriteOff");
     public static readonly MovementType OpeningBalance = new("OpeningBalance", 1, "OpeningBalance");
+    public static readonly MovementType SupplierReturn = new("SupplierReturn", -1, "SupplierReturn");
 
     public static IReadOnlyList<MovementType> All { get; } =
-        [Receipt, ReceiptReversal, Sale, SaleVoid, SalesReturn, AdjustmentIncrease, AdjustmentDecrease, WriteOffDamaged, WriteOffExpired, OpeningBalance];
+        [Receipt, ReceiptReversal, Sale, SaleVoid, SalesReturn, AdjustmentIncrease, AdjustmentDecrease, WriteOffDamaged, WriteOffExpired, OpeningBalance, SupplierReturn];
 
     private MovementType(string code, int sign, string sourceDocumentType) => (Code, Sign, SourceDocumentType) = (code, sign, sourceDocumentType);
 

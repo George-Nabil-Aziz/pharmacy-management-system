@@ -49,7 +49,8 @@
     "AdjustmentDecrease": "تسوية بالنقص",
     "WriteOffDamaged": "إعدام تالف",
     "WriteOffExpired": "إعدام منتهي الصلاحية",
-    "OpeningBalance": "رصيد افتتاحي"
+    "OpeningBalance": "رصيد افتتاحي",
+    "SupplierReturn": "مرتجع إلى مورد"
   },
   "documents": {
     "GoodsReceipt": "إذن استلام",
@@ -57,7 +58,8 @@
     "SalesReturn": "مرتجع",
     "StockAdjustment": "تسوية مخزنية",
     "WriteOff": "إعدام مخزون",
-    "OpeningBalance": "رصيد افتتاحي"
+    "OpeningBalance": "رصيد افتتاحي",
+    "SupplierReturn": "مرتجع إلى مورد"
   },
   "card": {
     "title": "كارت الصنف",
@@ -83,6 +85,7 @@
     "empty": "لا توجد تشغيلات تطابق هذه الاختيارات."
   },
   "detail": {
+    "heldBy": "{{document}}: {{units}}",
     "title": "التشغيلة {{number}}",
     "createdAt": "في المخزون منذ",
     "ownPrice": "سعر العبوة الخاص بالتشغيلة",

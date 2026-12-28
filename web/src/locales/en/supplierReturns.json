@@ -1,0 +1,102 @@
+{
+  "title": "Returns to suppliers",
+  "new": "Return goods",
+  "edit": "Draft return to a supplier",
+  "document": "Return to supplier",
+  "empty": "No matching returns.",
+  "searchNumber": "Search by number",
+  "number": "Number",
+  "draftOf": "Draft of {{date}}",
+  "supplier": "Supplier",
+  "supplierFirst": "Choose the supplier first: only batches that came from this supplier can go back.",
+  "medicine": "Medicine",
+  "reason": "Reason",
+  "notes": "Notes",
+  "postedOn": "Posted on",
+  "postedAt": "Posted at",
+  "postedFrom": "Posted from",
+  "postedTo": "Posted to",
+  "batchCount": "Batches",
+  "total": "Total value",
+  "totalBefore": "Total value when last saved",
+  "valueHelp": "The value is the purchase cost of the batches. It is taken off what the pharmacy owes the supplier.",
+  "lines": "What goes back",
+  "noLines": "Nothing yet. Scan a medicine, or add everything that has expired or soon will.",
+  "batch": "Batch",
+  "expiry": "Expiry",
+  "units": "Units",
+  "packSize": "Units in a pack",
+  "unitCost": "Cost per unit",
+  "value": "Value",
+  "chosen": "Batch chosen by hand",
+  "controlled": "Controlled",
+  "controlledHelp": "This return contains controlled medicines. It is not written into the controlled medicines register: keep the signed paper.",
+  "secondPerson": {
+    "required": "A return with controlled medicines is posted by somebody who did not write or change it. Save it and ask another manager.",
+    "untouched": "This return contains controlled medicines. You can post it as it is; if you change it, another person has to post it."
+  },
+  "statuses": {
+    "Draft": "Draft",
+    "Posted": "Posted"
+  },
+  "reasons": {
+    "Expired": "Expired",
+    "NearExpiry": "Expires soon",
+    "Damaged": "Damaged",
+    "Recall": "Recalled",
+    "Overstock": "Too much stock",
+    "WrongItem": "Wrong item delivered",
+    "Other": "Other"
+  },
+  "messages": {
+    "saved": "The draft is saved. These quantities are reserved now, so nobody can sell them.",
+    "discarded": "The draft was deleted, and its quantities can be sold again.",
+    "posted": "Posted. The quantities have left the stock, and the supplier account was reduced. Print the paper for the representative to sign."
+  },
+  "scan": "Scan a barcode or search a medicine",
+  "scanHint": "After the medicine, type the units and press Enter to come back here.",
+  "limit": "The return has the most lines it can have: {{max}}.",
+  "expiring": {
+    "add": "Add everything expired or expiring soon",
+    "added": "The expired and soon expiring stock of this supplier was added. Check it and save.",
+    "none": "This supplier has no stock here that has expired or soon will.",
+    "left": "Added as much as fits into one return. Medicines left for another return: {{medicines}}"
+  },
+  "line": {
+    "of": "Line {{number}}: {{name}}",
+    "packSize": "Units in a pack: {{units}}",
+    "first": "The first to expire",
+    "available": "available: {{units}}",
+    "total": "Units of this supplier that can go back: {{units}}",
+    "none": "Nothing of this supplier is available.",
+    "held": "Reserved:",
+    "remove": "Remove",
+    "removeOf": "Remove {{name}}"
+  },
+  "wrongLines": "Check these lines: {{lines}}",
+  "save": "Save and reserve",
+  "close": "Back to the list",
+  "keys": "Save from the keyboard: Ctrl+S",
+  "discard": "Delete the draft",
+  "discardHelp": "The draft is deleted, and the quantities it reserves can be sold again.",
+  "print": "Print A4",
+  "conflict": {
+    "text": "Somebody else changed this draft after you opened it. What you typed is still here.",
+    "overwrite": "Save what I typed",
+    "reload": "Open their version and drop mine"
+  },
+  "post": {
+    "open": "Post",
+    "title": "Post the return",
+    "confirm": "Take out of stock",
+    "summary": "Supplier: {{supplier}}. Batches: {{batches}}. Value: {{total}}",
+    "help": "The quantities leave the stock, the value is taken off what the pharmacy owes the supplier, and the return can no longer be edited."
+  },
+  "sign": {
+    "handedOver": "Handed over by the pharmacy",
+    "received": "Received by the supplier's representative",
+    "name": "Name:",
+    "signature": "Signature:",
+    "date": "Date:"
+  }
+}

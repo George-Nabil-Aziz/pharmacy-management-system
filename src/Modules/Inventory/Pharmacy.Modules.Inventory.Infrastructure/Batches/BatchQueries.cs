@@ -75,22 +75,25 @@ public sealed class BatchQueries(Db db, StockContexts contexts, ISettingsReader 
         return await ListAsync(actor, branchId, new BatchFilter(medicineId, null, null, until, null, null, true, page, pageSize), ct);
     }
 
-    /// <summary>One batch with its last 20 movements.</summary>
+    /// <summary>One batch with its last 20 movements and the documents that hold a part of it.</summary>
     public async Task<Result<BatchView>> GetAsync(Actor actor, Guid branchId, Guid id, CancellationToken ct)
     {
         var context = await contexts.CreateAsync(actor, branchId, ct);
         Guid? medicineId;
         List<MovementView> movements;
+        List<BatchReservation> reservations;
         await using (var s = await db.OpenAsync(ct))
         {
             medicineId = await s.ScalarAsync<Guid?>("SELECT medicine_id FROM inventory.batches WHERE organization_id = @o AND branch_id = @b AND id = @id", ("o", actor.OrganizationId), ("b", branchId), ("id", id));
             movements = await s.QueryAsync(MovementView.Select + " AND m.batch_id = @id ORDER BY m.batch_sequence DESC LIMIT 20", r => MovementView.Map(r, actor.Can(CostPermission)),
                 ("o", actor.OrganizationId), ("b", branchId), ("id", id));
+            reservations = await s.QueryAsync("SELECT document_type, document_id, quantity FROM inventory.stock_reservations WHERE organization_id = @o AND branch_id = @b AND batch_id = @id ORDER BY document_id",
+                r => new BatchReservation(r.GetString(0), r.GetGuid(1), r.GetInt32(2)), ("o", actor.OrganizationId), ("b", branchId), ("id", id));
         }
 
         return medicineId is null
             ? Result<BatchView>.Failure(InventoryErrors.NotFound)
-            : Result<BatchView>.Success((await ReadAsync(actor, context, [id], [medicineId.Value], ct)).Single() with { Movements = await numbers.AddAsync(actor.OrganizationId, movements, ct) });
+            : Result<BatchView>.Success((await ReadAsync(actor, context, [id], [medicineId.Value], ct)).Single() with { Movements = await numbers.AddAsync(actor.OrganizationId, movements, ct), Reservations = reservations });
     }
 
     /// <summary>

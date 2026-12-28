@@ -11,6 +11,7 @@ const PAGES: Record<string, { permission: string; path: (id: string, branchId: s
   Supplier: { permission: 'procurement.suppliers.read', path: (id) => `/suppliers/${id}` },
   PurchaseOrder: { permission: 'procurement.purchase-orders.read', path: (id, branchId) => `/b/${branchId}/procurement/purchase-orders/${id}` },
   GoodsReceipt: { permission: 'procurement.receipts.read', path: (id, branchId) => `/b/${branchId}/procurement/receipts/${id}` },
+  SupplierReturn: { permission: 'procurement.supplier-returns.read', path: (id, branchId) => `/b/${branchId}/procurement/supplier-returns/${id}` },
   StockAdjustment: { permission: 'inventory.movements.read', path: (id, branchId) => `/b/${branchId}/inventory/adjustments/${id}` },
   WriteOff: { permission: 'inventory.write-offs.create', path: (id, branchId) => `/b/${branchId}/inventory/write-offs/${id}` },
   OpeningBalance: { permission: 'inventory.opening-balances.manage', path: (id, branchId) => `/b/${branchId}/inventory/opening-balances/${id}` },

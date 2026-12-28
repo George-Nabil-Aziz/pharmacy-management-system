@@ -87,7 +87,8 @@ function BatchFacts({ branchId, batch: b }: { branchId: string; batch: Batch }) 
   const format = useFormatSettings();
   const linkOf = useStockCardLink(branchId);
   const suppliers = supplierChoices(format.language, '');
-  const supplierPath = useEntityPath()(b.supplierId ? { type: 'Supplier', id: b.supplierId } : null);
+  const pathOf = useEntityPath();
+  const supplierPath = pathOf(b.supplierId ? { type: 'Supplier', id: b.supplierId } : null);
   const supplier = useQuery({ queryKey: [...suppliers.queryKey, 'name', b.supplierId], queryFn: () => suppliers.load(b.supplierId!), enabled: supplierPath !== null });
   return (
     <div className="mb-8">
@@ -97,7 +98,29 @@ function BatchFacts({ branchId, batch: b }: { branchId: string; batch: Batch }) 
           { label: t('expiryDate'), value: <bdi>{formatDate(b.expiryDate, format)}</bdi> },
           { label: t('detail.createdAt'), value: <bdi>{formatDateTime(b.createdAt, format)}</bdi> },
           { label: t('onHand'), value: formatNumber(b.onHand, format) },
-          { label: t('reserved'), value: formatNumber(b.reserved, format) },
+          {
+            label: t('reserved'),
+            value: (
+              <>
+                {formatNumber(b.reserved, format)}
+                {b.reservations?.map((r) => {
+                  const path = pathOf({ type: r.documentType, id: r.documentId }, branchId);
+                  const text = t('detail.heldBy', { document: t(`documents.${r.documentType}`), units: formatNumber(r.quantity, format) });
+                  return (
+                    <span key={r.documentId} className="block text-sm">
+                      {path ? (
+                        <Link to={path} className="text-accent underline">
+                          {text}
+                        </Link>
+                      ) : (
+                        text
+                      )}
+                    </span>
+                  );
+                })}
+              </>
+            ),
+          },
           { label: t('sellable'), value: formatNumber(b.sellable, format) },
           { label: t('packSize'), value: formatNumber(b.medicine.packSize, format) },
           { label: t('detail.ownPrice'), value: b.sellingPriceOverride === null ? t('detail.noOwnPrice') : <bdi>{formatMoney(b.sellingPriceOverride, format, 4)}</bdi> },

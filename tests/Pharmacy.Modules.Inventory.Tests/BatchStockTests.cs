@@ -72,7 +72,7 @@ public class BatchStockTests
         MovementType.All.Select(t => (t.Code, t.Sign, t.SourceDocumentType)).Should().Equal(
             ("Receipt", 1, "GoodsReceipt"), ("ReceiptReversal", -1, "GoodsReceipt"), ("Sale", -1, "Sale"), ("SaleVoid", 1, "Sale"), ("SalesReturn", 1, "SalesReturn"),
             ("AdjustmentIncrease", 1, "StockAdjustment"), ("AdjustmentDecrease", -1, "StockAdjustment"), ("WriteOffDamaged", -1, "WriteOff"), ("WriteOffExpired", -1, "WriteOff"),
-            ("OpeningBalance", 1, "OpeningBalance"));
+            ("OpeningBalance", 1, "OpeningBalance"), ("SupplierReturn", -1, "SupplierReturn"));
         foreach (var quantity in new[] { 0, -1 })
         {
             FluentActions.Invoking(() => Stock(10).Apply(MovementType.Sale, quantity)).Should().Throw<ArgumentOutOfRangeException>();

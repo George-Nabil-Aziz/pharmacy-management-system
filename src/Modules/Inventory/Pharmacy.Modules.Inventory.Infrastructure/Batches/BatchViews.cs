@@ -43,6 +43,10 @@ public sealed record BatchView
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<MovementView>? Movements { get; init; }
 
+    /// <summary>Which documents hold the reserved stock.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<BatchReservation>? Reservations { get; init; }
+
     public required string Etag { get; init; }
 
     internal const string Columns = """
@@ -78,6 +82,8 @@ public sealed record BatchView
         };
     }
 }
+
+public sealed record BatchReservation(string DocumentType, Guid DocumentId, int Quantity);
 
 /// <summary>One row of the ledger.</summary>
 public sealed record MovementView(

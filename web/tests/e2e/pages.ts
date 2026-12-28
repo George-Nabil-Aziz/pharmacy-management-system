@@ -26,6 +26,11 @@ export async function pages(): Promise<Record<string, string>> {
   await api(token, 'POST', `${inventory}/adjustments/${pending.id}/submit`, undefined, { 'Idempotency-Key': crypto.randomUUID() });
   const writeOff = await api<{ id: string }>(token, 'POST', `${inventory}/write-offs`, { type: 'Damaged', lines: [{ batchId: items[0].id, quantity: 1, note: 'Broken during delivery' }] });
   await api(token, 'PUT', `${inventory}/reorder-settings/${medicine.id}`, { minQuantity: 500, maxQuantity: 900 });
+  const returns = `/branches/${branch}/supplier-returns`;
+  const goingBack = { supplierId: supplier.id, reasonCode: 'Damaged', notes: 'Agreed with the representative', lines: [{ medicineId: medicine.id, quantity: 24 }] };
+  const draftReturn = await api<{ id: string }>(token, 'POST', returns, goingBack, { 'Idempotency-Key': crypto.randomUUID() });
+  const postedReturn = await api<{ id: string }>(token, 'POST', returns, goingBack, { 'Idempotency-Key': crypto.randomUUID() });
+  await api(token, 'POST', `${returns}/${postedReturn.id}/post`, undefined, { 'Idempotency-Key': crypto.randomUUID() });
   const { userId } = await api<{ userId: string }>(token, 'GET', '/auth/me');
   return {
     home: '/',
@@ -53,6 +58,10 @@ export async function pages(): Promise<Record<string, string>> {
     draftReceipt: `/b/${branch}/procurement/receipts/${draft.id}`,
     postedReceipt: `/b/${branch}/procurement/receipts/${posted.id}`,
     purchaseHistory: `/b/${branch}/procurement/purchase-history`,
+    supplierReturns: `/b/${branch}/procurement/supplier-returns`,
+    newSupplierReturn: `/b/${branch}/procurement/supplier-returns/new`,
+    draftSupplierReturn: `/b/${branch}/procurement/supplier-returns/${draftReturn.id}`,
+    postedSupplierReturn: `/b/${branch}/procurement/supplier-returns/${postedReturn.id}`,
     openingBalances: `/b/${branch}/inventory/opening-balances`,
     newOpeningBalance: `/b/${branch}/inventory/opening-balances/new`,
     importOpeningBalance: `/b/${branch}/inventory/opening-balances/import`,

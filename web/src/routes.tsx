@@ -36,6 +36,8 @@ const ReceiptsPage = lazyPage(() => import('./pages/receipts/ReceiptsPage'), 'Re
 const ReceiptPage = lazyPage(() => import('./pages/receipts/ReceiptPage'), 'ReceiptPage');
 const OrdersPage = lazyPage(() => import('./pages/purchase-orders/OrdersPage'), 'OrdersPage');
 const OrderPage = lazyPage(() => import('./pages/purchase-orders/OrderPage'), 'OrderPage');
+const SupplierReturnsPage = lazyPage(() => import('./pages/supplier-returns/SupplierReturnsPage'), 'SupplierReturnsPage');
+const SupplierReturnPage = lazyPage(() => import('./pages/supplier-returns/SupplierReturnPage'), 'SupplierReturnPage');
 const PurchaseHistoryPage = lazyPage(() => import('./pages/receipts/PurchaseHistoryPage'), 'PurchaseHistoryPage');
 const DocumentsPage = lazyPage(() => import('./pages/stock-documents/DocumentsPage'), 'DocumentsPage');
 const DocumentPage = lazyPage(() => import('./pages/stock-documents/DocumentPage'), 'DocumentPage');
@@ -115,6 +117,8 @@ export const routes: RouteObject[] = [
               only('procurement.purchase-orders.read', '/b/:branchId/procurement/purchase-orders', <OrdersPage />),
               only('procurement.purchase-orders.read', '/b/:branchId/procurement/purchase-orders/:orderId', <OrderPage />),
               only('procurement.receipts.read', '/b/:branchId/procurement/purchase-history', <PurchaseHistoryPage />),
+              only('procurement.supplier-returns.read', '/b/:branchId/procurement/supplier-returns', <SupplierReturnsPage />),
+              only('procurement.supplier-returns.read', '/b/:branchId/procurement/supplier-returns/:returnId', <SupplierReturnPage />),
               only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances', <DocumentsPage key="openingBalances" kind="openingBalances" />),
               only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances/import', <ImportPage />),
               only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances/:documentId', <DocumentPage key="openingBalances" kind="openingBalances" />),
