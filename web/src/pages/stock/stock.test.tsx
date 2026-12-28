@@ -329,6 +329,27 @@ describe('low stock and levels', () => {
     expect(api.sent(put).at(-1)!.headers.has('If-Match')).toBe(false);
   });
 
+  // US-04-16-AC1: the server wants the version of a setting that this dialog has never seen
+  it('offers to load the levels that somebody else created meanwhile', async () => {
+    let items: ReorderSetting[] = [];
+    api.on(settings, () => page(items));
+    api.on(put, ({ headers }) => (headers.has('If-Match') ? { body: setting } : { status: 428, body: { code: 'COMMON.PRECONDITION_REQUIRED' } }));
+    openAs(`${PAGE}/reorder-settings`, keeper);
+    await screen.findByText('No medicine has levels yet.');
+    await userEvent.click(button('Set levels'));
+    await userEvent.type(dialog().getByRole('combobox', { name: 'Medicine' }), 'pana');
+    await userEvent.click(await screen.findByRole('option', { name: /Panadol Extra/ }));
+    await userEvent.type(await screen.findByLabelText('Minimum (units)'), '5');
+    await userEvent.type(screen.getByLabelText('Maximum (units)'), '50');
+    items = [setting];
+    await userEvent.click(dialog().getByRole('button', { name: 'Save' }));
+    await userEvent.click(await dialog().findByRole('button', { name: 'Reload' }));
+    await waitFor(() => expect(screen.getByLabelText('Minimum (units)')).toHaveValue('30'));
+    await userEvent.click(dialog().getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(api.sent(put).at(-1)!.headers.get('If-Match')).toBe('"7"');
+  });
+
   // US-04-16-AC7
   it('shows the levels without any action to those who may not change them', async () => {
     api.on(settings, () => page([{ ...setting, isActive: false }]));

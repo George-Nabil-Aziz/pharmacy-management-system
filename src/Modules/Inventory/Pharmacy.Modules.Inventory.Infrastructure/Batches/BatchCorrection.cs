@@ -20,6 +20,9 @@ public sealed record BatchPriceInput(decimal? SellingPriceOverride);
 /// <summary>Corrects typing mistakes of a new batch and sets its own selling price (US-04-14).</summary>
 public sealed class BatchCorrection(Db db, StockContexts contexts, IMedicineLocks medicineLocks, BatchQueries batches)
 {
+    /// <summary>Whoever gives a batch a price of its own needs it, here and in an adjustment (BR-04-036).</summary>
+    internal const string PricePermission = "catalog.prices.update";
+
     /// <summary>
     /// Changes the number or expiry date of a batch that has only its first movement. Later the label is part of the history of
     /// sales, and stock is moved with a reclassification instead (BR-04-017). So is expired stock that turns out to be sellable,
@@ -70,9 +73,9 @@ public sealed class BatchCorrection(Db db, StockContexts contexts, IMedicineLock
     /// <summary>The price of a pack from this batch only, for example the older price printed on it (BR-04-012).</summary>
     public async Task<Result<BatchView>> SetPriceAsync(Actor actor, Guid branchId, Guid id, BatchPriceInput input, string? ifMatch, CancellationToken ct)
     {
-        if (!actor.Can("catalog.prices.update"))
+        if (!actor.Can(PricePermission))
         {
-            return Result<BatchView>.Failure(new Error("IDENTITY.PERMISSION_DENIED", "You do not have permission to change prices.", ErrorKind.Forbidden));
+            return Result<BatchView>.Failure(InventoryErrors.PriceNotPermitted);
         }
 
         var errors = new FieldErrors();

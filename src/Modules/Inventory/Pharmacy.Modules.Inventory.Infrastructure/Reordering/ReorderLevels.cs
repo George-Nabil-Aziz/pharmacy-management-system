@@ -13,15 +13,19 @@ public sealed record LowStock(ReorderLevel Level, long Sellable);
 /// <summary>Which medicines of a branch are below their reorder level.</summary>
 public sealed class ReorderLevels(Db db, ICatalogQueries catalog)
 {
-    /// <summary>The setting of the branch, or else the default minimum of the medicine (FR-03-011).</summary>
+    /// <summary>
+    /// The setting of the branch, or else the default minimum of the medicine (FR-03-011). Deactivated medicines have no level,
+    /// because nobody orders them; their settings count again when they are reactivated (FR-04-046).
+    /// </summary>
     public async Task<IReadOnlyDictionary<Guid, ReorderLevel>> ReadAsync(Guid organizationId, Guid branchId, CancellationToken ct)
     {
         var defaults = await catalog.GetDefaultMinStocksAsync(organizationId, ct);
+        var inactive = await catalog.GetInactiveIdsAsync(organizationId, ct);
         await using var s = await db.OpenAsync(ct);
         var settings = await s.QueryAsync("SELECT medicine_id, min_quantity, max_quantity, is_active FROM inventory.reorder_settings WHERE organization_id = @o AND branch_id = @b",
             r => (Level: new ReorderLevel(r.GetGuid(0), r.GetInt32(1), r.GetInt32(2)), Active: r.GetBoolean(3)), ("o", organizationId), ("b", branchId));
         var own = settings.Select(x => x.Level.MedicineId).ToHashSet();
-        return settings.Where(x => x.Active).Select(x => x.Level)
+        return settings.Where(x => x.Active && !inactive.Contains(x.Level.MedicineId)).Select(x => x.Level)
             .Concat(defaults.Where(d => !own.Contains(d.Key)).Select(d => new ReorderLevel(d.Key, d.Value, null))).ToDictionary(l => l.MedicineId);
     }
 

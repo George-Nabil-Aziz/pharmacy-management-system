@@ -82,6 +82,9 @@ public interface ICatalogQueries
     /// <summary>The default low-stock threshold of every active medicine that has one, in base units (FR-03-011).</summary>
     Task<IReadOnlyDictionary<Guid, int>> GetDefaultMinStocksAsync(Guid organizationId, CancellationToken cancellationToken);
 
+    /// <summary>The medicines that are not active.</summary>
+    Task<IReadOnlySet<Guid>> GetInactiveIdsAsync(Guid organizationId, CancellationToken cancellationToken);
+
     /// <summary>The medicine with a scanned or typed barcode, active or not; null when no medicine has it.</summary>
     Task<Guid?> FindByBarcodeAsync(Guid organizationId, string barcode, CancellationToken cancellationToken);
 }

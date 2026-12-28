@@ -207,7 +207,10 @@ public sealed class MedicineService(Db db, IMedicineStockProbe stock)
         }
     }
 
-    /// <summary>References must exist and be active; one the medicine already has may stay although it was deactivated (BR-03-014).</summary>
+    /// <summary>
+    /// References must exist and be active; one the medicine already has may stay although it was deactivated (BR-03-014).
+    /// Each is locked against deletion until the medicine is stored; otherwise the foreign key would refuse it as an unexpected error.
+    /// </summary>
     private static async Task<Error?> CheckReferencesAsync(DbSession s, Actor actor, MedicineInput input, IReadOnlyList<IngredientInput> ingredients, MedicineDetail? current)
     {
         var errors = new FieldErrors();
@@ -215,7 +218,7 @@ public sealed class MedicineService(Db db, IMedicineStockProbe stock)
         {
             if (id is not null && id != currentId)
             {
-                var active = await s.ScalarAsync<bool?>($"SELECT is_active FROM {table} WHERE organization_id = @o AND id = @id", ("o", actor.OrganizationId), ("id", id));
+                var active = await s.ScalarAsync<bool?>($"SELECT is_active FROM {table} WHERE organization_id = @o AND id = @id FOR KEY SHARE", ("o", actor.OrganizationId), ("id", id));
                 AddReferenceError(errors, field, active);
             }
         }
@@ -230,7 +233,7 @@ public sealed class MedicineService(Db db, IMedicineStockProbe stock)
 
     private static async Task CheckIngredientsAsync(DbSession s, Actor actor, FieldErrors errors, IReadOnlyList<IngredientInput> rows, MedicineDetail? current)
     {
-        var known = (await s.QueryAsync("SELECT id, is_active FROM catalog.active_ingredients WHERE organization_id = @o AND id = ANY(@ids)",
+        var known = (await s.QueryAsync("SELECT id, is_active FROM catalog.active_ingredients WHERE organization_id = @o AND id = ANY(@ids) FOR KEY SHARE",
             r => (Id: r.GetGuid(0), Active: r.GetBoolean(1)), ("o", actor.OrganizationId), ("ids", rows.Select(r => r.ActiveIngredientId!.Value).ToArray()))).ToDictionary(i => i.Id, i => i.Active);
         for (var i = 0; i < rows.Count; i++)
         {

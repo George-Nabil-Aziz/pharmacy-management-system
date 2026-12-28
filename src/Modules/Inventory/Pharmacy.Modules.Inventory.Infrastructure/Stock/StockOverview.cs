@@ -11,7 +11,7 @@ using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Inventory.Infrastructure.Stock;
 
-/// <param name="IncludeZero">Also medicines that were never in stock but have a reorder setting.</param>
+/// <param name="IncludeZero">Also medicines that were never in stock but have a reorder setting and are active.</param>
 /// <param name="Sort"><c>name</c> (default), <c>sellable</c>, <c>earliestSellableExpiry</c> or <c>onHandValue</c>, with <c>-</c> in front for descending.</param>
 public sealed record StockFilter(string? Search, Guid? CategoryId, bool? LowStock, bool? IncludeZero, bool? NearExpiry, bool? Expired, bool? Quarantined, string? Sort, int? Page, int? PageSize);
 

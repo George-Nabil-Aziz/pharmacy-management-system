@@ -3,7 +3,7 @@ import { useWatch, type Control, type Path } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../api/client';
 import { useCan } from '../../auth/session';
-import { formatNumber } from '../../lib/format';
+import { formatMoney, formatNumber } from '../../lib/format';
 import type { useApiForm } from '../../lib/useApiForm';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { Button } from '../../ui/Button';
@@ -11,7 +11,8 @@ import { SelectField, TextField } from '../../ui/Field';
 import { useErrorText } from '../../ui/useErrorText';
 import { MEDICINES, type Medicine } from '../catalog/catalog';
 import { isNewBatch, type DocumentValues, type LineValues } from './documentForm';
-import { batchName, COSTS, REASON, REASONS, useBatch, type Kind } from './documents';
+import { batchName, COSTS, PRICES, REASON, REASONS, useBatch, type Kind } from './documents';
+import { TargetPrice } from './TargetPrice';
 
 interface Props {
   kind: Kind;
@@ -29,6 +30,7 @@ export function LineRow({ kind, branchId, index, line, control, field: fieldOf, 
   const format = useFormatSettings();
   const errorText = useErrorText();
   const seesCosts = useCan(COSTS);
+  const setsPrices = useCan(PRICES);
   const action = useWatch({ control, name: `lines.${index}.action` });
   const field = (name: keyof LineValues) => fieldOf(`lines.${index}.${name}` as Path<DocumentValues>);
   const isNew = isNewBatch(line);
@@ -86,7 +88,11 @@ export function LineRow({ kind, branchId, index, line, control, field: fieldOf, 
           {isNew && (
             <>
               <TextField label={t('line.cost')} hint={costHint && t(costHint)} dir="ltr" autoComplete="off" inputMode="decimal" maxLength={13} {...field('unitCost')} />
-              <TextField label={t('line.price')} hint={t('line.priceHint')} dir="ltr" autoComplete="off" inputMode="decimal" maxLength={13} {...field('price')} />
+              {isOpening || setsPrices ? (
+                <TextField label={t('line.price')} hint={t('line.priceHint')} dir="ltr" autoComplete="off" inputMode="decimal" maxLength={13} {...field('price')} />
+              ) : (
+                line.price !== '' && <EnteredPrice price={line.price} error={field('price').error} />
+              )}
             </>
           )}
           {kind === 'adjustments' && !reclassified && (
@@ -104,8 +110,31 @@ export function LineRow({ kind, branchId, index, line, control, field: fieldOf, 
               <TextField label={t('line.note')} dir="auto" autoComplete="off" maxLength={REASON.max} {...field('note')} />
             </div>
           )}
+          {reclassified && <TargetPrice branchId={branchId} index={index} batchId={line.batchId} control={control} />}
         </div>
       </div>
     </li>
+  );
+}
+
+/** A price that somebody else entered, for a user who may not change prices. It stays as long as the batch does. */
+function EnteredPrice({ price, error }: { price: string; error?: string }) {
+  const { t } = useTranslation('stockDocuments');
+  const format = useFormatSettings();
+  const errorText = useErrorText();
+  return (
+    <div>
+      <p className="mb-1 font-medium">{t('line.price')}</p>
+      <p className="py-2">
+        <bdi>{formatMoney(Number(price), format, 4)}</bdi>
+      </p>
+      {error ? (
+        <p role="alert" className="mt-1 text-sm text-danger">
+          {errorText(error)}
+        </p>
+      ) : (
+        <p className="mt-1 text-sm text-muted">{t('line.priceEntered')}</p>
+      )}
+    </div>
   );
 }

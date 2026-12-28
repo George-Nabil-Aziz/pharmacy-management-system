@@ -7,6 +7,8 @@ public static class InventoryErrors
 {
     public static readonly Error NotFound = new("COMMON.NOT_FOUND", "The record was not found.", ErrorKind.NotFound);
 
+    public static readonly Error PriceNotPermitted = new("IDENTITY.PERMISSION_DENIED", "You do not have permission to change prices.", ErrorKind.Forbidden);
+
     /// <summary>409 with what was missing, as <c>shortages</c>.</summary>
     public static Error InsufficientStock(IReadOnlyList<object> shortages)
         => new("INVENTORY.INSUFFICIENT_STOCK", "There is not enough stock.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["shortages"] = shortages });

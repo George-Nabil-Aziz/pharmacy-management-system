@@ -75,6 +75,12 @@ public sealed class CatalogQueries(Db db) : ICatalogQueries
             r => (Id: r.GetGuid(0), Min: r.GetInt32(1)), ("o", organizationId))).ToDictionary(m => m.Id, m => m.Min);
     }
 
+    public async Task<IReadOnlySet<Guid>> GetInactiveIdsAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var s = await db.OpenAsync(cancellationToken);
+        return (await s.QueryAsync("SELECT id FROM catalog.medicines WHERE organization_id = @o AND status <> 'Active'", r => r.GetGuid(0), ("o", organizationId))).ToHashSet();
+    }
+
     public async Task<Guid?> FindByBarcodeAsync(Guid organizationId, string barcode, CancellationToken cancellationToken)
     {
         await using var s = await db.OpenAsync(cancellationToken);

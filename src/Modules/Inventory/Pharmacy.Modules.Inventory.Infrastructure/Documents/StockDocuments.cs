@@ -120,12 +120,19 @@ public sealed class StockDocuments(Db db, ICatalogQueries catalog)
         }, ("o", organizationId), ("d", documentId));
 
     /// <summary>Creates a draft, or replaces the content of an existing one when <paramref name="id"/> is given.</summary>
-    internal async Task<Result<StockDocumentView>> SaveDraftAsync(Actor actor, Guid branchId, string type, Guid? id, string? ifMatch, string? note, string? writeOffType, IReadOnlyList<DocumentLine> lines, StockContext context, CancellationToken ct)
+    /// <param name="check">May refuse the lines after it read the draft as it was. The version is checked before, and the draft is locked.</param>
+    internal async Task<Result<StockDocumentView>> SaveDraftAsync(Actor actor, Guid branchId, string type, Guid? id, string? ifMatch, string? note, string? writeOffType, IReadOnlyList<DocumentLine> lines, StockContext context, CancellationToken ct,
+        Func<DbSession, Task<Error?>>? check = null)
         => await db.TransactAsync(async s =>
         {
             var documentId = id ?? Guid.CreateVersion7();
             if (id is null)
             {
+                if (check is not null && await check(s) is { } invalid)
+                {
+                    return Result<StockDocumentView>.Failure(invalid);
+                }
+
                 await s.ExecuteAsync("INSERT INTO inventory.stock_documents (id, organization_id, branch_id, type, write_off_type, note, created_at, created_by) VALUES (@id, @o, @b, @type, @writeOff, @note, @at, @u)",
                     ("id", documentId), ("o", actor.OrganizationId), ("b", branchId), ("type", type), ("writeOff", writeOffType), ("note", note), ("at", context.At.UtcDateTime), ("u", actor.UserId));
             }
@@ -135,7 +142,8 @@ public sealed class StockDocuments(Db db, ICatalogQueries catalog)
                 var refused = current is null ? InventoryErrors.NotFound
                     : ifMatch is null ? Errors.PreconditionRequired
                     : ifMatch != current.Etag ? Errors.Concurrency
-                    : current.Status != DocumentStatus.Draft ? InventoryErrors.InvalidTransition(current.Status) : null;
+                    : current.Status != DocumentStatus.Draft ? InventoryErrors.InvalidTransition(current.Status)
+                    : check is null ? null : await check(s);
                 if (refused is not null)
                 {
                     return Result<StockDocumentView>.Failure(refused);
