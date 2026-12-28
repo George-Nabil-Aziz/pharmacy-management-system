@@ -95,12 +95,15 @@ describe('prescription list', () => {
     await waitFor(() => expect(api.sent(`GET ${LIST}`).at(-1)!.url.searchParams.get('prescriberId')).toBe('d1'));
   });
 
-  // US-08-09-AC4
+  // US-08-09-AC4, US-07-11-AC1
   it('shows the prescriptions of a patient on the patient page, each in its branch', async () => {
     api.on('GET /patients/p1', () => ({ body: { id: 'p1', patientCode: 'PAT-000001', fullName: 'هالة محمود', mobilePhone: '+201012345678', status: 'Active', ageYears: null } }));
     api.on('GET /patients/p1/consents', () => ({ body: { effective: { MedicalDataStorage: null, Notifications: null }, items: [] } }));
     api.on('GET /patients/p1/prescriptions', () => ({ body: page([{ ...row, branchId: 'b2' }]) }));
-    openAs('/patients/p1', { permissions: manager });
+    openAs('/patients/p1', { permissions: [...manager, 'patients.medical.read'] });
+    const open = await screen.findByRole('button', { name: 'Show the prescriptions' });
+    expect(api.sent('GET /patients/p1/prescriptions')).toHaveLength(0);
+    await userEvent.click(open);
     expect(await screen.findByRole('link', { name: draft.number })).toHaveAttribute('href', '/b/b2/prescriptions/rx1');
   });
 });

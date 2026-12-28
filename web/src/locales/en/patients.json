@@ -180,6 +180,24 @@
     "amendment": "Correction",
     "amended": "Corrected"
   },
+  "history": {
+    "medications": "Past medicines",
+    "openMedications": "Show the past medicines",
+    "noMedications": "No medicines were sold to this patient.",
+    "includeVoided": "Also show voided sales",
+    "medicine": "Medicine",
+    "quantity": "Quantity",
+    "returned": "{{quantity}} returned",
+    "voided": "Voided sale",
+    "sale": "Sale",
+    "prescription": "Prescription",
+    "branch": "Branch",
+    "purchases": "Sales to the patient",
+    "noPurchases": "There are no sales to this patient.",
+    "total": "Total",
+    "prescriptions": "Prescriptions",
+    "openPrescriptions": "Show the prescriptions"
+  },
   "accessLog": {
     "title": "Who saw the medical data",
     "help": "Shows who opened the medical data of this patient, and when. Opening this log is recorded too.",

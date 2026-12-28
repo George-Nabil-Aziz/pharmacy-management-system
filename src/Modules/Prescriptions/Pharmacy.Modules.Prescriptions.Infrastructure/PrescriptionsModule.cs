@@ -26,6 +26,7 @@ public static class PrescriptionsModule
             .AddSingleton<PrescriptionSearch>()
             .AddSingleton<ControlledRegister>()
             .AddSingleton<IPrescriptionDispensing, PrescriptionDispensing>()
+            .AddSingleton<IPrescriptionItems, PrescriptionItems>()
             .AddSingleton<IDispensablePrescriptions, DispensablePrescriptions>()
             .AddSingleton<IBackgroundJob, ExpiryJob>()
             .AddSingleton<IBackgroundJob, AttachmentScanJob>();

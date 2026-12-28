@@ -180,6 +180,24 @@
     "amendment": "تصحيح",
     "amended": "صُححت"
   },
+  "history": {
+    "medications": "الأدوية السابقة",
+    "openMedications": "عرض الأدوية السابقة",
+    "noMedications": "لا توجد أدوية بيعت لهذا المريض.",
+    "includeVoided": "إظهار الفواتير الملغاة",
+    "medicine": "الدواء",
+    "quantity": "الكمية",
+    "returned": "أُعيد منها {{quantity}}",
+    "voided": "فاتورة ملغاة",
+    "sale": "الفاتورة",
+    "prescription": "الروشتة",
+    "branch": "الفرع",
+    "purchases": "فواتير المريض",
+    "noPurchases": "لا توجد فواتير لهذا المريض.",
+    "total": "الإجمالي",
+    "prescriptions": "الروشتات",
+    "openPrescriptions": "عرض الروشتات"
+  },
   "accessLog": {
     "title": "من اطلع على البيانات الطبية",
     "help": "يعرض من فتح البيانات الطبية لهذا المريض ومتى. فتح هذا السجل يُسجَّل أيضًا.",

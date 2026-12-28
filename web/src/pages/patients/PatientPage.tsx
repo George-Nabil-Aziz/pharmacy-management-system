@@ -21,9 +21,11 @@ import { AccessLog } from './AccessLog';
 import { Allergies } from './Allergies';
 import { Conditions } from './Conditions';
 import { Consents } from './Consents';
+import { MedicationHistory } from './MedicationHistory';
 import { NationalId } from './NationalId';
 import { Notes } from './Notes';
 import { PATIENTS, REASON, type Patient } from './patients';
+import { PurchaseHistory } from './PurchaseHistory';
 
 /** One patient: details, consents and, when asked for, medical data and who saw it (US-07-01…05). */
 export function PatientPage() {
@@ -38,7 +40,7 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
   const { t } = useTranslation('patients');
   const format = useFormatSettings();
   const [canManage, canReadMedical, canReadLog] = [useCan('patients.profiles.manage'), useCan('patients.medical.read'), useCan('patients.access-logs.read')];
-  const canReadPrescriptions = useCan('prescriptions.prescriptions.read');
+  const [canReadPrescriptions, canReadSales] = [useCan('prescriptions.prescriptions.read'), useCan('sales.sales.read')];
   const [open, setOpen] = useState<'deactivate' | 'reactivate' | null>(null);
   const [message, setMessage] = useState(useHistoryMessage());
   const active = p.status === 'Active';
@@ -88,7 +90,7 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
         />
       </Section>
       <Consents patientId={p.id} canRecord={canManage && active} />
-      {canReadPrescriptions && <PatientPrescriptions patientId={p.id} />}
+      {canReadSales && <PurchaseHistory patientId={p.id} />}
       {canReadMedical && (
         <>
           <OnDemand title={t('allergies.title')} help={t('logged')} openLabel={t('allergies.open')}>
@@ -100,6 +102,14 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
           <OnDemand title={t('notes.title')} help={t('logged')} openLabel={t('notes.open')}>
             <Notes patientId={p.id} active={active} />
           </OnDemand>
+          <OnDemand title={t('history.medications')} help={t('logged')} openLabel={t('history.openMedications')}>
+            <MedicationHistory patientId={p.id} />
+          </OnDemand>
+          {canReadPrescriptions && (
+            <OnDemand title={t('history.prescriptions')} help={t('logged')} openLabel={t('history.openPrescriptions')}>
+              <PatientPrescriptions patientId={p.id} />
+            </OnDemand>
+          )}
         </>
       )}
       {canReadLog && (

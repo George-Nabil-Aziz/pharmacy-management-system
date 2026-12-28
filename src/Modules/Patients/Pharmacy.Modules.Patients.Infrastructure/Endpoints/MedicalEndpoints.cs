@@ -81,7 +81,6 @@ public static class MedicalEndpoints
         }
 
         http.Response.Headers.CacheControl = "no-store";
-        var route = (http.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
-        return await handle(new MedicalAccess(http.Actor(), branch.Value, $"{http.Request.Method} {route}"));
+        return await handle(new MedicalAccess(http.Actor(), branch.Value, http.EndpointName()));
     }
 }

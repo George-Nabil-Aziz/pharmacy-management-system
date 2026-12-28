@@ -105,3 +105,34 @@ describe('pharmacist notes', () => {
     expect(screen.queryByRole('button', { name: /correction|Add a note/ })).not.toBeInTheDocument();
   });
 });
+
+describe('history of a patient', () => {
+  const page = (items: unknown[]) => ({ items, page: 1, pageSize: 20, totalCount: items.length });
+  const line = {
+    id: 'l1', medicineId: 'm1', medicineNameEn: 'Panadol', medicineNameAr: 'بنادول', quantityBaseUnits: 20, returnedQuantityBaseUnits: 10, baseUnitNameEn: 'tablet', baseUnitNameAr: 'قرص', date: '2026-12-24', soldAt: '2026-12-24T08:00:00Z',
+    branchId: 'b2', branchName: 'Alexandria', saleId: 's1', saleNumber: 'ALX02-INV-2026-000001', isVoided: false, prescriptionId: 'rx1', prescriptionNumber: 'ALX02-RX-2026-000001',
+  };
+
+  it('shows past medicines on request, with links for those who may open them', async () => {
+    serve();
+    api.on('GET /patients/p1/medication-history', () => ({ body: page([line]) }));
+    openAs('/patients/p1', { permissions: [...reader, 'prescriptions.prescriptions.read'] });
+    const open = await screen.findByRole('button', { name: 'Show the past medicines' });
+    expect(api.sent('GET /patients/p1/medication-history')).toHaveLength(0);
+    await userEvent.click(open);
+    expect(await screen.findByText('10 returned')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: line.prescriptionNumber })).toHaveAttribute('href', '/b/b2/prescriptions/rx1');
+    expect(screen.queryByRole('link', { name: line.saleNumber })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText('Also show voided sales'));
+    await waitFor(() => expect(api.sent('GET /patients/p1/medication-history').at(-1)?.url.searchParams.get('includeVoided')).toBe('true'));
+  });
+
+  it('shows the sales without medicines to whoever may see sales', async () => {
+    serve();
+    api.on('GET /patients/p1/purchase-history', () => ({ body: page([{ id: 's1', saleNumber: line.saleNumber, date: '2026-12-24', branchId: 'b1', branchName: 'Cairo', totalAmount: 20, status: 'PartiallyReturned' }]) }));
+    openAs('/patients/p1', { permissions: ['patients.profiles.read', 'sales.sales.read'] });
+    expect(await screen.findByRole('link', { name: line.saleNumber })).toHaveAttribute('href', '/b/b1/sales/s1');
+    expect(screen.getByText('Partly returned')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /past medicines|prescriptions/ })).not.toBeInTheDocument();
+  });
+});

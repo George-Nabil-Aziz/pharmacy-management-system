@@ -16,8 +16,8 @@ public sealed record PrescriptionQuery(
 public sealed record PrescriptionListItem(
     Guid Id, Guid BranchId, string Number, DateOnly PrescriptionDate, string Status, Guid? PatientId, string? PatientName, string PrescriberName, long ItemCount, long RemainingItemCount);
 
-/// <summary>Lists prescriptions of a branch and of a patient (US-08-09).</summary>
-public sealed class PrescriptionSearch(Db db, IPatientDirectory patients)
+/// <summary>Lists prescriptions of a branch (US-08-09) and of a patient (US-07-11).</summary>
+public sealed class PrescriptionSearch(Db db, IPatientDirectory patients, IMedicalAccessLog accessLog)
 {
     private static readonly Error PatientNotFound = new("PATIENTS.NOT_FOUND", "The patient was not found.", ErrorKind.NotFound);
 
@@ -33,14 +33,25 @@ public sealed class PrescriptionSearch(Db db, IPatientDirectory patients)
     public Task<Result<Page<PrescriptionListItem>>> OfBranchAsync(Actor actor, Guid branchId, PrescriptionQuery query, CancellationToken ct)
         => FindAsync(actor, [.. actor.Branches.Where(b => b.Id == branchId)], query, ct);
 
-    /// <summary>Only from the branches of the user; nothing tells that there are others (FR-08-025).</summary>
-    public async Task<Result<Page<PrescriptionListItem>>> OfPatientAsync(Actor actor, Guid patientId, PrescriptionQuery query, CancellationToken ct)
+    /// <summary>
+    /// Only from the branches of the user; nothing tells that there are others (FR-08-025). All prescriptions of one person are
+    /// medical data, so the answer is logged, also an empty one, and without the entry there is none (FR-07-017, FR-07-018).
+    /// </summary>
+    public async Task<Result<Page<PrescriptionListItem>>> OfPatientAsync(Actor actor, Guid? branchId, string endpoint, Guid patientId, PrescriptionQuery query, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(query);
-        return (await patients.FindAsync(actor.OrganizationId, [patientId], null, ct)).ContainsKey(patientId)
-            ? await FindAsync(actor, actor.Branches, query with { PatientId = patientId }, ct)
-            : Result<Page<PrescriptionListItem>>.Failure(PatientNotFound);
+        if (!(await patients.FindAsync(actor.OrganizationId, [patientId], null, ct)).ContainsKey(patientId))
+        {
+            return Result<Page<PrescriptionListItem>>.Failure(PatientNotFound);
+        }
+
+        var page = await FindAsync(actor, actor.Branches, query with { PatientId = patientId }, ct);
+        return page.IsSuccess
+            ? await db.TransactAsync(async s => await accessLog.TryRecordAsync(s.Transaction!, new MedicalDataAccess(actor.OrganizationId, branchId, patientId, actor.UserId, actor.FullName, endpoint, actor.CorrelationId), ct)
+                ? page
+                : Result<Page<PrescriptionListItem>>.Failure(PrescriptionErrors.AccessLogUnavailable), ct)
+            : page;
     }
 
     private async Task<Result<Page<PrescriptionListItem>>> FindAsync(Actor actor, IReadOnlyList<ActorBranch> branches, PrescriptionQuery query, CancellationToken ct)

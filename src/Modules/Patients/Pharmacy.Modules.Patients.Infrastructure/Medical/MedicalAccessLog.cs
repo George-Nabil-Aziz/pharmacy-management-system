@@ -35,10 +35,9 @@ public sealed partial class MedicalAccessLog(Db db, IBranchDirectory branches, T
     public const string Conditions = "Conditions";
     public const string Notes = "Notes";
     public const string NationalId = "NationalId";
-    private const string Prescriptions = "Prescriptions";
 
     private static readonly string[] Categories =
-        [AllergyStatus, Allergies, Conditions, Notes, "MedicationHistory", Prescriptions, "Timeline", "Acknowledgements", NationalId, "FullExport"];
+        [AllergyStatus, Allergies, Conditions, Notes, MedicalDataCategory.MedicationHistory, MedicalDataCategory.Prescriptions, "Timeline", "Acknowledgements", NationalId, "FullExport"];
 
     private static readonly Error Unavailable = new("PATIENTS.ACCESS_LOG_UNAVAILABLE", "Medical data cannot be shown because the access could not be recorded.", ErrorKind.Unavailable);
 
@@ -68,11 +67,11 @@ public sealed partial class MedicalAccessLog(Db db, IBranchDirectory branches, T
         }
     }
 
-    public async Task<bool> TryRecordAsync(DbTransaction transaction, PrescriptionAccess access, CancellationToken cancellationToken)
+    public async Task<bool> TryRecordAsync(DbTransaction transaction, MedicalDataAccess access, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(access);
         var actor = ActorOf(access.OrganizationId, access.UserId, access.UserName, access.TraceId);
-        return await WriteAsync(DbSession.Join(transaction, cancellationToken), new MedicalAccess(actor, access.BranchId, access.Endpoint), access.PatientId, Prescriptions) is null;
+        return await WriteAsync(DbSession.Join(transaction, cancellationToken), new MedicalAccess(actor, access.BranchId, access.Endpoint), access.PatientId, access.Category) is null;
     }
 
     /// <summary>The user another module works for. Only for the log: it has no permissions.</summary>

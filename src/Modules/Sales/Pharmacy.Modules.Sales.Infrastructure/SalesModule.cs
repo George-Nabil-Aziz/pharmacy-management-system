@@ -35,6 +35,7 @@ public static class SalesModule
             .AddSingleton<SaleCompletion>()
             .AddSingleton<SaleVoiding>()
             .AddSingleton<SaleQueries>()
+            .AddSingleton<PatientHistory>()
             .AddSingleton<ReturnQuotes>()
             .AddSingleton<SalesReturns>()
             .AddSingleton<ReturnInspection>()
@@ -46,5 +47,5 @@ public static class SalesModule
             .AddSingleton<IOpenCashSessionCheck, OpenCashSessionCheck>();
 
     public static IEndpointRouteBuilder MapSalesEndpoints(this IEndpointRouteBuilder app)
-        => app.MapCashSessionEndpoints().MapPosEndpoints().MapSaleEndpoints().MapReturnEndpoints();
+        => app.MapCashSessionEndpoints().MapPosEndpoints().MapSaleEndpoints().MapReturnEndpoints().MapPatientHistoryEndpoints();
 }
