@@ -138,7 +138,6 @@ const PRICE_REFUSALS: Record<string, string> = { 'INVENTORY.SELLING_PRICE_INVALI
  * batch. A price was already checked here, so the server can only mean that the batch has another one, or that the user may not
  * set it.
  */
-
 export function withLines(error: unknown, lines: LineValues[]): unknown {
   if (!(error instanceof ApiError)) return error;
   const fields: Record<string, string[]> = {};
