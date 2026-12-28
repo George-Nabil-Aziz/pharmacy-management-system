@@ -166,10 +166,10 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | FR-03-031 | The system shall return medicine details including composition, barcodes, organization default price, branch overrides for branches the user can access, alternatives count, and storage data, and shall include `LastPurchaseCost` and `LastPurchaseCostAt` only when the caller holds `catalog.costs.read` (fields omitted otherwise). | P0 | BRQ-03, BRQ-01 | US-03-12 |
 | FR-03-032 | The system shall let a user with `catalog.medicines.update` link and unlink alternative medicines (target must be an Active medicine of the same organization, not itself, not already linked, at most 20 per medicine), creating the reverse link as well when `bidirectional = true` (default). | P1 | BRQ-03 | US-03-13 |
 | FR-03-033 | The system shall return equivalence suggestions for a medicine: Active medicines with the same `DosageFormId` and an identical set of (`ActiveIngredientId`, `StrengthValue`, `StrengthUnit`) rows, excluding itself and already-linked alternatives, at most 20, labelled as suggestions for pharmacist review. | P1 | BRQ-03 | US-03-13 |
-| FR-03-034 | The system shall provide a downloadable import template in CSV (UTF-8 with BOM) and XLSX formats containing the columns of §8.6 and one example row. | P1 | BRQ-03 | US-03-14 |
-| FR-03-035 | The system shall accept an import file (CSV UTF-8 or XLSX first worksheet, ≤ 10 MB, ≤ 20,000 data rows) in dry-run mode, validate every row against §9 without changing data, and produce a report with per-row outcome (`Create`, `Update`, `Unchanged`, `Error`), column, error code, and localized message, plus totals per outcome. | P1 | BRQ-03 | US-03-14 |
+| FR-03-034 | The system shall provide a downloadable import template in CSV (UTF-8 with BOM) and XLSX formats containing the columns of §8.6 and one example row. (First release: CSV only, D-21.) | P1 | BRQ-03 | US-03-14 |
+| FR-03-035 | The system shall accept an import file (CSV UTF-8 or XLSX first worksheet, ≤ 10 MB, ≤ 20,000 data rows) in dry-run mode, validate every row against §9 without changing data, and produce a report with per-row outcome (`Create`, `Update`, `Unchanged`, `Error`), column, error code, and localized message, plus totals per outcome. (First release: CSV only, D-21.) | P1 | BRQ-03 | US-03-14 |
 | FR-03-036 | The import shall resolve category (path `Level1 > Level2 > Level3`), manufacturer, active ingredient, dosage form, and tax category by normalized name or code, report unresolved values as row errors unless `createMissingReferenceData = true` (which requires `catalog.reference-data.manage`), and reject price columns without `catalog.prices.update`, cost columns without `catalog.costs.read`, and non-`PrescriptionOnly` classification values without `catalog.medicines.classify` with `CATALOG.IMPORT_COLUMN_NOT_PERMITTED`. | P1 | BRQ-03, BRQ-01 | US-03-14, US-03-15 |
-| FR-03-037 | The system shall commit an import as a background job (one active import per organization, else 409 `CATALOG.IMPORT_IN_PROGRESS`), upserting by `matchBy` = `barcode` or `code`, in mode `AllOrNothing` (default; no change if any row has an error) or `SkipInvalid`, requiring an `Idempotency-Key`, so that re-importing an identical file yields only `Unchanged` rows and no new history, audit, or event rows; reports are retained 30 days. | P1 | BRQ-03 | US-03-15 |
+| FR-03-037 | The system shall commit an import as a background job (one active import per organization, else 409 `CATALOG.IMPORT_IN_PROGRESS`), upserting by `matchBy` = `barcode` or `code` (the other key when the cell of the chosen one is empty), in mode `AllOrNothing` (default; no change if any row has an error) or `SkipInvalid`, requiring an `Idempotency-Key`, so that re-importing an identical file yields only `Unchanged` rows and no new history, audit, or event rows for the medicines; reports are retained 30 days. (Amended 2026-12-27: the import runs within its request and answers 202 with the finished job, D-21.) | P1 | BRQ-03 | US-03-15 |
 | FR-03-038 | The system shall export medicines matching the list filters to CSV or XLSX using template-compatible columns, omit cost columns without `catalog.costs.read`, neutralize cells beginning with `=`, `+`, `-`, `@` by prefixing an apostrophe, return the file directly for ≤ 5,000 rows, and run a background job with a 15-minute pre-signed download link for larger exports. | P1 | BRQ-03 | US-03-16 |
 | FR-03-039 | The system shall generate, on request, an internal EAN-13 barcode for a medicine composed of organization setting `InternalBarcodePrefix` (2 digits, 20–29), a 10-digit organization sequence, and a mod-10 check digit, stored with `Format = Internal`, `Source = Generated`, and guaranteed unique per organization. | P2 | BRQ-03 | US-03-17 |
 | FR-03-040 | The system shall generate a printable PDF of shelf labels for a branch (1–500 medicines, 1–100 copies each, ≤ 2,000 labels) in two templates (38×25 mm and 50×30 mm) showing trade name (en and ar), strength text, dosage form, effective branch pack price, primary barcode (EAN-13 symbology for 13-digit numeric codes, Code 128 otherwise), and print date in the branch time zone. | P2 | BRQ-03, BRQ-13 | US-03-18 |
@@ -280,7 +280,7 @@ All tables follow §6 conventions (UUIDv7 `Id`, `OrganizationId`, audit columns,
 
 **BranchMedicinePrice** (override) — MedicineId, BranchId, PackPrice numeric(19,4), BaseUnitPrice numeric(19,4) nullable; unique (MedicineId, BranchId).
 
-**MedicinePriceHistory** (**new entity**, append-only) — MedicineId, BranchId (null = organization default), ChangeType (`Initial`, `Change`, `OverrideSet`, `OverrideRemoved`; `Import` is added with the import), OldPackPrice, NewPackPrice, OldBaseUnitPrice, NewBaseUnitPrice, Reason varchar(200), ImportJobId nullable, ChangedAt, ChangedBy.
+**MedicinePriceHistory** (**new entity**, append-only) — MedicineId, BranchId (null = organization default), ChangeType (`Initial`, `Change`, `OverrideSet`, `OverrideRemoved`, `Import`), OldPackPrice, NewPackPrice, OldBaseUnitPrice, NewBaseUnitPrice, Reason varchar(200) (of an import: the name of the file), ChangedAt, ChangedBy.
 
 **MedicineAlternative** — MedicineId, AlternativeMedicineId, CreatedAt/By, Note varchar(200); unique (MedicineId, AlternativeMedicineId); check MedicineId ≠ AlternativeMedicineId.
 
@@ -288,7 +288,9 @@ All tables follow §6 conventions (UUIDv7 `Id`, `OrganizationId`, audit columns,
 
 Sequences: `MED-NNNNNN` codes come from `catalog.medicine_code_counters` (one row per organization, no yearly reset), because `org.document_sequences` is per branch and year. The internal barcode sequence is added with US-03-17.
 
-Not built yet: `MedicineAlternative`, `CatalogImportJob`. The normalized names used for uniqueness and search are stored next to the names (`normalized_name_en`, `normalized_name_ar`).
+**CatalogImportJob as built (2026-12-27):** table `catalog.import_jobs` with the file name, options, status (`Completed`, `CompletedWithErrors`, `Failed`), totals and the names that were missing, and `catalog.import_rows` with outcome, errors and changes of each row. An import runs within its request (D-21), so there is no `Queued` or `Running`. The file itself is not stored: everything that is needed of it is in the report.
+
+Not built yet: `MedicineAlternative`. The normalized names used for uniqueness and search are stored next to the names (`normalized_name_en`, `normalized_name_ar`).
 
 **Facade for other modules** (project `Catalog.Contracts`): `ICatalogQueries` (facts, classification, tax rate, composition and effective price of medicines for a branch; lookup by barcode), `IMedicineSearch` (ranked ids for the POS), `IActiveIngredientQueries` (names for allergies), `ICatalogPurchaseCosts` (FR-03-042), `IMedicineStockProbe` (implemented by Inventory; until then a stub that reports no stock).
 
@@ -338,6 +340,16 @@ The default tax category is not a setting: it is the flag `IsDefault` on `TaxCat
 
 `code`, `tradeNameEn`*, `tradeNameAr`, `genericName`, `category`* (path `A > B > C`), `manufacturer`, `dosageForm`* (code or name), `strengthText`, `ingredients` (`Name:Value:Unit;Name:Value:Unit`), `packSize`*, `baseUnitNameEn`*, `baseUnitNameAr`, `allowSplitPack` (`TRUE`/`FALSE`), `prescriptionClass`, `taxCategory` (code), `storageCondition`, `protectFromLight`, `storageInstructionsEn`, `storageInstructionsAr`, `defaultMinStock`, `barcodes` (`;`-separated; digits-only of length 8/12/13/14 treated as `Gtin`; prefix `INT:` forces `Internal`), `sellingPrice`* (pack), `baseUnitPrice`, `lastPurchaseCost` (applied on create only), `descriptionEn`, `descriptionAr`, `status` (`Active`/`Inactive`). `*` = required on create. On update, an empty cell leaves the field unchanged; non-empty `barcodes` are added (existing barcodes are never removed by import); non-empty `ingredients` replace the composition.
 
+As built (2026-12-27):
+
+- A row needs a barcode or a code (`CATALOG.IMPORT_KEY_REQUIRED`). Without a key, a repeated file would add the medicine again.
+- Digits without `INT:` are always a `Gtin`. Digits of another length are an error (`CATALOG.IMPORT_BARCODE_LENGTH`), because a spreadsheet removes zeros at the start and the rest would become a wrong internal code.
+- What a spreadsheet damaged is refused with a reason of its own and never guessed: shortened numbers (`6.22E+12`), dates in `code`, `strengthText`, `barcodes` and numbers, `#####`, `#N/A`, and letters that became question marks. Decimals have a point: `12,50` is an error. A row with more cells than the header is an error.
+- The example of the template has the code `EXAMPLE`, and a row with this code is refused.
+- `createMissingReferenceData` adds categories, manufacturers, ingredients, and dosage forms with an English name (its code is made from the name). It never adds a tax category, which needs a rate. The report lists every name that is new.
+- A new medicine with the name, dosage form and strength of another one, in the catalog or in the file, is an error (FR-03-012) unless `confirmDuplicates = true`. `confirmLargePriceChanges` does the same for FR-03-020.
+- An import needs `catalog.medicines.create` and `catalog.medicines.update` too, and changing `status` needs `catalog.medicines.deactivate`. A medicine in stock keeps its pack size and stays active.
+
 ## 9. Validation Rules
 
 Field-level failures return 400 `COMMON.VALIDATION_FAILED` with per-field codes in `errors`; business-rule failures return the status and top-level code shown.
@@ -370,8 +382,9 @@ Field-level failures return 400 `COMMON.VALIDATION_FAILED` with per-field codes 
 | VR-03-023 | TaxCategory | Code `[A-Z0-9_]{2,20}` unique; RatePercent 0.00–100.00, ≤ 2 decimals | `CATALOG.CODE_INVALID`, `COMMON.OUT_OF_RANGE` |
 | VR-03-024 | Search `q` / `limit` | `q` 1–100 characters; non-exact queries ≥ 2 normalized characters; `limit` 1–50 | `CATALOG.SEARCH_QUERY_TOO_SHORT`, `COMMON.OUT_OF_RANGE` |
 | VR-03-025 | Alternative | Target ≠ source; target Active; not already linked; ≤ 20 per medicine | 422 `CATALOG.ALTERNATIVE_SELF_REFERENCE`, 422 `CATALOG.MEDICINE_INACTIVE`, 409 `CATALOG.ALTERNATIVE_DUPLICATE`, 422 `CATALOG.ALTERNATIVE_LIMIT_EXCEEDED` |
-| VR-03-026 | Import file | `.csv` (UTF-8) or `.xlsx`; ≤ 10 MB; ≤ 20,000 data rows; required header columns present; no unknown columns | 400 `CATALOG.IMPORT_FILE_INVALID`, 413 `CATALOG.IMPORT_FILE_TOO_LARGE`, 422 `CATALOG.IMPORT_TOO_MANY_ROWS` |
-| VR-03-027 | Import row | Key unique within file; matches ≤ 1 medicine; permission-gated columns allowed | `CATALOG.IMPORT_DUPLICATE_KEY_IN_FILE`, `CATALOG.IMPORT_AMBIGUOUS_MATCH`, `CATALOG.IMPORT_COLUMN_NOT_PERMITTED` |
+| VR-03-026 | Import file | `.csv` (UTF-8) or `.xlsx`; ≤ 10 MB; ≤ 20,000 data rows; the columns with `*` in §8.6 and `barcodes` or `code` present; no unknown columns | 400 `CATALOG.IMPORT_FILE_INVALID`, 413 `CATALOG.IMPORT_FILE_TOO_LARGE`, 422 `CATALOG.IMPORT_TOO_MANY_ROWS` |
+| VR-03-027 | Import row | Key unique within file; matches ≤ 1 medicine; permission-gated columns allowed | `CATALOG.IMPORT_DUPLICATE_KEY_IN_FILE`, `CATALOG.IMPORT_AMBIGUOUS_MATCH`, `CATALOG.IMPORT_COLUMN_NOT_PERMITTED`, `CATALOG.IMPORT_KEY_REQUIRED` |
+| VR-03-031 | Import cell | Readable value that a spreadsheet did not damage (§8.6) | `CATALOG.IMPORT_COLUMN_COUNT`, `CATALOG.IMPORT_NUMBER_INVALID`, `CATALOG.IMPORT_DATE_IN_CELL`, `CATALOG.IMPORT_CELL_DAMAGED`, `CATALOG.IMPORT_TEXT_LOST`, `CATALOG.IMPORT_BARCODE_SHORTENED`, `CATALOG.IMPORT_BARCODE_LENGTH`, `CATALOG.IMPORT_INGREDIENTS_INVALID`, `CATALOG.IMPORT_EXAMPLE_ROW` |
 | VR-03-028 | Shelf-label request | 1–500 distinct active medicines; copies 1–100 each; total ≤ 2,000 | 422 `CATALOG.LABEL_LIMIT_EXCEEDED`, 422 `CATALOG.MEDICINE_INACTIVE` |
 | VR-03-029 | Settings | `PriceChangeConfirmThresholdPercent` 1–1000; `InternalBarcodePrefix` `20`–`29` | `COMMON.OUT_OF_RANGE` |
 
@@ -379,7 +392,7 @@ Field-level failures return 400 `COMMON.VALIDATION_FAILED` with per-field codes 
 
 Base path `/api/v1`. Organization from token. Updates of `Medicine`, reference data, and prices require `If-Match`. There is one ETag per medicine, the one of `GET /catalog/medicines/{id}`: every operation on the medicine, its composition, classification, organization price and branch override uses it and renews it. Barcode, status and delete operations and the removal of an override need no `If-Match`.
 
-Alternatives, import, export, shelf labels and generated barcodes are V1 or later and not built.
+Alternatives, export, shelf labels and generated barcodes are V1 or later and not built.
 
 | Method | Path | Purpose | Permission | Idempotency |
 |---|---|---|---|---|
@@ -418,15 +431,16 @@ Alternatives, import, export, shelf labels and generated barcodes are V1 or late
 | POST/PUT | `/catalog/tax-categories[/{id}]` | Create / update (incl. rate) | `settings.organization.manage` | Not required |
 | POST | `/catalog/tax-categories/{id}/deactivate` | Deactivate | `settings.organization.manage` | Not required |
 | POST | `/catalog/tax-categories/{id}/set-default` | Make it the default tax category | `settings.organization.manage` | Not required |
-| GET | `/catalog/imports/template?format=csv\|xlsx` | Template download | `catalog.medicines.import` | N/A |
-| POST | `/catalog/imports` (multipart: file, dryRun, matchBy, mode, createMissingReferenceData, confirmLargePriceChanges) | Start dry run or commit → 202 + job | `catalog.medicines.import` | **Required when `dryRun = false`** |
+| GET | `/catalog/imports/template?format=csv` | Template download | `catalog.medicines.import` | N/A |
+| POST | `/catalog/imports` (multipart: file, dryRun, matchBy, mode, createMissingReferenceData, confirmLargePriceChanges, confirmDuplicates) | Dry run (the default) or commit → 202 + finished job; 60 an hour per user | `catalog.medicines.import` | **Required**, also for a dry run (amended 2026-12-27) |
 | GET | `/catalog/imports/{jobId}` | Job status and totals | `catalog.medicines.import` | N/A |
-| GET | `/catalog/imports/{jobId}/report?format=csv\|xlsx` | Validation/outcome report | `catalog.medicines.import` | N/A |
+| GET | `/catalog/imports/{jobId}/rows?outcome=&page=&pageSize=` | Rows of the report, page by page | `catalog.medicines.import` | N/A |
+| GET | `/catalog/imports/{jobId}/report` | The whole report as a CSV file, with messages in the language of the request | `catalog.medicines.import` | N/A |
 | GET | `/catalog/medicines/export?format=csv\|xlsx&<filters>` | Export (direct ≤ 5,000 rows, else 202 + job) | `catalog.medicines.export` | N/A |
 | GET | `/catalog/exports/{jobId}` | Export job status and pre-signed link | `catalog.medicines.export` | N/A |
 | POST | `/branches/{branchId}/catalog/shelf-labels` | Shelf-label PDF (P2) | `catalog.medicines.read` + branch access | N/A |
 
-Catalog-specific idempotency: import commit is added to the `Idempotency-Key` required list; same key + same request hash replays the original 202 response and job id; same key + different hash → 422 `COMMON.IDEMPOTENCY_KEY_REUSED`.
+Catalog-specific idempotency: import commit is added to the `Idempotency-Key` required list; same key + same request hash replays the original 202 response and job id; same key + different hash → 422 `COMMON.IDEMPOTENCY_KEY_REUSED`. The hash covers the file and the options, not the body as sent, because a browser separates the parts of an upload with another text each time.
 
 ## 11. Authorization Requirements
 
@@ -447,7 +461,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, localized `messa
 |---|---|---|
 | 400 | `COMMON.VALIDATION_FAILED` | One or more field rules in §9 failed |
 | 400 | `COMMON.IDEMPOTENCY_KEY_REQUIRED` | Import commit without `Idempotency-Key` |
-| 400 | `CATALOG.IMPORT_FILE_INVALID` | Unreadable file, wrong type/encoding, missing required or unknown columns |
+| 400 | `CATALOG.IMPORT_FILE_INVALID` | Unreadable file, wrong type/encoding, missing required or unknown columns; `reason` and `column` say what is wrong |
 | 403 | `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` | Missing permission or branch outside assignments |
 | 403 | `CATALOG.CLASSIFY_PERMISSION_REQUIRED` | Non-`PrescriptionOnly` class at create without `catalog.medicines.classify` |
 | 404 | `CATALOG.MEDICINE_NOT_FOUND` | Unknown or other-organization medicine |
@@ -464,14 +478,14 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, localized `messa
 | 409 | `CATALOG.TAX_CATEGORY_IS_DEFAULT` | Deactivating the default tax category |
 | 409 | `CATALOG.BRANCH_PRICE_OVERRIDE_DISABLED` | Override while setting OFF |
 | 409 | `CATALOG.ALTERNATIVE_DUPLICATE` | Link already exists |
-| 409 | `CATALOG.IMPORT_IN_PROGRESS` | Another import job `Queued`/`Running` |
+| 409 | `CATALOG.IMPORT_IN_PROGRESS` | Another import or dry run of the organization is running |
 | 409 | `CATALOG.BARCODE_SEQUENCE_EXHAUSTED` | Internal sequence reached 9,999,999,999 |
 | 412 | `COMMON.CONCURRENCY_CONFLICT` | `If-Match` mismatch |
 | 413 | `CATALOG.IMPORT_FILE_TOO_LARGE` | File > 10 MB |
 | 422 | `CATALOG.BARCODE_LIMIT_EXCEEDED`, `CATALOG.REFERENCE_DATA_INACTIVE`, `CATALOG.CATEGORY_DEPTH_EXCEEDED`, `CATALOG.CATEGORY_CYCLE`, `CATALOG.PRICE_CHANGE_CONFIRMATION_REQUIRED`, `CATALOG.USE_CLASSIFICATION_ENDPOINT`, `CATALOG.MEDICINE_INACTIVE`, `CATALOG.ALTERNATIVE_SELF_REFERENCE`, `CATALOG.ALTERNATIVE_LIMIT_EXCEEDED`, `CATALOG.IMPORT_TOO_MANY_ROWS`, `CATALOG.IMPORT_HAS_ERRORS`, `CATALOG.LABEL_LIMIT_EXCEEDED`, `CATALOG.SEARCH_QUERY_TOO_SHORT`, `COMMON.IDEMPOTENCY_KEY_REUSED` | Business-rule violations |
 | 428 | `COMMON.PRECONDITION_REQUIRED` | Update without `If-Match` |
 
-`CATALOG.IMPORT_HAS_ERRORS` is recorded as the job's failure reason (status `Failed`) for an `AllOrNothing` commit with ≥ 1 row error; it is returned by `GET /catalog/imports/{jobId}`.
+`CATALOG.IMPORT_HAS_ERRORS` is recorded as the job's failure reason (status `Failed`) for an `AllOrNothing` commit with ≥ 1 row error; it is returned by `GET /catalog/imports/{jobId}`. The commit itself answers 422 with this code and the `jobId` of the report (as built 2026-12-27).
 
 ## 13. Edge Cases
 
@@ -498,7 +512,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, localized `messa
 - Hard delete of an unreferenced medicine removes its catalog-owned rows (barcodes, ingredients, prices, price history, alternative links in both directions) in one transaction; the audit log entry (with a JSON snapshot of the deleted medicine) is the only remaining record.
 - Deactivating a medicine linked as an alternative: links remain but inactive alternatives are excluded from POS alternative lists.
 - Category move that would make a grandchild level 4: rejected with `CATALOG.CATEGORY_DEPTH_EXCEEDED`.
-- Import file with BOM, CRLF, or `;` delimiter: BOM and CRLF accepted; delimiter must be `,` (otherwise `CATALOG.IMPORT_FILE_INVALID`).
+- Import file with BOM, CRLF, or `;` delimiter: all accepted. Excel writes `;` when the comma is the decimal separator of the computer (amended 2026-12-27).
 - Import of a row that matches an `Inactive` medicine with `status` empty: the medicine is updated and stays `Inactive`.
 - Tax category rate changed during an open POS cart: the cart re-prices at completion (SPEC-06 re-reads effective data at completion).
 - Goods receipts recorded out of order: an older posting time does not overwrite a newer `LastPurchaseCost` (FR-03-042).
@@ -539,7 +553,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, localized `messa
 | NFR-03-002 | Barcode lookup p95 ≤ 100 ms server time at 100,000 barcodes per organization. |
 | NFR-03-003 | List, detail, price-history, and effective-info endpoints p95 ≤ 500 ms (NFR-G-03). |
 | NFR-03-004 | Catalog writes are visible to search and lookup immediately after the write transaction commits (no asynchronous index; 0 s lag). |
-| NFR-03-005 | Import dry run of 20,000 rows completes in ≤ 60 s and commit in ≤ 180 s; job progress is updated at least every 1,000 rows. |
+| NFR-03-005 | Import dry run of 20,000 rows completes in ≤ 60 s and commit in ≤ 180 s; job progress is updated at least every 1,000 rows. (As built 2026-12-27: 3 s and 36 s within the request, so there is no progress in rows, D-21.) |
 | NFR-03-006 | Export of 50,000 medicines completes in ≤ 60 s. |
 | NFR-03-007 | Shelf-label PDF of 2,000 labels is generated in ≤ 15 s; barcodes print at a module width that the target label template allows, verified by scanning 20 printed samples with a standard 1D scanner (100% read rate). |
 | NFR-03-008 | All catalog UI screens available in Arabic (RTL) and English (LTR); every user-facing error code has `ar` and `en` messages (NFR-G-08 accessibility applies to the POS search component). |
@@ -548,7 +562,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, localized `messa
 ## 17. Security and Privacy Considerations
 
 - Catalog contains no patient data. Cost data is commercially sensitive and gated by `catalog.costs.read`.
-- Import files are uploaded to private object storage (ADR-006), scanned for size/type before parsing, parsed with formula evaluation disabled; XLSX external links and macros are ignored.
+- Import files are checked for size and encoding and are not stored; reading stops after 20,000 rows. Formulas are never evaluated, and the report neutralizes them. (Amended 2026-12-27; object storage and XLSX come with D-21.)
 - Export neutralizes spreadsheet formula injection (FR-03-038).
 - Pre-signed download links expire in 15 minutes and are issued only after authorization.
 - Search queries are not logged in full at Information level (NFR-G-10); length and duration are.

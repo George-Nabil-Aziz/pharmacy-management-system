@@ -14,7 +14,9 @@ In scope: everything in SPEC-03 §3. Out of scope: SPEC-03 §4 (batches, stock, 
 
 MVP: reference data, medicine create/update, ingredient composition, barcode management and GTIN validation, pack/base-unit and split-pack fields, prescription classification, organization and branch pricing with history, Arabic-normalized search at NFR-G-01, list/detail, medicine lifecycle, and the catalog facade/events.
 
-V1: alternatives and import/export. Future: internal barcode generation and shelf labels. No official national drug database is assumed; external catalog sources require licensing approval under REG-09.
+Added to the first release on 2026-12-27: import from a CSV file (US-03-14, US-03-15; RELEASE-PLAN §3).
+
+V1: alternatives and export. Future: internal barcode generation and shelf labels. No official national drug database is assumed; external catalog sources require licensing approval under REG-09.
 
 ## Story List
 
@@ -33,8 +35,8 @@ V1: alternatives and import/export. Future: internal barcode generation and shel
 | [US-03-11](US-03-11-search-medicines.md) | Search medicines in Arabic and English | P0 | L | FR-03-017, FR-03-027, FR-03-028, FR-03-029, FR-03-045 | Yes |
 | [US-03-12](US-03-12-list-and-view-medicines.md) | List, filter, and view medicine details | P0 | M | FR-03-030, FR-03-031, FR-03-045 | Yes |
 | [US-03-13](US-03-13-manage-alternative-medicines.md) | Manage alternative medicines and suggestions | P1 | M | FR-03-032, FR-03-033, FR-03-045 | No |
-| [US-03-14](US-03-14-import-medicines-dry-run.md) | Import medicines: template and dry-run validation | P1 | L | FR-03-034, FR-03-035, FR-03-036, FR-03-045 | No |
-| [US-03-15](US-03-15-import-medicines-commit.md) | Import medicines: idempotent commit | P1 | M | FR-03-036, FR-03-037, FR-03-044, FR-03-045 | No |
+| [US-03-14](US-03-14-import-medicines-dry-run.md) | Import medicines: template and dry-run validation | P1 | L | FR-03-034, FR-03-035, FR-03-036, FR-03-045 | Yes (RELEASE-PLAN §3 override) |
+| [US-03-15](US-03-15-import-medicines-commit.md) | Import medicines: idempotent commit | P1 | M | FR-03-036, FR-03-037, FR-03-044, FR-03-045 | Yes (RELEASE-PLAN §3 override) |
 | [US-03-16](US-03-16-export-medicines.md) | Export medicines | P1 | S | FR-03-038, FR-03-045 | No |
 | [US-03-17](US-03-17-generate-internal-barcode.md) | Generate internal barcode | P2 | S | FR-03-039, FR-03-045 | No |
 | [US-03-18](US-03-18-print-shelf-labels.md) | Print shelf labels | P2 | M | FR-03-040, FR-03-045 | No |
@@ -71,7 +73,7 @@ graph TD
   US09 --> US19
   US19 -.consumed by.-> E04[EPIC-04 / 05 / 06 / 08]
   classDef post fill:#eee,stroke-dasharray:4 3
-  class US13,US14,US15,US16,US17,US18 post
+  class US13,US16,US17,US18 post
 ```
 
 Dashed-border nodes are post-MVP: US-03-13–US-03-16 are V1; US-03-17–US-03-18 are Future.

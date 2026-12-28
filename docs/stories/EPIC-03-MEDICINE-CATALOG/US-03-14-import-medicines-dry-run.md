@@ -68,6 +68,8 @@ Previewing a bounded import prevents accidental bulk changes and provides action
 - **When** they request a template, submit a dry run, or query the job/report
 - **Then** missing permission returns 403 `IDENTITY.PERMISSION_DENIED` and the foreign job returns 404 `CATALOG.IMPORT_JOB_NOT_FOUND`. (amended 2026-12-24: common error codes)
 
+**First release (2026-12-27):** the owner moved this story from V1 into the first release (OWNER-QUESTIONS-OPS P-1). The template and the file are CSV; XLSX is D-21. A dry run is a job too: it runs within its request, needs an `Idempotency-Key` and answers 202 with the finished report. AC3 adds everything except tax categories, which need a rate.
+
 ## Validation Rules
 - File is `.csv` UTF-8 or `.xlsx`, at most 10 MB and 20,000 data rows; headers are required and unknown columns rejected (VR-03-026).
 - Row keys are unique within the file and resolve to at most one medicine; restricted columns require the corresponding permission (VR-03-027).

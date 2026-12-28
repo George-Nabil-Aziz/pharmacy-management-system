@@ -636,7 +636,7 @@ All jobs run in Hangfire (ADR-007) with PostgreSQL storage, except the outbox di
 | `prescriptions.ocr-process` | Prescriptions | On demand (enqueued on attachment upload when OCR enabled) | Call OCR provider; store `OcrExtraction` suggestions (BR-G-14) | Keyed by `(attachment_id, provider, provider_version)`; unique constraint; retries 3× |
 | `identity.token-cleanup` | Identity | Daily 03:30 UTC | Delete expired/revoked refresh tokens > 30 days past expiry, expired password reset tokens, login attempts > 90 days | Deterministic predicate |
 | `platform.file-orphan-cleanup` | Platform | Daily 05:00 UTC | Delete `FileObject`s in `PendingUpload` state > 24 h and their objects | Status-conditional delete |
-| `catalog.import-process` | Catalog | On demand (202) | Validate and import medicine files (SPEC-03) | Import job id; per-row natural key upsert |
+| `catalog.import-cleanup` | Catalog | Daily | Deletes import reports older than 30 days. The import itself runs within its request (DEFERRED-SCOPE D-21) | Deletes by expiry time |
 | `platform.email-send` | Platform | On demand | Send e-mails (invites, reset, alerts) | Message id; provider message id stored; max 5 attempts |
 
 Concurrency limits: Hangfire queues `critical` (outbox-adjacent, seal), `default`, `reports` (max 2 concurrent workers so exports cannot starve OLTP), `ocr` (max 2).
@@ -693,7 +693,7 @@ Import rule (enforced by ESLint boundaries plugin): `app → pages → widgets �
 | `/b/:branchId/inventory/adjustments[/:id]`, `/write-offs[/:id]`, `/stocktakes[/:id]`, `/transfers[/:id]` | Inventory documents | respective `inventory.*` |
 | `/b/:branchId/procurement/purchase-orders[/:id]`, `/receipts[/:id]`, `/supplier-returns[/:id]` | Procurement documents | respective `procurement.*` |
 | `/procurement/suppliers[/:id]`, `/procurement/supplier-invoices[/:id]`, `/procurement/payments` | Org-level procurement | `procurement.*` |
-| `/catalog/medicines[/:id]`, `/catalog/reference-data`, `/catalog/import` | Catalog | `catalog.*` |
+| `/catalog/medicines[/:id]`, `/catalog/medicines/import`, `/catalog/reference-data` | Catalog | `catalog.*` |
 | `/patients[/:id]` | Patients | `patients.profiles.read` |
 | `/b/:branchId/prescriptions[/:id]` | Prescriptions, verification, dispensing | `prescriptions.prescriptions.read` |
 | `/b/:branchId/finance/expenses`, `/finance/cash` | Finance | `finance.*` |

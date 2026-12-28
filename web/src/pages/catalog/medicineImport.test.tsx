@@ -51,7 +51,7 @@ describe('import of medicines', () => {
     expect(rows.map((r) => r.textContent)).toEqual(['2PanadolNew', '3BrufenMED-000007ChangessellingPrice: from 50 to 55.5tradeNameAr: بروفين']);
     expect(within(rows[1]).getByRole('link', { name: 'Brufen' })).toHaveAttribute('href', '/catalog/medicines/m7');
 
-    await userEvent.click(button('Import 1,201 medicines'));
+    await userEvent.click(button('Import the medicines (1,201)'));
     expect(api.sent(POST)).toHaveLength(1);
     expect(screen.getByRole('dialog')).toHaveTextContent('New medicines: 1,200. Medicines that change: 1.');
     await userEvent.click(button('Import now'));
@@ -89,7 +89,7 @@ describe('import of medicines', () => {
     serve([job('p1', true, { create: 2, update: 0, unchanged: 0, error: 1 }), job('d1', false, { create: 2, update: 0, unchanged: 0, error: 1 })]);
     open();
     await choose();
-    await userEvent.click(await screen.findByRole('button', { name: 'Import only the 2 correct medicines' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Import only the correct medicines (2)' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Rows that are left out because of errors: 1.');
     await userEvent.click(button('Import now'));
     expect(await screen.findByText(/^Rows left out because of errors: 1\./)).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe('import of medicines', () => {
     serve([job('p1', true, { create: 1, update: 0, unchanged: 0, error: 0 }), { status: 409, body: { code: 'CATALOG.IMPORT_IN_PROGRESS' } }, job('d1', false, { create: 1, update: 0, unchanged: 0, error: 0 })]);
     open();
     await choose();
-    await userEvent.click(await screen.findByRole('button', { name: 'Import 1 medicines' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Import the medicines (1)' }));
     await userEvent.click(button('Import now'));
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Another import is running');
     await userEvent.click(button('Import now'));
@@ -116,7 +116,7 @@ describe('import of medicines', () => {
     api.on('GET /catalog/imports/p2', () => ({ body: job('p2', false, { create: 0, update: 0, unchanged: 0, error: 1 }, { status: 'Failed' }) }));
     open();
     await choose();
-    await userEvent.click(await screen.findByRole('button', { name: 'Import 1 medicines' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Import the medicines (1)' }));
     await userEvent.click(button('Import now'));
     expect(await screen.findByText('Some rows have errors now, so nothing was imported. See the new report.')).toBeInTheDocument();
     expect(screen.getByText('Nothing has been changed yet.')).toBeInTheDocument();
@@ -130,7 +130,7 @@ describe('import of medicines', () => {
     await choose();
     await screen.findByText('Nothing has been changed yet.');
     await userEvent.click(screen.getByLabelText(/^Add the categories, manufacturers/));
-    expect(await screen.findByRole('button', { name: 'Import 1 medicines' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Import the medicines (1)' })).toBeInTheDocument();
     expect(fieldsOf(api.sent(POST)[1].body)).toMatchObject({ createMissingReferenceData: 'true', dryRun: 'true' });
   });
 

@@ -15,8 +15,8 @@
 <!-- BEGIN:SUMMARY -->
 | Release | Stories | P0 | P1 | P2 | P3 | Estimated effort (ideal dev-days) |
 |---|---|---|---|---|---|---|
-| MVP | 130 | 103 | 27 | 0 | 0 | 294.5 |
-| V1 | 51 | 1 | 46 | 4 | 0 | 135.5 |
+| MVP | 132 | 103 | 29 | 0 | 0 | 301.5 |
+| V1 | 49 | 1 | 44 | 4 | 0 | 128.5 |
 | Future | 42 | 2 | 13 | 17 | 10 | 105.5 |
 
 <!-- END:SUMMARY -->
@@ -32,7 +32,7 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 **MVP definition (safety-first minimum):**
 - **Tenancy and access:** single organization, provisioned by bootstrap command; one branch (D-17). Every table and query carries the organization, and branch authorization is complete; RLS and the cross-organization test suite are deferred (D-02, D-03; amended 2026-12-24).
 - **Identity:** login, refresh rotation with reuse detection, password policy and reset, lockout, system roles, user invitation, activation and deactivation, sessions, POS manager override.
-- **Catalog:** reference data, medicines with barcodes, pack and split-pack, Rx classification, pricing with branch override, Arabic/English search.
+- **Catalog:** reference data, medicines with barcodes, pack and split-pack, Rx classification, pricing with branch override, Arabic/English search, import from a CSV file with preview.
 - **Inventory:**
   - batch ledger with FEFO allocation, override and posting guarantees;
   - opening balances (file import);
@@ -78,6 +78,7 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 | US-01-01 Organization self-signup | MVP | Future (2026-11-11) | One pharmacy provisioned with the bootstrap command (US-02-04); self-signup is a SaaS onboarding feature (DEFERRED-SCOPE D-01) |
 | US-01-09 Manage custom roles | MVP | V1 | Six system roles cover a pilot pharmacy; reduces MVP scope |
 | US-04-16 Reorder settings & low-stock detection | V1 | MVP | US-10-09 (MVP) low-stock notifications depend on it; low-stock alerts are in the owner's MVP expectations |
+| US-03-14, US-03-15 Import medicines | V1 | MVP (2026-12-27) | Owner decision (OWNER-QUESTIONS-OPS P-1): a pharmacy has thousands of medicines to enter before its first stock. CSV files only (DEFERRED-SCOPE D-21) |
 | US-08-15 Controlled medicine register | V1 | MVP | BR-G-22 requires a register entry for every controlled dispensing; without it, controlled medicines could not be sold in MVP |
 | US-10-03 Audit hash chain & verification | V1 | V1 (2026-11-11) | Briefly moved to MVP on 2026-11-10; deferred again for the single-pharmacy scope — the first release keeps a plain append-only audit log (DEFERRED-SCOPE D-11) |
 | US-02-02, US-02-03 Isolation suite, RLS | MVP | Future (2026-11-11) | Needed only with more than one organization (D-02, D-03; ADR-011) |
@@ -127,6 +128,8 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 | EPIC-03 | [US-03-10](../stories/EPIC-03-MEDICINE-CATALOG/US-03-10-deactivate-reactivate-delete-medicine.md) | Deactivate, reactivate, and delete a medicine | P0 | S |
 | EPIC-03 | [US-03-11](../stories/EPIC-03-MEDICINE-CATALOG/US-03-11-search-medicines.md) | Search medicines in Arabic and English | P0 | L |
 | EPIC-03 | [US-03-12](../stories/EPIC-03-MEDICINE-CATALOG/US-03-12-list-and-view-medicines.md) | List, filter, and view medicine details | P0 | M |
+| EPIC-03 | [US-03-14](../stories/EPIC-03-MEDICINE-CATALOG/US-03-14-import-medicines-dry-run.md) | Import medicines: template and dry-run validation | P1 | L |
+| EPIC-03 | [US-03-15](../stories/EPIC-03-MEDICINE-CATALOG/US-03-15-import-medicines-commit.md) | Import medicines: idempotent commit | P1 | M |
 | EPIC-03 | [US-03-19](../stories/EPIC-03-MEDICINE-CATALOG/US-03-19-catalog-facade-and-integration-events.md) | Catalog facade, effective sale info, and integration events | P0 | M |
 | EPIC-04 | [US-04-01](../stories/EPIC-04-BATCH-INVENTORY/US-04-01-batch-model-and-batch-views.md) | Batch model, status derivation, and batch views | P0 | M |
 | EPIC-04 | [US-04-02](../stories/EPIC-04-BATCH-INVENTORY/US-04-02-stock-movement-ledger-posting.md) | Stock movement ledger and posting service | P0 | L |
@@ -234,8 +237,6 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 | EPIC-01 | [US-01-18](../stories/EPIC-01-IDENTITY-ACCESS/US-01-18-enroll-and-authenticate-with-totp.md) | Enroll and authenticate with TOTP | P2 | L |
 | EPIC-01 | [US-01-19](../stories/EPIC-01-IDENTITY-ACCESS/US-01-19-enforce-and-administer-mfa.md) | Enforce and administer MFA | P2 | M |
 | EPIC-03 | [US-03-13](../stories/EPIC-03-MEDICINE-CATALOG/US-03-13-manage-alternative-medicines.md) | Manage alternative medicines and suggestions | P1 | M |
-| EPIC-03 | [US-03-14](../stories/EPIC-03-MEDICINE-CATALOG/US-03-14-import-medicines-dry-run.md) | Import medicines: template and dry-run validation | P1 | L |
-| EPIC-03 | [US-03-15](../stories/EPIC-03-MEDICINE-CATALOG/US-03-15-import-medicines-commit.md) | Import medicines: idempotent commit | P1 | M |
 | EPIC-03 | [US-03-16](../stories/EPIC-03-MEDICINE-CATALOG/US-03-16-export-medicines.md) | Export medicines | P1 | S |
 | EPIC-04 | [US-04-17](../stories/EPIC-04-BATCH-INVENTORY/US-04-17-batch-quarantine-and-recall.md) | Batch quarantine, release, and recall | P1 | M |
 | EPIC-04 | [US-04-23](../stories/EPIC-04-BATCH-INVENTORY/US-04-23-stocktake-creation-and-start.md) | Stocktake creation and start with snapshot | P1 | M |
@@ -291,7 +292,7 @@ V1 is delivered in four increments so value reaches pilot customers early:
 | V1.1 | Procurement completion | Purchase orders, receiving against PO (CS-03), supplier invoices and matching, supplier returns, payments, ledger, aging |
 | V1.2 | Multi-branch operations | Transfers (CS-06), branch deactivation, transfer policy, multi-branch visibility, quarantine/recall, stocktakes |
 | V1.3 | SaaS & security | Platform admin auth and organization administration, support grants, self-signup, custom roles, MFA, API action log, audit export |
-| V1.4 | Reporting, privacy & real-time | Remaining finance reports, projections, background exports, dashboards, patient history/timeline/privacy tools, export/anonymize, SignalR real-time, notification rules, catalog import/export and alternatives |
+| V1.4 | Reporting, privacy & real-time | Remaining finance reports, projections, background exports, dashboards, patient history/timeline/privacy tools, export/anonymize, SignalR real-time, notification rules, catalog export and alternatives |
 
 ## 6. Future scope
 

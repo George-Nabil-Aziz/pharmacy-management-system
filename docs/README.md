@@ -41,7 +41,7 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 |---|---|
 | Specifications | 10 |
 | Epics | 10 |
-| User stories | 223 (MVP 130 · V1 51 · Future 42) |
+| User stories | 223 (MVP 132 · V1 49 · Future 42) |
 | Functional requirements | 509 |
 | Business rules | 35 global + 246 module |
 | Non-functional requirements | 10 global + 114 module |

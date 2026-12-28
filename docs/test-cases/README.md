@@ -1,6 +1,6 @@
 # Test Case Catalog
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-25. One detailed test case per test scenario declared in the user stories. Regenerate after any story change; do not edit by hand.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-27. One detailed test case per test scenario declared in the user stories. Regenerate after any story change; do not edit by hand.
 
 Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEGRATION-TEST-PLAN](../test-plans/INTEGRATION-TEST-PLAN.md) · [SECURITY-TEST-PLAN](../test-plans/SECURITY-TEST-PLAN.md) · [E2E-TEST-PLAN](../test-plans/E2E-TEST-PLAN.md) (journey-level manual/UI cases live there) · [SPEC-STORY-TRACEABILITY](../SPEC-STORY-TRACEABILITY.md)
 
@@ -14,8 +14,8 @@ Related: [MASTER-TEST-STRATEGY](../test-plans/MASTER-TEST-STRATEGY.md) · [INTEG
 | Priority T2 | 297 |
 | Priority T3 | 138 |
 | Release Future | 201 |
-| Release MVP | 785 |
-| Release V1 | 245 |
+| Release MVP | 793 |
+| Release V1 | 237 |
 
 ## Test cases touching deferred items
 

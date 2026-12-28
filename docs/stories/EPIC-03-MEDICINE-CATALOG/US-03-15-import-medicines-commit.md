@@ -69,6 +69,8 @@ Atomic or explicitly partial imports provide reliable bulk maintenance with a re
 - **When** they submit or query the request
 - **Then** key reuse returns 422 `COMMON.IDEMPOTENCY_KEY_REUSED`, missing permission returns 403, and the foreign job returns 404 without disclosure.
 
+**First release (2026-12-27):** the owner moved this story from V1 into the first release (OWNER-QUESTIONS-OPS P-1). The import runs within its request, in one transaction, and the 202 answer has the finished job; a persistent background job with progress is D-21, because 20,000 rows take 36 of the 180 seconds that NFR-03-005 allows. A failed `AllOrNothing` import answers 422 with the `jobId` of its report.
+
 ## Validation Rules
 - Import files and row constraints follow VR-03-026 and VR-03-027.
 - Commit requires `Idempotency-Key`; `AllOrNothing` is the default mode.

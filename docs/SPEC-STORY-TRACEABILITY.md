@@ -1,6 +1,6 @@
 # Specification ↔ Story Traceability Matrix
 
-> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-12-24. Do not edit by hand — edit the specs/stories and regenerate.
+> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-12-27. Do not edit by hand — edit the specs/stories and regenerate.
 
 Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specification → User Story → Acceptance Criteria → Test Scenario (TS)**.
 
@@ -11,7 +11,7 @@ Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specific
 | Specifications | 10 |
 | Epics | 10 |
 | User stories | 223 |
-| MVP stories | 130 |
+| MVP stories | 132 |
 | Functional requirements | 509 |
 | Module business rules | 246 |
 | Module NFRs | 114 |
@@ -695,8 +695,8 @@ Chain: **Business Requirement (BRQ) → Functional Requirement (FR) → Specific
 | [US-03-11](stories/EPIC-03-MEDICINE-CATALOG/US-03-11-search-medicines.md) | P0 | Yes | FR-03-017, FR-03-027, FR-03-028, FR-03-029, FR-03-045 | AC1→066; AC2→067; AC3→068; AC4→069 |
 | [US-03-12](stories/EPIC-03-MEDICINE-CATALOG/US-03-12-list-and-view-medicines.md) | P0 | Yes | FR-03-030, FR-03-031, FR-03-045 | AC1→070; AC2→071; AC3→072; AC4→073 |
 | [US-03-13](stories/EPIC-03-MEDICINE-CATALOG/US-03-13-manage-alternative-medicines.md) | P1 |  | FR-03-032, FR-03-033, FR-03-045 | AC1→074; AC2→075; AC3→076; AC4→077 |
-| [US-03-14](stories/EPIC-03-MEDICINE-CATALOG/US-03-14-import-medicines-dry-run.md) | P1 |  | FR-03-034, FR-03-035, FR-03-036, FR-03-045 | AC1→078; AC2→079; AC3→080; AC4→081 |
-| [US-03-15](stories/EPIC-03-MEDICINE-CATALOG/US-03-15-import-medicines-commit.md) | P1 |  | FR-03-036, FR-03-037, FR-03-044, FR-03-045 | AC1→082; AC2→083; AC3→084; AC4→085 |
+| [US-03-14](stories/EPIC-03-MEDICINE-CATALOG/US-03-14-import-medicines-dry-run.md) | P1 | Yes | FR-03-034, FR-03-035, FR-03-036, FR-03-045 | AC1→078; AC2→079; AC3→080; AC4→081 |
+| [US-03-15](stories/EPIC-03-MEDICINE-CATALOG/US-03-15-import-medicines-commit.md) | P1 | Yes | FR-03-036, FR-03-037, FR-03-044, FR-03-045 | AC1→082; AC2→083; AC3→084; AC4→085 |
 | [US-03-16](stories/EPIC-03-MEDICINE-CATALOG/US-03-16-export-medicines.md) | P1 |  | FR-03-038, FR-03-045 | AC1→086; AC2→087; AC3→088; AC4→089 |
 | [US-03-17](stories/EPIC-03-MEDICINE-CATALOG/US-03-17-generate-internal-barcode.md) | P2 |  | FR-03-039, FR-03-045 | AC1→090; AC2→091; AC3→092; AC4→093 |
 | [US-03-18](stories/EPIC-03-MEDICINE-CATALOG/US-03-18-print-shelf-labels.md) | P2 |  | FR-03-040, FR-03-045 | AC1→094; AC2→095; AC3→096; AC4→097 |

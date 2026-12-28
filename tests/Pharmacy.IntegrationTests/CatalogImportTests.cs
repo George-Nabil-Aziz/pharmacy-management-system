@@ -406,14 +406,21 @@ public sealed class CatalogImportTests(TestPharmacy pharmacy, Xunit.Abstractions
         factory.StartServer();
         using var client = factory.CreateClient();
         var session = await pharmacy.ScalarAsync<Guid>("SELECT id FROM identity.sessions WHERE user_id = @u LIMIT 1", ("u", pharmacy.OwnerId));
-        using var request = new HttpRequestMessage(HttpMethod.Post, Imports) { Content = new MultipartFormDataContent { { new ByteArrayContent(new byte[31_000_000]), "file", "a.csv" } } };
-        request.Headers.Authorization = new("Bearer", factory.Services.GetRequiredService<Pharmacy.Modules.Identity.Infrastructure.TokenService>().CreateAccessToken(pharmacy.OwnerId, pharmacy.OrganizationId, session));
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
-        request.Headers.ExpectContinue = true;
+        var token = factory.Services.GetRequiredService<Pharmacy.Modules.Identity.Infrastructure.TokenService>().CreateAccessToken(pharmacy.OwnerId, pharmacy.OrganizationId, session);
 
-        var refused = await TestUser.ReadAsync(await client.SendAsync(request));
+        // Only the head of the request: an HTTP client that is still sending the file may lose the answer when the server closes the connection.
+        using var connection = new System.Net.Sockets.TcpClient();
+        await connection.ConnectAsync(client.BaseAddress!.Host, client.BaseAddress.Port);
+        await using var stream = connection.GetStream();
+        await stream.WriteAsync(Encoding.ASCII.GetBytes($"POST {Imports} HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer {token}\r\nIdempotency-Key: {Guid.NewGuid()}\r\nContent-Type: multipart/form-data; boundary=x\r\nContent-Length: 31000000\r\nConnection: close\r\n\r\n"));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var (answer, buffer) = (new StringBuilder(), new byte[4096]);
+        while (!answer.ToString().Contains('}', StringComparison.Ordinal) && await stream.ReadAsync(buffer, timeout.Token) is > 0 and var read)
+        {
+            answer.Append(Encoding.UTF8.GetString(buffer, 0, read));
+        }
 
-        (refused.Status, refused.Code).Should().Be((413, "COMMON.PAYLOAD_TOO_LARGE"), refused.Text);
+        answer.ToString().Should().StartWith("HTTP/1.1 413").And.Contain("COMMON.PAYLOAD_TOO_LARGE");
     }
 
     [Fact] // US-03-15-AC1: the report is kept for 30 days

@@ -6,7 +6,7 @@
 
 > **As built (2026-12-24):** how the code is really written is in [IMPLEMENTATION-CONVENTIONS.md](../../IMPLEMENTATION-CONVENTIONS.md) and SYSTEM-ARCHITECTURE §0. Where the task tables name a mechanism that ADR-011 removed (RLS, Testcontainers, Hangfire, MinIO, outbox, OpenAPI client), the simpler one is what the task delivers.
 
-**Goal:** Deliver the MVP (130 stories, RELEASE-PLAN §4) and then V1 as small, ordered, independently testable tasks.
+**Goal:** Deliver the MVP (132 stories, RELEASE-PLAN §4) and then V1 as small, ordered, independently testable tasks.
 
 **Architecture:** ASP.NET Core .NET 10 modular monolith with Clean Architecture modules; PostgreSQL 17 or later, without row-level security (D-02); React + TypeScript frontend. Details are in `docs/architecture/*` and ADR-001…ADR-010.
 
@@ -39,7 +39,7 @@ Updated 2026-12-27. Which acceptance criteria have a test is measured by `node s
 |---|---|---|
 | 0 | T-0.1 to T-0.15 | — |
 | 1 | T-1.1 to T-1.5, T-1.7 to T-1.13, E2E-01, E2E-02 | — |
-| 2 | T-2.1 to T-2.7 | — |
+| 2 | T-2.1 to T-2.8, E2E-27 | — |
 | 3 | T-3.1 to T-3.10 with all screens (stock levels, stock card, batches, reorder levels, reconciliation, opening balances, adjustments, write-offs), E2E-13, E2E-26 | — |
 | 4 | T-4.1 to T-4.4 | — |
 | 5 | T-5.1 to T-5.10 with all screens and journeys (E2E-05 to E2E-10, E2E-14, E2E-C1, E2E-C2) | — |
@@ -111,6 +111,7 @@ A task is sized to 1–5 developer-days and ends with an independently testable 
 | T-2.5 | Search (Arabic/English normalization, trigram) | US-03-11, US-03-12 | T-2.2 | Catalog + pg_trgm indexes | PT-01 baseline (TS-03-068) | p95 ≤ 300 ms at 50k medicines |
 | T-2.6 | Deactivate/reactivate; catalog facade & events | US-03-10, US-03-19 | T-2.2 | `ICatalogQueries`, integration events | Contract tests | ACs pass |
 | T-2.7 | Catalog UI | (UI) | T-2.1…T-2.6 | `web/src/features/catalog` | E2E-03 | Journey passes |
+| T-2.8 | Import of medicines from a file (from V1, 2026-12-27) | US-03-14, US-03-15 | T-2.7, T-3.6 | Catalog, `CsvUpload`, page `/catalog/medicines/import` | TS-03-078 to TS-03-085, 20,000 rows (NFR-03-005) | E2E-27 passes |
 
 ## Phase 3 — Batch & inventory
 

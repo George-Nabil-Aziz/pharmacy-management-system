@@ -207,7 +207,7 @@ The required operations are the union of DOCUMENTATION-CONVENTIONS §7 and expli
 | Module | Operations requiring `Idempotency-Key` |
 |---|---|
 | SPEC-02 Organization | `POST /api/v1/platform/organizations` provisioning. |
-| SPEC-03 Catalog | `POST /api/v1/catalog/imports` when `dryRun=false`. |
+| SPEC-03 Catalog | `POST /api/v1/catalog/imports`, also for a dry run. |
 | SPEC-04 Inventory | Recall; opening-balance posting; adjustment submit/post and approval; write-off submit/post and approval; transfer approval, dispatch, and receipt; stocktake posting/approval. Use the exact action endpoints and state transitions defined in SPEC-04. |
 | SPEC-05 Procurement | Goods-receipt posting and reversal; supplier-invoice posting and cancellation; supplier-return posting; supplier-payment creation, allocation, and reversal; supplier opening balance. |
 | SPEC-06 Sales / SPEC-08 dispensing | Cash-session opening, cash movement, close and force-close; sale completion; sale void; return creation, approval/rejection and disposition; sale/return print recording; any dispensing performed through sale completion. |
@@ -261,7 +261,7 @@ Use the private S3-compatible storage abstraction in ADR-006 (MinIO locally/on-p
 
 ## 13. Long-running commands and exports
 
-Return `202 Accepted` for work that exceeds the interactive budget or is explicitly asynchronous (large report/catalog imports and exports, audit exports, patient exports, projection rebuilds, on-demand chain verification). Include a stable job/export resource URI and status such as `Queued`, `Running`, `Succeeded`, or `Failed`; expose progress/result/failure code only to an authorized caller.
+Return `202 Accepted` for work that exceeds the interactive budget or is explicitly asynchronous (large report/catalog imports and exports, audit exports, patient exports, projection rebuilds, on-demand chain verification). Include a stable job/export resource URI and status such as `Queued`, `Running`, `Succeeded`, or `Failed`; expose progress/result/failure code only to an authorized caller. The import of medicines answers 202 with the finished job, because it runs within its request (DEFERRED-SCOPE D-21).
 
 The client polls the status resource with bounded backoff. On completion, notify through SignalR as a hint and require a subsequent authorized REST read/download. Re-check the requester's authorization at job execution and download time. Store generated files privately and return a pre-signed URL only after authorization. Synchronous report responses must honor SPEC-09's range/row limits.
 
@@ -337,7 +337,7 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 | GET, POST, PUT, PATCH, DELETE | `/api/v1/catalog/medicines[/{id}[/{ingredients,barcodes,price,classification,alternatives,...}]]` | `catalog.medicines.*`, `catalog.prices.update` | Key not required; `If-Match` on mutable resources |
 | GET, POST, PUT, DELETE | `/api/v1/catalog/{categories,manufacturers,active-ingredients,dosage-forms,tax-categories}[/{id}]` | `catalog.reference-data.manage`, `settings.organization.manage` | No; `If-Match` where the spec requires |
 | GET, PUT, DELETE | `/api/v1/branches/{branchId}/catalog/medicines/{id}/...` | `catalog.medicines.read`, `catalog.prices.update` + branch access | No; `If-Match` on update |
-| POST | `/api/v1/catalog/imports` | `catalog.medicines.import` | **Yes when `dryRun=false`** |
+| POST | `/api/v1/catalog/imports` | `catalog.medicines.import` | **Yes** |
 | GET | `/api/v1/catalog/{imports,exports}/...`, `/api/v1/catalog/medicines/export` | `catalog.medicines.import/export` | No |
 
 ### SPEC-04 — Batch & Inventory

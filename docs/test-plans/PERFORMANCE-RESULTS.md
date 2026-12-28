@@ -17,6 +17,15 @@
 
 With the default settings of PostgreSQL, PT-11 missed its limit in every run (section 4). When other programs used all processors, single other limits were missed too. The sections below describe those earlier, disturbed runs. Gate G9 still needs one run on the server of the pharmacy.
 
+**Import of medicines (NFR-03-005), measured on 2026-12-27** by `CatalogImportPerformanceTests` through the API of the test host (Debug build), with a file of 20,000 rows, 700 ingredients and 300 manufacturers, while other programs kept the computer busy:
+
+| Step | Limit | Time |
+|---|---|---|
+| Preview | 60 s | 3 s |
+| Import of 20,000 new medicines | 180 s | 36 s |
+| The same file again, nothing changes | 180 s | 3 s |
+| Another pack size for all 20,000 | 180 s | 26 s |
+
 ## 1. How to repeat it
 
 ```powershell

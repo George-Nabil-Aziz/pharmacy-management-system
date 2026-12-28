@@ -1,6 +1,6 @@
 # Test Cases — EPIC-03 Medicine Catalog
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-25 from the story files in `docs/stories/EPIC-03-MEDICINE-CATALOG/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-27 from the story files in `docs/stories/EPIC-03-MEDICINE-CATALOG/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -85,14 +85,14 @@
 | TS-03-075 | Self, inactive, duplicate, and 20-link boundary failures | Integration | T2 | V1 | US-03-13-AC2 |
 | TS-03-076 | Suggestions match dosage form and full ingredient composition | Integration | T2 | V1 | US-03-13-AC3 |
 | TS-03-077 | Missing permission returns 403 and foreign target returns 404 (CS-08) | Integration | T1 | V1 | US-03-13-AC4 |
-| TS-03-078 | CSV and XLSX templates have supported headers, sample, and UTF-8 BOM | Integration | T2 | V1 | US-03-14-AC1 |
-| TS-03-079 | Dry-run reports all row outcomes and leaves catalog unchanged | Integration | T2 | V1 | US-03-14-AC2 |
-| TS-03-080 | Reference resolution and price/cost/classification permission gates | Integration | T2 | V1 | US-03-14-AC3 |
-| TS-03-081 | Missing permission returns 403 and foreign job returns 404 (CS-08) | Integration | T1 | V1 | US-03-14-AC4 |
-| TS-03-082 | Valid commit returns 202 and job status/report remain available for 30 days | Integration | T2 | V1 | US-03-15-AC1 |
-| TS-03-083 | AllOrNothing rollback and SkipInvalid valid-row commit behavior | Integration | T2 | V1 | US-03-15-AC2 |
-| TS-03-084 | Same idempotency key/request replays one job; identical data causes no duplicate side effects (CS-11) | Concurrency | T1 | V1 | US-03-15-AC3 |
-| TS-03-085 | Key hash conflict 422, missing permission 403, foreign job 404 | Integration | T2 | V1 | US-03-15-AC4 |
+| TS-03-078 | CSV and XLSX templates have supported headers, sample, and UTF-8 BOM | Integration | T2 | MVP | US-03-14-AC1 |
+| TS-03-079 | Dry-run reports all row outcomes and leaves catalog unchanged | Integration | T2 | MVP | US-03-14-AC2 |
+| TS-03-080 | Reference resolution and price/cost/classification permission gates | Integration | T2 | MVP | US-03-14-AC3 |
+| TS-03-081 | Missing permission returns 403 and foreign job returns 404 (CS-08) | Integration | T1 | MVP | US-03-14-AC4 |
+| TS-03-082 | Valid commit returns 202 and job status/report remain available for 30 days | Integration | T2 | MVP | US-03-15-AC1 |
+| TS-03-083 | AllOrNothing rollback and SkipInvalid valid-row commit behavior | Integration | T2 | MVP | US-03-15-AC2 |
+| TS-03-084 | Same idempotency key/request replays one job; identical data causes no duplicate side effects (CS-11) | Concurrency | T1 | MVP | US-03-15-AC3 |
+| TS-03-085 | Key hash conflict 422, missing permission 403, foreign job 404 | Integration | T2 | MVP | US-03-15-AC4 |
 | TS-03-086 | CSV/XLSX direct export with filters at 5,000 rows | Integration | T2 | V1 | US-03-16-AC1 |
 | TS-03-087 | 5,001-row export returns job and a 15-minute signed link | Integration | T2 | V1 | US-03-16-AC2 |
 | TS-03-088 | Cost permission omission and formula-leading cell neutralization | Integration | T2 | V1 | US-03-16-AC3 |
@@ -2355,7 +2355,7 @@
 | Story | [US-03-14](../stories/EPIC-03-MEDICINE-CATALOG/US-03-14-import-medicines-dry-run.md) — Import medicines: template and dry-run validation |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | MVP |
 | Covers | US-03-14-AC1 |
 | Requirements | FR-03-034, FR-03-035, FR-03-036, FR-03-045 |
 
@@ -2384,7 +2384,7 @@
 | Story | [US-03-14](../stories/EPIC-03-MEDICINE-CATALOG/US-03-14-import-medicines-dry-run.md) — Import medicines: template and dry-run validation |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | MVP |
 | Covers | US-03-14-AC2 |
 | Requirements | FR-03-034, FR-03-035, FR-03-036, FR-03-045 |
 
@@ -2413,7 +2413,7 @@
 | Story | [US-03-14](../stories/EPIC-03-MEDICINE-CATALOG/US-03-14-import-medicines-dry-run.md) — Import medicines: template and dry-run validation |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | MVP |
 | Covers | US-03-14-AC3 |
 | Requirements | FR-03-034, FR-03-035, FR-03-036, FR-03-045 |
 
@@ -2442,7 +2442,7 @@
 | Story | [US-03-14](../stories/EPIC-03-MEDICINE-CATALOG/US-03-14-import-medicines-dry-run.md) — Import medicines: template and dry-run validation |
 | Type / Execution | Integration / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | MVP |
 | Covers | US-03-14-AC4 |
 | Critical scenario | CS-08 |
 | Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
@@ -2475,7 +2475,7 @@
 | Story | [US-03-15](../stories/EPIC-03-MEDICINE-CATALOG/US-03-15-import-medicines-commit.md) — Import medicines: idempotent commit |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | MVP |
 | Covers | US-03-15-AC1 |
 | Requirements | FR-03-036, FR-03-037, FR-03-044, FR-03-045 |
 
@@ -2504,7 +2504,7 @@
 | Story | [US-03-15](../stories/EPIC-03-MEDICINE-CATALOG/US-03-15-import-medicines-commit.md) — Import medicines: idempotent commit |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | MVP |
 | Covers | US-03-15-AC2 |
 | Requirements | FR-03-036, FR-03-037, FR-03-044, FR-03-045 |
 
@@ -2533,7 +2533,7 @@
 | Story | [US-03-15](../stories/EPIC-03-MEDICINE-CATALOG/US-03-15-import-medicines-commit.md) — Import medicines: idempotent commit |
 | Type / Execution | Concurrency / Automated |
 | Priority | T1 (story P1) |
-| Release | V1 |
+| Release | MVP |
 | Covers | US-03-15-AC3 |
 | Critical scenario | CS-11 |
 | Requirements | FR-03-036, FR-03-037, FR-03-044, FR-03-045 |
@@ -2563,7 +2563,7 @@
 | Story | [US-03-15](../stories/EPIC-03-MEDICINE-CATALOG/US-03-15-import-medicines-commit.md) — Import medicines: idempotent commit |
 | Type / Execution | Integration / Automated |
 | Priority | T2 (story P1) |
-| Release | V1 |
+| Release | MVP |
 | Covers | US-03-15-AC4 |
 | Deferred scope | D-03 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-03-036, FR-03-037, FR-03-044, FR-03-045 |

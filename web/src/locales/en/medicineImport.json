@@ -114,8 +114,8 @@
     "codeDuplicate": "Another medicine has this code. If the row means that medicine, choose above to recognise medicines by their code."
   },
   "import": {
-    "all": "Import {{total}} medicines",
-    "withoutErrors": "Import only the {{total}} correct medicines",
+    "all": "Import the medicines ({{total}})",
+    "withoutErrors": "Import only the correct medicines ({{total}})",
     "title": "Import the medicines?",
     "question": "New medicines: {{create}}. Medicines that change: {{update}}.",
     "skipped": "Rows that are left out because of errors: {{total}}.",

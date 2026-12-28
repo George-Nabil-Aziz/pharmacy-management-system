@@ -43,6 +43,7 @@
 | E2E-18 | Branch isolation in UI: cashier of branch A cannot open branch B pages (deep link shows 403 page); other organization's sale URL shows 404 page | Cashier | US-02-10, US-01-10 | CS-07, CS-08 |
 | E2E-19 | Audit search shows the void, the override, and the adjustment from previous journeys | Owner | US-10-04 | — |
 | E2E-26 | Stock levels, stock card with its file, correction and own price of a batch, reorder levels by hand and from a file, low stock, reconciliation on demand; each page fits a screen of 375 px | Cashier, Inventory staff, Manager, Owner | US-04-01, US-04-07, US-04-08, US-04-14, US-04-16, US-04-18 | — |
+| E2E-27 | A new pharmacy imports its medicines at 375 px (errors with rows, preview, confirmation, the same file again), then their first stock, and a cashier finds one at the point of sale with another Arabic spelling | Owner, Cashier | US-03-14, US-03-15, US-04-10, US-03-11 | CS-11 |
 
 ### 2.2 V1 journeys
 

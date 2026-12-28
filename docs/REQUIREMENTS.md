@@ -1,6 +1,6 @@
 # Requirements Catalog
 
-> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-12-24 from the specification files. The specifications are the source of truth; edit them and regenerate.
+> **Generated** by `node scripts/docs/docs-check.mjs --write` on 2026-12-27 from the specification files. The specifications are the source of truth; edit them and regenerate.
 
 This catalog consolidates the business requirements (BRQ), global business rules (BR-G), global non-functional requirements (NFR-G) and every functional requirement (FR) of SPEC-01 … SPEC-10. Definitions of BRQ, BR-G and NFR-G live in [DOCUMENTATION-CONVENTIONS.md](DOCUMENTATION-CONVENTIONS.md) §3, §4 and §7.1.
 
@@ -22,6 +22,23 @@ This catalog consolidates the business requirements (BRQ), global business rules
 
 ## 2. Business requirements
 
+| ID | Business requirement |
+|---|---|
+| BRQ-01 | Secure, role- and permission-based access with individual accountability. |
+| BRQ-02 | Support one or many organizations, each with one or many branches, with strict data isolation. |
+| BRQ-03 | Maintain an accurate, searchable medicine catalog. |
+| BRQ-04 | Track inventory at batch level per branch with expiry awareness and full movement traceability. |
+| BRQ-05 | Prevent sale of expired stock, prevent overselling, and keep stock consistent under concurrency and failure. |
+| BRQ-06 | Organize procurement: suppliers, purchase orders, receiving, supplier invoices, returns, payments, balances. |
+| BRQ-07 | Fast, reliable POS sales with payments, discounts, taxes, invoices, voids, and returns. |
+| BRQ-08 | Maintain patient profiles and history with data minimization and privacy controls. |
+| BRQ-09 | Register prescriptions and record traceable (including partial) dispensing under pharmacist verification. |
+| BRQ-10 | Provide accurate financial and operational reporting that distinguishes revenue, profit, cash flow, and inventory valuation. |
+| BRQ-11 | Proactively alert users to low stock, near-expiry stock, and operational events. |
+| BRQ-12 | Make every sensitive operation auditable and tamper-evident. |
+| BRQ-13 | Provide Arabic and English UIs (RTL/LTR), locale-aware formats, and light/dark/system themes. |
+| BRQ-14 | Operate reliably in production: monitoring, backup, restore, and recoverability. |
+| BRQ-15 | Be configurable for Egyptian regulatory and tax requirements once validated by qualified professionals. |
 
 ## 3. Functional requirements by specification
 
@@ -217,10 +234,10 @@ This catalog consolidates the business requirements (BRQ), global business rules
 | FR-03-031 | The system shall return medicine details including composition, barcodes, organization default price, branch overrides for branches the user can access, alternatives count, and storage data, and shall include `LastPurchaseCost` and `LastPurchaseCostAt` only when the caller holds `catalog.costs.read` (fields omitted otherwise). | P0 | BRQ-03, BRQ-01 | US-03-12 |
 | FR-03-032 | The system shall let a user with `catalog.medicines.update` link and unlink alternative medicines (target must be an Active medicine of the same organization, not itself, not already linked, at most 20 per medicine), creating the reverse link as well when `bidirectional = true` (default). | P1 | BRQ-03 | US-03-13 |
 | FR-03-033 | The system shall return equivalence suggestions for a medicine: Active medicines with the same `DosageFormId` and an identical set of (`ActiveIngredientId`, `StrengthValue`, `StrengthUnit`) rows, excluding itself and already-linked alternatives, at most 20, labelled as suggestions for pharmacist review. | P1 | BRQ-03 | US-03-13 |
-| FR-03-034 | The system shall provide a downloadable import template in CSV (UTF-8 with BOM) and XLSX formats containing the columns of §8.6 and one example row. | P1 | BRQ-03 | US-03-14 |
-| FR-03-035 | The system shall accept an import file (CSV UTF-8 or XLSX first worksheet, ≤ 10 MB, ≤ 20,000 data rows) in dry-run mode, validate every row against §9 without changing data, and produce a report with per-row outcome (`Create`, `Update`, `Unchanged`, `Error`), column, error code, and localized message, plus totals per outcome. | P1 | BRQ-03 | US-03-14 |
+| FR-03-034 | The system shall provide a downloadable import template in CSV (UTF-8 with BOM) and XLSX formats containing the columns of §8.6 and one example row. (First release: CSV only, D-21.) | P1 | BRQ-03 | US-03-14 |
+| FR-03-035 | The system shall accept an import file (CSV UTF-8 or XLSX first worksheet, ≤ 10 MB, ≤ 20,000 data rows) in dry-run mode, validate every row against §9 without changing data, and produce a report with per-row outcome (`Create`, `Update`, `Unchanged`, `Error`), column, error code, and localized message, plus totals per outcome. (First release: CSV only, D-21.) | P1 | BRQ-03 | US-03-14 |
 | FR-03-036 | The import shall resolve category (path `Level1 > Level2 > Level3`), manufacturer, active ingredient, dosage form, and tax category by normalized name or code, report unresolved values as row errors unless `createMissingReferenceData = true` (which requires `catalog.reference-data.manage`), and reject price columns without `catalog.prices.update`, cost columns without `catalog.costs.read`, and non-`PrescriptionOnly` classification values without `catalog.medicines.classify` with `CATALOG.IMPORT_COLUMN_NOT_PERMITTED`. | P1 | BRQ-03, BRQ-01 | US-03-14, US-03-15 |
-| FR-03-037 | The system shall commit an import as a background job (one active import per organization, else 409 `CATALOG.IMPORT_IN_PROGRESS`), upserting by `matchBy` = `barcode` or `code`, in mode `AllOrNothing` (default; no change if any row has an error) or `SkipInvalid`, requiring an `Idempotency-Key`, so that re-importing an identical file yields only `Unchanged` rows and no new history, audit, or event rows; reports are retained 30 days. | P1 | BRQ-03 | US-03-15 |
+| FR-03-037 | The system shall commit an import as a background job (one active import per organization, else 409 `CATALOG.IMPORT_IN_PROGRESS`), upserting by `matchBy` = `barcode` or `code` (the other key when the cell of the chosen one is empty), in mode `AllOrNothing` (default; no change if any row has an error) or `SkipInvalid`, requiring an `Idempotency-Key`, so that re-importing an identical file yields only `Unchanged` rows and no new history, audit, or event rows for the medicines; reports are retained 30 days. (Amended 2026-12-27: the import runs within its request and answers 202 with the finished job, D-21.) | P1 | BRQ-03 | US-03-15 |
 | FR-03-038 | The system shall export medicines matching the list filters to CSV or XLSX using template-compatible columns, omit cost columns without `catalog.costs.read`, neutralize cells beginning with `=`, `+`, `-`, `@` by prefixing an apostrophe, return the file directly for ≤ 5,000 rows, and run a background job with a 15-minute pre-signed download link for larger exports. | P1 | BRQ-03 | US-03-16 |
 | FR-03-039 | The system shall generate, on request, an internal EAN-13 barcode for a medicine composed of organization setting `InternalBarcodePrefix` (2 digits, 20–29), a 10-digit organization sequence, and a mod-10 check digit, stored with `Format = Internal`, `Source = Generated`, and guaranteed unique per organization. | P2 | BRQ-03 | US-03-17 |
 | FR-03-040 | The system shall generate a printable PDF of shelf labels for a branch (1–500 medicines, 1–100 copies each, ≤ 2,000 labels) in two templates (38×25 mm and 50×30 mm) showing trade name (en and ar), strength text, dosage form, effective branch pack price, primary barcode (EAN-13 symbology for 13-digit numeric codes, Code 128 otherwise), and print date in the branch time zone. | P2 | BRQ-03, BRQ-13 | US-03-18 |
