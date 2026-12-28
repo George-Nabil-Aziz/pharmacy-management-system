@@ -38,7 +38,10 @@ public sealed class BatchStock(BatchFacts facts, int onHand, int reserved, long 
 
     public int OnHand { get; private set; } = onHand;
 
-    public int Reserved { get; } = reserved;
+    public int Reserved { get; private set; } = reserved;
+
+    /// <summary>The reservation in the database, to write only what changed.</summary>
+    public int ReadReserved { get; } = reserved;
 
     public long LastSequence { get; private set; } = lastSequence;
 
@@ -46,6 +49,21 @@ public sealed class BatchStock(BatchFacts facts, int onHand, int reserved, long 
     public long ReadSequence { get; } = lastSequence;
 
     public int Available => OnHand - Reserved;
+
+    /// <summary>Holds stock for a document: it can no longer leave in another way. No movement, because nothing moves.</summary>
+    public void Reserve(int quantity)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(quantity, Available);
+        Reserved += quantity;
+    }
+
+    public void Release(int quantity)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(quantity, Reserved);
+        Reserved -= quantity;
+    }
 
     /// <summary>Applies one movement. A refused movement changes nothing.</summary>
     public Result<LedgerEntry> Apply(MovementType type, int quantity)

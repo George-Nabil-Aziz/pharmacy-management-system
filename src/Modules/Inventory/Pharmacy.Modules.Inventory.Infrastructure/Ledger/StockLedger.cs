@@ -92,10 +92,10 @@ public static class StockLedger
         var batches = movements.Select(m => m.Batch).Distinct().ToList();
         var ids = batches.Select(b => b.Facts.Id).ToArray();
         var updated = await s.ExecuteAsync("""
-            UPDATE inventory.batch_balances b SET on_hand = n.on_hand, last_movement_sequence = n.sequence, updated_at = @at
-            FROM unnest(@ids, @onHand, @sequences, @read) AS n (id, on_hand, sequence, read)
+            UPDATE inventory.batch_balances b SET on_hand = n.on_hand, reserved = n.reserved, last_movement_sequence = n.sequence, updated_at = @at
+            FROM unnest(@ids, @onHand, @reserved, @sequences, @read) AS n (id, on_hand, reserved, sequence, read)
             WHERE b.organization_id = @o AND b.batch_id = n.id AND b.last_movement_sequence = n.read
-            """, ("at", context.At.UtcDateTime), ("o", context.OrganizationId), ("ids", ids), ("onHand", batches.Select(b => b.OnHand).ToArray()),
+            """, ("at", context.At.UtcDateTime), ("o", context.OrganizationId), ("ids", ids), ("onHand", batches.Select(b => b.OnHand).ToArray()), ("reserved", batches.Select(b => b.Reserved).ToArray()),
             ("sequences", batches.Select(b => b.LastSequence).ToArray()), ("read", batches.Select(b => b.ReadSequence).ToArray()));
         if (updated != batches.Count)
         {
@@ -108,6 +108,15 @@ public static class StockLedger
             """, ("o", context.OrganizationId), ("ids", ids),
             ("statuses", batches.Select(b => BatchStatus.Derive(b.Facts.IsQuarantined, b.Facts.ExpiryDate, b.OnHand, context.BusinessDate)).ToArray()));
         return null;
+    }
+
+    /// <summary>Writes the changed reservations of locked batches. The rows of <c>stock_reservations</c> say who holds them.</summary>
+    internal static async Task SaveReservedAsync(DbSession s, StockContext context, LockedStock stock)
+    {
+        var changed = stock.Batches.Where(b => b.Reserved != b.ReadReserved).ToList();
+        await s.ExecuteAsync("""
+            UPDATE inventory.batch_balances b SET reserved = n.reserved, updated_at = @at FROM unnest(@ids, @reserved) AS n (id, reserved) WHERE b.organization_id = @o AND b.batch_id = n.id
+            """, ("at", context.At.UtcDateTime), ("o", context.OrganizationId), ("ids", changed.Select(b => b.Facts.Id).ToArray()), ("reserved", changed.Select(b => b.Reserved).ToArray()));
     }
 
     /// <summary>The empty balances of batches created in this transaction.</summary>

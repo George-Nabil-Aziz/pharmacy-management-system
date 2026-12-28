@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Procurement.Infrastructure.Endpoints;
 using Pharmacy.Modules.Procurement.Infrastructure.Receipts;
+using Pharmacy.Modules.Procurement.Infrastructure.SupplierReturns;
 using Pharmacy.Modules.Procurement.Infrastructure.Suppliers;
 
 namespace Pharmacy.Modules.Procurement.Infrastructure;
@@ -19,8 +20,11 @@ public static class ProcurementModule
             .AddSingleton<ReceiptPostingService>()
             .AddSingleton<ReceiptQueries>()
             .AddSingleton<IStockDocumentNumbers, ReceiptNumbers>()
+            .AddSingleton<SupplierReturnQueries>()
+            .AddSingleton<SupplierReturnService>()
+            .AddSingleton<IStockDocumentNumbers, SupplierReturnNumbers>()
             .AddSingleton<PurchaseHistory>();
 
     public static IEndpointRouteBuilder MapProcurementEndpoints(this IEndpointRouteBuilder app)
-        => app.MapSupplierEndpoints().MapReceiptEndpoints();
+        => app.MapSupplierEndpoints().MapReceiptEndpoints().MapSupplierReturnEndpoints();
 }

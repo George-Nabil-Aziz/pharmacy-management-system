@@ -9,6 +9,7 @@ import { SEVERITIES, SOURCES } from './pages/patients/allergy';
 import { ROUTES, SCAN_STATUSES, STATUSES, UNITS } from './pages/prescriptions/prescriptions';
 import { PRESETS, STOCK_CLASSES } from './pages/reports/reports';
 import { STATUSES as RECEIPT_STATUSES } from './pages/receipts/receipts';
+import { REASONS as RETURN_REASONS, STATUSES as RETURN_STATUSES } from './pages/supplier-returns/supplierReturns';
 import { FORMATS, METHODS, STATUSES as SALE_STATUSES } from './pages/sales/sales';
 import { AREAS } from './pages/settings/settings';
 import { REASONS, RECLASSIFICATION, STATUSES as DOCUMENT_STATUSES, WRITE_OFF_TYPES } from './pages/stock-documents/documents';
@@ -118,6 +119,13 @@ describe('server lists have names here', () => {
     expect(all(columns, /"(\w+)"/g)).toEqual([...IMPORT_COLUMNS]);
     const keys = [...DOCUMENT_STATUSES.map((s) => `statuses.${s}`), ...[...REASONS, RECLASSIFICATION].map((r) => `reasons.${r}`), ...WRITE_OFF_TYPES.map((x) => `types.${x}`), ...IMPORT_COLUMNS.map((c) => `import.meanings.${c}`)];
     expect(keys.filter((key) => !i18n.exists(`stockDocuments:${key}`))).toEqual([]);
+  });
+
+  it('statuses and reasons of returns to suppliers', () => {
+    expect(all(source('SupplierReturnQueries.cs').match(/Status is not \(null or (.*?)\)/)![1], /"(\w+)"/g)).toEqual([...RETURN_STATUSES]);
+    expect(all(source('SupplierReturnInput.cs').split('All { get; }')[1].split(';')[0], /"(\w+)"/g)).toEqual([...RETURN_REASONS]);
+    const keys = [...RETURN_STATUSES.map((s) => `statuses.${s}`), ...RETURN_REASONS.map((r) => `reasons.${r}`)];
+    expect(keys.filter((key) => !i18n.exists(`supplierReturns:${key}`))).toEqual([]);
   });
 
   it('statuses, payment methods and paper of a sale', () => {
