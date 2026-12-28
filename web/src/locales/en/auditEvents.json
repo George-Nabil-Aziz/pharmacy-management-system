@@ -101,6 +101,8 @@
   "PROCUREMENT.SUPPLIER_CREATED": "Supplier added",
   "PROCUREMENT.SUPPLIER_DEACTIVATED": "Supplier deactivated",
   "PROCUREMENT.SUPPLIER_INVOICE_POSTED": "Supplier invoice posted",
+  "PROCUREMENT.SUPPLIER_INVOICE_CANCELLED": "Supplier invoice cancelled",
+  "PROCUREMENT.SUPPLIER_INVOICE_VARIANCE_APPROVED": "Difference in a supplier invoice accepted",
   "PROCUREMENT.SUPPLIER_PAYMENT_CREATED": "Supplier payment recorded",
   "PROCUREMENT.SUPPLIER_REACTIVATED": "Supplier reactivated",
   "PROCUREMENT.SUPPLIER_RETURN_POSTED": "Supplier return posted",

@@ -2,6 +2,7 @@ import { toWesternDigits } from '../../lib/format';
 import type { TradeNames } from '../../lib/useMedicineNames';
 
 export const STATUSES = ['Draft', 'Posted', 'Reversed'] as const;
+export const INVOICING_STATUSES = ['NotInvoiced', 'PartiallyInvoiced', 'FullyInvoiced'] as const;
 
 export interface ReceiptSupplier {
   id: string;
@@ -55,6 +56,8 @@ export interface ReceiptLine {
   shelfLifeOverrideBy: string | null;
   /** Only in a receipt for a purchase order. The difference is null when nothing was paid. */
   orderLine?: (OrderedLine & { priceDifference: number | null; priceDifferencePercent: number | null }) | null;
+  /** Packs that posted supplier invoices contain. */
+  invoicedPaidPacks: number;
 }
 
 export interface Receipt {
@@ -75,10 +78,12 @@ export interface Receipt {
   reversedBy: string | null;
   reversalReason: string | null;
   createdAt: string;
+  /** Null when nothing can be invoiced: it is not posted, or every pack was free. */
+  invoicingStatus: (typeof INVOICING_STATUSES)[number] | null;
   lines: ReceiptLine[];
 }
 
-export interface ReceiptListItem extends Pick<Receipt, 'id' | 'status' | 'number' | 'supplier' | 'supplierDeliveryNoteNumber' | 'supplierDeliveryDate' | 'totalNetAmount'> {
+export interface ReceiptListItem extends Pick<Receipt, 'id' | 'status' | 'number' | 'supplier' | 'supplierDeliveryNoteNumber' | 'supplierDeliveryDate' | 'totalNetAmount' | 'invoicingStatus'> {
   /** Day of the posting. */
   businessDate: string | null;
   purchaseOrderNumber?: string | null;

@@ -10,16 +10,18 @@ import { useEntityPath } from '../../lib/useEntityPath';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import type { Versioned } from '../../lib/useRecord';
 import { Alert } from '../../ui/Alert';
-import { Button } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { DataTable } from '../../ui/DataTable';
 import { MedicineName } from '../../ui/MedicineName';
 import { PageHeader } from '../../ui/PageHeader';
 import { Facts } from '../../ui/Section';
+import { invoicesPage } from '../supplier-invoices/invoices';
+import { ReceiptInvoices } from '../supplier-invoices/ReceiptInvoices';
 import { useUserNames } from '../users/users';
 import { OrderLink } from './OrderLink';
 import { PriceDifference } from './PriceDifference';
 import { receiptsPath, showExpiry, type Receipt, type ReceiptLine } from './receipts';
-import { ReceiptStatus } from './ReceiptStatus';
+import { InvoicingBadge, ReceiptStatus } from './ReceiptStatus';
 import { ReverseDialog } from './ReverseDialog';
 
 interface Props {
@@ -32,9 +34,11 @@ interface Props {
 
 /** A goods receipt that is not edited any more, with its batches; also what is printed (US-05-08-AC2). */
 export function ReceiptView({ branchId, receipt: r, posted, onSaved }: Props) {
-  const { t } = useTranslation('receipts');
+  const { t } = useTranslation(['receipts', 'supplierInvoices']);
   const format = useFormatSettings();
   const canReverse = useCan('procurement.receipts.reverse');
+  const seesInvoices = useCan('procurement.supplier-invoices.read');
+  const canInvoice = useCan('procurement.supplier-invoices.manage');
   const branch = useSession((s) => s.me!.branches.find((b) => b.id === branchId));
   const supplierPath = useEntityPath()({ type: 'Supplier', id: r.supplier.id });
   const userName = useUserNames();
@@ -53,6 +57,9 @@ export function ReceiptView({ branchId, receipt: r, posted, onSaved }: Props) {
           <Button variant="secondary" onClick={() => printPage('A4')}>
             {t('print')}
           </Button>
+          {canInvoice && (r.invoicingStatus === 'NotInvoiced' || r.invoicingStatus === 'PartiallyInvoiced') && (
+            <ButtonLink to={`${invoicesPage(branchId)}/new?supplierId=${r.supplier.id}&receiptId=${r.id}`}>{t('supplierInvoices:invoiceReceipt')}</ButtonLink>
+          )}
           {canReverse && r.status === 'Posted' && (
             <Button variant="danger" onClick={() => setReversing(true)}>
               {t('reverse.open')}
@@ -93,13 +100,19 @@ export function ReceiptView({ branchId, receipt: r, posted, onSaved }: Props) {
                   { label: t('reverse.reason'), value: <bdi>{r.reversalReason}</bdi> },
                 ]
               : []),
+            ...(seesInvoices && r.invoicingStatus ? [{ label: t('supplierInvoices:invoicing'), value: <InvoicingBadge status={r.invoicingStatus} /> }] : []),
             { label: t('total'), value: <bdi className="font-semibold">{formatMoney(r.totalNetAmount, format)}</bdi> },
             ...(r.notes ? [{ label: t('notes'), value: <bdi className="whitespace-pre-line">{r.notes}</bdi> }] : []),
           ]}
         />
-        <Lines lines={r.lines} />
+        <Lines lines={r.lines} withInvoiced={seesInvoices && r.invoicingStatus !== null} />
         <p className="text-sm text-muted">{t('withoutTax')}</p>
       </article>
+      {seesInvoices && r.invoicingStatus && (
+        <div className="mt-8 print:hidden">
+          <ReceiptInvoices branchId={branchId} receiptId={r.id} />
+        </div>
+      )}
       {reversing && (
         <ReverseDialog
           receipt={r}
@@ -116,8 +129,8 @@ export function ReceiptView({ branchId, receipt: r, posted, onSaved }: Props) {
   );
 }
 
-function Lines({ lines }: { lines: ReceiptLine[] }) {
-  const { t } = useTranslation('receipts');
+function Lines({ lines, withInvoiced }: { lines: ReceiptLine[]; withInvoiced: boolean }) {
+  const { t } = useTranslation(['receipts', 'supplierInvoices']);
   const format = useFormatSettings();
   const number = (value: number) => formatNumber(value, format);
   return (
@@ -146,6 +159,7 @@ function Lines({ lines }: { lines: ReceiptLine[] }) {
         { header: t('line.expiry'), cell: (l) => <bdi dir="ltr">{showExpiry(l.expiryDate)}</bdi> },
         { header: t('line.paid'), numeric: true, cell: (l) => number(l.paidPacks) },
         ...(lines.some((l) => l.orderLine) ? [{ header: t('order.outstandingColumn'), numeric: true, cell: (l: ReceiptLine) => l.orderLine && number(l.orderLine.outstandingPacks) }] : []),
+        ...(withInvoiced ? [{ header: t('supplierInvoices:invoicedPacks'), numeric: true, cell: (l: ReceiptLine) => number(l.invoicedPaidPacks) }] : []),
         { header: t('line.bonus'), numeric: true, cell: (l) => number(l.bonusPacks) },
         { header: t('line.unitsColumn'), numeric: true, cell: (l) => number(l.receivedBaseUnits) },
         { header: t('line.cost'), numeric: true, cell: (l) => <><bdi>{formatMoney(l.unitCostPerPack, format, 4)}</bdi>{l.orderLine && <PriceDifference line={l.orderLine} />}</> },

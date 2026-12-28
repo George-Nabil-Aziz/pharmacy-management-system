@@ -39,6 +39,8 @@ const OrderPage = lazyPage(() => import('./pages/purchase-orders/OrderPage'), 'O
 const SupplierReturnsPage = lazyPage(() => import('./pages/supplier-returns/SupplierReturnsPage'), 'SupplierReturnsPage');
 const SupplierReturnPage = lazyPage(() => import('./pages/supplier-returns/SupplierReturnPage'), 'SupplierReturnPage');
 const PurchaseHistoryPage = lazyPage(() => import('./pages/receipts/PurchaseHistoryPage'), 'PurchaseHistoryPage');
+const InvoicesPage = lazyPage(() => import('./pages/supplier-invoices/InvoicesPage'), 'InvoicesPage');
+const InvoicePage = lazyPage(() => import('./pages/supplier-invoices/InvoicePage'), 'InvoicePage');
 const DocumentsPage = lazyPage(() => import('./pages/stock-documents/DocumentsPage'), 'DocumentsPage');
 const DocumentPage = lazyPage(() => import('./pages/stock-documents/DocumentPage'), 'DocumentPage');
 const ImportPage = lazyPage(() => import('./pages/stock-documents/ImportPage'), 'ImportPage');
@@ -119,6 +121,8 @@ export const routes: RouteObject[] = [
               only('procurement.receipts.read', '/b/:branchId/procurement/purchase-history', <PurchaseHistoryPage />),
               only('procurement.supplier-returns.read', '/b/:branchId/procurement/supplier-returns', <SupplierReturnsPage />),
               only('procurement.supplier-returns.read', '/b/:branchId/procurement/supplier-returns/:returnId', <SupplierReturnPage />),
+              only('procurement.supplier-invoices.read', '/b/:branchId/procurement/supplier-invoices', <InvoicesPage />),
+              only('procurement.supplier-invoices.read', '/b/:branchId/procurement/supplier-invoices/:invoiceId', <InvoicePage />),
               only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances', <DocumentsPage key="openingBalances" kind="openingBalances" />),
               only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances/import', <ImportPage />),
               only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances/:documentId', <DocumentPage key="openingBalances" kind="openingBalances" />),

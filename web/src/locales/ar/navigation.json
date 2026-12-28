@@ -32,6 +32,7 @@
   "purchaseOrders": "أوامر الشراء",
   "goodsReceipts": "أذون الاستلام",
   "supplierReturns": "مرتجعات الموردين",
+  "supplierInvoices": "فواتير الموردين",
   "returns": "المرتجعات",
   "controlledRegister": "سجل الأدوية الخاضعة للرقابة",
   "stock": "المخزون",

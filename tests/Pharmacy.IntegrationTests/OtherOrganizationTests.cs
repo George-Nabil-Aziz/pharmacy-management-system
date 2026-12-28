@@ -92,6 +92,13 @@ public sealed class TwoPharmacies : IAsyncLifetime
 
         await Pharmacy.BatchAsync(medicine, 10, supplier: supplier);
         await Post($"{branch}/supplier-returns", new { supplierId = supplier, reasonCode = "Damaged", lines = new[] { new { medicineId = medicine, quantity = 2 } } });
+        var receipt = await Post($"{branch}/goods-receipts", new { supplierId = supplier, supplierDeliveryDate = PrescriptionData.Today.Iso(), lines = new[] { new { medicineId = medicine, batchNumber = "INV1", expiryDate = "05/2031", paidPacks = 2, unitCostPerPack = 5 } } });
+        await Post($"{branch}/goods-receipts/{receipt.Id}/post");
+        await Post($"{branch}/supplier-invoices", new
+        {
+            supplierId = supplier, supplierInvoiceNumber = "HIDDEN-1", invoiceDate = PrescriptionData.Today.Iso(), supplierStatedTotal = 5,
+            lines = new[] { new { goodsReceiptLineId = receipt["lines"][0].GetProperty("id").GetGuid(), invoicedPacks = 1, unitCostPerPack = 5 } },
+        });
 
         var patient = await Pharmacy.PatientAsync("Hidden Patient");
         await Post($"/api/v1/patients/{patient}/consents", new { purpose = "MedicalDataStorage", status = "Granted", method = "Verbal" });
@@ -160,6 +167,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         ("/goods-receipts/", "id", "id FROM procurement.goods_receipts"),
         ("/purchase-orders/", "id", "id FROM procurement.purchase_orders"),
         ("/supplier-returns/", "id", "id FROM procurement.supplier_returns"),
+        ("/supplier-invoices/", "id", "id FROM procurement.supplier_invoices"),
         ("/", "supplierId", "id FROM procurement.suppliers"),
         ("/", "contactId", "id FROM procurement.supplier_contacts"),
         ("/", "patientId", "id FROM patients.patients"),
@@ -199,6 +207,10 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         _ when path.EndsWith("/goods-receipts/{id:guid}", StringComparison.Ordinal) => new { supplierId = Guid.NewGuid(), supplierDeliveryDate = PrescriptionData.Today.Iso(), lines = Array.Empty<object>() },
         _ when path.EndsWith("/purchase-orders/{id:guid}", StringComparison.Ordinal) => new { supplierId = Guid.NewGuid(), lines = Array.Empty<object>() },
         _ when path.EndsWith("/supplier-returns/{id:guid}", StringComparison.Ordinal) => new { supplierId = Guid.NewGuid(), reasonCode = "Damaged", lines = new[] { new { medicineId = two.OutsiderMedicine, quantity = 1 } } },
+        _ when path.EndsWith("/supplier-invoices/{id:guid}", StringComparison.Ordinal) => new
+        {
+            supplierId = Guid.NewGuid(), supplierInvoiceNumber = "X-1", invoiceDate = PrescriptionData.Today.Iso(), supplierStatedTotal = 5, lines = new[] { new { goodsReceiptLineId = Guid.NewGuid(), invoicedPacks = 1, unitCostPerPack = 5 } },
+        },
         _ when path.EndsWith("/items", StringComparison.Ordinal) => new { freeTextMedicineName = "Something", prescribedQuantity = 1, prescribedUnit = "Pack" },
         _ when path.EndsWith("/consents", StringComparison.Ordinal) => new { purpose = "MedicalDataStorage", status = "Granted", method = "Verbal" },
         _ when path.EndsWith("/allergies", StringComparison.Ordinal) || path.EndsWith("/{allergyId:guid}", StringComparison.Ordinal) => new { substanceText = "Pollen", severity = "Unknown", source = "PatientReported" },
@@ -247,7 +259,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
 
     /* US-02-01-AC3, US-02-06-AC8, US-03-01-AC7, US-03-07-AC4, US-10-04-AC6, US-10-09-AC4, US-10-13-AC4 (TS-02-003, TS-02-036, TS-03-007, TS-03-053, TS-10-025,
        TS-10-057, TS-10-073); the part about another organization of US-04-07-AC5, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7,
-       US-06-16-AC5, US-06-17-AC4, US-06-18-AC5 (their other parts are in AuthorizationTests), US-05-09-AC4, US-05-10-AC4, US-05-11-AC4, US-05-12-AC4 (TS-05-044, TS-05-048, TS-05-052, TS-05-056), US-05-16-AC4, US-05-17-AC4 (TS-05-072, TS-05-076), and US-08-06-AC5; US-03-14-AC4, US-03-15-AC4 (TS-03-081, TS-03-085) */
+       US-06-16-AC5, US-06-17-AC4, US-06-18-AC5 (their other parts are in AuthorizationTests), US-05-09-AC4, US-05-10-AC4, US-05-11-AC4, US-05-12-AC4 (TS-05-044, TS-05-048, TS-05-052, TS-05-056), US-05-16-AC4, US-05-17-AC4 (TS-05-072, TS-05-076), US-05-13-AC4, US-05-14-AC4, US-05-15-AC4 (TS-05-060, TS-05-064, TS-05-068), and US-08-06-AC5; US-03-14-AC4, US-03-15-AC4 (TS-03-081, TS-03-085) */
     [Fact]
     public async Task Ids_of_another_pharmacy_answer_like_ids_that_nobody_has()
     {

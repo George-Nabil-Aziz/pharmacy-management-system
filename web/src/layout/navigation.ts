@@ -25,6 +25,7 @@ export const NAVIGATION: NavigationItem[] = [
   { path: '/b/:branchId/procurement/purchase-orders', label: 'purchaseOrders', permission: 'procurement.purchase-orders.read' },
   { path: '/b/:branchId/procurement/receipts', label: 'goodsReceipts', permission: 'procurement.receipts.read' },
   { path: '/b/:branchId/procurement/supplier-returns', label: 'supplierReturns', permission: 'procurement.supplier-returns.read' },
+  { path: '/b/:branchId/procurement/supplier-invoices', label: 'supplierInvoices', permission: 'procurement.supplier-invoices.read' },
   { path: '/suppliers', label: 'suppliers', permission: 'procurement.suppliers.read' },
   { path: '/notifications', label: 'notifications', permission: 'notifications.read' },
   { path: '/b/:branchId/stock', label: 'stockLevels', permission: 'inventory.stock.read', group: 'stock' },

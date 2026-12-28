@@ -17,6 +17,12 @@ export async function pages(): Promise<Record<string, string>> {
   const order = () => api<{ id: string }>(token, 'POST', orders, { supplierId: supplier.id, notes: 'By phone', lines: [{ medicineId: medicine.id, orderedPacks: 10, expectedBonusPacks: 1, expectedUnitCostPerPack: 50 }] }, { 'Idempotency-Key': crypto.randomUUID() });
   const [draftOrder, submittedOrder] = [await order(), await order()];
   await api(token, 'POST', `${orders}/${submittedOrder.id}/submit`);
+  const received = await api<{ lines: { id: string }[] }>(token, 'GET', `${receipts}/${posted.id}`);
+  const invoice = { supplierId: supplier.id, invoiceDate: body.supplierDeliveryDate, supplierStatedTotal: 60, notes: 'Price raised', lines: [{ goodsReceiptLineId: received.lines[0].id, invoicedPacks: 1, unitCostPerPack: 55, discountPercent: 5 }] };
+  const invoices = `/branches/${branch}/supplier-invoices`;
+  const draftInvoice = await api<{ id: string }>(token, 'POST', invoices, { ...invoice, supplierInvoiceNumber: `S-${unique()}` });
+  const postedInvoice = await api<{ id: string }>(token, 'POST', invoices, { ...invoice, supplierInvoiceNumber: `S-${unique()}` });
+  await api(token, 'POST', `${invoices}/${postedInvoice.id}/post`, { varianceReason: 'The supplier raised the price' }, { 'Idempotency-Key': crypto.randomUUID() });
   const inventory = `/branches/${branch}/inventory`;
   const opening = await api<{ id: string }>(token, 'POST', `${inventory}/opening-balances`, { lines: [{ medicineId: medicine.id, batchNumber: `C${unique()}`, expiry: line.expiryDate, unitCost: 100, units: 20, sellingPriceOverride: 95 }] });
   const { items } = await api<{ items: { id: string }[] }>(token, 'GET', `${inventory}/batches?medicineId=${medicine.id}`);
@@ -57,6 +63,11 @@ export async function pages(): Promise<Record<string, string>> {
     newReceipt: `/b/${branch}/procurement/receipts/new`,
     draftReceipt: `/b/${branch}/procurement/receipts/${draft.id}`,
     postedReceipt: `/b/${branch}/procurement/receipts/${posted.id}`,
+    supplierInvoices: `/b/${branch}/procurement/supplier-invoices`,
+    newSupplierInvoice: `/b/${branch}/procurement/supplier-invoices/new`,
+    invoiceOfReceipt: `/b/${branch}/procurement/supplier-invoices/new?supplierId=${supplier.id}&receiptId=${posted.id}`,
+    draftSupplierInvoice: `/b/${branch}/procurement/supplier-invoices/${draftInvoice.id}`,
+    postedSupplierInvoice: `/b/${branch}/procurement/supplier-invoices/${postedInvoice.id}`,
     purchaseHistory: `/b/${branch}/procurement/purchase-history`,
     supplierReturns: `/b/${branch}/procurement/supplier-returns`,
     newSupplierReturn: `/b/${branch}/procurement/supplier-returns/new`,

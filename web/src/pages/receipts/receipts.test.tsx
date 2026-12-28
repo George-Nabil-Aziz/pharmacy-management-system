@@ -20,13 +20,13 @@ const supplier = { id: 's1', code: 'SUP-1', nameAr: 'المتحدة للصياد
 const panadol = { id: 'm1', code: 'M1', tradeNameEn: 'Panadol Extra', tradeNameAr: null, strengthText: null };
 const line: ReceiptLine = {
   id: 'l1', medicine: panadol, packSize: 20, batchNumber: 'ab123', expiryDate: '2028-11-30', manufactureDate: null, paidPacks: 10, bonusPacks: 1, unitCostPerPack: 102, discountPercent: 5,
-  netAmount: 969, receivedBaseUnits: 220, effectiveUnitCost: 4.4045, remainingShelfLifeDays: null, shelfLifeOverrideReason: null, shelfLifeOverrideBy: null,
+  netAmount: 969, receivedBaseUnits: 220, effectiveUnitCost: 4.4045, remainingShelfLifeDays: null, shelfLifeOverrideReason: null, shelfLifeOverrideBy: null, invoicedPaidPacks: 0,
 };
 const draft: Receipt = {
   id: 'r1', status: 'Draft', number: null, supplier, supplierDeliveryNoteNumber: 'DN-5531', supplierInvoiceReference: null, supplierDeliveryDate: '2026-12-20', notes: null, totalNetAmount: 969,
-  postedAt: null, postedBy: null, reversedAt: null, reversedBy: null, reversalReason: null, createdAt: '2026-12-20T08:00:00Z', lines: [line],
+  postedAt: null, postedBy: null, reversedAt: null, reversedBy: null, reversalReason: null, createdAt: '2026-12-20T08:00:00Z', invoicingStatus: null, lines: [line],
 };
-const posted: Receipt = { ...draft, status: 'Posted', number: 'CAI01-RCV-2026-000001', postedAt: '2026-12-24T08:00:00Z', postedBy: 'u1', lines: [{ ...line, remainingShelfLifeDays: 706 }] };
+const posted: Receipt = { ...draft, status: 'Posted', number: 'CAI01-RCV-2026-000001', postedAt: '2026-12-24T08:00:00Z', postedBy: 'u1', invoicingStatus: 'NotInvoiced', lines: [{ ...line, remainingShelfLifeDays: 706 }] };
 const page = <T,>(items: T[], totalCount = items.length) => ({ items, page: 1, pageSize: 25, totalCount });
 
 /** The draft on the server and its ETag; saving it here stores what was sent. */
@@ -161,7 +161,7 @@ describe('draft editor', () => {
     await userEvent.click(button('Save the draft'));
     expect(await screen.findByText('Check these lines: 1')).toBeInTheDocument();
     expect(first.getByLabelText('Packs')).toHaveAccessibleDescription(/more than zero/);
-    expect(first.getByLabelText('Discount %')).toHaveAccessibleDescription(/between 0 and 100/);
+    expect(first.getByLabelText('Discount %')).toHaveAccessibleDescription(/more than the whole amount/);
     expect(first.getByLabelText('Expiry')).toHaveAccessibleDescription(/for example 11\/2028/);
     await userEvent.type(first.getByLabelText('Packs'), '5');
     await userEvent.clear(first.getByLabelText('Cost per pack'));

@@ -32,6 +32,7 @@
   "purchaseOrders": "Purchase orders",
   "goodsReceipts": "Goods receipts",
   "supplierReturns": "Returns to suppliers",
+  "supplierInvoices": "Supplier invoices",
   "returns": "Returns",
   "controlledRegister": "Controlled medicines register",
   "stock": "Stock",

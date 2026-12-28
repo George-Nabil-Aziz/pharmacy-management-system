@@ -9,6 +9,7 @@ using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
 using Pharmacy.Modules.Procurement.Domain;
 using Pharmacy.Modules.Procurement.Infrastructure.Orders;
+using Pharmacy.Modules.Procurement.Infrastructure.Invoices;
 using Pharmacy.Modules.Procurement.Infrastructure.Suppliers;
 
 namespace Pharmacy.Modules.Procurement.Infrastructure.Receipts;
@@ -95,6 +96,11 @@ public sealed class ReceiptPostingService(Db db, ISettingsReader settings, IInve
             if (receipt is not { Status: "Posted" })
             {
                 return Result<ReceiptView>.Failure(receipt is null ? ReceiptErrors.NotFound : ReceiptErrors.NotPosted);
+            }
+
+            if (await InvoiceSource.IsInvoicedAsync(s, actor.OrganizationId, id))
+            {
+                return Result<ReceiptView>.Failure(ReceiptErrors.Invoiced);
             }
 
             var failure = await ledger.IssueAsync(s.Transaction!, context, StockIssue.ReceiptReversal, id, [.. receipt.Lines.Select(l => new BatchQuantity(l.BatchId!.Value, l.ReceivedBaseUnits, l.Id))], s.Ct);

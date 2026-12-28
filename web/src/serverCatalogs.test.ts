@@ -9,8 +9,9 @@ import { SEVERITIES, SOURCES } from './pages/patients/allergy';
 import { ROUTES, SCAN_STATUSES, STATUSES, UNITS } from './pages/prescriptions/prescriptions';
 import { PRESETS, STOCK_CLASSES } from './pages/reports/reports';
 import { STATUSES as ORDER_STATUSES } from './pages/purchase-orders/orders';
-import { STATUSES as RECEIPT_STATUSES } from './pages/receipts/receipts';
 import { REASONS as RETURN_REASONS, STATUSES as RETURN_STATUSES } from './pages/supplier-returns/supplierReturns';
+import { INVOICING_STATUSES, STATUSES as RECEIPT_STATUSES } from './pages/receipts/receipts';
+import { DIFFERENCES, STATUSES as INVOICE_STATUSES } from './pages/supplier-invoices/invoices';
 import { FORMATS, METHODS, STATUSES as SALE_STATUSES } from './pages/sales/sales';
 import { AREAS } from './pages/settings/settings';
 import { REASONS, RECLASSIFICATION, STATUSES as DOCUMENT_STATUSES, WRITE_OFF_TYPES } from './pages/stock-documents/documents';
@@ -113,6 +114,13 @@ describe('server lists have names here', () => {
   it('statuses of a purchase order', () => {
     expect(all(source('PurchaseOrderQueries.cs').match(/Status is null or (.*?);/)![1], /"(\w+)"/g)).toEqual([...ORDER_STATUSES]);
     expect(ORDER_STATUSES.filter((s) => !i18n.exists(`purchaseOrders:statuses.${s}`))).toEqual([]);
+  });
+
+  it('statuses of supplier invoices and of what is invoiced', () => {
+    expect(all(source('InvoiceQueries.cs').match(/Status is not \(null or (.*?)\)/)![1], /"(\w+)"/g)).toEqual([...INVOICE_STATUSES]);
+    expect(all(source('InvoicingStatus.cs'), /const string \w+ = "(\w+)"/g)).toEqual([...INVOICING_STATUSES]);
+    expect(all(source('InvoiceMatching.cs'), /=> "(\w+)"/g).sort()).toEqual([...DIFFERENCES].sort());
+    expect([...DIFFERENCES.map((d) => `variance.${d}`), ...INVOICE_STATUSES.map((s) => `statuses.${s}`), ...INVOICING_STATUSES.map((s) => `invoicingStatuses.${s}`)].filter((key) => !i18n.exists(`supplierInvoices:${key}`))).toEqual([]);
   });
 
   it('statuses, reasons and import columns of the stock documents', () => {
