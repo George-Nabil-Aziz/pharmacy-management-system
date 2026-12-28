@@ -104,6 +104,8 @@ public sealed class TwoPharmacies : IAsyncLifetime
         var patient = await Pharmacy.PatientAsync("Hidden Patient");
         await Post($"/api/v1/patients/{patient}/consents", new { purpose = "MedicalDataStorage", status = "Granted", method = "Verbal" });
         await Post($"/api/v1/patients/{patient}/allergies", new { substanceText = "Latex", severity = "Unknown", source = "PatientReported" });
+        await Post($"/api/v1/patients/{patient}/conditions", new { name = "Hidden condition" });
+        await Post($"/api/v1/patients/{patient}/notes", new { text = "Hidden note" });
         await Post("/api/v1/prescribers", new { fullName = "Hidden Prescriber" });
         var prescription = await Pharmacy.PrescriptionAsync(new { patientId = patient, items = new[] { PrescriptionData.Item(medicine) } });
         var uploaded = await owner.UploadAsync($"{Pharmacy.Prescriptions()}/{prescription.Id}/attachments", [0xFF, 0xD8, 0xFF, 0xE0, .. new byte[100]]);
@@ -174,6 +176,8 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         ("/", "contactId", "id FROM procurement.supplier_contacts"),
         ("/", "patientId", "id FROM patients.patients"),
         ("/", "allergyId", "id FROM patients.patient_allergies"),
+        ("/", "conditionId", "id FROM patients.patient_conditions"),
+        ("/", "noteId", "id FROM patients.patient_notes"),
         ("/", "prescriberId", "id FROM prescriptions.prescribers"),
         ("/", "prescriptionId", "id FROM prescriptions.prescriptions"),
         ("/", "itemId", "id FROM prescriptions.prescription_items"),
@@ -219,6 +223,9 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         _ when path.EndsWith("/consents", StringComparison.Ordinal) => new { purpose = "MedicalDataStorage", status = "Granted", method = "Verbal" },
         _ when path.EndsWith("/allergies", StringComparison.Ordinal) || path.EndsWith("/{allergyId:guid}", StringComparison.Ordinal) => new { substanceText = "Pollen", severity = "Unknown", source = "PatientReported" },
         _ when path.EndsWith("/allergy-status", StringComparison.Ordinal) => new { allergyStatus = "NoKnownAllergies" },
+        _ when path.EndsWith("/conditions/{conditionId:guid}/status", StringComparison.Ordinal) => new { status = "Resolved", reason = Reason },
+        _ when path.EndsWith("/conditions", StringComparison.Ordinal) || path.EndsWith("/{conditionId:guid}", StringComparison.Ordinal) => new { name = "Something" },
+        _ when path.EndsWith("/notes", StringComparison.Ordinal) => new { text = "Something" },
         _ when path.EndsWith("/status", StringComparison.Ordinal) => new { status = "Inactive", reason = Reason },
         _ when path.EndsWith("/movements", StringComparison.Ordinal) => new { type = "CashIn", amount = 5, reasonCategory = "Other", note = "Change coins added" },
         _ when path.EndsWith("close", StringComparison.Ordinal) => new { countedCash = 0, reason = Reason, varianceNote = Reason },
@@ -264,7 +271,8 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
     /* US-02-01-AC3, US-02-06-AC8, US-03-01-AC7, US-03-07-AC4, US-10-04-AC6, US-10-09-AC4, US-10-13-AC4 (TS-02-003, TS-02-036, TS-03-007, TS-03-053, TS-10-025,
        TS-10-057, TS-10-073); the part about another organization of US-04-07-AC5, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7,
        US-06-16-AC5, US-06-17-AC4, US-06-18-AC5 (their other parts are in AuthorizationTests), US-05-09-AC4, US-05-10-AC4, US-05-11-AC4, US-05-12-AC4 (TS-05-044, TS-05-048, TS-05-052, TS-05-056), US-05-16-AC4, US-05-17-AC4 (TS-05-072, TS-05-076), US-05-13-AC4, US-05-14-AC4, US-05-15-AC4 (TS-05-060, TS-05-064, TS-05-068), and US-08-06-AC5; US-03-14-AC4, US-03-15-AC4 (TS-03-081, TS-03-085);
-       US-05-18-AC4, US-05-19-AC4, US-05-20-AC4, US-05-21-AC4, US-09-13-AC4 (TS-05-080, TS-05-084, TS-05-088, TS-05-092, TS-09-078) */
+       US-05-18-AC4, US-05-19-AC4, US-05-20-AC4, US-05-21-AC4, US-09-13-AC4 (TS-05-080, TS-05-084, TS-05-088, TS-05-092, TS-09-078);
+       US-07-08-AC7, US-07-09-AC6 (TS-07-063, TS-07-068) */
     [Fact]
     public async Task Ids_of_another_pharmacy_answer_like_ids_that_nobody_has()
     {

@@ -19,7 +19,9 @@ import { Facts, Section } from '../../ui/Section';
 import { PatientPrescriptions } from '../prescriptions/PatientPrescriptions';
 import { AccessLog } from './AccessLog';
 import { Allergies } from './Allergies';
+import { Conditions } from './Conditions';
 import { Consents } from './Consents';
+import { Notes } from './Notes';
 import { PATIENTS, REASON, type Patient } from './patients';
 
 /** One patient: details, consents and, when asked for, medical data and who saw it (US-07-01…05). */
@@ -86,9 +88,17 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
       <Consents patientId={p.id} canRecord={canManage && active} />
       {canReadPrescriptions && <PatientPrescriptions patientId={p.id} />}
       {canReadMedical && (
-        <OnDemand title={t('allergies.title')} help={t('allergies.logged')} openLabel={t('allergies.open')}>
-          <Allergies patientId={p.id} active={active} />
-        </OnDemand>
+        <>
+          <OnDemand title={t('allergies.title')} help={t('logged')} openLabel={t('allergies.open')}>
+            <Allergies patientId={p.id} active={active} />
+          </OnDemand>
+          <OnDemand title={t('conditions.title')} help={t('logged')} openLabel={t('conditions.open')}>
+            <Conditions patientId={p.id} active={active} />
+          </OnDemand>
+          <OnDemand title={t('notes.title')} help={t('logged')} openLabel={t('notes.open')}>
+            <Notes patientId={p.id} active={active} />
+          </OnDemand>
+        </>
       )}
       {canReadLog && (
         <OnDemand title={t('accessLog.title')} help={t('accessLog.help')} openLabel={t('accessLog.open')}>

@@ -9,7 +9,7 @@ namespace Pharmacy.Modules.Patients.Infrastructure.Endpoints;
 
 public sealed record PatientAllergyStatusInput(string? AllergyStatus);
 
-/// <summary>Allergies and the access log (SPEC-07 §10). Every endpoint that answers with medical data goes through <see cref="WithAccessAsync"/>.</summary>
+/// <summary>Allergies, chronic conditions, notes and the access log (SPEC-07 §10). Every endpoint that answers with medical data goes through <see cref="WithAccessAsync"/>.</summary>
 public static class MedicalEndpoints
 {
     private const string Read = "patients.medical.read";
@@ -33,11 +33,34 @@ public static class MedicalEndpoints
         patient.MapPost("allergies/{allergyId:guid}/status", (Guid patientId, Guid allergyId, AllergyStatusInput body, HttpContext http, AllergyService service, CancellationToken ct)
             => WithAccessAsync(http, async access => http.Reply(await service.SetStatusAsync(access, patientId, allergyId, body, ct), a => a.ETag))).RequirePermission(Manage);
 
-        // Allergies are never deleted (FR-07-015); without this route the default-deny answer would be 403 instead of 405.
-        patient.MapDelete("allergies/{allergyId:guid}", () => Results.StatusCode(StatusCodes.Status405MethodNotAllowed)).RequirePermission(Manage);
+        patient.MapNotAllowed("allergies/{allergyId:guid}", Manage, "DELETE"); // FR-07-015
 
         patient.MapPut("allergy-status", (Guid patientId, PatientAllergyStatusInput body, HttpContext http, AllergyService service, CancellationToken ct)
             => WithAccessAsync(http, async access => http.Reply(await service.SetPatientStatusAsync(access, patientId, body.AllergyStatus, ct)))).RequirePermission(Manage);
+
+        patient.MapGet("conditions", (Guid patientId, HttpContext http, ConditionService service, CancellationToken ct)
+            => WithAccessAsync(http, async access => http.Reply(await service.ListAsync(access, patientId, ct)))).RequirePermission(Read);
+
+        patient.MapPost("conditions", (Guid patientId, ConditionInput body, HttpContext http, ConditionService service, CancellationToken ct)
+            => WithAccessAsync(http, async access => http.ReplyCreated(await service.AddAsync(access, patientId, body, ct), _ => $"/api/v1/patients/{patientId}/conditions", c => c.ETag))).RequirePermission(Manage);
+
+        patient.MapPut("conditions/{conditionId:guid}", (Guid patientId, Guid conditionId, ConditionInput body, HttpContext http, ConditionService service, CancellationToken ct)
+            => WithAccessAsync(http, async access => http.IfMatch() is { } etag
+                ? http.Reply(await service.UpdateAsync(access, patientId, conditionId, body, etag, ct), c => c.ETag)
+                : http.Problem(Errors.PreconditionRequired))).RequirePermission(Manage);
+
+        patient.MapPost("conditions/{conditionId:guid}/status", (Guid patientId, Guid conditionId, ConditionStatusInput body, HttpContext http, ConditionService service, CancellationToken ct)
+            => WithAccessAsync(http, async access => http.Reply(await service.SetStatusAsync(access, patientId, conditionId, body, ct), c => c.ETag))).RequirePermission(Manage);
+
+        patient.MapNotAllowed("conditions/{conditionId:guid}", Manage, "DELETE");
+
+        patient.MapGet("notes", (Guid patientId, HttpContext http, NoteService service, CancellationToken ct)
+            => WithAccessAsync(http, async access => http.Reply(await service.ListAsync(access, patientId, ct)))).RequirePermission(Read);
+
+        patient.MapPost("notes", (Guid patientId, NoteInput body, HttpContext http, NoteService service, CancellationToken ct)
+            => WithAccessAsync(http, async access => http.ReplyCreated(await service.AddAsync(access, patientId, body, ct), _ => $"/api/v1/patients/{patientId}/notes"))).RequirePermission(Manage);
+
+        patient.MapNotAllowed("notes/{noteId:guid}", Read, "PUT", "PATCH", "DELETE"); // a note is amended by another note
 
         patient.MapGet("access-logs", async (Guid patientId, string? category, Guid? userId, DateTimeOffset? from, DateTimeOffset? to, string? cursor, int? limit, HttpContext http, MedicalAccessLog log, CancellationToken ct)
             => http.Reply(await log.ListAsync(http.Actor(), patientId, new AccessLogQuery(category, userId, from, to, cursor, limit), ct))).RequirePermission("patients.access-logs.read");

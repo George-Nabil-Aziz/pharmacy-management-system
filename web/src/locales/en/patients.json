@@ -36,6 +36,11 @@
   "date": "Date",
   "note": "Note",
   "recordedBy": "Recorded by",
+  "logged": "This is medical data. Your name and the time are recorded each time it is shown.",
+  "removedText": "Text removed",
+  "changeStatus": "Change the status",
+  "changeStatusOf": "Change the status of {{name}}",
+  "newStatus": "New status",
   "statuses": {
     "Active": "Active",
     "Inactive": "Inactive",
@@ -86,7 +91,6 @@
   },
   "allergies": {
     "title": "Allergies",
-    "logged": "This is medical data. Your name and the time are recorded each time it is shown.",
     "open": "Show the allergies",
     "add": "Add an allergy",
     "edit": "Edit the allergy",
@@ -124,9 +128,6 @@
       "Inactive": "No longer applies",
       "EnteredInError": "Recorded by mistake"
     },
-    "changeStatus": "Change the status",
-    "changeStatusOf": "Change the status of the allergy to {{name}}",
-    "newStatus": "New status",
     "patientStatuses": {
       "HasAllergies": "Has allergies",
       "NoKnownAllergies": "No known allergies",
@@ -140,6 +141,37 @@
       "NoKnownAllergies": "The patient was asked and does not know of any allergy.",
       "Unknown": "The file will show that the patient was not asked about allergies."
     }
+  },
+  "conditions": {
+    "title": "Chronic conditions",
+    "open": "Show the chronic conditions",
+    "add": "Add a chronic condition",
+    "edit": "Edit the chronic condition",
+    "editOf": "Edit {{name}}",
+    "empty": "No chronic conditions are recorded.",
+    "name": "Condition",
+    "nameHint": "Write what the patient told you. The system never concludes or suggests a condition.",
+    "code": "Code",
+    "codeHint": "Optional, such as I10",
+    "codeSystem": "Code system",
+    "onsetYear": "Since (year)",
+    "statuses": {
+      "Active": "Present",
+      "Resolved": "Over",
+      "EnteredInError": "Recorded by mistake"
+    }
+  },
+  "notes": {
+    "title": "Pharmacist notes",
+    "open": "Show the notes",
+    "add": "Add a note",
+    "empty": "There are no notes.",
+    "help": "A saved note cannot be changed or deleted. You can only write a correction beneath it.",
+    "amend": "Write a correction",
+    "amendOf": "Write a correction of the note of {{author}}, {{date}}",
+    "amendHelp": "The original note stays as it is, and the correction is shown beneath it.",
+    "amendment": "Correction",
+    "amended": "Corrected"
   },
   "accessLog": {
     "title": "Who saw the medical data",
