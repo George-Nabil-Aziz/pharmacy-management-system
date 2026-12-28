@@ -104,5 +104,5 @@ export function SearchField({ label, value, onSearch }: { label: string; value: 
     const timer = setTimeout(() => onSearch(wanted), 300);
     return () => clearTimeout(timer);
   }, [wanted, value, onSearch]);
-  return <TextField label={label} type="search" dir="auto" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} />;
+  return <TextField label={label} type="search" dir="auto" autoComplete="off" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} />;
 }

@@ -6,6 +6,7 @@ import { restoreSession } from './auth/actions';
 import { useSession } from './auth/session';
 import './i18n';
 import { routes } from './routes';
+import { forgetSearches } from './stores/patientSearch';
 import { usePreferences } from './stores/preferences';
 import { Alert } from './ui/Alert';
 import { Button } from './ui/Button';
@@ -40,9 +41,11 @@ function Main() {
     });
   }, [language, i18n]);
 
-  // The next user of this browser must not see what the last one loaded.
+  // The next user of this browser must not see what the last one loaded or searched for.
   useEffect(() => {
-    if (status === 'signedOut') queryClient.clear();
+    if (status !== 'signedOut') return;
+    queryClient.clear();
+    forgetSearches();
   }, [status, queryClient]);
 
   useEffect(() => {

@@ -11,25 +11,22 @@ import { DataTable, Pagination, type Page } from '../../ui/DataTable';
 import { CheckboxField, SearchField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
+import { keepSearch, usePatientSearches, type PatientSearch } from '../../stores/patientSearch';
 import { PATIENTS, searchParams, type PatientListItem } from './patients';
 
-interface Search {
-  text: string;
-  includeInactive?: boolean;
-  page?: number;
-}
-
-/**
- * Search of patients (US-07-02); without a search there is no list. What was typed is kept for Back, but not in the
- * address: names and phone numbers do not belong in the history of the browser.
- */
+/** Search of patients (US-07-02); without a search there is no list. What was typed is kept for Back until the user signs out. */
 export function PatientsPage() {
   const { t } = useTranslation('patients');
   const format = useFormatSettings();
   const canManage = useCan('patients.profiles.manage');
   const navigate = useNavigate();
-  const search = (useLocation().state as { search?: Search } | null)?.search ?? { text: '' };
-  const change = (changes: Partial<Search>) => void navigate('.', { replace: true, state: { search: { ...search, page: 1, ...changes } } });
+  const { key, state } = useLocation();
+  const kept = (state as { search?: string } | null)?.search;
+  const search = usePatientSearches((all) => (kept ? all[kept] : undefined)) ?? { text: '' };
+  const change = (changes: Partial<PatientSearch>) => {
+    keepSearch(kept ?? key, { ...search, page: 1, ...changes });
+    if (!kept) void navigate('.', { replace: true, state: { search: key } });
+  };
   const params = searchParams(search.text);
   const patients = useQuery({
     queryKey: [...PATIENTS, 'list', search],
