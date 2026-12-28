@@ -1,10 +1,11 @@
 <#
 .SYNOPSIS
-  Gives an owner who forgot the password a temporary one. Only for an owner; the owner helps everybody else.
+  Lets an owner in again who forgot the password or lost the telephone of two-step sign-in. Only for an owner; the owner helps everybody else.
 
 .DESCRIPTION
-  Shows the password once on this screen and stores it nowhere. It ends a lockout and every session of the owner, who must
-  choose a new password at the next sign-in. The audit log records it ("Password reset", by the operator).
+  Shows a temporary password once on this screen and stores it nowhere. It turns off two-step sign-in for this owner and ends a
+  lockout and every session. The owner must choose a new password at the next sign-in and can then turn two-step sign-in on again.
+  The audit log records it ("Password reset", by the operator).
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File C:\Pharmacy\scripts\reset-owner-password.ps1 -Email owner@pharmacy.example

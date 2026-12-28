@@ -22,12 +22,13 @@ Controls that run today, and where they differ from the design below. Controls t
 
 | Control | As built | Differs from |
 |---|---|---|
-| Principals | Organization users only. No platform administrators, no support sessions, no MFA | §3.1, §3.6, §15 (D-01, D-10) |
+| Principals | Organization users only. No platform administrators, no support sessions | §3.1, §15 (D-01) |
+| Two-step sign-in | TOTP (RFC 6238), off until a user turns it on; the setting `RequireMfaForOwnerAndManager` leaves owners, managers and custom roles with their power only the enrollment. The right password gives a token for five minutes and nothing else. One counter for wrong passwords and wrong codes; no step twice; everything for one e-mail runs under one row lock, so parallel requests cannot share a code. Secret encrypted (AES-256-GCM, `Auth:MfaKey`, bound to the user), recovery codes as HMAC. The approver of a manager override gives a code too. A reset password never removes the factor; an administrator who could appoint the user can, and the operator of the server for an owner | §3.6 (no `amr`, no data-protection key ring) |
 | Access token | ES256, 15 minutes, issuer and audience `pharmacy`, claims `sub`, `org`, `sid`, `jti`, `iat`, `nbf`, `exp`; clock skew 30 s; one key from `Auth:SigningKeyPem`, no `kid`, no rotation | §3.3 (D-12) |
 | Refresh token | Opaque 256-bit value, SHA-256 hash stored, rotated on every use, reuse ends the session, is audited as `IDENTITY.REFRESH_TOKEN_REUSE_DETECTED` and sends the user an e-mail. Cookie `pms_refresh`, `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` | §3.4 (cookie name) |
 | CSRF | `SameSite=Strict`, narrow path, `POST` only, header `X-Requested-With` (missing: 400), and `Origin` or `Referer` equal to `App:PublicUrl` or to the host of the request (otherwise 403 `IDENTITY.ORIGIN_NOT_ALLOWED`). The API sends no CORS headers at all | §3.4 |
 | Session and rights | Loaded from the database on every request: session, user status, roles, branches. Every change is effective on the next request (better than the 60 s limit). A security event revokes the sessions; the token carries no stamp | §3.5, §4.1 |
-| Lockout | 5 failures → 15 minutes, per e-mail address, also for unknown addresses. Stops new sign-ins and approvals; open sessions go on | §3.2 |
+| Lockout | 5 failures → 15 minutes, per e-mail address, also for unknown addresses. Counts wrong passwords and wrong codes of the second step together. Stops new sign-ins and approvals; open sessions go on | §3.2 |
 | Rate limits | Login, forgot password, token redemption, refresh (30 a minute per address), manager override, patient search, 10 imports or exports of stock files and 60 previews or imports of medicines an hour per user, and 300 requests a minute per user over all endpoints. In memory of the one process | §3.2, §5.2 |
 | Passwords | 12,000 blocked passwords from a public collection (file with source and licence in the Identity module); weaker hashes are renewed at sign-in | §3.2 |
 | Permissions | Defined in code for the six system roles (SPEC-01 §5.3); custom roles are stored and never contain a permission that their author does not hold (US-01-09). Every endpoint declares a policy; one without a policy is denied to everybody, and a test checks every endpoint against every role and against a foreign branch | §4.1 |
@@ -39,7 +40,7 @@ Controls that run today, and where they differ from the design below. Controls t
 | Encryption in columns | Not used. National id is not collected; allergy texts and prescription notes are plain text, protected by permissions, access log and disk encryption | §8.3 |
 | Audit log | Same transaction as the change; triggers reject update, delete and truncate. IP address, browser and actor type on every row. No hash chain | §13 (D-11) |
 | Browser headers | Every API answer has the headers of §10.1, with the policy `default-src 'none'; frame-ancestors 'none'`, and `Strict-Transport-Security` over HTTPS. The built web application carries its content security policy in the page itself; the web server adds the other headers (DEPLOYMENT-ARCHITECTURE §4.1) | §10.1 |
-| Secrets | `ConnectionStrings:Default`, `Auth:SigningKeyPem`, `Email:SmtpPassword` from configuration or environment, never in the repository (development has throw-away values) | §11 |
+| Secrets | `ConnectionStrings:Default`, `Auth:SigningKeyPem`, `Auth:MfaKey`, `Email:SmtpPassword` from configuration or environment, never in the repository (development has throw-away values) | §11 |
 | Alerts | None automatic; failed sign-ins and denied overrides are visible in the audit log and login history | §14 |
 
 ---
@@ -553,7 +554,7 @@ sequenceDiagram
 |---|---|---|
 | R-SEC-01 | Shared POS terminals: a cashier leaves a session open and another person sells under that identity | Idle POS lock after configurable inactivity (recommended 5 min) requiring password re-entry; session cap; per-sale audit |
 | R-SEC-02 | Database superuser or hosting operator can read plaintext non-encrypted data and rewrite audit chains | Column encryption for highest-impact fields, pgaudit on privileged roles, daily WORM chain anchoring (V1) |
-| R-SEC-03 | MFA has P2 priority: until US-01-18/19 ship, Owners and platform admins use passwords only | MFA scheduled for V1; SaaS launch gate for platform admins (V1.3); recommended for Owners (OD-01-09) |
+| R-SEC-03 | Two-step sign-in exists since 2026-12-28 but is optional: until the owner turns on the rule, owners and managers may use passwords only | Turn on `RequireMfaForOwnerAndManager` before the system can be reached from outside; SaaS launch gate for platform admins (V1.3); recommended for Owners (OD-01-09) |
 | R-SEC-04 | Single-region deployment and data residency undefined | REG-04; provider choice after review |
 | R-SEC-05 | OCR provider processing prescription images | Disabled by default; enable only after REG-10 and a data processing agreement |
 | R-SEC-06 | Email-only login excludes staff without e-mail and encourages shared mailboxes | OD-01-02 (username or mobile login) |

@@ -33,7 +33,7 @@ export function UserPage() {
   );
 }
 
-type Open = 'profile' | 'roles' | 'branches' | 'scope' | 'deactivate' | 'reactivate' | 'unlock' | 'reset' | 'resend' | 'revoke' | 'endSessions';
+type Open = 'profile' | 'roles' | 'branches' | 'scope' | 'deactivate' | 'reactivate' | 'unlock' | 'reset' | 'resend' | 'revoke' | 'endSessions' | 'mfaReset';
 
 interface ViewProps {
   user: Versioned<User>;
@@ -94,6 +94,7 @@ function UserView({ user, version, onReload, onSaved }: ViewProps) {
     resend: { danger: false, run: () => post('/invitation/resend') },
     revoke: { danger: true, run: () => post('/invitation', 'DELETE') },
     endSessions: { danger: true, run: () => post('/sessions', 'DELETE') },
+    mfaReset: { danger: true, run: () => post('/mfa', 'DELETE') },
     scope: {
       danger: false,
       run: () => apiFetchWithEtag(`/users/${u.id}/scope`, { method: 'PUT', body: { allBranches: !u.allBranches }, ifMatch: user.etag ?? undefined }),
@@ -112,6 +113,7 @@ function UserView({ user, version, onReload, onSaved }: ViewProps) {
     <>
       <PageHeader title={u.fullName} description={<UserStatus status={u.status} />}>
         {canSignIn && may('identity.users.reset-password') && button('reset', 'resetPassword')}
+        {u.mfaEnabled && may('identity.users.reset-password') && button('mfaReset', 'confirm.mfaReset.action')}
         {u.status === 'Locked' && may('identity.users.update') && button('unlock', 'confirm.unlock.action')}
         {u.status === 'Invited' && may('identity.users.create') && button('resend', 'confirm.resend.action')}
         {u.status === 'Invited' && may('identity.users.create') && button('revoke', 'confirm.revoke.action', true)}
@@ -135,6 +137,7 @@ function UserView({ user, version, onReload, onSaved }: ViewProps) {
             { label: t('email'), value: <bdi dir="ltr">{u.email}</bdi> },
             { label: t('phone'), value: u.phoneNumber ? <bdi dir="ltr">{u.phoneNumber}</bdi> : t('common:none') },
             { label: t('preferredLanguage'), value: t(`languages.${u.preferredLanguage}`) },
+            { label: t('twoStep'), value: t(u.mfaEnabled ? 'common:yes' : 'common:no') },
             { label: t('createdAt'), value: <bdi>{formatDateTime(u.createdAt, format)}</bdi> },
             ...(u.status === 'Locked' && u.lockedUntil ? [{ label: t('lockedUntil'), value: <bdi>{formatDateTime(u.lockedUntil, format)}</bdi> }] : []),
             ...(u.mustChangePassword ? [{ label: t('password'), value: t('mustChangePassword') }] : []),

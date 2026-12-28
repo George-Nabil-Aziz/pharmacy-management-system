@@ -44,6 +44,7 @@ export interface User {
   status: (typeof USER_STATUSES)[number];
   lockedUntil: string | null;
   mustChangePassword: boolean;
+  mfaEnabled?: boolean;
   allBranches: boolean;
   roles: Role[];
   branches: BranchAssignment[];

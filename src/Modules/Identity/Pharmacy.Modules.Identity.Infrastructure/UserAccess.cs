@@ -21,6 +21,8 @@ public sealed record UserRole(Guid Id, string? SystemCode, string NameEn, string
 public sealed record UserDetails(Guid Id, string Email, string FullName, string? PhoneNumber, string PreferredLanguage, string Status, DateTime? LockedUntil,
     bool MustChangePassword, bool AllBranches, IReadOnlyList<UserRole> Roles, IReadOnlyList<BranchAssignment> Branches, DateTime CreatedAt)
 {
+    public bool MfaEnabled { get; init; }
+
     [JsonIgnore]
     public string ETag { get; init; } = "";
 
@@ -56,7 +58,8 @@ internal static class UserAccess
                u.all_branches, u.created_at, {ETag} AS etag,
                ARRAY(SELECT ur.role_id FROM identity.user_roles ur WHERE ur.user_id = u.id) AS role_ids,
                ARRAY(SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id ORDER BY b.is_default DESC, b.branch_id) AS branch_ids,
-               (SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id AND b.is_default) AS default_branch
+               (SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id AND b.is_default) AS default_branch,
+               EXISTS (SELECT 1 FROM identity.user_mfa_factors f WHERE f.user_id = u.id AND f.confirmed_at IS NOT NULL) AS mfa_enabled
         FROM identity.users u
         """;
 
@@ -70,6 +73,7 @@ internal static class UserAccess
             [.. r.Get<Guid[]>("branch_ids")!.Select(b => new BranchAssignment(b, b == defaultBranch))], r.Get<DateTime>("created_at"))
         {
             ETag = r.ETag(),
+            MfaEnabled = r.Get<bool>("mfa_enabled"),
         };
     }
 

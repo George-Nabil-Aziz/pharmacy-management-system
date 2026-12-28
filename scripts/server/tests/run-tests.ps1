@@ -130,6 +130,25 @@ try {
         Assert (-not (Test-Path "$work\second")) 'the second folder was created'
     }
 
+    Check 'two-step sign-in: a new server has a key, and an old one gets it once' {
+        function KeyOf([string]$File) { return (Read-Json $File).Auth.MfaKey }
+        $config = "$root\config\appsettings.Production.json"
+        $key = KeyOf $config
+        Assert ([Convert]::FromBase64String($key).Length -eq 32) 'install.ps1 wrote no key of 32 bytes'
+        AssertRun (Run 'add-mfa-key.ps1' @('-Root', $root)) 0 'there is a key already'
+        Assert ((KeyOf $config) -eq $key) 'the key was replaced'
+        $before = Read-Json $config
+        Set-Config 'appsettings.Production.json' { param($s) $s.Auth.PSObject.Properties.Remove('MfaKey') }
+        AssertRun (Run 'add-mfa-key.ps1' @('-Root', $root)) 0 'A key for two-step sign-in was added'
+        $added = KeyOf $config
+        Assert ([Convert]::FromBase64String($added).Length -eq 32 -and $added -ne $key) 'no new key was added'
+        Assert ((KeyOf "$root\releases\1.0.0\appsettings.Production.json") -eq $added) 'the running version does not have it'
+        $after = Read-Json $config
+        foreach ($s in $before, $after) { $s.Auth.PSObject.Properties.Remove('MfaKey') } # its place among the others does not matter
+        Assert (($after | ConvertTo-Json -Depth 20) -eq ($before | ConvertTo-Json -Depth 20)) 'other settings were changed'
+        Set-Config 'appsettings.Production.json' { param($s) $s.Auth.PSObject.Properties.Remove('MfaKey') } # update.ps1 adds it below
+    }
+
     # The real tables, and an uploaded file
     $settings = Read-Json "$root\config\appsettings.Production.json"
     $connection = $settings.ConnectionStrings.Default
@@ -240,6 +259,7 @@ try {
     Check 'update: a new version, with a backup before' {
         $before = (Get-Backups).Count
         AssertRun (Run 'update.ps1' @('-Root', $root, '-Package', (New-Package '1.1.0'))) 0 'Version 1.1.0 runs (before: 1.0.0)'
+        Assert ([bool](Read-Json "$root\releases\1.1.0\appsettings.Production.json").Auth.MfaKey) 'the update added no key for two-step sign-in'
         Assert ((Get-Backups).Count -eq $before + 1 -and (WebVersion) -eq '1.1.0') 'no backup or no web files'
     }
     Check 'update: after a failed backup, migration or start the version before runs again' {

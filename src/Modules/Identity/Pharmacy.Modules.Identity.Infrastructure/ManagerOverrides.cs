@@ -11,7 +11,8 @@ using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Identity.Infrastructure;
 
-public sealed record OverrideRequest(string? OverriderEmail, string? Password, string? Permission, string? ContextType, string? ContextHash, string? Reason);
+/// <param name="Code">Of the approver's authenticator, or a recovery code; needed only when they use two-step sign-in.</param>
+public sealed record OverrideRequest(string? OverriderEmail, string? Password, string? Permission, string? ContextType, string? ContextHash, string? Reason, string? Code = null);
 
 public sealed record OverridingUser(Guid Id, string FullName);
 
@@ -21,7 +22,7 @@ public sealed record OverrideGrant(Guid ManagerOverrideId, DateTime ExpiresAt, O
 /// A second person approves one operation at the POS with their own credentials (US-01-17). No session is created for
 /// them. Every refusal looks the same to the caller; the audit log has the reason.
 /// </summary>
-public sealed class ManagerOverrides(Db db, ISettingsReader settings, TimeProvider clock) : IManagerOverrides
+public sealed class ManagerOverrides(Db db, ISettingsReader settings, MfaKey mfaKey, TimeProvider clock) : IManagerOverrides
 {
     private static readonly Error Denied = new("IDENTITY.OVERRIDE_DENIED", "The approval was refused.", ErrorKind.Forbidden);
 
@@ -46,11 +47,14 @@ public sealed class ManagerOverrides(Db db, ISettingsReader settings, TimeProvid
         }
 
         var lifetime = TimeSpan.FromSeconds(await settings.GetAsync(PharmacySettings.ManagerOverrideTtlSeconds, actor.OrganizationId, null, cancellationToken));
+        var mfaRequired = mfaKey.IsAvailable && await settings.GetAsync(PharmacySettings.RequireMfaForOwnerAndManager, actor.OrganizationId, null, cancellationToken);
         return await db.CommitAlwaysAsync(async s =>
         {
             var now = clock.GetUtcNow().UtcDateTime;
-            var verified = await Credentials.VerifyAsync(s, EmailAddress.Normalize(request.OverriderEmail!), request.Password!, new AttemptSource(ip, userAgent, actor.CorrelationId), now);
-            var refusal = verified.IsSuccess ? await RefusalAsync(s, actor, branchId, verified.Value!, request.Permission!) : verified.Error!.Code;
+            var source = new AttemptSource(ip, userAgent, actor.CorrelationId);
+            var verified = await Credentials.VerifyAsync(s, EmailAddress.Normalize(request.OverriderEmail!), request.Password!, source, now);
+            var refusal = !verified.IsSuccess ? verified.Error!.Code
+                : await SecondFactorRefusalAsync(s, verified.Value!, request.Code, mfaRequired, source, now) ?? await RefusalAsync(s, actor, branchId, verified.Value!, request.Permission!);
             if (refusal is not null)
             {
                 await s.AuditAsync(actor, "IDENTITY.OVERRIDE_DENIED", "User", verified.Value?.Id ?? actor.UserId, after: new { request.Permission, request.ContextType, refusal }, branchId: branchId);
@@ -96,6 +100,21 @@ public sealed class ManagerOverrides(Db db, ISettingsReader settings, TimeProvid
         await AuditWriter.WriteAsync(s.Connection, s.Transaction!, new AuditEntry(use.OrganizationId, use.BranchId, use.RequestedByUserId, "IDENTITY.OVERRIDE_CONSUMED", "ManagerOverride", use.OverrideId,
             null, JsonSerializer.Serialize(new { approvedBy = found.ApprovedBy, use.Permission, use.DocumentType, use.DocumentId }, JsonSerializerOptions.Web), use.CorrelationId), cancellationToken);
         return new ApprovedOverride(found.ApprovedBy, found.Access.SystemRoleCodes, found.Reason) { ApproverCustomDiscountPercent = found.Access.CustomDiscountPercent };
+    }
+
+    /// <summary>
+    /// An approval is a sign-in for one operation, so it needs the second factor too, and is no way around the rule of the pharmacy
+    /// (BR-01-023). A missing code is not counted as a wrong one; the answer does not tell the two apart.
+    /// </summary>
+    private async Task<string?> SecondFactorRefusalAsync(DbSession s, Account approver, string? code, bool required, AttemptSource source, DateTime now)
+    {
+        if (!await SecondFactor.IsEnabledAsync(s, approver.Id))
+        {
+            var access = await s.FirstAsync($"SELECT {RoleAccess.Columns} FROM identity.users u WHERE u.id = @u", RoleAccess.Read, ("u", approver.Id));
+            return required && MfaPolicy.AppliesTo(access!.Roles, access.CustomPermissions) ? "IDENTITY.MFA_ENROLLMENT_REQUIRED" : null;
+        }
+
+        return string.IsNullOrWhiteSpace(code) ? "MfaCodeMissing" : (await SecondFactor.VerifyAsync(s, mfaKey, approver, code, source, now)).Error?.Code;
     }
 
     /// <summary>Why a person with the right password still cannot approve, or null when they can.</summary>

@@ -203,6 +203,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         _ when path.EndsWith("/write-offs/{id:guid}", StringComparison.Ordinal) => new { type = "Damaged", lines = new[] { new { batchId = two.OutsiderBatch, quantity = 1, note = "Broken during delivery" } } },
         _ when path.EndsWith("/allergy-checks", StringComparison.Ordinal) => new { medicineIds = new[] { two.OutsiderMedicine } },
         _ when path.EndsWith("/roles", StringComparison.Ordinal) => new { roleIds = new[] { Guid.NewGuid() } },
+        _ when path.EndsWith("/clone", StringComparison.Ordinal) => new { nameEn = "A copy", nameAr = "نسخة" },
         _ when path.EndsWith("/scope", StringComparison.Ordinal) => new { allBranches = true },
         _ when path.EndsWith("/password-reset", StringComparison.Ordinal) => new { mode = "temporaryPassword" },
         _ when path.Contains("/contacts", StringComparison.Ordinal) => new { name = "Somebody" },

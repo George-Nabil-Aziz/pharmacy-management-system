@@ -34,7 +34,9 @@ public static class IdentityModule
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(sp => new TokenService(signingKey, Issuer, sp.GetRequiredService<TimeProvider>()));
-        services.AddSingleton(sp => new AuthService(ConnectionString(sp), sp.GetRequiredService<TokenService>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(MfaKey.From(configuration, environment));
+        services.AddSingleton<MfaEnrollment>();
+        services.AddSingleton(sp => new AuthService(ConnectionString(sp), sp.GetRequiredService<TokenService>(), sp.GetRequiredService<MfaKey>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp => new UserStore(ConnectionString(sp), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp => new Db(ConnectionString(sp)));
         services.AddSingleton<IActorLoader, ActorLoader>();

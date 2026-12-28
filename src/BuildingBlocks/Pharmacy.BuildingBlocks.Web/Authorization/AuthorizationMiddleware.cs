@@ -9,7 +9,7 @@ namespace Pharmacy.BuildingBlocks.Web.Authorization;
 
 /// <summary>
 /// The single authorization check of the API (US-01-10, US-02-10). Order: signed in (401), session still valid (401),
-/// password change pending (403), branch belongs to the organization (404), permission (403), branch in scope (403).
+/// password change pending (403), two-step sign-in still to be turned on (403), branch belongs to the organization (404), permission (403), branch in scope (403).
 /// Default deny: an endpoint that declares nothing is refused.
 /// </summary>
 public sealed class AuthorizationMiddleware(RequestDelegate next)
@@ -64,6 +64,11 @@ public sealed class AuthorizationMiddleware(RequestDelegate next)
         if (actor.MustChangePassword && policy?.AllowedWhilePasswordChangeIsRequired != true)
         {
             return new Error("IDENTITY.PASSWORD_CHANGE_REQUIRED", "Change your password to continue.", ErrorKind.Forbidden);
+        }
+
+        if (actor.MfaEnrollmentRequired && policy?.AllowedWhileMfaEnrollmentIsRequired != true)
+        {
+            return new Error("IDENTITY.MFA_ENROLLMENT_REQUIRED", "Turn on two-step sign-in to continue.", ErrorKind.Forbidden);
         }
 
         Guid? branchId = null;

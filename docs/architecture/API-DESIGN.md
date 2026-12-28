@@ -297,8 +297,8 @@ All paths start with `/api/v1`. Details and permissions are in the owning specif
 
 | Area | Endpoints |
 |---|---|
-| Sign-in | `POST /auth/{login,refresh,logout,logout-all}`, `GET /auth/me`, `POST /auth/password/{forgot,reset,change}`, `POST /auth/invitations/{validate,accept}`, `GET /auth/sessions`, `DELETE /auth/sessions/{sessionId}`, `POST /branches/{branchId}/auth/override` |
-| Users and roles | `GET /users`, `GET, PATCH /users/{userId}`, `POST /users/{userId}/{deactivate,reactivate,unlock,password-reset}`, `PUT /users/{userId}/{roles,branches,scope}`, `GET /users/{userId}/login-attempts`, `GET, DELETE /users/{userId}/sessions[/{sessionId}]`, `POST /users/invitations`, `POST /users/{userId}/invitation/resend`, `DELETE /users/{userId}/invitation`, `GET /permissions`, `GET /roles[/{roleId}]` |
+| Sign-in | `POST /auth/{login,login/mfa,refresh,logout,logout-all}`, `GET /auth/mfa`, `POST, DELETE /auth/mfa/totp[/{enroll,confirm}]`, `POST /auth/mfa/recovery-codes`, `GET /auth/me`, `POST /auth/password/{forgot,reset,change}`, `POST /auth/invitations/{validate,accept}`, `GET /auth/sessions`, `DELETE /auth/sessions/{sessionId}`, `POST /branches/{branchId}/auth/override` |
+| Users and roles | `GET /users`, `GET, PATCH /users/{userId}`, `POST /users/{userId}/{deactivate,reactivate,unlock,password-reset}`, `PUT /users/{userId}/{roles,branches,scope}`, `GET /users/{userId}/login-attempts`, `GET, DELETE /users/{userId}/sessions[/{sessionId}]`, `POST /users/invitations`, `POST /users/{userId}/invitation/resend`, `DELETE /users/{userId}/invitation`, `DELETE /users/{userId}/mfa`, `GET /permissions`, `GET, POST /roles`, `GET, PUT, DELETE /roles/{roleId}`, `POST /roles/{roleId}/clone` |
 | Organization | `GET, PUT /organization`, `GET, POST /branches`, `GET, PUT /branches/{branchId}`, `GET /me/branches`, `GET /settings/definitions`, `GET, PATCH /settings/organization`, `GET, PATCH /branches/{branchId}/settings`, `DELETE /branches/{branchId}/settings/{key}` |
 | Catalog | Medicines, prices, branch prices, barcodes, classification, status and reference data: SPEC-03 §9 |
 | Suppliers | `/suppliers` with contacts, deactivate and reactivate: SPEC-05 §9 |

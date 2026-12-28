@@ -38,6 +38,7 @@ try {
         exit 0
     }
 
+    if (Add-MfaKey $Root) { Write-Host 'A key for two-step sign-in was added to the settings. Keep a copy of Auth:MfaKey in a safe place.' }
     $new = Add-Release $Root (Get-FullPath $Package)
     $stopped = $true
     Stop-Api $server

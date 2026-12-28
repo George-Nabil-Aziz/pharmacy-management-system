@@ -26,6 +26,7 @@
   "access": "Roles and branches",
   "createdAt": "Added on",
   "lockedUntil": "Locked until",
+  "twoStep": "Two-step sign-in",
   "mustChangePassword": "Temporary; must be changed at sign-in",
   "thisIsYou": "This is your own account. Your password and sessions are under:",
   "editProfile": "Edit details",
@@ -75,6 +76,7 @@
     "resend": { "action": "Send the invitation again", "help": "A new link is sent; the previous one stops working.", "done": "A new invitation was sent." },
     "revoke": { "action": "Withdraw the invitation", "help": "The link stops working and the account is deactivated.", "done": "The invitation was withdrawn." },
     "endSessions": { "action": "End all sessions", "help": "The user is signed out of every device and can sign in again.", "done": "All sessions were ended." },
+    "mfaReset": { "action": "Remove two-step sign-in", "help": "For a user who lost the telephone and the recovery codes. Make sure it is really them. They are signed out of every device, and the password alone is enough until they turn it on again.", "done": "Two-step sign-in was removed." },
     "scopeAll": { "action": "Allow all branches", "help": "The user will work in all branches, including ones added later.", "done": "The user now works in all branches." },
     "scopeLimited": { "action": "Limit to the assigned branches", "help": "The user will work only in the branches assigned to them.", "done": "The user now works only in the assigned branches." }
   },
@@ -83,7 +85,7 @@
     "empty": "No sign-in attempts.",
     "time": "Time",
     "outcome": "Result",
-    "outcomes": { "Succeeded": "Signed in", "Failed": "Failed", "Locked": "Account locked" },
+    "outcomes": { "Succeeded": "Signed in", "Failed": "Failed", "Locked": "Account locked", "MfaRequired": "Right password, code asked", "MfaFailed": "Wrong code" },
     "browser": "Browser"
   },
   "sessions": {

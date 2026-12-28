@@ -11,6 +11,7 @@ const LoginPage = lazyPage(() => import('./pages/auth/LoginPage'), 'LoginPage');
 const ForgotPasswordPage = lazyPage(() => import('./pages/auth/ForgotPasswordPage'), 'ForgotPasswordPage');
 const SetPasswordPage = lazyPage(() => import('./pages/auth/SetPasswordPage'), 'SetPasswordPage');
 const ChangePasswordPage = lazyPage(() => import('./pages/auth/ChangePasswordPage'), 'ChangePasswordPage');
+const TwoStepPage = lazyPage(() => import('./pages/auth/TwoStepPage'), 'TwoStepPage');
 const UsersPage = lazyPage(() => import('./pages/users/UsersPage'), 'UsersPage');
 const NewUserPage = lazyPage(() => import('./pages/users/NewUserPage'), 'NewUserPage');
 const UserPage = lazyPage(() => import('./pages/users/UserPage'), 'UserPage');
@@ -105,6 +106,7 @@ export const routes: RouteObject[] = [
         element: <SignedIn />,
         children: [
           { path: '/change-password', element: <ChangePasswordPage /> },
+          { path: '/two-step', element: <TwoStepPage /> },
           {
             element: <AppLayout />,
             children: [

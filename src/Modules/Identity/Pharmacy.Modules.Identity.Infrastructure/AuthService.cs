@@ -6,6 +6,10 @@ namespace Pharmacy.Modules.Identity.Infrastructure;
 
 public sealed record LoginResult(string AccessToken, int ExpiresInSeconds, Guid SessionId, Guid UserId, Guid OrganizationId, string RefreshToken, bool MustChangePassword);
 
+/// <summary>What a right password gives: a session, or for a user with a second factor only the permission to enter the code (US-01-18).</summary>
+/// <param name="MfaToken">For <see cref="AuthService.CompleteMfaAsync"/>; works once and for five minutes.</param>
+public sealed record LoginAnswer(LoginResult? Session, string? MfaToken);
+
 public sealed record RefreshResult(string AccessToken, int ExpiresInSeconds, Guid SessionId, string RefreshToken);
 
 /// <summary>
@@ -18,21 +22,25 @@ public sealed record RefreshResult(string AccessToken, int ExpiresInSeconds, Gui
 /// Sliding expiry 14 days, absolute expiry 30 days from login.</item>
 /// </list>
 /// </summary>
-public sealed class AuthService(string connectionString, TokenService tokens, TimeProvider clock)
+public sealed class AuthService(string connectionString, TokenService tokens, MfaKey mfaKey, TimeProvider clock)
 {
     public const int MaxActiveSessions = 10;
+    public const int MaxFailedCodes = 5;
+    public static readonly TimeSpan MfaTokenLifetime = TimeSpan.FromMinutes(5);
     public static readonly TimeSpan RefreshSlidingLifetime = TimeSpan.FromDays(14);
     public static readonly TimeSpan RefreshAbsoluteLifetime = TimeSpan.FromDays(30);
 
     private static readonly Error RefreshInvalid = new("IDENTITY.REFRESH_TOKEN_INVALID", "The session has ended. Please sign in again.", ErrorKind.Unauthenticated);
     private static readonly Error RefreshReused = new("IDENTITY.REFRESH_TOKEN_REUSED", "The session has ended. Please sign in again.", ErrorKind.Unauthenticated);
-    private static readonly Error CurrentPasswordInvalid = new("IDENTITY.CURRENT_PASSWORD_INVALID", "The current password is incorrect.", ErrorKind.Validation);
+    private static readonly Error ChallengeOver = new(SecondFactor.CodeInvalid.Code, "Sign in again with your password.", ErrorKind.Unauthenticated);
 
     private readonly Db _db = new(connectionString);
 
     private sealed record FamilyToken(Guid Id, Guid SessionId, DateTime IssuedAt, DateTime? RotatedAt, DateTime SessionCreatedAt, DateTime? SessionRevokedAt, Guid UserId, Guid OrganizationId, string UserStatus);
 
-    public Task<Result<LoginResult>> LoginAsync(string email, string password, string? ipAddress, string? userAgent, string? correlationId = null, CancellationToken cancellationToken = default)
+    private sealed record Challenge(Guid Id, Guid SecurityStamp, DateTime ExpiresAt, int FailedCount, bool Consumed);
+
+    public Task<Result<LoginAnswer>> LoginAsync(string email, string password, string? ipAddress, string? userAgent, string? correlationId = null, CancellationToken cancellationToken = default)
         => _db.CommitAlwaysAsync(async s =>
         {
             var normalized = EmailAddress.Normalize(email);
@@ -41,27 +49,89 @@ public sealed class AuthService(string connectionString, TokenService tokens, Ti
             var verified = await Credentials.VerifyAsync(s, normalized, password ?? string.Empty, source, now);
             if (!verified.IsSuccess)
             {
-                return Result<LoginResult>.Failure(verified.Error!);
+                return Result<LoginAnswer>.Failure(verified.Error!);
             }
 
             var user = verified.Value!;
-            var sessionId = Guid.CreateVersion7();
-            await s.ExecuteAsync("""
-                INSERT INTO identity.sessions (id, organization_id, user_id, created_at, last_activity_at, ip_address, user_agent)
-                VALUES (@id, @org, @user, @now, @now, @ip, @ua)
-                """, ("id", sessionId), ("org", user.OrganizationId), ("user", user.Id), ("now", now), ("ip", ipAddress), ("ua", Credentials.Truncate(userAgent, 300)));
-            await s.ExecuteAsync("""
-                UPDATE identity.sessions SET revoked_at = @now, revoke_reason = 'SessionLimit'
-                WHERE id IN (SELECT id FROM identity.sessions WHERE user_id = @user AND revoked_at IS NULL
-                             ORDER BY last_activity_at DESC, created_at DESC OFFSET @max)
-                """, ("now", now), ("user", user.Id), ("max", MaxActiveSessions));
+            if (!await SecondFactor.IsEnabledAsync(s, user.Id))
+            {
+                return Result<LoginAnswer>.Success(new LoginAnswer(await StartSessionAsync(s, user, source, now), null));
+            }
 
-            var refreshToken = await IssueRefreshTokenAsync(s, sessionId, now);
-            await Credentials.RecordAsync(s, user.Id, TokenService.Hash(normalized), source, "Succeeded", null, now);
-            await s.ExecuteAsync("UPDATE identity.users SET last_login_at = @now WHERE id = @id", ("now", now), ("id", user.Id));
-            return Result<LoginResult>.Success(new LoginResult(tokens.CreateAccessToken(user.Id, user.OrganizationId, sessionId),
-                (int)TokenService.AccessTokenLifetime.TotalSeconds, sessionId, user.Id, user.OrganizationId, refreshToken, user.MustChangePassword));
+            var token = TokenService.CreateToken();
+            await s.ExecuteAsync("""
+                INSERT INTO identity.mfa_challenges (id, organization_id, user_id, token_hash, security_stamp, issued_at, expires_at)
+                SELECT @id, organization_id, id, @h, security_stamp, @now, @expires FROM identity.users WHERE id = @u
+                """, ("id", Guid.CreateVersion7()), ("h", TokenService.Hash(token)), ("now", now), ("expires", now + MfaTokenLifetime), ("u", user.Id));
+            await Credentials.RecordAsync(s, user.Id, TokenService.Hash(normalized), source, "MfaRequired", null, now);
+            return Result<LoginAnswer>.Success(new LoginAnswer(null, token));
         }, cancellationToken);
+
+    /// <summary>
+    /// The second step of the sign-in: the code of the authenticator, or a recovery code (FR-01-042). 400 for a wrong code; 401 when the
+    /// token is over (used, expired, five wrong codes, password changed), and then the sign-in starts again.
+    /// </summary>
+    public Task<Result<LoginResult>> CompleteMfaAsync(string mfaToken, string? code, string? ipAddress, string? userAgent, string? correlationId = null, CancellationToken cancellationToken = default)
+        => _db.CommitAlwaysAsync(async s =>
+        {
+            var now = clock.GetUtcNow().UtcDateTime;
+            var (hash, source) = (TokenService.Hash(mfaToken ?? ""), new AttemptSource(ipAddress, userAgent, correlationId));
+            var email = await s.ScalarAsync<string>("SELECT u.email FROM identity.mfa_challenges c JOIN identity.users u ON u.id = c.user_id WHERE c.token_hash = @h", ("h", hash));
+            if (email is null)
+            {
+                return Result<LoginResult>.Failure(ChallengeOver);
+            }
+
+            // The same locks in the same order as for a password; the token is read after them, so of two requests the second one finds it used.
+            var (account, locked) = await Credentials.LockAsync(s, email, source, now);
+            if (locked is not null)
+            {
+                return Result<LoginResult>.Failure(locked);
+            }
+
+            var challenge = await s.FirstAsync("SELECT id, security_stamp, expires_at, failed_count, consumed_at IS NOT NULL FROM identity.mfa_challenges WHERE token_hash = @h FOR UPDATE",
+                r => new Challenge(r.GetGuid(0), r.GetGuid(1), r.GetDateTime(2), r.GetInt32(3), r.GetBoolean(4)), ("h", hash));
+            var stamp = await s.ScalarAsync<Guid>("SELECT security_stamp FROM identity.users WHERE email = @e", ("e", email));
+            if (challenge is null || challenge.Consumed || challenge.ExpiresAt <= now || challenge.FailedCount >= MaxFailedCodes || challenge.SecurityStamp != stamp || account is not { Status: "Active" or "Locked" })
+            {
+                return Result<LoginResult>.Failure(ChallengeOver);
+            }
+
+            var accepted = await SecondFactor.VerifyAsync(s, mfaKey, account, code, source, now);
+            if (!accepted.IsSuccess)
+            {
+                if (accepted.Error == SecondFactor.NotAvailable)
+                {
+                    return Result<LoginResult>.Failure(accepted.Error);
+                }
+
+                await s.ExecuteAsync("UPDATE identity.mfa_challenges SET failed_count = failed_count + 1 WHERE id = @id", ("id", challenge.Id));
+                return Result<LoginResult>.Failure(challenge.FailedCount + 1 >= MaxFailedCodes ? ChallengeOver : accepted.Error!);
+            }
+
+            await s.ExecuteAsync("UPDATE identity.mfa_challenges SET consumed_at = @now WHERE id = @id", ("now", now), ("id", challenge.Id));
+            return Result<LoginResult>.Success(await StartSessionAsync(s, account, source, now));
+        }, cancellationToken);
+
+    private async Task<LoginResult> StartSessionAsync(DbSession s, Account user, AttemptSource source, DateTime now)
+    {
+        var sessionId = Guid.CreateVersion7();
+        await s.ExecuteAsync("""
+            INSERT INTO identity.sessions (id, organization_id, user_id, created_at, last_activity_at, ip_address, user_agent)
+            VALUES (@id, @org, @user, @now, @now, @ip, @ua)
+            """, ("id", sessionId), ("org", user.OrganizationId), ("user", user.Id), ("now", now), ("ip", source.IpAddress), ("ua", Credentials.Truncate(source.UserAgent, 300)));
+        await s.ExecuteAsync("""
+            UPDATE identity.sessions SET revoked_at = @now, revoke_reason = 'SessionLimit'
+            WHERE id IN (SELECT id FROM identity.sessions WHERE user_id = @user AND revoked_at IS NULL
+                         ORDER BY last_activity_at DESC, created_at DESC OFFSET @max)
+            """, ("now", now), ("user", user.Id), ("max", MaxActiveSessions));
+
+        var refreshToken = await IssueRefreshTokenAsync(s, sessionId, now);
+        await Credentials.RecordAsync(s, user.Id, TokenService.Hash(user.Email), source, "Succeeded", null, now);
+        await s.ExecuteAsync("UPDATE identity.users SET last_login_at = @now WHERE id = @id", ("now", now), ("id", user.Id));
+        return new LoginResult(tokens.CreateAccessToken(user.Id, user.OrganizationId, sessionId),
+            (int)TokenService.AccessTokenLifetime.TotalSeconds, sessionId, user.Id, user.OrganizationId, refreshToken, user.MustChangePassword);
+    }
 
     public Task<Result<RefreshResult>> RefreshAsync(string refreshToken, string? correlationId = null, CancellationToken cancellationToken = default)
         => _db.CommitAlwaysAsync(async s =>
@@ -117,7 +187,7 @@ public sealed class AuthService(string connectionString, TokenService tokens, Ti
             var verified = await Credentials.VerifyAsync(s, email!, currentPassword ?? string.Empty, new AttemptSource(null, null, correlationId), now);
             if (!verified.IsSuccess)
             {
-                return Result<bool>.Failure(verified.Error == Credentials.Invalid ? CurrentPasswordInvalid : verified.Error!);
+                return Result<bool>.Failure(verified.Error == Credentials.Invalid ? Credentials.CurrentPasswordInvalid : verified.Error!);
             }
 
             var user = verified.Value!;

@@ -258,15 +258,18 @@ Conventions of DOCUMENTATION-CONVENTIONS §6 apply (UUIDv7 `Id`, `OrganizationId
 
 | Table | Stores | Differences from the entity |
 |---|---|---|
-| `identity.users` | `User` | One `email` column, already normalized (unique on the platform). `status`, `locked_until`, `must_change_password`, `security_stamp`, `all_branches` (organization-wide scope), `phone_number`, `preferred_language`, `deactivated_at/by`, `deactivation_reason`, `last_login_at`. ETag: a hash of the row without `last_login_at` and `password_hash` (amended 2026-12-28, before: `xmin`), so a sign-in of the edited user is no conflict; every change of the user, the roles, the branches and the status is one. No `EmailVerifiedAt`, `MfaEnabled` |
+| `identity.users` | `User` | One `email` column, already normalized (unique on the platform). `status`, `locked_until`, `must_change_password`, `security_stamp`, `all_branches` (organization-wide scope), `phone_number`, `preferred_language`, `deactivated_at/by`, `deactivation_reason`, `last_login_at`. ETag: a hash of the row without `last_login_at` and `password_hash` (amended 2026-12-28, before: `xmin`), so a sign-in of the edited user is no conflict; every change of the user, the roles, the branches and the status is one. No `EmailVerifiedAt` and no `MfaEnabled`: a confirmed row in `user_mfa_factors` says it |
 | `identity.password_history` | `UserPasswordHistory` | Replaced password hashes; the last 5 passwords are the current one and the 4 newest rows |
 | `identity.login_locks` | Failed-attempt counter and `locked_until` | Keyed by the SHA-256 of the e-mail, so an unknown e-mail locks exactly like a real account. `SignInCleanupJob` deletes a row whose lock is over when it counts no failure, or when all attempts of the address are older than `Identity:LoginAttemptRetentionDays` |
 | `identity.roles`, `identity.user_roles`, `identity.role_permissions` | `Role`, `UserRole`, `RolePermission` | The permissions of system roles (`system_code`) come from code; only custom roles have rows in `role_permissions`. Custom roles also have `description`, `cloned_from_role_id` and `max_discount_percent` (US-01-09). ETag: `xmin` |
 | `identity.user_branches` | `UserBranchAssignment` | Partial unique index: one default branch per user |
-| `identity.sessions` | `UserSession` | The session is the token family. The device label is derived from the user agent when read; the restriction is derived from `must_change_password` |
+| `identity.sessions` | `UserSession` | The session is the token family. The device label is derived from the user agent when read; the restriction is derived from `must_change_password`, from the rule for two-step sign-in and from the factor. No `AuthMethods`: all sessions of a user with a factor went through it |
 | `identity.refresh_tokens` | `RefreshToken` | `token_hash`, `issued_at`, `rotated_at`; expiry is computed from `issued_at` (14 days) and the start of the session (30 days) |
 | `identity.user_tokens` | `PasswordResetToken` and `UserInvitation` | `kind` = `PasswordReset` or `Invitation`; at most one usable token per user and kind |
-| `identity.login_attempts` | `LoginAttempt` | Outcomes `Succeeded`, `Failed`, `Locked`, `RateLimited` |
+| `identity.login_attempts` | `LoginAttempt` | Outcomes `Succeeded`, `Failed`, `Locked`, `RateLimited`, `MfaRequired`, `MfaFailed` |
+| `identity.user_mfa_factors` | `UserMfaFactor` | One row per user; turning it off deletes the row, so no secret stays (no `DisabledAt`). `encrypted_secret` is AES-256-GCM with `Auth:MfaKey`, bound to the user; `last_used_step` |
+| `identity.mfa_recovery_codes` | `MfaRecoveryCode` | HMAC-SHA-256 with a key derived from `Auth:MfaKey` |
+| `identity.mfa_challenges` | MFA token of FR-01-042 | SHA-256 of the token, five minutes, counter of wrong codes, `security_stamp` of the user (a changed password ends it). `SignInCleanupJob` deletes them a day later |
 | `identity.manager_overrides` | `ManagerOverride` | No `Scope` and no `ApprovedMaxDiscountPercent`: the percentage is part of the hashed context and Sales checks the approver's limit |
 
 The permission catalog is code (`PermissionCatalog`), as are the system-role grants (`SystemRoles`).
@@ -276,6 +279,7 @@ The permission catalog is code (`PermissionCatalog`), as are the system-role gra
 | Setting | Level | Default | Notes |
 |---|---|---|---|
 | `Auth:SigningKeyPem` | Server configuration | none; outside Development the API does not start without it | Private ES256 key of the access tokens (ADR-005, D-12) |
+| `Auth:MfaKey` | Server configuration | none; without it two-step sign-in is off | 32 random bytes in base64: encrypts the TOTP secrets and keys the hashes of the recovery codes (US-01-18). `install.ps1` creates it, `add-mfa-key.ps1` and `update.ps1` add it to an older server |
 | `App:PublicUrl` | Server configuration | none; required when `Email:SmtpHost` is set | Address of the web application, start of the links in reset and invitation e-mails |
 | `ManagerOverrideTtlSeconds` | Organization setting (SPEC-10 registry, defined by SPEC-06) | `120` (30–600) | FR-01-037 |
 | Lockout: 5 failed attempts, 15 minutes | Constants in code in the first release | 5 / 15 | FR-01-016 |
@@ -283,7 +287,7 @@ The permission catalog is code (`PermissionCatalog`), as are the system-role gra
 | `Identity:LoginAttemptRetentionDays` | Server configuration | `180` | NFR-01-013 |
 | `RateLimits:RequestsPerUserPerMinute` | Server configuration | `300` | API-DESIGN §10 |
 | Blocked passwords | File in the application, not a setting (2026-12-24) | 12,000 entries | FR-01-012 |
-| `RequireMfaForOwnerAndManager` | Organization setting, added with MFA (D-10) | `false` | FR-01-043, P2 |
+| `RequireMfaForOwnerAndManager` | Organization setting | `false` | FR-01-043, P2 |
 
 ### 8.3 Identity audit events (catalog owned by SPEC-10 §8.3)
 
@@ -308,7 +312,13 @@ The SPEC-10 codes are used; the names `identity.*` proposed in earlier versions 
 | `IDENTITY.OVERRIDE_GRANTED`, `IDENTITY.OVERRIDE_DENIED`, `IDENTITY.OVERRIDE_CONSUMED` | Manager override; the denial holds the reason that the caller does not see |
 | `IDENTITY.ROLE_PERMISSIONS_CHANGED` | Custom role created, changed or deleted: names, discount limit and permissions before and after (US-01-09) |
 
-The events of MFA and of organization sign-up get their codes with US-01-18, US-01-19 and US-01-01.
+| `IDENTITY.MFA_ENABLED` | Two-step sign-in turned on, with the number of other sessions that ended |
+| `IDENTITY.MFA_DISABLED` | Turned off by the user |
+| `IDENTITY.MFA_RESET` | Removed by an administrator, or for an owner by the operator of the server (`by`) |
+| `IDENTITY.MFA_RECOVERY_CODES_REPLACED` | New recovery codes |
+| `IDENTITY.MFA_RECOVERY_CODE_USED` | A recovery code was used, with the number that is left |
+
+The events of organization sign-up get their codes with US-01-01.
 
 Successful and failed logins are recorded in `LoginAttempt` (FR-01-017), not in `AuditLog`, except the transition to `Locked` (`IDENTITY.ACCOUNT_LOCKED`). A normal logout writes no audit event; the session row keeps the reason `Logout`.
 
@@ -328,7 +338,7 @@ Successful and failed logins are recorded in `LoginAttempt` (FR-01-017), not in 
 }
 ```
 
-Issuer and audience are both `pharmacy` in the first release; the audiences `org` and `platform` come with platform administration (D-01), `kid` with key rotation (D-12), `amr` with MFA (D-10). Permissions, branch assignments and the password-change restriction are **not** embedded in the token; the server reads them from the database on every request (FR-01-025).
+Issuer and audience are both `pharmacy` in the first release; the audiences `org` and `platform` come with platform administration (D-01), `kid` with key rotation (D-12). There is no `amr`: a user with a second factor has no session without it. Permissions, branch assignments and the restrictions (password change, two-step sign-in) are **not** embedded in the token; the server reads them from the database on every request (FR-01-025).
 
 ## 9. Validation Rules
 
@@ -368,7 +378,7 @@ All validation failures return 400 Problem Details with `code = COMMON.VALIDATIO
 
 Base path `/api/v1`. Anonymous endpoints are marked "Anonymous". "Authenticated" means any authenticated organization user without a specific permission.
 
-Not built in the first release: `/auth/signup*` and `/platform/auth/*` (D-01), `/auth/login/mfa`, `/auth/mfa/*` and `/users/{userId}/mfa` (D-10). The body of a role is `nameEn`, `nameAr`, `description`, `permissions` and `maxDiscountPercent`; a copy takes the last two from its source. `PUT` and `DELETE /roles/{roleId}` need `If-Match` and refuse every system role with 409. The optional `Idempotency-Key` of the user endpoints is not read: the unique e-mail prevents a second user.
+Not built in the first release: `/auth/signup*` and `/platform/auth/*` (D-01). The body of a role is `nameEn`, `nameAr`, `description`, `permissions` and `maxDiscountPercent`; a copy takes the last two from its source. `PUT` and `DELETE /roles/{roleId}` need `If-Match` and refuse every system role with 409. The optional `Idempotency-Key` of the user endpoints is not read: the unique e-mail prevents a second user.
 
 | Method | Path | Purpose | Permission | Idempotency |
 |---|---|---|---|---|
@@ -387,10 +397,11 @@ Not built in the first release: `/auth/signup*` and `/platform/auth/*` (D-01), `
 | POST | `/auth/invitations/accept` | Accept invitation and set password | Anonymous | Natural |
 | GET | `/auth/sessions` | List own sessions | Authenticated | n/a |
 | DELETE | `/auth/sessions/{sessionId}` | Revoke own session | Authenticated | Natural |
-| POST | `/auth/mfa/totp/enroll` | Start TOTP enrollment (P2) | Authenticated | No |
+| GET | `/auth/mfa` | State: `available`, `enabled`, `enabledAt`, `recoveryCodesLeft`, `requiredByPolicy` | Authenticated | No |
+| POST | `/auth/mfa/totp/enroll` | Start TOTP enrollment with `currentPassword`: `secret`, `otpauthUri` | Authenticated | No |
 | POST | `/auth/mfa/totp/confirm` | Confirm enrollment, get recovery codes (P2) | Authenticated | No |
-| DELETE | `/auth/mfa/totp` | Disable own TOTP (P2) | Authenticated | Natural |
-| POST | `/auth/mfa/recovery-codes` | Regenerate recovery codes (P2) | Authenticated | No |
+| DELETE | `/auth/mfa/totp` | Disable own TOTP with `currentPassword` and `code` in the body | Authenticated | Natural |
+| POST | `/auth/mfa/recovery-codes` | Regenerate recovery codes with `currentPassword` and `code` | Authenticated | No |
 | POST | `/branches/{branchId}/auth/override` | Manager override re-authentication | `sales.pos.sell` (caller) + override-eligible permission (overrider) | No |
 | GET | `/permissions` | Permission catalog | `identity.roles.read` | n/a |
 | GET | `/roles` | List roles | `identity.roles.read` | n/a |
@@ -436,7 +447,7 @@ POST /api/v1/auth/login
   "restriction": null, "mfaRequired": false }
 ```
 
-`GET /auth/me` returns `userId`, `organizationId`, `organizationName`, `email`, `fullName`, `status`, `mustChangePassword`, `mfaEnabled` (always `false` until D-10), `restriction`, `roles`, `permissions`, `allBranches` and `branches` (`id`, `code`, `name`, `timeZone`, `isDefault`; active branches only).
+`GET /auth/me` returns `userId`, `organizationId`, `organizationName`, `email`, `fullName`, `status`, `mustChangePassword`, `mfaEnabled`, `restriction`, `roles`, `permissions`, `allBranches` and `branches` (`id`, `code`, `name`, `timeZone`, `isDefault`; active branches only).
 
 Example — manager override:
 
@@ -472,7 +483,8 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 | 400 | `COMMON.VALIDATION_FAILED` (+ field codes of §9) | Invalid input |
 | 400 | `IDENTITY.TOKEN_INVALID_OR_EXPIRED` | Reset/invitation/verification token unknown, expired, consumed, revoked |
 | 400 | `IDENTITY.CURRENT_PASSWORD_INVALID` | Wrong current password on change |
-| 400 | `IDENTITY.MFA_CODE_INVALID` | Wrong/expired TOTP or recovery code (P2) |
+| 400 / 401 | `IDENTITY.MFA_CODE_INVALID` | Wrong or used TOTP or recovery code; 401 when the MFA token is over and the sign-in starts again |
+| 409 / 503 | `IDENTITY.MFA_NOT_ENABLED`, `IDENTITY.MFA_NOT_AVAILABLE` | No factor to change; the server has no key, or another one than the secret was encrypted with |
 | 401 | `IDENTITY.UNAUTHENTICATED` | Missing/invalid/expired access token |
 | 401 | `IDENTITY.INVALID_CREDENTIALS` | Login failure (generic) |
 | 401 | `IDENTITY.REFRESH_TOKEN_INVALID` | Refresh token unknown/expired/session revoked/user not Active |

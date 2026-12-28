@@ -117,7 +117,7 @@ if (args.Length >= 2 && string.Equals(args[0], "provision", StringComparison.Ord
     return;
 }
 
-// `Pharmacy.Host reset-owner-password <e-mail>` gives an Owner a temporary password, for the case that nobody can sign in any
+// `Pharmacy.Host reset-owner-password <e-mail>` gives an Owner a temporary password and removes the second factor, for the case that nobody can sign in any
 // more (docs/operations). Whoever may start it on the server could change the database anyway; the audit log names the operator.
 if (args.Length >= 1 && string.Equals(args[0], "reset-owner-password", StringComparison.OrdinalIgnoreCase))
 {
@@ -130,7 +130,7 @@ if (args.Length >= 1 && string.Equals(args[0], "reset-owner-password", StringCom
     }
 
     Console.WriteLine($"Temporary password: {reset.Value}");
-    Console.WriteLine("It must be changed at the next sign-in. It is not stored anywhere; all sessions of the owner have ended.");
+    Console.WriteLine("It must be changed at the next sign-in. It is not stored anywhere; all sessions of the owner have ended, and two-step sign-in is off for this account.");
     return;
 }
 
@@ -138,6 +138,7 @@ if (!app.Environment.IsEnvironment("Testing"))
 {
     app.Services.GetRequiredService<IFileStorage>(); // a missing folder setting stops the start, not the first upload
     new ClamAvScanner(scanner).LogState(app.Logger, app.Environment.IsProduction());
+    app.Services.GetRequiredService<MfaKey>().LogState(app.Logger);
 }
 
 app.UseMiddleware<CorrelationIdMiddleware>();

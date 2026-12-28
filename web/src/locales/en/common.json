@@ -40,6 +40,8 @@
   "approval": {
     "email": "Approver's e-mail",
     "password": "Approver's password",
-    "approve": "Approve"
+    "approve": "Approve",
+    "code": "Approver's two-step code",
+    "codeHint": "Only if the approver uses two-step sign-in."
   }
 }

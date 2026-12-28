@@ -23,6 +23,15 @@ public sealed record Actor(
     /// <summary>The highest discount limit of the user's custom roles (US-01-09); the limits of system roles are a setting.</summary>
     public decimal CustomRoleDiscountPercent { get; init; }
 
+    /// <summary>Signs in with a second factor (US-01-18).</summary>
+    public bool MfaEnabled { get; init; }
+
+    /// <summary>The rule of the pharmacy for two-step sign-in is about the roles of this user, whether it is turned on or not (US-01-19).</summary>
+    public bool MfaExpected { get; init; }
+
+    /// <summary>The rule is on and the user has no second factor yet: only the enrollment is allowed (BR-01-023).</summary>
+    public bool MfaEnrollmentRequired { get; init; }
+
     public bool IsOwner => Roles.Contains("OWNER");
 
     public bool Can(string permission) => Permissions.Contains(permission);
