@@ -69,6 +69,7 @@ public sealed class ReturnQueries(Db db, CashLedger cash)
             found = found with
             {
                 SuggestedRefunds = ReturnRules.Suggest(found.RefundTotal, payments, refunded),
+                RefundableCards = ReturnRules.CardsLeft(payments, refunded),
                 OtherReturnsTotal = await s.ScalarAsync<decimal>("SELECT COALESCE(sum(refund_total), 0) FROM sales.sales_returns WHERE organization_id = @o AND sale_id = @sale AND id <> @id AND status <> 'Rejected'",
                     ("o", actor.OrganizationId), ("sale", found.SaleId), ("id", returnId)),
             };

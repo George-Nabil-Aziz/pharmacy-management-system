@@ -1,10 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSession } from '../../auth/session';
 import { api, openAs, stubApi } from '../../test/app';
 import { countedPiastres, poundsText, type CashReport, type CashSession } from './cash';
 
 stubApi();
+beforeEach(() => localStorage.clear());
 
 const PATH = '/branches/b1/cash-sessions';
 const PAGE = '/b/b1/cash-sessions';
@@ -163,6 +165,127 @@ describe('session of somebody else', () => {
     const [first, second] = api.sent(`POST ${PATH}/c1/movements`);
     expect(second.body).toEqual(first.body);
     expect(second.headers.get('Idempotency-Key')).toBe(first.headers.get('Idempotency-Key'));
+  });
+
+  it('records two equal cash movements as two', async () => {
+    serve(other);
+    api.on(`POST ${PATH}/c1/movements`, () => ({ status: 201, body: {} }));
+    openAs(`${PAGE}/c1`, { permissions: manager });
+    for (let i = 1; i <= 2; i++) {
+      await userEvent.click(await screen.findByRole('button', { name: 'Add or take cash' }));
+      const dialog = within(screen.getByRole('dialog'));
+      await userEvent.type(dialog.getByLabelText(/^Amount/), '100');
+      await userEvent.type(dialog.getByLabelText('Note'), 'Change coins');
+      await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    }
+    const keys = api.sent(`POST ${PATH}/c1/movements`).map((s) => s.headers.get('Idempotency-Key'));
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).not.toBe(keys[0]); // with the same key the server would only repeat the first answer
+  });
+
+  describe('and a cash movement whose answer was lost, after the page was loaded again', () => {
+    const MOVEMENTS = `${PATH}/c1/movements`;
+    let answer: null | 'lost' | { status: number; code: string };
+    beforeEach(async () => {
+      serve(other);
+      answer = 'lost';
+      api.on(`POST ${MOVEMENTS}`, () => {
+        if (answer === 'lost') throw new TypeError('Failed to fetch');
+        return answer ? { status: answer.status, body: { code: answer.code } } : { status: 201, body: {} };
+      });
+      const app = openAs(`${PAGE}/c1`, { permissions: manager });
+      await userEvent.click(await screen.findByRole('button', { name: 'Add or take cash' }));
+      await fill('200', 'Change coins');
+      await inDialog().findByText(/It is not known whether it was recorded/);
+      app.unmount();
+    });
+    const inDialog = () => within(screen.getByRole('dialog'));
+    const fill = async (amount: string, note: string) => {
+      await userEvent.type(inDialog().getByLabelText(/^Amount/), amount);
+      await userEvent.type(inDialog().getByLabelText('Note'), note);
+      await userEvent.click(inDialog().getByRole('button', { name: 'Save' }));
+    };
+    const reload = (user: Parameters<typeof openAs>[1] = {}) => {
+      useSession.setState({ status: 'unknown', accessToken: null, me: null }); // only what the browser stored is left
+      return openAs(`${PAGE}/c1`, { permissions: manager, ...user });
+    };
+    const sent = () => api.sent(`POST ${MOVEMENTS}`);
+    const keys = () => sent().map((r) => r.headers.get('Idempotency-Key'));
+
+    // CS-11
+    it('is shown at once and only repeated with the same key', async () => {
+      const app = reload();
+      expect(await screen.findByText(/It is not known whether it was recorded/)).toBeInTheDocument();
+      expect(inDialog().getByLabelText('Note')).toHaveValue('Change coins');
+      expect(inDialog().getByLabelText('Note')).toBeDisabled();
+      answer = null;
+      await userEvent.click(inDialog().getByRole('button', { name: 'Save' }));
+      expect(await screen.findByText('The cash movement was recorded.')).toBeInTheDocument();
+      expect(sent()[1].body).toEqual(sent()[0].body);
+      expect(keys()[1]).toBe(keys()[0]);
+      app.unmount();
+      reload();
+      await screen.findByRole('button', { name: 'Add or take cash' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); // forgotten after the success
+    });
+
+    it('can be changed after a refusal, with a new key', async () => {
+      reload();
+      await screen.findByText(/It is not known whether it was recorded/);
+      answer = { status: 422, code: 'SALES.CASH_OUT_EXCEEDS_AVAILABLE' };
+      await userEvent.click(inDialog().getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(inDialog().getByLabelText('Note')).toBeEnabled());
+      answer = null;
+      await userEvent.type(inDialog().getByLabelText('Note'), ' again');
+      await userEvent.click(inDialog().getByRole('button', { name: 'Save' }));
+      await screen.findByText('The cash movement was recorded.');
+      expect(keys()[1]).toBe(keys()[0]);
+      expect(keys()[2]).not.toBe(keys()[0]);
+      expect(sent()[2].body).toMatchObject({ note: 'Change coins again' });
+    });
+
+    it('is not shown to another user', async () => {
+      reload({ userId: 'u2' });
+      await screen.findByRole('button', { name: 'Add or take cash' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('is given up only after a question, and is not sent after a day', async () => {
+      const app = reload();
+      await screen.findByText(/It is not known whether it was recorded/);
+      await userEvent.click(inDialog().getByRole('button', { name: 'Give up this movement' }));
+      expect(inDialog().getByText(/may have been recorded/)).toBeInTheDocument();
+      await userEvent.click(inDialog().getByRole('button', { name: 'Cancel' }));
+      expect(inDialog().getByLabelText('Note')).toHaveValue('Change coins');
+      app.unmount();
+      const now = Date.now();
+      vi.spyOn(Date, 'now').mockReturnValue(now + 24 * 3_600_000);
+      reload();
+      expect(await screen.findByText(/too old to check here/)).toBeInTheDocument();
+      expect(inDialog().queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+      await userEvent.click(inDialog().getByRole('button', { name: 'Give up this movement' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await userEvent.click(screen.getByRole('button', { name: 'Add or take cash' }));
+      expect(inDialog().getByLabelText('Note')).toHaveValue('');
+      expect(sent()).toHaveLength(1);
+      vi.restoreAllMocks();
+    });
+
+    it('is not replaced by a movement that was typed before it was known here', async () => {
+      const [stored] = Object.entries(localStorage).filter(([k]) => k.startsWith('pms-unconfirmed:'));
+      localStorage.clear();
+      reload();
+      await userEvent.click(await screen.findByRole('button', { name: 'Add or take cash' }));
+      localStorage.setItem(...(stored as [string, string])); // sent by another window
+      answer = null;
+      await fill('75', 'Something else');
+      await waitFor(() => expect(inDialog().getByLabelText('Note')).toHaveValue('Change coins'));
+      expect(sent()).toHaveLength(1);
+      await userEvent.click(inDialog().getByRole('button', { name: 'Save' }));
+      await screen.findByText('The cash movement was recorded.');
+      expect(keys()[1]).toBe(keys()[0]);
+    });
   });
 
   it('is closed for the cashier only with a reason', async () => {

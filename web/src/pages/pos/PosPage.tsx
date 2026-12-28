@@ -110,6 +110,8 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
   const dispensable = cart.lines.every((l) => !lacksPrescription(l) && (l.prescription?.rounding || excessOf(cart, l) === 0));
   const payable = !locked && current && quote !== undefined && quote.shortages.length === 0 && quote.requiredOverride === null && quote.warnings.length === 0 && dispensable && allergies.settled;
 
+  const blocked = payable ? null : failed ? 'failed' : cart.lines.length > 0 && (!current || allergies.loading) ? 'calculating' : 'cart';
+
   useEffect(() => {
     mounted.current = true;
     return () => void (mounted.current = false);
@@ -399,10 +401,12 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
           />
         </div>
       </div>
-      {dialog?.kind === 'payment' && quote && (
+      {dialog?.kind === 'payment' && (
         <PaymentDialog
-          total={Math.round((pending?.total ?? quote.totalAmount) * 100)}
-          payable={payable}
+          total={pending || quote ? Math.round((pending?.total ?? quote!.totalAmount) * 100) : null}
+          blocked={blocked}
+          quoteError={quoteError}
+          onRetry={() => void refetch()}
           busy={sending}
           failure={failure}
           notice={

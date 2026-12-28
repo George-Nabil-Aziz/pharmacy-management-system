@@ -20,6 +20,9 @@ public sealed record Refund(string? Method, decimal? Amount, string? TerminalRef
 /// <param name="CardLast4">The card it goes back to.</param>
 public sealed record SuggestedRefund(string Method, decimal Amount, string? CardLast4);
 
+/// <param name="Amount">What was paid with the card and not refunded yet; 0 when nothing is left.</param>
+public sealed record RefundableCard(decimal Amount, string? CardLast4);
+
 /// <summary>Quantities, amounts and refund methods of a sales return (US-06-21 to US-06-23).</summary>
 public static class ReturnRules
 {
@@ -101,6 +104,22 @@ public static class ReturnRules
         }
 
         return suggested;
+    }
+
+    /// <summary>Every card of the sale in the order of the payments, with what can still go back to it: a terminal refuses more than the card paid.</summary>
+    /// <param name="refunded">As for <see cref="Suggest"/>.</param>
+    public static IReadOnlyList<RefundableCard> CardsLeft(IReadOnlyList<PaidWith> payments, IReadOnlyDictionary<string, decimal> refunded)
+    {
+        ArgumentNullException.ThrowIfNull(refunded);
+        var (cards, before) = (new List<RefundableCard>(), refunded.GetValueOrDefault(PaymentRules.Card));
+        foreach (var payment in payments.Where(p => p.Method == PaymentRules.Card))
+        {
+            var used = Math.Min(payment.Amount, before);
+            before -= used;
+            cards.Add(new RefundableCard(payment.Amount - used, payment.CardLast4));
+        }
+
+        return cards;
     }
 
     /// <summary>True when more goes to a method than was paid with it and not refunded yet; that needs an approval (FR-06-052).</summary>

@@ -1,14 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { apiFetch } from '../../api/client';
 import { decimalText } from '../../lib/fields';
 import { useApiForm } from '../../lib/useApiForm';
-import { useIdempotencyKey } from '../../lib/useIdempotencyKey';
 import { Alert } from '../../ui/Alert';
+import { Button } from '../../ui/Button';
+import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { SelectField, TextAreaField, TextField } from '../../ui/Field';
 import { FormDialog } from '../../ui/FormDialog';
-import { isRefusal } from '../pos/pos';
+import type { useUnconfirmed } from '../pos/useUnconfirmed';
 import { REASON_CATEGORIES } from './cash';
 
 const NOTE = 'SALES.NOTE_INVALID';
@@ -20,25 +20,54 @@ const schema = z.object({
   note: z.string().trim().min(5, NOTE).max(250, NOTE),
 });
 
+interface Props {
+  path: string;
+  /** A movement that was sent, but whose answer never came: it may only be sent again unchanged, or the cash could be recorded twice. */
+  unconfirmed: ReturnType<typeof useUnconfirmed>;
+  onSaved: () => void;
+  onClose: () => void;
+}
+
 /** Cash added to or taken from a drawer outside a sale (US-06-09). */
-export function CashMovementDialog({ path, onSaved, onClose }: { path: string; onSaved: () => void; onClose: () => void }) {
+export function CashMovementDialog({ path, unconfirmed, onSaved, onClose }: Props) {
   const { t } = useTranslation('cash');
-  const keyFor = useIdempotencyKey();
-  /** Sent, but the answer never came: it may only be sent again unchanged, or the cash could be recorded twice. */
-  const [unknown, setUnknown] = useState(false);
-  const { field, onSubmit, failure, busy } = useApiForm(schema, { type: 'CashIn', amount: '', reasonCategory: 'FloatTopUp', note: '' }, async (body) => {
-    try {
-      await apiFetch(path, { method: 'POST', body, idempotencyKey: keyFor(body) });
-    } catch (error) {
-      setUnknown(!isRefusal(error, unknown));
-      throw error;
-    }
-    onSaved();
+  const [givingUp, setGivingUp] = useState(false);
+  const { waiting, expired } = unconfirmed;
+  const { form, field, onSubmit, failure, busy } = useApiForm(schema, { type: 'CashIn', amount: '', reasonCategory: 'FloatTopUp', note: '' }, async (body) => {
+    if (await unconfirmed.send(path, body)) onSaved();
   });
+  // Shows what is sent again, also when it is not what was typed here.
+  useEffect(() => {
+    if (waiting) form.reset(waiting.body as z.infer<typeof schema>);
+  }, [form, waiting]);
+  if (waiting && (expired || givingUp)) {
+    return (
+      <ConfirmDialog
+        title={t('moveGiveUp')}
+        confirmLabel={t('moveGiveUp')}
+        danger
+        onClose={expired ? onClose : () => setGivingUp(false)}
+        onConfirm={async () => {
+          unconfirmed.giveUp();
+          onClose();
+        }}
+      >
+        {expired && <p>{t('moveExpired')}</p>}
+        <p>{t('moveGiveUpHelp')}</p>
+      </ConfirmDialog>
+    );
+  }
   return (
     <FormDialog title={t('move')} onSubmit={onSubmit} failure={failure} busy={busy} onClose={onClose}>
-      {unknown && <Alert tone="warning">{t('moveUnknown')}</Alert>}
-      <fieldset disabled={unknown} className="space-y-4">
+      {waiting && (
+        <Alert tone="warning">
+          <p>{t('moveUnknown')}</p>
+          <Button variant="secondary" className="mt-3 text-ink" disabled={busy} onClick={() => setGivingUp(true)}>
+            {t('moveGiveUp')}
+          </Button>
+        </Alert>
+      )}
+      <fieldset disabled={waiting !== null} className="space-y-4">
         <SelectField label={t('moveType')} {...field('type')}>
           <option value="CashIn">{t('cashIn')}</option>
           <option value="CashOut">{t('cashOut')}</option>

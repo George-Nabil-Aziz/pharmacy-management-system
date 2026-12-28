@@ -88,7 +88,7 @@ export function useQuote(branchId: string, cart: Cart, enabled: boolean) {
 const REPEATABLE_FOR = 23 * 3_600_000;
 
 export const pendingSale = (key: string, body: { expectedTotal: number }): PendingSale => ({ key, body, total: body.expectedTotal, sentAt: new Date().toISOString() });
-export const isTooOld = (sale: PendingSale) => Date.now() - Date.parse(sale.sentAt) > REPEATABLE_FOR;
+export const isTooOld = (sale: Pick<PendingSale, 'sentAt'>) => Date.now() - Date.parse(sale.sentAt) > REPEATABLE_FOR;
 
 /**
  * True when the server surely did not record the sale. A lost connection, a gateway error or an internal error leave that

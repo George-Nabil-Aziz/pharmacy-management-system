@@ -12,6 +12,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { Facts } from '../../ui/Section';
+import { useUnconfirmed } from '../pos/useUnconfirmed';
 import { cashKey, cashPage, cashPath, type CashReport, type CashSession } from './cash';
 import { CashMovementDialog } from './CashMovementDialog';
 import { PrintReport } from './PrintReport';
@@ -31,9 +32,11 @@ function SessionView({ branchId, session }: { branchId: string; session: CashSes
   const queries = useQueryClient();
   const userId = useSession((s) => s.me!.userId);
   const [canManage, canMoveCash] = [useCan('sales.cash-sessions.manage'), useCan('finance.cash.manage')];
-  const [moving, setMoving] = useState(false);
-  const [message, setMessage] = useState(useHistoryMessage());
+  const unconfirmed = useUnconfirmed('cash-movement', branchId, session.id);
   const open = session.status === 'Open';
+  // A movement without a known result comes first, also after the page was loaded again.
+  const [moving, setMoving] = useState(open && canMoveCash && unconfirmed.waiting !== null);
+  const [message, setMessage] = useState(useHistoryMessage());
   const own = session.userId === userId;
   const page = `${cashPage(branchId)}/${session.id}`;
   // The owner of an open session never sees a report: it would show what the count should be.
@@ -78,6 +81,7 @@ function SessionView({ branchId, session }: { branchId: string; session: CashSes
       {moving && (
         <CashMovementDialog
           path={`${cashPath(branchId)}/${session.id}/movements`}
+          unconfirmed={unconfirmed}
           onClose={() => setMoving(false)}
           onSaved={() => {
             setMoving(false);

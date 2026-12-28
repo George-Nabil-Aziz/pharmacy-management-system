@@ -489,6 +489,46 @@ describe('payment', () => {
     expect(screen.queryByText(/reverse the card transaction on the terminal/)).not.toBeInTheDocument();
   });
 
+  // US-06-13: the customer's card was already charged, so its reference must not be lost
+  it('stays open with what was typed while the price cannot be calculated', async () => {
+    await openPos();
+    await readyToPay();
+    await userEvent.click(dialog().getByRole('button', { name: 'Add a card' }));
+    await userEvent.type(dialog().getByLabelText('Terminal reference'), 'A1B2C3D4');
+    const calculated = api.handlers[`POST ${POS}/quote`];
+    api.on(`POST ${POS}/quote`, () => ({ status: 409, body: { code: 'COMMON.TRANSIENT_CONFLICT' } }));
+    // The same cart was changed in another window.
+    const cart = JSON.parse(localStorage.getItem(CART)!) as { lines: { quantity: number }[] };
+    cart.lines[0].quantity = 2;
+    localStorage.setItem(CART, JSON.stringify(cart));
+    fireEvent(window, new StorageEvent('storage', { key: CART }));
+    expect(await dialog().findByText(/The total could not be calculated/)).toBeInTheDocument();
+    expect(dialog().getByLabelText('Terminal reference')).toHaveValue('A1B2C3D4');
+    expect(dialog().getByRole('button', { name: 'Complete the sale' })).toBeDisabled();
+    expect(dialog().queryByText('EGP 85.50')).not.toBeInTheDocument(); // the total of the earlier cart
+    api.on(`POST ${POS}/quote`, calculated);
+    await userEvent.click(dialog().getByRole('button', { name: 'Try again' }));
+    expect(await dialog().findAllByText('EGP 171.00')).toHaveLength(1);
+    expect(dialog().getByLabelText('Terminal reference')).toHaveValue('A1B2C3D4');
+    expect(sent()).toHaveLength(0);
+    await userEvent.type(dialog().getByLabelText('Cash from the customer (EGP)'), '85.5');
+    await userEvent.click(dialog().getByRole('button', { name: 'Complete the sale' }));
+    await screen.findByText('Sale recorded.');
+    expect((sent()[0].body as SaleBody).payments).toEqual([{ method: 'Card', amount: '85.50', terminalReference: 'A1B2C3D4', cardLast4: null }, { method: 'Cash', tenderedAmount: '85.50' }]);
+  });
+
+  it('says when something in the cart must be settled before it can be paid', async () => {
+    await openPos();
+    await readyToPay();
+    server.warnings = ['SALES.PRESCRIPTION_REQUIRED'];
+    const cart = JSON.parse(localStorage.getItem(CART)!) as { lines: { quantity: number }[] };
+    cart.lines[0].quantity = 2;
+    localStorage.setItem(CART, JSON.stringify(cart));
+    fireEvent(window, new StorageEvent('storage', { key: CART }));
+    expect(await dialog().findByText(/Something in the cart must be settled first/)).toBeInTheDocument();
+    expect(dialog().getByRole('button', { name: 'Complete the sale' })).toBeDisabled();
+  });
+
   // US-06-02 edge case
   it('ignores the scanner while the payment is open', async () => {
     await openPos();

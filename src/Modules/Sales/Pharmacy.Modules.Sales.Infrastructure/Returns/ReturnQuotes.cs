@@ -28,10 +28,11 @@ public sealed record ReturnQuoteLine(Guid SaleLineId, Guid AllocationId, string 
 
 /// <summary>The refund of chosen quantities.</summary>
 /// <param name="OtherReturnsTotal">Refunds of the other returns of the sale, waiting ones included. The approval limit is for all of them together.</param>
+/// <param name="RefundableCards">The cards of the sale with what can still go back to each; a refund by card is divided over them in this order (FR-06-050).</param>
 /// <param name="ApprovalReasons"><c>AmountAboveThreshold</c>, <c>OutsideWindow</c>, <c>ControlledMedicine</c>; empty when no approval is needed.</param>
 /// <param name="RequiredOverride">For an approval at the POS. Null when none is needed.</param>
 public sealed record ReturnQuote(
-    IReadOnlyList<ReturnQuoteLine> Lines, decimal RefundTotal, decimal TaxRefundTotal, decimal OtherReturnsTotal, IReadOnlyList<SuggestedRefund> Refunds, IReadOnlyList<string> ApprovalReasons, SaleOverrideRequest? RequiredOverride);
+    IReadOnlyList<ReturnQuoteLine> Lines, decimal RefundTotal, decimal TaxRefundTotal, decimal OtherReturnsTotal, IReadOnlyList<SuggestedRefund> Refunds, IReadOnlyList<RefundableCard> RefundableCards, IReadOnlyList<string> ApprovalReasons, SaleOverrideRequest? RequiredOverride);
 
 /// <summary>Reads only: what a return would be. The return itself calculates everything again under the lock of the sale.</summary>
 public sealed class ReturnQuotes(Db db, ISettingsReader settings, CashLedger cash)
@@ -96,7 +97,8 @@ public sealed class ReturnQuotes(Db db, ISettingsReader settings, CashLedger cas
         var reasons = ReturnRules.ApprovalReasons(plan.RefundTotal, plan.OtherReturnsTotal, threshold, cash.BusinessDateNow(actor, branchId) > sale.BusinessDate.AddDays(window), plan.HasControlledMedicine);
         return Result<ReturnQuote>.Success(new ReturnQuote(
             [.. plan.Lines.Select(l => new ReturnQuoteLine(l.SaleLine.Id, l.Batch.AllocationId, l.Batch.BatchNumber, l.Batch.ExpiryDate, l.Quantity, l.Refund.Amount, l.Refund.Tax))],
-            plan.RefundTotal, plan.TaxRefundTotal, plan.OtherReturnsTotal, ReturnRules.Suggest(plan.RefundTotal, content.Payments, content.Refunded), reasons, reasons.Count > 0 ? plan.RequiredOverride(saleId) : null));
+            plan.RefundTotal, plan.TaxRefundTotal, plan.OtherReturnsTotal, ReturnRules.Suggest(plan.RefundTotal, content.Payments, content.Refunded),
+            ReturnRules.CardsLeft(content.Payments, content.Refunded), reasons, reasons.Count > 0 ? plan.RequiredOverride(saleId) : null));
     }
 
     private static async Task<Result<(Sale Sale, ReturnableSale Content)>> FindAsync(DbSession s, Actor actor, Guid branchId, Guid saleId)
