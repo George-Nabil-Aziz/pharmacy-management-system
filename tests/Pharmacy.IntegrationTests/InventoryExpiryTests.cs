@@ -65,5 +65,14 @@ public sealed class InventoryExpiryTests(TestPharmacy pharmacy) : InventoryTest(
         (await NotificationsAsync(day.AddDays(3))).Should().Be("NEAR_EXPIRY 3 17.00", "only batches that were not reported before, also the one that came too late three days ago");
         await RunAsync(day.AddDays(4), 9);
         (await NotificationsAsync(day.AddDays(4))).Should().BeEmpty();
+
+        // 0.005 each: the report rounds every batch to 0.01, a total that is rounded once would be 0.02 (amended 2026-12-28).
+        for (var i = 0; i < 3; i++)
+        {
+            await Pharmacy.BatchAsync(medicine, 1, day.AddDays(31), 0.005m);
+        }
+
+        await RunAsync(day.AddDays(5), 9);
+        (await NotificationsAsync(day.AddDays(5))).Should().Be("NEAR_EXPIRY 3 0.03");
     }
 }

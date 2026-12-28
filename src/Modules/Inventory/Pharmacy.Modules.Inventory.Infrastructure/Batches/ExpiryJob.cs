@@ -58,7 +58,7 @@ public sealed class ExpiryJob(Db db, StockBranches branches, ISettingsReader set
 
             var values = await s.QueryAsync($"""
                 UPDATE inventory.batches b SET {reportedOn} = @today FROM inventory.batch_balances l
-                WHERE l.batch_id = b.id AND b.organization_id = @o AND b.branch_id = @b AND b.{reportedOn} IS NULL AND l.on_hand > 0 AND {isDue} RETURNING l.on_hand * b.unit_cost
+                WHERE l.batch_id = b.id AND b.organization_id = @o AND b.branch_id = @b AND b.{reportedOn} IS NULL AND l.on_hand > 0 AND {isDue} RETURNING round(l.on_hand * b.unit_cost, 2) -- for each batch, as in the reports
                 """, r => r.GetDecimal(0), parameters);
             if (values.Count > 0)
             {
@@ -72,7 +72,7 @@ public sealed class ExpiryJob(Db db, StockBranches branches, ISettingsReader set
                     new Dictionary<string, object?>
                     {
                         ["batchCount"] = values.Count,
-                        ["valuation"] = Money.Of(values.Sum()).RoundToDocument().Amount.ToString("0.00", CultureInfo.InvariantCulture),
+                        ["valuation"] = values.Sum().ToString("0.00", CultureInfo.InvariantCulture),
                         ["businessDate"] = context.BusinessDate,
                     }), s.Ct);
             }
