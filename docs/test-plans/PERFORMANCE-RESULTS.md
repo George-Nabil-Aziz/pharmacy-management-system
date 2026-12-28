@@ -1,6 +1,6 @@
 # Performance Results
 
-**Date:** 2026-12-25 · **Covers:** T-9.2, gate G9 at the MVP profile · **Plan:** [PERFORMANCE-TEST-PLAN.md](PERFORMANCE-TEST-PLAN.md) · **Data:** [TEST-DATA-STRATEGY.md](TEST-DATA-STRATEGY.md) §5.1
+**Date:** 2026-12-25, again 2026-12-28 · **Covers:** T-9.2, gate G9 at the MVP profile · **Plan:** [PERFORMANCE-TEST-PLAN.md](PERFORMANCE-TEST-PLAN.md) · **Data:** [TEST-DATA-STRATEGY.md](TEST-DATA-STRATEGY.md) §5.1
 
 **Result: every limit was met on the development computer with the database setting that `install.ps1` makes** (section 4), in the calmest run (other programs at 30 to 45% of the processors). Contention: every assertion held, also the invoice counter (12.4 ms, limit 20).
 
@@ -16,6 +16,20 @@
 | 20 cashiers at once, 20 sales a second | 800 | 34 | 608 |
 
 With the default settings of PostgreSQL, PT-11 missed its limit in every run (section 4). When other programs used all processors, single other limits were missed too. The sections below describe those earlier, disturbed runs. Gate G9 still needs one run on the server of the pharmacy.
+
+**Measured again on 2026-12-28** with the complete first release (commit 42eb7ce) and new data of the same size, `measure.mjs --full --serial`, two runs. Other programs used 31 to 67% of the processors, so both are disturbed runs:
+
+| Operation | Limit p95 ms | Run 1 (45 to 67% other load) | Run 2 (31 to 35%) |
+|---|---|---|---|
+| POS search / barcode | 300 / 100 | 78 / 39 | 73 / 46 |
+| Quote / sale, 1 to 7 lines | 300 / 800 | 52 / 113 | 53 / 117 |
+| FEFO allocation | 50 | **51, missed** | 33 |
+| Stock list | 500 | **560, missed** | 482 |
+| Sales history search (PT-11) | 500 | 269 | 312 |
+| Slowest report of one year | 5,000 | 1,628 | 1,414 |
+| All other limits | | met | met |
+
+The stock list is the closest to its limit: watch it on the server of the pharmacy. Since 2026-12-25 its query rounds the value of each batch. Measured in turns, 60 times each, that costs about 2 ms (p50 89 instead of 87), so it does not explain the difference. `contention.mjs` with 20 cashiers: every assertion held but the time of the invoice counter (30.2 ms, limit 20, 42 to 56% other load); no deadlock, no lock timeout, slowest group of sales 128 ms at p95.
 
 **Import of medicines (NFR-03-005), measured on 2026-12-27** by `CatalogImportPerformanceTests` through the API of the test host (Debug build), with a file of 20,000 rows, 700 ingredients and 300 manufacturers, while other programs kept the computer busy:
 

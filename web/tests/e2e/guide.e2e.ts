@@ -122,6 +122,22 @@ test('storekeeper', async ({ journey, page }) => {
   await shot(page, 'receipts', 560);
   await journey.menu('expiringStock').click();
   await shot(page, 'expiring-stock', 620);
+
+  await journey.menu('stockLevels').click();
+  await shot(page, 'stock-levels', 560);
+  await page.getByRole('main').getByRole('link', { name: 'مسكّن تجريبي' }).click();
+  await expect(page.getByRole('table', { name: journey.t('stock:card.title') }).locator('tbody tr').first()).toBeVisible();
+  await shot(page, 'stock-card', 720);
+  await journey.menu('stockAdjustments').click();
+  await journey.link('stockDocuments:adjustments.new').click();
+  await journey.field('stockDocuments:scan').click();
+  await scan(page, shop.painkiller.barcode);
+  await page.getByRole('listitem').filter({ hasText: 'B2041' }).getByRole('button').click();
+  const line = page.getByRole('group', { name: /مسكّن/ });
+  await journey.field('stockDocuments:line.action', line).selectOption('Decrease');
+  await journey.field('stockDocuments:line.units', line).fill('20');
+  await journey.field('common:reason', line).selectOption('CountCorrection');
+  await shot(page, 'adjustment-new', 720);
 });
 
 test('pharmacist', async ({ journey, page }) => {
@@ -166,6 +182,16 @@ test('manager', async ({ journey, page }) => {
   await journey.menu('dailySales').click();
   await today(page);
   await shot(page, 'daily-sales', 620);
+
+  // Found stock without a cost waits for the manager.
+  const keeper = await journey.user('INVENTORY', 'محمد إبراهيم');
+  const url = `/branches/${await branchId()}/inventory/adjustments`;
+  const found = { quantity: 40, reasonCode: 'FoundStock', newBatch: { medicineId: shop.vitamin.id, batchNumber: 'V3107', expiry: `08/${new Date().getFullYear() + 2}`, unitCost: 0 } };
+  const { id } = await api<{ id: string }>(keeper.token, 'POST', url, { lines: [found] });
+  await api(keeper.token, 'POST', `${url}/${id}/submit`, undefined, key());
+  await page.goto(`/b/${await branchId()}/inventory/adjustments/${id}`);
+  await expect(journey.button('stockDocuments:approve.open')).toBeVisible();
+  await shot(page, 'adjustment-approve', 640);
 });
 
 test('accountant and owner', async ({ journey, page }) => {
@@ -188,4 +214,20 @@ test('accountant and owner', async ({ journey, page }) => {
   await shot(page, 'roles', 700);
   await journey.menu('audit').click();
   await shot(page, 'audit', 700);
+
+  await page.goto('/catalog/medicines/import');
+  await journey.field('medicineImport:options.createMissingReferenceData').check();
+  const columns = 'barcodes,tradeNameEn,tradeNameAr,category,dosageForm,packSize,baseUnitNameEn,sellingPrice,prescriptionClass';
+  const rows = [
+    `${gtin()},Demo Syrup,شراب تجريبي,أدوية عامة,Syrup,1,bottle,55.5,OTC`,
+    `${shop.vitamin.barcode},,,,,,,90,`,
+    '6.22116E+12,Demo Capsules,كبسولات تجريبية,أدوية عامة,Capsule,20,capsule,48,OTC',
+  ];
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('label', { has: page.locator('input[type=file]:enabled') }).click();
+  await (await chooser).setFiles({ name: 'medicines.csv', mimeType: 'text/csv', buffer: Buffer.from(['\uFEFF' + columns, ...rows].join('\r\n')) });
+  await expect(page.getByRole('table', { name: journey.t('medicineImport:rows.title') })).toBeVisible();
+  await page.setViewportSize({ width: 1180, height: 760 });
+  await page.getByRole('heading', { name: journey.t('medicineImport:preview.title') }).evaluate((e) => e.scrollIntoView());
+  await shot(page, 'medicine-import', 760);
 });
