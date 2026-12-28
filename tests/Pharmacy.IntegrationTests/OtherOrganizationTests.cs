@@ -125,7 +125,9 @@ public sealed class TwoPharmacies : IAsyncLifetime
     {
         await using var s = await Db.OpenAsync();
         var tables = await s.QueryAsync("""
-            SELECT table_schema || '.' || table_name FROM information_schema.columns WHERE column_name = 'organization_id' AND table_schema <> 'public' ORDER BY 1
+            SELECT table_schema || '.' || table_name FROM information_schema.columns WHERE column_name = 'organization_id' AND table_schema <> 'public'
+              AND table_name NOT LIKE 'api_action_logs%' -- written a moment later, also for the requests that filled the pharmacy
+            ORDER BY 1
             """, r => r.GetString(0));
         var sums = new Dictionary<string, string>();
         foreach (var table in tables)

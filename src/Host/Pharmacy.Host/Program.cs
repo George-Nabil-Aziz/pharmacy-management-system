@@ -143,6 +143,7 @@ if (!app.Environment.IsEnvironment("Testing"))
 
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
+app.UseMiddleware<ActionLogMiddleware>();
 
 // Unhandled exceptions become RFC 9457 problem responses without stack traces (API-DESIGN §5).
 app.UseExceptionHandler();

@@ -170,7 +170,7 @@ public sealed partial class AuditTrailTests(TestPharmacy pharmacy) : ReceiptTest
         using var client = Pharmacy.Client();
         var routes = Pharmacy.Factory.Services.GetServices<Microsoft.AspNetCore.Routing.EndpointDataSource>().SelectMany(s => s.Endpoints).OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>()
             .Where(e => e.RoutePattern.RawText!.Contains("/audit/", StringComparison.Ordinal)).ToList();
-        routes.Should().HaveCount(3).And.OnlyContain(e => e.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IHttpMethodMetadata>()!.HttpMethods.Single() == "GET");
+        routes.Should().HaveCount(4).And.OnlyContain(e => e.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IHttpMethodMetadata>()!.HttpMethods.Single() == "GET");
         (await Pharmacy.Owner.DeleteAsync($"{Logs}/{Guid.NewGuid()}")).Status.Should().Be(405);
 
         const string Count = "SELECT count(*) FROM platform.audit_logs WHERE occurred_at < now() - interval '9 years'";

@@ -8,7 +8,7 @@ import { useCursorList } from '../../lib/useCursorList';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useUrlFilters } from '../../lib/useUrlFilters';
 import { Badge } from '../../ui/Badge';
-import { Button } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { DataTable } from '../../ui/DataTable';
 import { SelectField, TextField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
@@ -46,7 +46,11 @@ export function AuditPage() {
 
   return (
     <>
-      <PageHeader title={t('title')} description={t('help')} />
+      <PageHeader title={t('title')} description={t('help')}>
+        <ButtonLink to="/audit/activity" variant="secondary">
+          {t('activity.title')}
+        </ButtonLink>
+      </PageHeader>
       <div role="search" className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <TextField label={t('from')} type="date" value={filters.from} max={filters.to} onChange={(e) => set({ from: e.target.value })} />
         <TextField label={t('to')} type="date" value={filters.to} min={filters.from} onChange={(e) => set({ to: e.target.value })} />

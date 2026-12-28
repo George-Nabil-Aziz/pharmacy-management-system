@@ -38,7 +38,7 @@ function stubData() {
   api.on('GET /notifications', all([notification]));
   api.on('GET /notifications/unread-count', () => ({ body: { total: 1, byBranch: { b1: 1 } } }));
   api.on('GET /audit/event-types', () => ({ body: [{ code: 'IDENTITY.USER_UPDATED', category: 'Security' }] }));
-  for (const list of ['GET /audit/logs', 'GET /catalog/medicines', 'GET /suppliers', 'GET /patients', 'GET /branches/b1/prescriptions', 'GET /prescribers', 'GET /branches/b1/cash-sessions']) api.on(list, all([]));
+  for (const list of ['GET /audit/logs', 'GET /audit/activity', 'GET /catalog/medicines', 'GET /suppliers', 'GET /patients', 'GET /branches/b1/prescriptions', 'GET /prescribers', 'GET /branches/b1/cash-sessions']) api.on(list, all([]));
   const m = { id: 'm1', code: 'M1', tradeNameEn: 'Panadol', tradeNameAr: 'بنادول', strengthText: null, packSize: 20 };
   const movement = {
     id: 'v1', batchId: 'x1', batchNumber: 'AB1', batchSequence: 1, type: 'Receipt', quantityDelta: 40, balanceAfter: 40, sourceDocumentType: 'GoodsReceipt', sourceDocumentId: 'd1', sourceDocumentNumber: 'CAI01-RCV-2026-000001',
@@ -75,7 +75,7 @@ function stubData() {
 
 // Selling, receiving and dispensing are added here with their screens.
 const PAGES = [
-  '/', '/settings/account', '/notifications', '/audit', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
+  '/', '/settings/account', '/notifications', '/audit', '/audit/activity', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
   '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles', '/settings/roles/new', '/two-step',
   '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
   '/suppliers/s1', '/b/b1/procurement/supplier-payments', '/b/b1/procurement/supplier-payments/new?supplierId=s1', '/b/b1/procurement/supplier-payments/p1', '/b/b1/reports/supplier-aging',

@@ -39,6 +39,7 @@ Controls that run today, and where they differ from the design below. Controls t
 | Medical data | Access log is written before the answer; if that fails, nothing is returned. `Cache-Control: no-store`. The audit log keeps the names of changed medical fields, never their values | §8.2, §13 |
 | Encryption in columns | Not used. National id is not collected; allergy texts and prescription notes are plain text, protected by permissions, access log and disk encryption | §8.3 |
 | Audit log | Same transaction as the change; triggers reject update, delete and truncate. IP address, browser and actor type on every row. No hash chain | §13 (D-11) |
+| Action log | Every request of a signed-in user that may change something, also refused ones: user, branch, route template, status, duration, address, browser; no body, no query, no ids. 180 days. Read with `audit.logs.read`, only for the own branches (US-10-06) | – |
 | Browser headers | Every API answer has the headers of §10.1, with the policy `default-src 'none'; frame-ancestors 'none'`, and `Strict-Transport-Security` over HTTPS. The built web application carries its content security policy in the page itself; the web server adds the other headers (DEPLOYMENT-ARCHITECTURE §4.1) | §10.1 |
 | Secrets | `ConnectionStrings:Default`, `Auth:SigningKeyPem`, `Auth:MfaKey`, `Email:SmtpPassword` from configuration or environment, never in the repository (development has throw-away values) | §11 |
 | Alerts | None automatic; failed sign-ins and denied overrides are visible in the audit log and login history | §14 |

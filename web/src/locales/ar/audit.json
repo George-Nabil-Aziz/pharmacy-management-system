@@ -37,6 +37,7 @@
   },
   "entities": {
     "User": "مستخدم",
+    "Role": "دور",
     "Session": "جلسة",
     "ManagerOverride": "موافقة مدير",
     "Organization": "المنشأة",
@@ -70,6 +71,11 @@
     "roles": "الأدوار",
     "branches": "الفروع",
     "allBranches": "كل الفروع",
+    "permissions": "الصلاحيات",
+    "description": "الوصف",
+    "maxDiscountPercent": "أعلى خصم (%)",
+    "clonedFromRoleId": "منسوخ من دور (المعرّف)",
+    "recoveryCodesLeft": "رموز الاسترداد المتبقية",
     "reason": "السبب",
     "method": "الطريقة",
     "mode": "الطريقة",
@@ -156,6 +162,13 @@
     "supplierDeliveryNoteNumber": "رقم إذن التسليم من المورد",
     "supplierDeliveryDate": "تاريخ التسليم",
     "lines": "الأصناف"
+  },
+  "activity": {
+    "title": "أفعال المستخدمين",
+    "help": "كل طلب أراد تغيير شيء، حتى ما رُفض منه. يُحفظ 180 يومًا.",
+    "empty": "لا توجد أفعال مطابقة.",
+    "request": "الطلب",
+    "results": { "2": "قُبل", "4": "رُفض", "5": "تعطّل" }
   },
   "system": "النظام",
   "users": "المستخدمون",

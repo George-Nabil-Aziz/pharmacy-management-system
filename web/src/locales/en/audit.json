@@ -37,6 +37,7 @@
   },
   "entities": {
     "User": "User",
+    "Role": "Role",
     "Session": "Session",
     "ManagerOverride": "Manager approval",
     "Organization": "Organization",
@@ -70,6 +71,11 @@
     "roles": "Roles",
     "branches": "Branches",
     "allBranches": "All branches",
+    "permissions": "Permissions",
+    "description": "Description",
+    "maxDiscountPercent": "Highest discount (%)",
+    "clonedFromRoleId": "Copied from role (ID)",
+    "recoveryCodesLeft": "Recovery codes left",
     "reason": "Reason",
     "method": "Method",
     "mode": "Method",
@@ -156,6 +162,13 @@
     "supplierDeliveryNoteNumber": "Supplier's delivery note",
     "supplierDeliveryDate": "Delivery date",
     "lines": "Lines"
+  },
+  "activity": {
+    "title": "Actions of the users",
+    "help": "Every request that wanted to change something, also the refused ones. Kept for 180 days.",
+    "empty": "No matching actions.",
+    "request": "Request",
+    "results": { "2": "Accepted", "4": "Refused", "5": "Failed" }
   },
   "system": "The system",
   "users": "Users",

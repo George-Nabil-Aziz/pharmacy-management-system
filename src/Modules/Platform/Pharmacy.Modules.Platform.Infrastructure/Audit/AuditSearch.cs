@@ -77,7 +77,7 @@ public sealed class AuditSearch(Db db, IUserDirectory users)
         var wanted = codes.Count == 0 && filter.Category is null && filter.Outcome is null
             ? null
             : AuditEvents.All.Values.Where(e => (codes.Count == 0 || codes.Contains(e.Code)) && (filter.Category ?? e.Category) == e.Category && (filter.Outcome ?? e.Outcome) == e.Outcome).Select(e => e.Code).ToArray();
-        var zone = (actor.Branches.FirstOrDefault(b => b.Id == filter.BranchId) ?? actor.Branches.FirstOrDefault(b => b.IsDefault))?.TimeZone ?? "Africa/Cairo";
+        var zone = ZoneOf(actor, filter.BranchId);
 
         await using var s = await db.OpenAsync(cancellationToken);
         var rows = await s.QueryAsync(Select + """
@@ -117,9 +117,14 @@ public sealed class AuditSearch(Db db, IUserDirectory users)
         return Result<AuditDetail>.Success(new AuditDetail(Item(row, await NamesAsync(actor.OrganizationId, cancellationToken)), Diff(row.Before, row.After), row.IpAddress, row.UserAgent));
     }
 
-    private static Error AccessDenied => new("IDENTITY.BRANCH_ACCESS_DENIED", "You do not have access to this branch.", ErrorKind.Forbidden);
+    /// <summary>The days of a filter are days of this branch, or of the user's own one.</summary>
+    internal static string ZoneOf(Actor actor, Guid? branchId)
+        => (actor.Branches.FirstOrDefault(b => b.Id == branchId) ?? actor.Branches.FirstOrDefault(b => b.IsDefault))?.TimeZone ?? "Africa/Cairo";
 
-    private static Error? ScopeError(Actor actor, Guid branchId)
+    internal static Error AccessDenied => new("IDENTITY.BRANCH_ACCESS_DENIED", "You do not have access to this branch.", ErrorKind.Forbidden);
+
+    /// <summary>Why the actor cannot filter by this branch, or null.</summary>
+    internal static Error? ScopeError(Actor actor, Guid branchId)
         => !actor.OrganizationBranchIds.Contains(branchId) ? new Error("ORG.BRANCH_NOT_FOUND", "The branch was not found.", ErrorKind.NotFound)
             : actor.HasBranch(branchId) ? null : AccessDenied;
 

@@ -252,6 +252,7 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | `platform.notification_recipients` | As designed, plus a copy of `created_at` for the index of the list |
 | `platform.notification_dedup` | `organization_id`, `dedup_key`, `last_created_at` |
 | `platform.user_preferences` | No row means: language of the organization, theme of the device |
+| `platform.api_action_logs` | As designed, with monthly partitions by UTC month. Not an audit record: no foreign keys, written in batches a moment after the request |
 | `platform.job_runs` | One row per job with its last run (`BackgroundJobRun` keeps a history; D-15) |
 | `platform.emails` | Outgoing e-mails, §8.8 |
 | `platform.idempotency_records` | Results of operations with an `Idempotency-Key` (API-DESIGN §9) |
@@ -481,7 +482,7 @@ Scope: `Organization` (organization only), `Branch` (branch only; default from r
 | `ExpiryNotificationsEnabled` | Branch | bool | `true` | — | SPEC-10 | `settings.branch.manage` |
 | `SupportedCurrencies` | Platform | ISO code list | `[EGP]` | — | SPEC-10 | deployment config |
 | `NotificationRetentionDays` | Platform | int | `90` | fixed in v1 (OD-10-10) | SPEC-10 | deployment config |
-| `ApiActionLogRetentionDays` | Platform | int | `180` | 30–730 | SPEC-10 | deployment config |
+| `ApiActionLogRetentionDays` (a constant, not a setting: 2026-12-28) | Platform | int | `180` | – | SPEC-10 | – |
 
 Other specs may register additional keys in this registry following the same columns; the owner spec defines meaning, default, and constraints; this spec provides storage, validation, resolution, and audit.
 
@@ -550,6 +551,7 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 | `platform.send-emails` | every check | E-mail queue |
 | `platform.idempotency-cleanup` | 1 hour | Deletes idempotency records older than 24 hours |
 | `platform.notification-purge` | 24 hours | FR-10-024 |
+| `platform.action-log-maintenance` | 24 hours | FR-10-016: creates the partition of the next month, drops months older than 180 days |
 | `prescriptions.expiry` | 30 minutes | SPEC-08 FR-08-027 |
 | `identity.sign-in-cleanup` | 24 hours | SPEC-01 NFR-01-013 |
 | `sales.open-session-notice` | 1 hour | SPEC-06 §13 case 24 |
@@ -591,7 +593,7 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 
 ## 10. API Requirements
 
-Built in the first release: notifications (list, count, read, read-all, dismiss), audit (event types, search, detail), settings, own preferences and `/health/live`. The others come with their stories.
+Built in the first release: notifications (list, count, read, read-all, dismiss), audit (event types, search, detail, API activity), settings, own preferences and `/health/live`. The others come with their stories.
 
 All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept-Language`). No endpoint in this spec requires `Idempotency-Key` (none is in the mandatory list); state transitions on notifications are naturally idempotent.
 

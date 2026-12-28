@@ -48,7 +48,7 @@ Shared code in `src/BuildingBlocks`:
 
 ### 0.2 Request pipeline
 
-1. `CorrelationIdMiddleware`, then `SecurityHeadersMiddleware` (browser headers of every answer).
+1. `CorrelationIdMiddleware`, then `SecurityHeadersMiddleware` (browser headers of every answer), then `ActionLogMiddleware`, which notes every `POST`, `PUT`, `PATCH` and `DELETE` of a signed-in user with the status that the user gets (US-10-06).
 2. Exception handler. PostgreSQL lock timeout → 503 `COMMON.LOCK_TIMEOUT`; a deadlock or serialization failure that repeats three times (`Db.TransactAsync`) → 503 `COMMON.TRANSIENT_CONFLICT`; both with `Retry-After: 1`. An audit entry that cannot be written → 500 `AUDIT.WRITE_FAILED`. Anything else → 500 `COMMON.INTERNAL_ERROR` without details.
 3. Status-code pages: malformed JSON → 400 `COMMON.VALIDATION_FAILED`; unknown route → 404 `COMMON.NOT_FOUND`; method that the route does not have → 405 `COMMON.METHOD_NOT_ALLOWED`.
 4. Address of the client behind a web server on the same computer; `RequestSourceMiddleware` keeps address and browser for the audit log. JWT authentication. `UserRateLimitMiddleware`: more than 300 requests a minute of one user → 429.
@@ -75,6 +75,10 @@ A lockout after wrong passwords stops new sign-ins only; it does not end session
 | `NightlyStockJob` (Inventory) | 30 minutes, works once a night after 01:30 | Values the stock of the day that ended and compares balances with the ledger |
 | `PayablesCheckJob` (Procurement) | 1 day | Compares supplier invoices and payments with their allocations and the ledger; reports differences and changes nothing |
 | `ImportCleanupJob` (Catalog) | 1 day | Deletes import reports older than 30 days |
+
+| `ActionLogMaintenanceJob` | 1 day | Creates the partition of the next month and drops months of the action log older than 180 days |
+
+Beside the jobs, `ActionLogWriter` stores the action log every two seconds.
 
 The other jobs of §12 are deferred.
 

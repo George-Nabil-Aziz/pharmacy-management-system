@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
+using Pharmacy.BuildingBlocks.Web.Logging;
 
 namespace Pharmacy.BuildingBlocks.Web.Authorization;
 
@@ -40,6 +41,8 @@ public sealed class AuthorizationMiddleware(RequestDelegate next)
             await DenyAsync(context, new Error("IDENTITY.SESSION_REVOKED", "The session has ended. Please sign in again.", ErrorKind.Unauthenticated));
             return;
         }
+
+        context.Features.Set(ActionLogSubject.Of(actor, endpoint, context.Request.RouteValues));
 
         // Not an endpoint of ours but an answer of the routing itself, for example 405 for a method that a route does not have.
         if (endpoint is not RouteEndpoint)

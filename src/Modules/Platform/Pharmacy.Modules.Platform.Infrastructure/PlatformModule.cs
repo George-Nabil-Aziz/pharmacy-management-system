@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Pharmacy.BuildingBlocks.Application;
+using Pharmacy.BuildingBlocks.Infrastructure.ActionLog;
 using Pharmacy.BuildingBlocks.Infrastructure.Events;
 using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Modules.Platform.Infrastructure.Audit;
@@ -15,6 +16,10 @@ public static class PlatformModule
     public static IServiceCollection AddPlatformModule(this IServiceCollection services)
     {
         services.AddSingleton<IBackgroundJob, IdempotencyCleanupJob>();
+        services.AddSingleton<ActionLogBuffer>();
+        services.AddHostedService<ActionLogWriter>();
+        services.AddSingleton<IBackgroundJob, ActionLogMaintenanceJob>();
+        services.AddSingleton<ActivitySearch>();
         services.AddSingleton<AuditSearch>();
         services.AddSingleton<UserPreferences>();
         services.AddSingleton<NotificationCenter>();
