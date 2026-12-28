@@ -76,11 +76,12 @@ public sealed class SalesReporting(Db db) : ISalesReporting
     {
         await using var s = await db.OpenAsync(cancellationToken);
         return await s.QueryAsync("""
-            SELECT id, (closed_at AT TIME ZONE @tz)::date, user_id, user_name, opened_at, closed_at, closed_by_name, closing_type, expected_cash, counted_cash, variance, variance_note
+            SELECT id, (closed_at AT TIME ZONE @tz)::date, user_id, user_name, opened_at, closed_at, closed_by_name, closing_type, expected_cash, counted_cash, variance, variance_note,
+                (SELECT count(*)::integer FROM sales.refused_cash_counts r WHERE r.organization_id = cash_sessions.organization_id AND r.cash_session_id = cash_sessions.id) AS refused_counts
             FROM sales.cash_sessions
             WHERE organization_id = @o AND branch_id = @b AND status = 'Closed' AND (closed_at AT TIME ZONE @tz)::date BETWEEN @from AND @to ORDER BY closed_at, id
             """, r => new ClosedCashSession(r.GetGuid(0), r.GetFieldValue<DateOnly>(1), r.GetGuid(2), r.GetString(3), r.GetFieldValue<DateTimeOffset>(4), r.GetFieldValue<DateTimeOffset>(5), r.GetString(6),
-                r.GetString(7), r.GetDecimal(8), r.GetDecimal(9), r.GetDecimal(10), r.Get<string>("variance_note")), [.. Scope(organizationId, branchId, from, to), ("tz", timeZone)]);
+                r.GetString(7), r.GetDecimal(8), r.GetDecimal(9), r.GetDecimal(10), r.Get<string>("variance_note"), r.Get<int>("refused_counts")), [.. Scope(organizationId, branchId, from, to), ("tz", timeZone)]);
     }
 
     /// <param name="key">A column of the entries.</param>

@@ -22,7 +22,8 @@ public sealed class BatchCorrection(Db db, StockContexts contexts, IMedicineLock
 {
     /// <summary>
     /// Changes the number or expiry date of a batch that has only its first movement. Later the label is part of the history of
-    /// sales, and stock is moved with a reclassification instead (BR-04-017).
+    /// sales, and stock is moved with a reclassification instead (BR-04-017). So is expired stock that turns out to be sellable,
+    /// because that needs a second person (BR-04-035).
     /// </summary>
     public async Task<Result<BatchView>> CorrectAsync(Actor actor, Guid branchId, Guid id, BatchMetadataInput input, string? ifMatch, CancellationToken ct)
     {
@@ -43,6 +44,11 @@ public sealed class BatchCorrection(Db db, StockContexts contexts, IMedicineLock
             if (stock.LastSequence > 1)
             {
                 return InventoryErrors.BatchMetadataLocked;
+            }
+
+            if (before.ExpiryDate <= context.BusinessDate && expiry > context.BusinessDate)
+            {
+                return InventoryErrors.ExpiredBatchNeedsAdjustment;
             }
 
             if (await FindConflictAsync(s, context, before, number, expiry!.Value) is { } conflict)

@@ -591,7 +591,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 | OD-01-02 | Login identifier for staff without email (username or Egyptian mobile number) and email change flow | v1: email required; email change = deactivate + re-invite |
 | OD-01-03 | One person working for several organizations with the same email | v1: not supported (BR-01-001) |
 | OD-01-04 | Storage of per-role discount limit for BR-G-32 | **Resolved 2026-11-10:** organization setting `RoleDiscountLimits` (role code → max discount %) defined by SPEC-06 and stored in the SPEC-10 settings registry; no column on `Role`. |
-| OD-01-05 | Final override-eligible permission set; PIN-based quick override as alternative to password | `sales.discounts.override`, `sales.sales.void`, `sales.returns.approve`; password only |
+| OD-01-05 | Final override-eligible permission set; PIN-based quick override as alternative to password | `sales.discounts.override`, `sales.sales.void`, `sales.returns.approve`, `patients.allergy-alerts.acknowledge` (BR-07-011); password only |
 | OD-01-06 | NFR-G-07 anonymous endpoint list must be extended with `/auth/signup`, `/auth/signup/verify`, `/auth/login/mfa`, `/auth/invitations/validate\|accept`, `/platform/auth/login\|refresh` | **Resolved 2026-12-24:** NFR-G-07 amended with `/auth/logout` and `/auth/invitations/validate\|accept`; the others are added with their feature. |
 | OD-01-07 | Email-existence disclosure via 409 on invite/signup versus an enumeration-safe asynchronous flow | v1: 409 with rate limiting |
 | OD-01-08 | Storage of platform administrator audit events (outside organization hash chains) | Separate platform audit stream in SPEC-10 |

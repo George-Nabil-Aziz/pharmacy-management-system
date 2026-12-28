@@ -11,9 +11,9 @@ const PAGE = '/b/b1/cash-sessions';
 const cashier = ['sales.cash-sessions.open-close'];
 const manager = [...cashier, 'sales.cash-sessions.manage', 'finance.cash.manage'];
 
-const session: CashSession = { id: 'c1', userId: 'u1', userName: 'منى عادل', status: 'Open', openedAt: '2026-12-24T08:00:00Z', openingBusinessDate: '2026-12-24', openingFloat: 500 };
+const session: CashSession = { id: 'c1', userId: 'u1', userName: 'منى عادل', status: 'Open', openedAt: '2026-12-24T08:00:00Z', openingBusinessDate: '2026-12-24', openingFloat: 500, refusedCounts: 0 };
 const closed: CashSession = {
-  ...session, status: 'Closed',
+  ...session, status: 'Closed', refusedCounts: 2,
   closing: { type: 'Normal', closedAt: '2026-12-24T16:00:00Z', closedByName: 'منى عادل', countedCash: 1824, denominations: [{ denomination: 200, count: 9 }], expectedCash: 1826.03, variance: -2.03, varianceNote: null, forceCloseReason: null },
 };
 const report = (s: CashSession): CashReport => ({ type: s.closing ? 'Z' : 'X', session: s, openingFloat: 500, cashSales: 1326.03, cashVoids: 0, cashRefunds: 0, cashIn: 0, cashOut: 0, expectedCash: 1826.03,
@@ -81,6 +81,7 @@ describe('own session', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Close the session' }));
     const z = await screen.findByRole('article', { name: 'Cash closing report (Z)' });
     expect(z).toHaveTextContent(/2\.03 missing/);
+    expect(within(z).getByText('Refused counts').nextElementSibling).toHaveTextContent('2'); // US-06-10-AC8
     // US-06-10-AC5
     for (const [label, text] of [['Sales before discounts', 'EGP 1,490.03'], ['Discounts', 'EGP 50.00'], ['Sales at 14%', 'EGP 40.00'], ['Returns at 14%', 'EGP 2.80'], ['Sales at 0%', 'EGP 0.00']]) {
       expect(within(z).getByText(label).nextElementSibling, label).toHaveTextContent(text);
@@ -182,6 +183,8 @@ describe('session of somebody else', () => {
     api.on(`GET ${PATH}`, () => ({ body: { items: [closed], page: 1, pageSize: 25, totalCount: 1 } }));
     openAs(PAGE, { permissions: manager });
     expect(await screen.findByText(/2\.03 missing/)).toBeInTheDocument();
+    const column = screen.getAllByRole('columnheader').findIndex((h) => h.textContent === 'Refused counts');
+    expect(within(screen.getByRole('row', { name: /2\.03 missing/ })).getAllByRole('cell')[column]).toHaveTextContent(/^2$/); // US-06-10-AC8
     await userEvent.selectOptions(screen.getByLabelText('Status'), 'Open');
     await waitFor(() => expect(api.sent(`GET ${PATH}`).at(-1)?.url.search).toBe('?status=Open'));
   });

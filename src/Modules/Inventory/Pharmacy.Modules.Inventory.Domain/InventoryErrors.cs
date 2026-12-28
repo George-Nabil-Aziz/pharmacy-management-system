@@ -27,6 +27,10 @@ public static class InventoryErrors
 
     public static readonly Error BatchExists = new("INVENTORY.BATCH_EXISTS", "The same batch exists already. Move the stock with a reclassification adjustment.", ErrorKind.Conflict);
 
+    /// <summary>The batch page has no approval, and expired stock becomes sellable only with one (BR-04-035).</summary>
+    public static readonly Error ExpiredBatchNeedsAdjustment = new("INVENTORY.EXPIRED_BATCH_NEEDS_ADJUSTMENT",
+        "This batch has expired. Making it sellable again needs approval: use a reclassification in a stock adjustment.", ErrorKind.Conflict);
+
     public static Error MedicineInactive(Guid medicineId)
         => new("INVENTORY.MEDICINE_INACTIVE", "An inactive medicine cannot get new stock.", ErrorKind.Unprocessable, Extensions: new Dictionary<string, object?> { ["medicineId"] = medicineId });
 

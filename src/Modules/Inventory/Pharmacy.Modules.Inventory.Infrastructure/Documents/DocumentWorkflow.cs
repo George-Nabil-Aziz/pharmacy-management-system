@@ -12,9 +12,9 @@ using Pharmacy.Modules.Organization.Contracts;
 namespace Pharmacy.Modules.Inventory.Infrastructure.Documents;
 
 /// <summary>Submits, approves and rejects adjustments and write-offs (US-04-11, US-04-12, US-04-13).</summary>
-public sealed class DocumentWorkflow(Db db, StockContexts contexts, ISettingsReader settings, ICatalogQueries catalog, DocumentPosting posting, IDocumentNumbers numbers)
+public sealed class DocumentWorkflow(Db db, StockContexts contexts, ISettingsReader settings, ICatalogQueries catalog, IMedicineLocks medicineLocks, DocumentPosting posting, IDocumentNumbers numbers)
 {
-    /// <summary>Posts the draft, or leaves it for approval when its value or a controlled medicine requires that.</summary>
+    /// <summary>Posts the draft, or leaves it for approval when its value, a controlled medicine or what the lines do requires that.</summary>
     /// <param name="ifMatch">Optional: refuses the document when the draft was edited after the user saw it.</param>
     public async Task<Result<StockDocumentView>> SubmitAsync(Actor actor, Guid branchId, string type, Guid id, string? ifMatch, IdempotentRequest request, CancellationToken ct)
     {
@@ -31,9 +31,18 @@ public sealed class DocumentWorkflow(Db db, StockContexts contexts, ISettingsRea
             }
 
             var lines = await StockDocuments.LinesAsync(s, actor.OrganizationId, id);
+            var inbound = lines.Where(l => l.Direction != Direction.Decrease).Select(l => l.MedicineId).Distinct().ToList();
+            if (inbound.Count > 0)
+            {
+                // As the posting does. From here on neither the last purchase costs nor the expiry dates change.
+                await medicineLocks.LockAsync(s.Transaction!, actor.OrganizationId, inbound, s.Ct);
+            }
+
             var medicines = await catalog.GetMedicinesAsync(actor.OrganizationId, null, [.. lines.Select(l => l.MedicineId).Distinct()], s.Transaction, s.Ct);
             var value = Approval.ValueOf(lines.SelectMany(l => Enumerable.Repeat((l.Quantity, l.UnitCost!.Value), l.Direction == Direction.Reclassify ? 2 : 1))); // out of one batch and into another
-            var pending = Approval.IsRequired(value, threshold, medicines.Values.Any(m => m.IsControlled));
+            var pending = Approval.IsRequired(value, threshold, medicines.Values.Any(m => m.IsControlled))
+                || lines.Any(l => l.BatchId is null && Approval.IsDoubtfulCost(l.UnitCost!.Value, medicines[l.MedicineId].LastPurchaseCost))
+                || await MakesExpiredStockSellableAsync(s, context, lines);
             if ((pending ? await CheckOnlyAsync(s, context, document!, lines) : await posting.PostAsync(s, context, document!, lines)) is { } error)
             {
                 return Result<StockDocumentView>.Failure(error);
@@ -103,6 +112,19 @@ public sealed class DocumentWorkflow(Db db, StockContexts contexts, ISettingsRea
                 new { document!.Status, document.SubmittedBy }, new { status = DocumentStatus.Rejected, document.Number, reason = reason.Clean() }, branchId);
             return Result<StockDocumentView>.Success((await StockDocuments.FindAsync(s, actor, branchId, type, id))!);
         }, ct);
+    }
+
+    /// <summary>
+    /// Whether a medicine leaves an expired batch and enters one that has not expired: with a reclassification, or with a decrease
+    /// and an increase, which has the same effect (BR-04-035).
+    /// </summary>
+    private static async Task<bool> MakesExpiredStockSellableAsync(DbSession s, StockContext context, IReadOnlyList<DocumentLine> lines)
+    {
+        // The lines of a reclassification show the date of the batch that gets the stock.
+        var expired = (await s.QueryAsync("SELECT id FROM inventory.batches WHERE organization_id = @o AND id = ANY(@ids) AND expiry_date <= @today", r => r.GetGuid(0),
+            ("o", context.OrganizationId), ("ids", lines.Select(l => l.BatchId).OfType<Guid>().ToArray()), ("today", context.BusinessDate))).ToHashSet();
+        var leaving = lines.Where(l => l.Direction != Direction.Increase && expired.Contains(l.BatchId!.Value)).Select(l => l.MedicineId).ToHashSet();
+        return lines.Any(l => l.Direction != Direction.Decrease && l.ExpiryDate > context.BusinessDate && leaving.Contains(l.MedicineId));
     }
 
     private static Error? CheckDecision(Actor actor, StockDocumentView? document)

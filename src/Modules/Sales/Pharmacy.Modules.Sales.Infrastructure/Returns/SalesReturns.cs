@@ -104,7 +104,7 @@ public sealed class SalesReturns(
             return Refuse(SalesErrors.ReturnWindowExpired);
         }
 
-        var needsApproval = ReturnRules.ApprovalReasons(plan.RefundTotal, rules.Threshold, outOfWindow, plan.HasControlledMedicine).Count > 0;
+        var needsApproval = ReturnRules.ApprovalReasons(plan.RefundTotal, plan.OtherReturnsTotal, rules.Threshold, outOfWindow, plan.HasControlledMedicine).Count > 0;
         var row = new ReturnRow(
             returnId, actor.OrganizationId, branchId, saleId, context.BusinessDate, input.Reason!, outOfWindow, input.OverrideReason, plan.RefundTotal, plan.TaxRefundTotal, context.At, actor.UserId, actor.FullName);
         if (needsApproval && input.ApprovalOverrideId is null)

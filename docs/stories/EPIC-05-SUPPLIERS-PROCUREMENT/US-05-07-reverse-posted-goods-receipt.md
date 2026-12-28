@@ -66,7 +66,7 @@ VR-05-008 (reason), VR-05-032 (Idempotency-Key).
 ## Edge Cases
 - For a merged batch, the check is batch-level availability (stock is fungible within a batch); reversal is allowed if the batch still holds enough units even if some units from an earlier receipt were sold (SPEC-05 E-09).
 - A concurrent sale on the same batch during reversal is serialized by the `BatchBalance` row lock; whichever commits first determines whether the other succeeds; balance never becomes negative (BR-G-08).
-- `LastPurchaseCost` is not rolled back by reversal (reference value only).
+- `LastPurchaseCost` is not rolled back by reversal (reference value only). Free goods never set it, so there is nothing to take back for them either (US-05-06-AC8).
 - Reversed receipt's number is retained; no number is reused.
 
 ## Testing Notes

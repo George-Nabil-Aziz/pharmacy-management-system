@@ -446,7 +446,7 @@ Test coverage: TS-04-041, TS-04-042, TS-04-043, TS-04-144, TS-04-150, TS-04-159 
 | Event | Unit cost recorded |
 |---|---|
 | Goods receipt | `Batch.UnitCost` = line net amount ÷ (paid + bonus base units), rounded to 4 dp `AwayFromZero` (BR-05-005, FR-05-010). Bonus units dilute cost; no zero-cost batch |
-| Opening balance, adjustment increase into a new batch, found stock | User-entered cost (default `Medicine.LastPurchaseCost`) (BR-04-031) |
+| Opening balance, adjustment increase into a new batch, found stock | User-entered cost (default `Medicine.LastPurchaseCost`, else 0) (BR-04-031) |
 | Transfer | Destination batch inherits the source batch cost (BR-G-04) |
 | Every movement | `StockMovement.UnitCost = Batch.UnitCost` |
 | Sale | `SaleLineAllocation.UnitCost` snapshot of the allocated batch (BR-06-031) |

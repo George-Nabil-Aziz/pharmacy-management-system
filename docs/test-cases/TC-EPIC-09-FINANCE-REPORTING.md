@@ -1,6 +1,6 @@
 # Test Cases — EPIC-09 Finance and Reporting
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-25 from the story files in `docs/stories/EPIC-09-FINANCE-REPORTING/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-28 from the story files in `docs/stories/EPIC-09-FINANCE-REPORTING/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
@@ -1562,6 +1562,7 @@
 *Expected results*
 1. 2 rows are returned in order `CS1`, `CS3`
 2. and the unfiltered totals show `shortages = -5.00`, `overages = 2.00`
+3. every row has the number of refused counts, and `nonZeroOnly` also lists a session without a variance that had refused counts (amended 2026-12-27, owner decision, US-06-10-AC8)
 
 **Post-conditions / invariants:** audit entry present for sensitive operations; no cross-organization rows touched (INV-07, INV-09).
 

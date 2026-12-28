@@ -223,7 +223,7 @@ For any remaining write endpoint, follow its spec's `Idempotency` column: `Optio
 3. Same key + same request hash replays the stored result: same status and body, plus the header `Idempotency-Replayed: true`. The operation does not run again.
 4. Same key + different hash returns `422 COMMON.IDEMPOTENCY_KEY_REUSED`.
 5. A duplicate that arrives while the first request is still running waits for it (amended 2026-12-24; before: `409 COMMON.CONFLICT`). If the first commits, the duplicate gets the replay. If the first fails, the duplicate runs itself. If the wait takes more than 3 seconds, the answer is `503 COMMON.LOCK_TIMEOUT` and the client retries with the same key.
-6. Only success is stored. A rolled-back or refused attempt stores nothing; retrying with the same key is safe. The client must reuse the key for retries of the same user action and generate a new key after changing the command payload.
+6. Only success is stored. A rolled-back or refused attempt stores nothing under the key; retrying with the same key is safe. The client must reuse the key for retries of the same user action and generate a new key after changing the command payload.
 
 ## 10. Rate limits
 
@@ -465,7 +465,7 @@ Field codes of SPEC-03: `CATALOG.CODE_INVALID`, `CATALOG.PRICE_INVALID`, `CATALO
 |---|---:|---|
 | `INVENTORY.INSUFFICIENT_STOCK`, `INVENTORY.RESERVATION_CONFLICT` | 409 | Insufficient sellable quantity or reservation invariant would be violated. |
 | `INVENTORY.BATCH_NOT_SELLABLE`, `INVENTORY.BATCH_EXPIRY_MISMATCH`, `INVENTORY.BATCH_NUMBER_INVALID`, `INVENTORY.EXPIRY_DATE_INVALID`, `INVENTORY.UNIT_COST_INVALID`, `INVENTORY.SELLING_PRICE_INVALID`, `INVENTORY.INVALID_QUANTITY`, `INVENTORY.REASON_REQUIRED`, `INVENTORY.DOCUMENT_LINES_INVALID`, `INVENTORY.RECLASSIFICATION_INVALID`, `INVENTORY.REORDER_SETTING_INVALID`, `INVENTORY.COUNTED_AT_INVALID`, `INVENTORY.STOCKTAKE_SCOPE_INVALID`, `INVENTORY.TRANSFER_QUANTITY_INVALID`, `INVENTORY.MEDICINE_INACTIVE`, `INVENTORY.BRANCH_INACTIVE`, `INVENTORY.WRITE_OFF_NOT_EXPIRED`, `INVENTORY.IMPORT_VALIDATION_FAILED`, `INVENTORY.STOCKTAKE_INCOMPLETE`, `INVENTORY.TRANSFER_SAME_BRANCH`, `INVENTORY.TRANSFER_OVER_RECEIPT` | 422 | Eligibility, quantity, document, or business validation. |
-| `INVENTORY.BATCH_METADATA_LOCKED`, `INVENTORY.OPENING_BALANCE_LOCKED`, `INVENTORY.INVALID_STATE_TRANSITION`, `INVENTORY.STOCKTAKE_SCOPE_OVERLAP`, `INVENTORY.STOCKTAKE_VARIANCE_CONFLICT` | 409 | Locked metadata/opening balance, invalid transition, overlap, or variance conflict. |
+| `INVENTORY.BATCH_METADATA_LOCKED`, `INVENTORY.EXPIRED_BATCH_NEEDS_ADJUSTMENT`, `INVENTORY.OPENING_BALANCE_LOCKED`, `INVENTORY.INVALID_STATE_TRANSITION`, `INVENTORY.STOCKTAKE_SCOPE_OVERLAP`, `INVENTORY.STOCKTAKE_VARIANCE_CONFLICT` | 409 | Locked metadata/opening balance, invalid transition, overlap, or variance conflict. |
 | `INVENTORY.FEFO_OVERRIDE_NOT_PERMITTED`, `INVENTORY.SELF_APPROVAL_NOT_ALLOWED`, `IDENTITY.PERMISSION_DENIED`, `IDENTITY.BRANCH_ACCESS_DENIED` | 403 | Permission, branch, override, or segregation-of-duties failure. |
 | `INVENTORY.IMPORT_FILE_INVALID`, `COMMON.IDEMPOTENCY_KEY_REQUIRED` | 400 | Invalid import file or required key missing. |
 | `COMMON.LOCK_TIMEOUT`, `COMMON.TRANSIENT_CONFLICT` | 503 | Lock timeout or exhausted deadlock/serialization retries; `Retry-After: 1` for lock timeout. |

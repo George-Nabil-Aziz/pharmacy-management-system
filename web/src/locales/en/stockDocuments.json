@@ -57,7 +57,7 @@
     "empty": "No matching adjustments.",
     "submit": "Submit",
     "confirm": "Submit the adjustment",
-    "submitHelp": "A small adjustment changes stock at once. One of a high value or with a controlled medicine first waits for the approval of another person. It can no longer be edited."
+    "submitHelp": "A small adjustment changes stock at once. It first waits for the approval of another person when its value is high, it has a controlled medicine, it adds a new batch with a cost of 0 or below the last purchase cost, or it makes expired stock sellable again. It can no longer be edited."
   },
   "writeOffs": {
     "title": "Write-offs",

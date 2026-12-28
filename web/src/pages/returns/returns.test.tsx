@@ -30,7 +30,7 @@ let stored: SalesReturn;
 
 beforeEach(() => {
   vi.stubGlobal('print', vi.fn());
-  quote = { refundTotal: 50, refunds: [{ method: 'Cash', amount: 50, cardLast4: null }], approvalReasons: [], requiredOverride: null };
+  quote = { refundTotal: 50, otherReturnsTotal: 0, refunds: [{ method: 'Cash', amount: 50, cardLast4: null }], approvalReasons: [], requiredOverride: null };
   stored = done;
   api.on('GET /branches/b1/cash-sessions/current', () => ({ body: { id: 'c1', userId: 'u1', userName: 'منى', status: 'Open', openedAt: '2026-12-24T08:00:00Z', openingBusinessDate: '2026-12-24', openingFloat: 0 } }));
   api.on(`GET ${SALE}/returnable`, () => ({ body: returnable }));
@@ -87,6 +87,17 @@ describe('a new return', () => {
     await waitFor(() => expect(created()).toHaveLength(1));
     expect(created()[0]).toMatchObject({ overrideReason: 'Was in hospital', approvalOverrideId: 'o1' });
     expect(api.sent('POST /branches/b1/auth/override')[0].body).toMatchObject({ contextType: 'ReturnApproval', contextHash: HASH });
+  });
+
+  // US-06-22-AC8
+  it('says that the other returns of the sale count for the limit', async () => {
+    quote = { ...quote, otherReturnsTotal: 960, approvalReasons: ['AmountAboveThreshold'], requiredOverride: { permission: 'sales.returns.approve', contextType: 'ReturnApproval', contextHash: HASH } };
+    await start();
+    expect(await screen.findByText('together with the EGP 960.00 of the other returns of this sale, the refund is above the limit')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Reason of the return'), 'Changed mind');
+    await waitFor(() => expect(button('A manager approves now')).toBeEnabled());
+    await userEvent.click(button('A manager approves now'));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Other returns of this sale already refund EGP 960.00.');
   });
 
   // US-06-22-AC2: without a cash session it can still be sent to the manager
@@ -244,10 +255,11 @@ describe('a stored return', () => {
 
   // FR-06-050, US-06-23-AC1
   it('proposes to the manager the card that the sale was paid with', async () => {
-    stored = { ...waiting, suggestedRefunds: [{ method: 'Cash', amount: 10, cardLast4: null }, { method: 'Card', amount: 40, cardLast4: '4242' }] };
+    stored = { ...waiting, suggestedRefunds: [{ method: 'Cash', amount: 10, cardLast4: null }, { method: 'Card', amount: 40, cardLast4: '4242' }], otherReturnsTotal: 980 };
     api.on(`POST ${RETURNS}/r1/approve`, () => ({ body: (stored = done) }));
     openAs('/b/b1/returns/r1', { permissions: manager });
     await userEvent.click(await screen.findByRole('button', { name: 'Approve and refund' }));
+    expect(screen.getByText('Other returns of this sale').nextSibling).toHaveTextContent('EGP 980.00'); // FR-06-049: why 50.00 waits
     await waitFor(() => expect(dialog().getByLabelText('Refund in cash (EGP)')).toHaveValue('10.00'));
     await userEvent.type(dialog().getByLabelText(/reference/i), 'REF12345');
     await userEvent.click(dialog().getByRole('button', { name: 'Approve and refund' }));

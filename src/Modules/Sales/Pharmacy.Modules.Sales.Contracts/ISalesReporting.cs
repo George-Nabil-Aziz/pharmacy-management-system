@@ -23,9 +23,10 @@ public sealed record SalesDay(
 
 /// <param name="BusinessDate">The date on which it was closed, in the time zone of the branch.</param>
 /// <param name="Variance">Counted minus expected: negative when cash is missing.</param>
+/// <param name="RefusedCounts">Counts before the closing that were refused because they differed too much and had no explanation.</param>
 public sealed record ClosedCashSession(
     Guid Id, DateOnly BusinessDate, Guid CashierId, string CashierName, DateTimeOffset OpenedAt, DateTimeOffset ClosedAt, string ClosedByName, string ClosingType,
-    decimal ExpectedCash, decimal CountedCash, decimal Variance, string? VarianceNote);
+    decimal ExpectedCash, decimal CountedCash, decimal Variance, string? VarianceNote, int RefusedCounts);
 
 /// <summary>
 /// Figures of a branch for reports; both dates are included. Dates and medicines without any activity are missing from the

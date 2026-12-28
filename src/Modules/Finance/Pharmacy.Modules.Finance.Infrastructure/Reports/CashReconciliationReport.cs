@@ -5,10 +5,12 @@ using Pharmacy.Modules.Sales.Contracts;
 namespace Pharmacy.Modules.Finance.Infrastructure.Reports;
 
 /// <param name="BusinessDate">The date on which it was closed.</param>
+/// <param name="RefusedCounts">Counts before the closing that were refused because they differed too much and had no explanation (FR-06-024).</param>
 public sealed record CashSessionRef(
-    Guid Id, DateOnly BusinessDate, Guid CashierId, string CashierName, DateTimeOffset OpenedAt, DateTimeOffset ClosedAt, string ClosedByName, string ClosingType, string? VarianceNote)
+    Guid Id, DateOnly BusinessDate, Guid CashierId, string CashierName, DateTimeOffset OpenedAt, DateTimeOffset ClosedAt, string ClosedByName, string ClosingType, string? VarianceNote,
+    int RefusedCounts)
 {
-    internal static CashSessionRef Of(ClosedCashSession s) => new(s.Id, s.BusinessDate, s.CashierId, s.CashierName, s.OpenedAt, s.ClosedAt, s.ClosedByName, s.ClosingType, s.VarianceNote);
+    internal static CashSessionRef Of(ClosedCashSession s) => new(s.Id, s.BusinessDate, s.CashierId, s.CashierName, s.OpenedAt, s.ClosedAt, s.ClosedByName, s.ClosingType, s.VarianceNote, s.RefusedCounts);
 }
 
 /// <summary>A closed cash session, or the sums of all of them (without <paramref name="Session"/>).</summary>
@@ -34,15 +36,16 @@ public sealed class CashReconciliationReport(ReportRunner reports, ISalesReporti
         new("shortages", "Shortage", "العجز", r => r.Shortages),
         new("overages", "Overage", "الزيادة", r => r.Overages),
         new("varianceNote", "Note", "ملاحظة", r => r.Session?.VarianceNote),
+        new("refusedCounts", "Refused counts", "مرات العد المرفوضة", r => r.Session?.RefusedCounts),
         new("absVariance", "", "", r => Math.Abs(r.Variance), SortOnly: true),
     ]);
 
-    /// <param name="nonZeroOnly">Only sessions with a difference; the totals are then theirs.</param>
+    /// <param name="nonZeroOnly">Only sessions with a difference, or with refused counts, which can hide one; the totals are then theirs.</param>
     public Task<IResult> RunAsync(HttpContext http, Guid branchId, ReportQuery query, Guid? cashierUserId, bool? nonZeroOnly, CancellationToken ct)
         => reports.RunAsync(http, branchId, query, Definition, [], async (scope, token) =>
         {
             var sessions = await sales.GetClosedCashSessionsAsync(scope.OrganizationId, scope.BranchId, scope.TimeZone, scope.Period.From, scope.Period.To, token);
-            List<CashReconciliationRow> rows = [.. sessions.Where(s => (cashierUserId is null || s.CashierId == cashierUserId) && (nonZeroOnly != true || s.Variance != 0))
+            List<CashReconciliationRow> rows = [.. sessions.Where(s => (cashierUserId is null || s.CashierId == cashierUserId) && (nonZeroOnly != true || s.Variance != 0 || s.RefusedCounts > 0))
                 .Select(s => new CashReconciliationRow(CashSessionRef.Of(s), s.ExpectedCash, s.CountedCash, s.Variance, Math.Min(s.Variance, 0.00m), Math.Max(s.Variance, 0.00m)))];
             return new ReportResult<CashReconciliationRow>(rows, new CashReconciliationRow(null, rows.Sum(r => r.ExpectedCash) + 0.00m, rows.Sum(r => r.CountedCash) + 0.00m,
                 rows.Sum(r => r.Variance) + 0.00m, rows.Sum(r => r.Shortages) + 0.00m, rows.Sum(r => r.Overages) + 0.00m));

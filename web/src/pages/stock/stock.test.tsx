@@ -219,6 +219,20 @@ describe('batches', () => {
     expect(api.sent(patch).at(-1)!.headers.get('If-Match')).toBe('"1"');
   });
 
+  // US-04-14-AC7
+  it('are sent to a stock adjustment when an expired one would be sellable again', async () => {
+    api.on(`GET ${API}/batches/x1`, () => ({ body: { ...batch, expiryDate: '2026-01-31', ineligibleReason: 'Expired' }, etag: '"1"' }));
+    api.on(`PATCH ${API}/batches/x1/metadata`, () => ({ status: 409, body: { code: 'INVENTORY.EXPIRED_BATCH_NEEDS_ADJUSTMENT' } }));
+    openAs(`${PAGE}/batches/x1`, keeper);
+    await userEvent.click(await screen.findByRole('button', { name: 'Correct number or expiry' }));
+    expect(dialog().getByText(/needs approval, so it is entered as a stock adjustment/)).toBeInTheDocument();
+    await userEvent.clear(dialog().getByLabelText('Expiry date'));
+    await userEvent.type(dialog().getByLabelText('Expiry date'), '09/2031');
+    await userEvent.type(dialog().getByLabelText('Reason'), 'Typo at receiving');
+    await userEvent.click(dialog().getByRole('button', { name: 'Save' }));
+    expect(await dialog().findByText(/Enter it as a stock adjustment, with the correction/)).toBeInTheDocument();
+  });
+
   // US-04-14-AC3, US-04-14-AC5
   it('get their own price, and lose it when the field is left empty', async () => {
     let etag = 1;

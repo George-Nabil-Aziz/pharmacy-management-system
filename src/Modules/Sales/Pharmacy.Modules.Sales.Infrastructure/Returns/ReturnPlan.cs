@@ -19,7 +19,8 @@ internal static class Dispositions
 internal sealed record PlannedLine(SoldSaleLine SaleLine, SoldBatch Batch, int Quantity, RefundShare Refund, string Disposition);
 
 /// <summary>The lines of a return, one for each batch, with their refunds.</summary>
-internal sealed record ReturnPlan(IReadOnlyList<PlannedLine> Lines)
+/// <param name="OtherReturnsTotal">Refunds of the other returns of the sale that were not rejected.</param>
+internal sealed record ReturnPlan(IReadOnlyList<PlannedLine> Lines, decimal OtherReturnsTotal)
 {
     public decimal RefundTotal => Lines.Sum(l => l.Refund.Amount);
 
@@ -27,9 +28,9 @@ internal sealed record ReturnPlan(IReadOnlyList<PlannedLine> Lines)
 
     public bool HasControlledMedicine => Lines.Any(l => l.SaleLine.IsControlled);
 
-    /// <summary>What a manager approves: these quantities for this refund.</summary>
+    /// <summary>What a manager approves: these quantities for this refund, on top of what the other returns of the sale refund.</summary>
     public SaleOverrideRequest RequiredOverride(Guid saleId)
-        => SaleOverrideRequest.Return(SaleOverrideContext.ReturnText(saleId, RefundTotal, Lines.Select(l => (l.Batch.AllocationId, l.Quantity))));
+        => SaleOverrideRequest.Return(SaleOverrideContext.ReturnText(saleId, RefundTotal, OtherReturnsTotal, Lines.Select(l => (l.Batch.AllocationId, l.Quantity))));
 
     /// <summary>What is wrong with the lines on their own, or null.</summary>
     public static Error? Check(IReadOnlyList<ReturnLineInput?>? lines)
@@ -83,6 +84,6 @@ internal sealed record ReturnPlan(IReadOnlyList<PlannedLine> Lines)
             planned.AddRange(parts.Zip(shares, (p, share) => new PlannedLine(line, p.Batch, p.Quantity, share, p.Disposition)));
         }
 
-        return Result<ReturnPlan>.Success(new ReturnPlan(planned));
+        return Result<ReturnPlan>.Success(new ReturnPlan(planned, sale.ReturnsTotal));
     }
 }

@@ -20,6 +20,9 @@ internal sealed record SoldSaleLine(
 /// <param name="Refunded">By method, of completed returns.</param>
 internal sealed record ReturnableSale(IReadOnlyList<SoldSaleLine> Lines, IReadOnlyList<PaidWith> Payments, IReadOnlyDictionary<string, decimal> Refunded)
 {
+    /// <summary>The refunds of all returns that were not rejected. It cannot change while the sale is locked.</summary>
+    public decimal ReturnsTotal => Lines.Sum(l => l.Sold.ReturnedAmount);
+
     public static async Task<ReturnableSale> ReadAsync(DbSession s, Guid organizationId, Guid saleId)
     {
         (string, object?)[] key = [("o", organizationId), ("id", saleId)];

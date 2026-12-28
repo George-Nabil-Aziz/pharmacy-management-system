@@ -1,10 +1,10 @@
 # Test Cases — EPIC-04 Batch & Inventory Management
 
-> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-25 from the story files in `docs/stories/EPIC-04-BATCH-INVENTORY/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
+> **Generated** by `node scripts/docs/gen-test-cases.mjs` on 2026-12-28 from the story files in `docs/stories/EPIC-04-BATCH-INVENTORY/`. Each test case corresponds to one test scenario (TS) declared in a story; preconditions, steps and expected results are derived from the Given / When / Then of the acceptance criteria it covers. The stories are the source of truth — change a story and regenerate.
 
 **Conventions:** TC ID = TS ID. Priority T0 blocks merge, T1 blocks release, T2/T3 per [MASTER-TEST-STRATEGY §6](../test-plans/MASTER-TEST-STRATEGY.md). Execution: *Automated* tests are implemented in code with a trait/name carrying the TS ID; *Manual* cases are executed from this document. Test data conventions: [TEST-DATA-STRATEGY.md](../test-plans/TEST-DATA-STRATEGY.md).
 
-## Summary (193 test cases)
+## Summary (196 test cases)
 
 | TC | Scenario | Type | Priority | Release | Covers |
 |---|---|---|---|---|---|
@@ -90,6 +90,8 @@
 | TS-04-080 | FoundStock creates new batch via inbound contract | Integration | T1 | MVP | US-04-11-AC6 |
 | TS-04-081 | Reclassification pair posts both movements; unequal pair rejected | Integration | T1 | MVP | US-04-11-AC7 |
 | TS-04-082 | 403 permission, 403 branch (CS-07), 404 other org (CS-08) | API | T0 | MVP | US-04-11-AC8 |
+| TS-04-194 | Found stock with cost 0, below, equal to and above the last purchase cost, and without a known one | Integration | T1 | MVP | US-04-11-AC9 |
+| TS-04-195 | Expired batch to a sellable date by reclassification or two lines; boundaries of the business date; time zone of the branch | Integration | T1 | MVP | US-04-11-AC10 |
 | TS-04-083 | Approve posts movements and audit | Integration | T1 | MVP | US-04-12-AC1 |
 | TS-04-084 | Self-approval → 403 SELF_APPROVAL_NOT_ALLOWED | API | T1 | MVP | US-04-12-AC2 |
 | TS-04-085 | Reject with reason; short reason → 422 | API | T1 | MVP | US-04-12-AC3 |
@@ -109,6 +111,7 @@
 | TS-04-099 | Missing catalog.prices.update → 403 | API | T2 | MVP | US-04-14-AC4 |
 | TS-04-100 | Price/expiry validation; stale and missing If-Match | API | T2 | MVP | US-04-14-AC5 |
 | TS-04-101 | CS-07 other branch → 403; CS-08 other org → 404 | API | T1 | MVP | US-04-14-AC6 |
+| TS-04-196 | Expired batch to a sellable date → 409, also in quarantine; other corrections of it stay possible | Integration | T2 | MVP | US-04-14-AC7 |
 | TS-04-102 | Flagging sets Expired for Active/Depleted, events only for OnHand > 0 | Integration | T1 | MVP | US-04-15-AC1 |
 | TS-04-103 | Rerun same branch/date changes nothing | Integration | T1 | MVP | US-04-15-AC2 |
 | TS-04-104 | Quarantined batch unchanged; release derives Expired | Integration | T1 | MVP | US-04-15-AC3 |
@@ -2623,6 +2626,63 @@
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 
+### TS-04-194: Found stock with cost 0, below, equal to and above the last purchase cost, and without a known one
+
+| Field | Value |
+|---|---|
+| Story | [US-04-11](../stories/EPIC-04-BATCH-INVENTORY/US-04-11-stock-adjustments.md) — Stock adjustments with reason codes |
+| Type / Execution | Integration / Automated |
+| Priority | T1 (story P0) |
+| Release | MVP |
+| Covers | US-04-11-AC9 |
+| Requirements | FR-04-028, FR-04-035, FR-04-036, FR-04-038 |
+
+**Story preconditions**
+- Branch setting `AdjustmentApprovalThresholdAmount` (default 1,000.00 EGP). Batches exist for decrease lines.
+
+**US-04-11-AC9 — Found stock with a doubtful cost requires approval (amended 2026-12-27, owner decision)**
+
+*Preconditions / test data*
+1. a medicine with last purchase cost 5.0000 and a draft of any value that adds a new batch with unit cost 0 or 4.9999
+
+*Steps*
+1. it is submitted
+
+*Expected results*
+1. status becomes `PendingApproval`
+2. with 5.0000, or without a typed cost, it posts
+3. without a known last purchase cost only a cost of 0, typed or missing, needs approval
+
+**Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
+
+### TS-04-195: Expired batch to a sellable date by reclassification or two lines; boundaries of the business date; time zone of the branch
+
+| Field | Value |
+|---|---|
+| Story | [US-04-11](../stories/EPIC-04-BATCH-INVENTORY/US-04-11-stock-adjustments.md) — Stock adjustments with reason codes |
+| Type / Execution | Integration / Automated |
+| Priority | T1 (story P0) |
+| Release | MVP |
+| Covers | US-04-11-AC10 |
+| Requirements | FR-04-028, FR-04-035, FR-04-036, FR-04-038 |
+
+**Story preconditions**
+- Branch setting `AdjustmentApprovalThresholdAmount` (default 1,000.00 EGP). Batches exist for decrease lines.
+
+**US-04-11-AC10 — Making expired stock sellable requires approval (amended 2026-12-27, owner decision)**
+
+*Preconditions / test data*
+1. a batch whose expiry date is the business date of the branch, or earlier, and a draft of any value that reclassifies it to a later date than the business date, or that decreases it and adds the same medicine to a batch that has not expired
+
+*Steps*
+1. it is submitted
+
+*Expected results*
+1. status becomes `PendingApproval` and the submitter cannot approve it
+2. a reclassification of a batch that expires tomorrow, or to a date that has expired too, follows the other rules
+
+**Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
+
 
 ## US-04-12: Adjustment and write-off approval
 
@@ -3155,6 +3215,35 @@
 
 *Expected results*
 1. the responses are 403 `IDENTITY.BRANCH_ACCESS_DENIED` and 404 `COMMON.NOT_FOUND`
+
+**Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
+
+### TS-04-196: Expired batch to a sellable date → 409, also in quarantine; other corrections of it stay possible
+
+| Field | Value |
+|---|---|
+| Story | [US-04-14](../stories/EPIC-04-BATCH-INVENTORY/US-04-14-batch-metadata-correction-and-price-override.md) — Batch metadata correction and selling price override |
+| Type / Execution | Integration / Automated |
+| Priority | T2 (story P1) |
+| Release | MVP |
+| Covers | US-04-14-AC7 |
+| Requirements | FR-04-038, FR-04-041, FR-04-042 |
+
+**Story preconditions**
+- Batch exists in the user's branch.
+
+**US-04-14-AC7 — An expired batch does not become sellable here (amended 2026-12-27, owner decision)**
+
+*Preconditions / test data*
+1. batch B with one movement, whose expiry date is the business date of the branch or earlier
+
+*Steps*
+1. the PATCH sets an expiry date after the business date
+
+*Expected results*
+1. the response is 409 `INVENTORY.EXPIRED_BATCH_NEEDS_ADJUSTMENT` and nothing changes
+2. the page points to a stock adjustment, which needs approval (US-04-11-AC10)
+3. another number, or a date that has expired too, is still accepted
 
 **Post-conditions / invariants:** INV-01…INV-10 hold (ledger = balance, no negative stock, audit row present) — see MASTER-TEST-STRATEGY §4.
 

@@ -45,6 +45,34 @@ public sealed class InventoryBatchCorrectionTests(TestPharmacy pharmacy) : Inven
         (refused.Status, refused.Code).Should().Be((409, "INVENTORY.BATCH_METADATA_LOCKED"));
     }
 
+    [Theory] // US-04-14-AC7, TS-04-196, BR-04-035: a correction here has no approval
+    [InlineData(0, 1, "INVENTORY.EXPIRED_BATCH_NEEDS_ADJUSTMENT")]
+    [InlineData(-30, 300, "INVENTORY.EXPIRED_BATCH_NEEDS_ADJUSTMENT")]
+    [InlineData(-30, 0, null)]
+    [InlineData(1, 300, null)]
+    [InlineData(0, null, null)]
+    public async Task An_expired_batch_is_not_made_sellable_here(int from, int? to, string? code)
+    {
+        var today = (await Pharmacy.StockContextAsync()).BusinessDate;
+        var batch = await Pharmacy.BatchAsync((await Pharmacy.MedicineAsync()).Id, 5, today.AddDays(from));
+        var before = await Pharmacy.Owner.GetAsync(BatchUrl(batch));
+
+        var answer = await CorrectAsync(batch, new { batchNumber = "RIGHT", expiry = to is { } days ? $"{today.AddDays(days):yyyy-MM-dd}" : null, reason = Reason }, before.ETag);
+
+        (answer.Status, answer.Code).Should().Be((code is null ? 200 : 409, code), answer.Text);
+        (await Pharmacy.AuditCountAsync("INVENTORY.BATCH_METADATA_UPDATED", batch)).Should().Be(code is null ? 1 : 0);
+        (await Pharmacy.Owner.GetAsync(BatchUrl(batch))).ETag.Should().Be(code is null ? answer.ETag : before.ETag);
+    }
+
+    [Fact] // US-04-14-AC7: a batch in quarantine would be sellable after its release
+    public async Task An_expired_batch_in_quarantine_is_not_corrected_to_a_later_date()
+    {
+        var today = (await Pharmacy.StockContextAsync()).BusinessDate;
+        var batch = await Pharmacy.BatchAsync((await Pharmacy.MedicineAsync()).Id, 5, today, quarantined: true);
+
+        (await CorrectAsync(batch, new { expiry = "09/2031", reason = Reason }, (await Pharmacy.Owner.GetAsync(BatchUrl(batch))).ETag)).Code.Should().Be("INVENTORY.EXPIRED_BATCH_NEEDS_ADJUSTMENT");
+    }
+
     [Fact] // US-04-14-AC5, AC6, TS-04-100, TS-04-101, VR-04-006
     public async Task Wrong_values_and_stale_etags_are_refused()
     {

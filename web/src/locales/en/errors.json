@@ -209,6 +209,7 @@
   "INVENTORY.BATCH_PRICE_CONFLICT": "This batch has another selling price, in stock or in another line. Enter the same price, or change it on the batch.",
   "INVENTORY.FEFO_OVERRIDE_NOT_PERMITTED": "You may not choose another batch than the first to expire.",
   "INVENTORY.BATCH_METADATA_LOCKED": "This batch already has movements. Correct it with a reclassification adjustment.",
+  "INVENTORY.EXPIRED_BATCH_NEEDS_ADJUSTMENT": "This batch has expired, and a date that makes it sellable again needs approval. Enter it as a stock adjustment, with the correction “Correct the batch number or expiry”.",
   "INVENTORY.BATCH_EXISTS": "The same batch exists already. Move the stock with a reclassification adjustment.",
   "INVENTORY.RECLASSIFICATION_INVALID": "Enter another batch number or expiry date of the same medicine.",
   "INVENTORY.WRITE_OFF_NOT_EXPIRED": "This batch has not expired.",

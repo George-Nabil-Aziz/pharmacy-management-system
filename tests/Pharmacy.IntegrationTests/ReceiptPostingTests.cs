@@ -91,6 +91,28 @@ public sealed class ReceiptPostingTests(TestPharmacy pharmacy) : ReceiptTest(pha
         Batch(await PostedAsync(Line(medicine, "B1"))).Should().Be(first, "a depleted batch is used again");
     }
 
+    [Fact] // US-05-06-AC8, TS-05-105, FR-05-019, E-01
+    public async Task Free_goods_do_not_change_the_last_purchase_cost()
+    {
+        var (medicine, other) = (await MedicineAsync(), await MedicineAsync());
+        async Task<decimal?> LastCost(Guid id) => (await Pharmacy.Owner.GetAsync($"/api/v1/catalog/medicines/{id}")).Body.TryGetProperty("lastPurchaseCost", out var cost) && cost.ValueKind == JsonValueKind.Number ? cost.GetDecimal() : null;
+        object Bonus(Guid id) => Line(id, "FREE", paid: 0, bonus: 5, cost: 0, discount: 0);
+
+        await PostedAsync(Bonus(medicine), Line(medicine, "GIFT", discount: 100));
+        (await LastCost(medicine)).Should().BeNull("nothing was paid yet");
+
+        await PostedAsync(Line(medicine), Line(medicine, "B2", bonus: 0, cost: 60, discount: 0), Bonus(medicine), Bonus(other));
+        (await LastCost(medicine)).Should().Be(3m, "the last line with a cost counts");
+        (await LastCost(other)).Should().BeNull();
+
+        var free = await PostedAsync(Line(medicine, "GIFT", discount: 100));
+        (await LastCost(medicine)).Should().Be(3m);
+        Ok(await ReverseAsync(free.Id));
+        (await LastCost(medicine)).Should().Be(3m, "a reversal does not touch it");
+        await PostedAsync(Line(medicine, "B3", paid: 1, bonus: 0, cost: 80, discount: 0));
+        (await LastCost(medicine)).Should().Be(4m);
+    }
+
     [Fact] // VR-04-006 (US-05-05-AC5 needs a confirmation that Inventory does not offer yet)
     public async Task Another_expiry_date_of_a_known_batch_number_is_refused()
     {
