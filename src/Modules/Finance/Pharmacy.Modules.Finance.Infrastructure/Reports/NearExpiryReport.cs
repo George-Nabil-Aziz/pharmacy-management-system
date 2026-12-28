@@ -2,8 +2,6 @@ using System.Text.Json.Serialization;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Finance.Domain;
-using Pharmacy.Modules.Inventory.Contracts;
-using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Finance.Infrastructure.Reports;
 
@@ -19,7 +17,7 @@ public sealed record ExpiryRow(
     long OnHand, decimal CostValue, decimal RetailValue);
 
 /// <summary>Stock that has expired or expires soon (US-09-10, FR-09-028).</summary>
-public sealed class NearExpiryReport(ReportRunner reports, IStockOnHand stock, ICatalogQueries catalog, ISettingsReader settings) : IReport
+public sealed class NearExpiryReport(ReportRunner reports, ExpiringStock stock, ICatalogQueries catalog) : IReport
 {
     private const string Expired = "Expired";
     private const string NearExpiry = "NearExpiry";
@@ -48,8 +46,7 @@ public sealed class NearExpiryReport(ReportRunner reports, IStockOnHand stock, I
         var days = call.Number("days", ReportErrors.InvalidExpiryWindow, 1, 730);
         return reports.LoadAsync(call, Definition, async (scope, token) =>
         {
-            var until = scope.Today.AddDays(days ?? await settings.GetAsync(PharmacySettings.NearExpiryThresholdDays, scope.OrganizationId, scope.BranchId, token));
-            var batches = (await stock.GetAsync(scope.OrganizationId, scope.BranchId, token)).Where(b => b.ExpiryDate <= until).ToList();
+            var batches = await stock.GetAsync(scope.OrganizationId, scope.BranchId, scope.Today, days, token);
             var medicines = await catalog.GetMedicinesAsync(scope.OrganizationId, scope.BranchId, [.. batches.Select(b => b.MedicineId).Distinct()], null, token);
             List<ExpiryRow> rows = [.. batches.Select(b => // in the order of their expiry, so the expired ones come first
             {

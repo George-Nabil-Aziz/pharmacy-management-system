@@ -163,6 +163,7 @@ public sealed class DailySummaryAgreementTests(TestPharmacy pharmacy) : IClassFi
         await pharmacy.PricesIncludeTaxAsync(true);
         var drawer = await CashDrawer.OpenAsync(await pharmacy.UserAsync(SystemRoles.Owner), 5000);
         var medicine = (await pharmacy.MedicineAsync(new { packSize = 1, price = new { packPrice = 11.37m }, prescriptionClass = "OTC", taxCategoryId = await pharmacy.TaxAsync(14) })).Id;
+        pharmacy.SetClock("2026-02-28T10:00:00"); // the stock is there before the first sale
         var batch = await pharmacy.BatchAsync(medicine, 1000, Date("2029-01-01"), 3.3333m);
         var category = await pharmacy.Owner.PostAsync("/api/v1/expense-categories", new { nameAr = "أ", nameEn = "A" });
         var branch = $"/api/v1/branches/{pharmacy.BranchId}";
@@ -229,6 +230,29 @@ public sealed class DailySummaryAgreementTests(TestPharmacy pharmacy) : IClassFi
         (await pharmacy.Owner.ReportAsync("sales/daily?" + period))["totals"].Numbers("saleCount", "netSales", "netTaxCollected", "voidedAmount").Should().Equal(all.SaleCount, all.NetSales, all.NetTaxCollected, all[DailyMetric.VoidedAmount]);
         (await pharmacy.Owner.ReportAsync("profit?" + period))["totals"].Numbers("cogs", "grossProfit").Should().Equal(all.Cogs, all.GrossProfit);
         (await pharmacy.Owner.ReportAsync("expenses?" + period))["totals"].GetProperty("amount").GetDecimal().Should().Be(all[DailyMetric.Expenses]);
+
+        // US-09-04, US-09-06, US-09-09, US-09-11, US-09-17, US-09-21: every other report of the same period, with prices that contain tax, voids and discounts.
+        string[] sales = ["grossSales", "discounts", "salesReturns", "netSales"];
+        decimal?[] sold = [all[DailyMetric.GrossSales], all[DailyMetric.Discounts], all[DailyMetric.SalesReturns], all.NetSales];
+        foreach (var group in new[] { "medicine", "category", "cashier", "hourOfDay" })
+        {
+            var analysis = await pharmacy.Owner.ReportAsync($"sales/analysis?groupBy={group}&pageSize=100&{period}");
+            analysis["totals"].Numbers(sales).Should().Equal(sold, group);
+            analysis["totals"].GetProperty("saleCount").GetInt32().Should().Be(all.SaleCount, group);
+            sales.Select(field => analysis.Items().Sum(r => r.GetProperty(field).GetDecimal())).Should().Equal(sold.Select(v => v!.Value), group);
+        }
+
+        (await pharmacy.Owner.ReportAsync("sales/analysis?groupBy=paymentMethod&" + period))["totals"].GetProperty("net").GetDecimal().Should().Be(all.CashFlowFromSales).And.Be(all.NetSales + all.NetTaxCollected);
+        var returned = (await pharmacy.Owner.ReportAsync("sales/returns?" + period))["totals"];
+        returned.GetProperty("returnAmount").GetDecimal().Should().Be(all[DailyMetric.SalesReturns]);
+        (returned.GetProperty("cashRefunded").GetDecimal() + returned.GetProperty("cardRefunded").GetDecimal()).Should().Be(returned.GetProperty("returnAmount").GetDecimal() + returned.GetProperty("taxReversed").GetDecimal());
+        (await pharmacy.Owner.ReportAsync("tax-summary?" + period))["totals"].Numbers("taxableBase", "netTaxCollected").Should().Equal(all.NetSales, all.NetTaxCollected);
+        (await pharmacy.Owner.ReportAsync("inventory/losses?" + period))["totals"].GetProperty("costValue").GetDecimal().Should().Be(all[DailyMetric.WriteOffLoss] + all[DailyMetric.ReturnLoss]);
+        (await pharmacy.Owner.ReportAsync("operating-summary?" + period))["totals"].Numbers("contributionAfterExpenses", "netCashFlow").Should().Equal(all.ContributionAfterExpenses, all.NetCashFlow);
+        var stockNow = (await pharmacy.Owner.ReportAsync("inventory/valuation"))["totals"].GetProperty("value").GetDecimal();
+        (await pharmacy.Owner.ReportAsync("inventory/roll-forward?" + period))["totals"].GetProperty("closingValue").GetDecimal().Should().Be(stockNow, "what the ledger adds up to is what is on the shelf");
+        (await pharmacy.Owner.GetAsync("/api/v1/reports/branch-comparison?" + period))["totals"].Numbers("netSales", "grossProfit", "contributionAfterExpenses", "closingInventoryValue").Should().Equal(all.NetSales, all.GrossProfit, all.ContributionAfterExpenses, stockNow);
+
         new[] { DailyMetric.WriteOffLoss, DailyMetric.ReturnLoss, DailyMetric.VoidCount, DailyMetric.CogsRestocked, DailyMetric.Expenses }.Should().OnlyContain(m => all[m] > 0, "the random work has all of them");
     }
 }

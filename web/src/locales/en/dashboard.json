@@ -1,0 +1,22 @@
+{
+  "today": "Today",
+  "allBranches": "All branches together",
+  "netSales": "Net sales",
+  "saleCount": "Number of sales: {{number}}",
+  "averageBasket": "Average basket: {{amount}}",
+  "grossProfit": "Gross profit",
+  "margin": "Margin: {{percent}}%",
+  "openCash": "Cash in open drawers",
+  "sessionCount": "Open sessions: {{number}}",
+  "withoutOwn": "Without your own drawer, which you still have to count.",
+  "lowStock": "Medicines below their reorder level",
+  "nearExpiry": "Stock that expires soon, at cost",
+  "expired": "Expired stock, at cost",
+  "asOf": "Figures as of {{time}}. They are read again every minute.",
+  "trend": {
+    "title": "Net sales of the last {{days}} days",
+    "summary": "Bars of each day. Best day {{best}}. Last day {{last}}.",
+    "asTable": "Show as a table",
+    "date": "Date"
+  }
+}

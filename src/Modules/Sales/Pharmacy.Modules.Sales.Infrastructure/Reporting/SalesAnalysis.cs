@@ -93,9 +93,9 @@ public sealed class SalesAnalysis(Db db, IUserDirectory users) : ISalesAnalysis
     {
         await using var s = await db.OpenAsync(cancellationToken);
         return (await s.FirstAsync("""
-            SELECT count(DISTINCT c.id)::integer, COALESCE(sum(m.amount), 0.00) FROM sales.cash_sessions c JOIN sales.cash_movements m ON m.organization_id = c.organization_id AND m.cash_session_id = c.id
-            WHERE c.organization_id = @o AND c.branch_id = @b AND c.status = 'Open' AND c.user_id <> @u
-            """, r => new OpenCash(r.GetInt32(0), r.GetDecimal(1)), ("o", organizationId), ("b", branchId), ("u", exceptUserId)))!;
+            SELECT count(DISTINCT c.id) FILTER (WHERE c.user_id <> @u)::integer, COALESCE(sum(m.amount) FILTER (WHERE c.user_id <> @u), 0.00), COALESCE(bool_or(c.user_id = @u), false) FROM sales.cash_sessions c JOIN sales.cash_movements m ON m.organization_id = c.organization_id AND m.cash_session_id = c.id
+            WHERE c.organization_id = @o AND c.branch_id = @b AND c.status = 'Open'
+            """, r => new OpenCash(r.GetInt32(0), r.GetDecimal(1), r.GetBoolean(2)), ("o", organizationId), ("b", branchId), ("u", exceptUserId)))!;
     }
 
     public async Task<IReadOnlyList<DateOnly>> GetChangedDatesAsync(Guid organizationId, Guid branchId, string timeZone, DateTimeOffset since, CancellationToken cancellationToken)

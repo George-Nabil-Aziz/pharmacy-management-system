@@ -11,6 +11,7 @@ internal static class ReportErrors
     public const string InvalidPagination = "REPORTS.INVALID_PAGINATION";
     public const string InvalidGroupBy = "REPORTS.INVALID_GROUP_BY";
     public const string InvalidExpiryWindow = "REPORTS.INVALID_EXPIRY_WINDOW";
+    public const string ClassNotKnown = "REPORTS.CLASS_NOT_KNOWN";
     public const string UnsupportedFormat = "REPORTS.UNSUPPORTED_FORMAT";
 
     public static readonly Error Denied = new("IDENTITY.PERMISSION_DENIED", "You do not have permission to do this.", ErrorKind.Forbidden);

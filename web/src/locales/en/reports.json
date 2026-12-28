@@ -29,7 +29,11 @@
     "medicine": "Medicine",
     "category": "Category",
     "batch": "Batch",
-    "expense": "Expense"
+    "expense": "Expense",
+    "cashier": "Cashier",
+    "hourOfDay": "Hour of the day",
+    "paymentMethod": "Payment method",
+    "supplier": "Supplier"
   },
   "classes": {
     "Sellable": "Sellable",
@@ -92,7 +96,9 @@
     "unitCost": "Cost of one unit",
     "onHand": "On hand (units)",
     "reserved": "Reserved",
-    "value": "Value"
+    "value": "Value",
+    "asOf": "On the day",
+    "past": "For a day in the past only expired stock is known apart; nothing is shown as reserved."
   },
   "expiry": {
     "title": "Expired and expiring stock",
@@ -153,5 +159,105 @@
       "Completed": "Finished",
       "Failed": "Failed. Ask again"
     }
+  },
+  "share": "Share",
+  "analysis": {
+    "title": "Sales analysis",
+    "help": "Amounts are without tax. A sale with several medicines is counted for each of them, but once in the total. A return belongs to whoever paid the refund.",
+    "methodHelp": "Money received and refunded, with tax.",
+    "received": "Received",
+    "refunded": "Refunded",
+    "net": "Net received",
+    "quantity": "Units sold",
+    "packs": "Packs sold"
+  },
+  "returnsReport": {
+    "title": "Returns report",
+    "help": "Completed returns on the day they were completed. Return amounts are without tax; refunds contain it.",
+    "rate": "Returns in percent of the sales",
+    "number": "Return",
+    "sale": "Original sale",
+    "items": "Items",
+    "amount": "Return amount",
+    "tax": "Tax",
+    "reason": "Reason",
+    "completedBy": "Refunded by",
+    "approvedBy": "Approved by",
+    "disposition": "What became of the goods"
+  },
+  "tax": {
+    "title": "Tax summary",
+    "help": "Tax as it was on each sale, for each rate. Returns count on the day they were completed.",
+    "notAReturn": "For information only. This report is not a tax return, and it does not decide what is owed. Ask the accountant of the pharmacy.",
+    "category": "Tax category",
+    "rate": "Rate",
+    "netSales": "Sales without tax",
+    "returnedNet": "Returns without tax",
+    "taxableBase": "Taxable base",
+    "taxOnSales": "Tax on sales",
+    "taxReversed": "Tax of returns",
+    "netTaxCollected": "Net tax collected",
+    "inputTax": "Tax on supplier invoices",
+    "inputTaxOf": "of which at {{rate}}%"
+  },
+  "rollForward": {
+    "title": "Changes of the stock value",
+    "help": "Value at the start of the period, everything that changed it, and value at its end.",
+    "line": "Line",
+    "quantity": "Units",
+    "lines": {
+      "Opening": "At the start",
+      "Rounding": "Rounding",
+      "Closing": "At the end"
+    }
+  },
+  "losses": {
+    "title": "Stock losses",
+    "help": "What was lost, at its cost. A stocktake that found more than expected has a minus.",
+    "type": "Kind",
+    "document": "Document",
+    "quantity": "Units",
+    "types": {
+      "WriteOffDamaged": "Damaged",
+      "WriteOffExpired": "Expired",
+      "DiscardedReturn": "Discarded returns",
+      "StocktakeVariance": "Stocktake differences"
+    }
+  },
+  "purchases": {
+    "title": "Purchases report",
+    "help": "Goods received at their cost, without tax. A receipt that was reversed counts on the day of the reversal.",
+    "receivedQuantity": "Units received",
+    "receipts": "Received",
+    "reversals": "Reversed",
+    "supplierReturns": "Returned to suppliers",
+    "netPurchases": "Net purchases"
+  },
+  "operating": {
+    "title": "Operating summary",
+    "help": "Management information, not net profit: salaries, rent and the like are in it only when they were recorded as expenses.",
+    "line": "Line",
+    "amount": "Amount",
+    "lines": {
+      "netSales": "Net sales",
+      "cogs": "Cost of goods sold",
+      "grossProfit": "Gross profit",
+      "expenses": "Expenses",
+      "writeOffLoss": "Written-off stock",
+      "returnLoss": "Discarded returns",
+      "stocktakeVarianceValue": "Stocktake differences",
+      "contributionAfterExpenses": "Left after expenses and losses",
+      "cashFlowFromSales": "Money from sales",
+      "supplierPayments": "Paid to suppliers",
+      "netCashFlow": "Money left"
+    }
+  },
+  "comparison": {
+    "title": "Comparison of the branches",
+    "help": "Every branch you may see. The stock that expires soon is that of today.",
+    "branch": "Branch",
+    "closingInventoryValue": "Stock at the end",
+    "nearExpiryValue": "Expires soon (now)",
+    "cashVarianceTotal": "Cash differences"
   }
 }

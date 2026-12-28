@@ -389,5 +389,6 @@
   "FINANCE.ATTACHMENT_LIMIT_EXCEEDED": "An expense has at most 5 files.",
   "FINANCE.ATTACHMENT_NOT_CHECKED": "The file could not be saved or checked for malware. Try again in a few minutes.",
   "REPORTS.PROJECTION_REBUILD_IN_PROGRESS": "The figures of this branch are being calculated already. Wait until that is finished.",
-  "REPORTS.REBUILD_RANGE_INVALID": "Choose a period of at most 366 days that ends today or earlier."
+  "REPORTS.REBUILD_RANGE_INVALID": "Choose a period of at most 366 days that ends today or earlier.",
+  "REPORTS.CLASS_NOT_KNOWN": "For a day in the past only expired stock can be told apart. Choose “Expired” or “Sellable”."
 }

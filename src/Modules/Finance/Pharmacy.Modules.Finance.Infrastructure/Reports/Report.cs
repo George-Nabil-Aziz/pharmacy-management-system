@@ -31,7 +31,12 @@ public sealed record ReportResult<TRow>(IReadOnlyList<TRow> Rows, object Totals,
     public ReportResult(IReadOnlyList<TRow> rows, TRow totals) : this(rows, totals, [new("Total", "الإجمالي", totals)])
     {
     }
+
+    /// <summary>The last line of the file: how the figures are to be read.</summary>
+    public ReportNote? Note { get; init; }
 }
+
+public sealed record ReportNote(string En, string Ar);
 
 /// <param name="Name">For the metadata, the audit log and the name of the file.</param>
 /// <param name="OfPeriod">False for a report of the present stock, which takes no dates, and for one with <paramref name="OfOneDay"/>.</param>

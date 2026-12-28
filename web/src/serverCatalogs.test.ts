@@ -9,7 +9,7 @@ import { CLASSES, STORAGE, STRENGTH_UNITS } from './pages/catalog/catalog';
 import { FILE_REASONS, MEDICINE_COLUMNS, OUTCOMES } from './pages/catalog/medicineImport';
 import { SEVERITIES, SOURCES } from './pages/patients/allergy';
 import { ROUTES, SCAN_STATUSES, STATUSES, UNITS } from './pages/prescriptions/prescriptions';
-import { PRESETS, REBUILD_STATUSES, STOCK_CLASSES } from './pages/reports/reports';
+import { ANALYSIS_GROUPS, DISPOSITIONS, LOSS_TYPES, PRESETS, REBUILD_STATUSES, STOCK_CLASSES } from './pages/reports/reports';
 import { STATUSES as ORDER_STATUSES } from './pages/purchase-orders/orders';
 import { REASONS as RETURN_REASONS, STATUSES as RETURN_STATUSES } from './pages/supplier-returns/supplierReturns';
 import { INVOICING_STATUSES, STATUSES as RECEIPT_STATUSES } from './pages/receipts/receipts';
@@ -177,6 +177,18 @@ describe('server lists have names here', () => {
     expect(all(source('ReportPeriod.cs'), /"(\w+)" => new/g)).toEqual([...PRESETS]);
     expect(all(source('ValuationReport.cs').split('Names = [')[1].split(']')[0], /nameof\((\w+)\)/g)).toEqual([...STOCK_CLASSES]);
     expect([...PRESETS.map((p) => `presets.${p}`), ...STOCK_CLASSES.map((c) => `classes.${c}`)].filter((key) => !i18n.exists(`reports:${key}`))).toEqual([]);
+  });
+
+  it('groups, kinds of losses and lines of the reports', () => {
+    const analysis = source('SalesAnalysisReport.cs');
+    const names = Object.fromEntries([...analysis.matchAll(/const string (\w+) = "(\w+)"/g)].map(([, name, value]) => [name, value]));
+    expect(['medicine', 'category', names.Cashier, names.Hour, names.PaymentMethod]).toEqual([...ANALYSIS_GROUPS]);
+    expect(all(source('ReturnsReport.cs').split('Dispositions = [')[1].split(']')[0], /"(\w+)"/g)).toEqual([...DISPOSITIONS]);
+    expect(all(source('DailyFiguresReader.cs'), /const string \w+ = "(\w+)"/g).sort()).toEqual([...LOSS_TYPES].sort());
+    const lines = all(source('OperatingSummaryReport.cs').split('Lines =')[1].split('];')[0], /\("(\w+)", "/g);
+    expect(lines).toHaveLength(11);
+    const keys = [...ANALYSIS_GROUPS.map((g) => `reports:groups.${g}`), ...DISPOSITIONS.map((d) => `returns:dispositions.${d}`), ...LOSS_TYPES.map((l) => `reports:losses.types.${l}`), ...lines.map((l) => `reports:operating.lines.${l}`)];
+    expect(keys.filter((key) => !i18n.exists(key))).toEqual([]);
   });
 
   it('movements, documents, statuses and checks of the stock', () => {

@@ -56,5 +56,13 @@
   "myFiles": "My files",
   "expenses": "Expenses",
   "expensesReport": "Expenses report",
-  "figures": "Daily figures"
+  "figures": "Daily figures",
+  "salesAnalysis": "Sales analysis",
+  "returnsReport": "Returns report",
+  "taxSummary": "Tax summary",
+  "rollForward": "Changes of the stock value",
+  "losses": "Stock losses",
+  "purchasesReport": "Purchases report",
+  "operatingSummary": "Operating summary",
+  "branchComparison": "Comparison of the branches"
 }

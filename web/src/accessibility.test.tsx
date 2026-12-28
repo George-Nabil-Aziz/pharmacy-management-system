@@ -75,6 +75,13 @@ function stubData() {
   api.on('GET /branches/b1/expenses', all([expense]));
   api.on('GET /branches/b1/expenses/e1', () => ({ body: expense }));
   report('expenses', [{ entry: { ...expense, expenseId: 'e1', kind: 'Expense', businessDate: '2026-12-24', byName: 'Mona' }, category, count: 1, amount: 5 }], { count: 1, amount: 5, categories: [] });
+  const medicine = { id: 'm1', code: 'M1', nameEn: 'Panadol', nameAr: 'بنادول' };
+  report('sales/analysis', [{ medicine, quantitySold: 1, quantityPacks: 1, saleCount: 1, grossSales: 1, discounts: 0, salesReturns: 0, netSales: 1, share: 100 }], { quantitySold: 1, saleCount: 1, grossSales: 1, discounts: 0, salesReturns: 0, netSales: 1, share: 100 });
+  report('sales/returns', [], { returnRatePct: null });
+  report('tax-summary', [], { netTaxCollected: 0, inputTax: [], inputTaxTotal: 0 });
+  report('inventory/losses', [], { quantity: 0, costValue: 0, types: [] });
+  report('operating-summary', [{ line: 'netSales', amount: 5 }], {});
+  api.on('GET /branches/b1/dashboard', () => ({ body: { businessDate: '2026-12-24', currency: 'EGP', dataAsOf: '2026-12-24T10:00:00Z', sales: { netSales: 1, saleCount: 1, averageBasket: 1, trend: [{ businessDate: '2026-12-24', netSales: 1 }] }, expiry: { expired: 1, nearExpiry: 1 } } }));
   api.on('GET /branches/b1/reports/projections', () => ({ body: { updatedUntil: '2026-12-24T10:00:00Z', lastNightCheck: '2026-12-24', rebuild: null, differences: [{ businessDate: '2026-12-23', metric: 'netSales', stored: 1, calculated: 2, foundAt: '2026-12-24T00:00:00Z' }] } }));
   api.on('GET /exports', () => ({ body: { items: [{ id: 'e1', kind: 'report', branchId: 'b1', status: 'Completed', fileName: 'profit.csv', rowCount: 9, sizeBytes: 9, failureCode: null, requestedAt: '2026-12-24T10:00:00Z', completedAt: '2026-12-24T10:00:00Z', expiresAt: '2026-12-25T10:00:00Z' }] } }));
   api.on('GET /inventory/reconciliation-runs', all([{ id: 'r1', businessDate: '2026-12-24', runAt: '2026-12-24T10:00:00Z', requestedBy: null, batchesChecked: 1, openFindings: 1, newFindings: 1 }]));
@@ -86,7 +93,7 @@ const PAGES = [
   '/', '/settings/account', '/notifications', '/audit', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
   '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles',
   '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
-  '/suppliers/s1', '/b/b1/procurement/supplier-payments', '/b/b1/procurement/supplier-payments/new?supplierId=s1', '/b/b1/procurement/supplier-payments/p1', '/b/b1/reports/supplier-aging', '/exports', '/b/b1/expenses', '/b/b1/expenses/new', '/b/b1/expenses/e1', '/expense-categories', '/b/b1/reports/expenses', '/b/b1/reports/figures',
+  '/suppliers/s1', '/b/b1/procurement/supplier-payments', '/b/b1/procurement/supplier-payments/new?supplierId=s1', '/b/b1/procurement/supplier-payments/p1', '/b/b1/reports/supplier-aging', '/exports', '/b/b1/expenses', '/b/b1/expenses/new', '/b/b1/expenses/e1', '/expense-categories', '/b/b1/reports/expenses', '/b/b1/reports/figures', '/b/b1/reports/analysis', '/b/b1/reports/returns', '/b/b1/reports/tax', '/b/b1/reports/losses', '/b/b1/reports/operating-summary',
 ];
 
 describe.each(['ar', 'en'] as const)('accessibility in %s (US-10-23, FR-10-051, NFR-G-08)', (language) => {

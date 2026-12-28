@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
@@ -30,8 +31,8 @@ public sealed record ValuationRow(
         => new(null, medicine, category, batches.Sum(b => (long)b.OnHand), batches.Sum(b => (long)b.Reserved), batches.Sum(b => b.Value) + 0.00m, ClassValues.Of(batches));
 }
 
-/// <summary>What the present stock is worth at the cost of its batches (US-09-08).</summary>
-public sealed class ValuationReport(ReportRunner reports, IStockOnHand stock, ICatalogQueries catalog) : IReport
+/// <summary>What the stock is worth at the cost of its batches, now (US-09-08) or at the end of a day in the past (US-09-09).</summary>
+public sealed class ValuationReport(ReportRunner reports, IStockOnHand stock, IStockHistory history, ICatalogQueries catalog, TimeProvider clock) : IReport
 {
     private const string Batch = "batch";
 
@@ -69,15 +70,23 @@ public sealed class ValuationReport(ReportRunner reports, IStockOnHand stock, IC
 
     public ReportInfo Info => About;
 
-    /// <summary><c>groupBy</c>: <c>batch</c> (default), <c>medicine</c> or <c>category</c>. <c>class</c>: only batches of this class; the totals are then theirs.</summary>
+    /// <summary><c>groupBy</c>: <c>batch</c> (default), <c>medicine</c> or <c>category</c>. <c>class</c>: only batches of this class; the totals are then theirs.
+    /// <c>asOf</c>: a day in the past, for which only <c>Expired</c> and the rest are known (OD-09-04), and nothing was reserved.</summary>
     public Task<Result<LoadedReport>> LoadAsync(ReportCall call, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(call);
         var groupBy = call.Choice("groupBy", Definitions.Keys, ReportErrors.InvalidGroupBy);
         var stockClass = call.Text("class") is null ? null : call.Choice("class", ClassValues.Names);
-        return reports.LoadAsync(call, Definitions[groupBy], async (scope, token) =>
+        var past = call.Text("asOf") is not null && call.Date("asOf") is { } asOf && asOf < Today(call) ? asOf : (DateOnly?)null;
+        if (past is not null && stockClass is "DoNotSellWindow" or "Quarantined")
         {
-            var batches = (await stock.GetAsync(scope.OrganizationId, scope.BranchId, token)).Where(b => stockClass is null || b.Class == stockClass).ToList();
+            call.Errors.Add(("class", ReportErrors.ClassNotKnown));
+        }
+
+        var definition = call.Text("asOf") is null ? Definitions[groupBy] : Definitions[groupBy] with { OfOneDay = true };
+        return reports.LoadAsync(call, definition, async (scope, token) =>
+        {
+            var batches = (past is { } date ? await history.GetAsOfAsync(scope.OrganizationId, scope.BranchId, date, token) : await stock.GetAsync(scope.OrganizationId, scope.BranchId, token)).Where(b => stockClass is null || b.Class == stockClass).ToList();
             var medicines = await catalog.GetMedicinesAsync(scope.OrganizationId, scope.BranchId, [.. batches.Select(b => b.MedicineId).Distinct()], null, token);
             IEnumerable<ValuationRow> rows = groupBy switch
             {
@@ -96,4 +105,6 @@ public sealed class ValuationReport(ReportRunner reports, IStockOnHand stock, IC
             return new ReportResult<ValuationRow>([.. rows.OrderBy(r => r.Medicine?.NameEn ?? r.Category!.NameEn, StringComparer.OrdinalIgnoreCase)], totals, lines);
         }, ct);
     }
+
+    private DateOnly Today(ReportCall call) => new BusinessCalendar(clock).BusinessDateNow(call.Actor.Branches.First(b => b.Id == call.BranchId).TimeZone);
 }

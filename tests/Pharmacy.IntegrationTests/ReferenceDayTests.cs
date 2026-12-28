@@ -31,6 +31,7 @@ public sealed class ReferenceDay : IAsyncLifetime
         var (c1, yesterday) = (await Pharmacy.UserAsync(SystemRoles.Cashier), await Pharmacy.UserAsync(SystemRoles.Cashier));
         // Whoever pays from the own drawer also needs the permissions of expenses.
         await Pharmacy.ExecuteAsync("INSERT INTO identity.user_roles (organization_id, user_id, role_id) VALUES (@o, @u, @r)", ("o", Pharmacy.OrganizationId), ("u", c1.Id), ("r", await Pharmacy.RoleIdAsync(SystemRoles.Accountant)));
+        Pharmacy.SetClock("2026-11-07T10:00:00"); // the stock is there before the first sale
         A = await MedicineAsync("A", 50, 0);
         B = await MedicineAsync("B", 25, 14);
         var c = await MedicineAsync("C", 20, 0);

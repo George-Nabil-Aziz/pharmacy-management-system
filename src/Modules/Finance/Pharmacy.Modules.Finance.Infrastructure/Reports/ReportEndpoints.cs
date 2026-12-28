@@ -17,7 +17,8 @@ public static class ReportEndpoints
 {
     private const string Projections = "reports.projections.manage";
 
-    private static readonly ReportInfo[] All = [DailySalesReport.About, ProfitReport.About, CashReconciliationReport.About, ValuationReport.About, NearExpiryReport.About, SupplierAgingReport.About, ExpensesReport.About];
+    private static readonly ReportInfo[] All = [DailySalesReport.About, ProfitReport.About, CashReconciliationReport.About, ValuationReport.About, NearExpiryReport.About, SupplierAgingReport.About, ExpensesReport.About,
+        SalesAnalysisReport.About, ReturnsReport.About, TaxSummaryReport.About, RollForwardReport.About, LossReport.About, PurchaseReport.About, BranchComparisonReport.About, OperatingSummaryReport.About];
 
     public static IEndpointRouteBuilder MapReportEndpoints(this IEndpointRouteBuilder app)
     {
@@ -45,6 +46,10 @@ public static class ReportEndpoints
             var export = await exports.RequestAsync(http.Actor(), request, ct);
             return export.IsSuccess ? Results.Accepted($"/api/v1/exports/{export.Value!.Id}", export.Value) : http.Problem(export.Error!);
         }).RequirePermission(ReportAccess.Export);
+
+        // Which tiles there are depends on the permissions of the user, so the service checks them; the branch is checked as everywhere.
+        app.MapGet("/api/v1/branches/{branchId}/dashboard", async (Guid branchId, HttpContext http, Dashboard dashboard, CancellationToken ct) => http.Reply(await dashboard.GetAsync(http.Actor(), branchId, ct))).RequireSignedIn();
+        app.MapGet("/api/v1/dashboard", async (HttpContext http, Dashboard dashboard, CancellationToken ct) => http.Reply(await dashboard.GetAsync(http.Actor(), null, ct))).RequirePermission(ReportAccess.Organization);
 
         var summaries = app.MapGroup("/api/v1/branches/{branchId}/reports/projections");
         summaries.MapGet("", async (Guid branchId, HttpContext http, DailySummaries service, CancellationToken ct) => Results.Ok(await service.StateAsync(http.Actor(), branchId, ct))).RequirePermission(Projections);

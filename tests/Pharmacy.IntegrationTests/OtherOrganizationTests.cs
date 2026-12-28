@@ -307,7 +307,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
             """, ("o", Pharmacy.OrganizationId), ("u", two.Outsider.Id))).Should().Be(0);
     }
 
-    [Fact] // US-02-10-AC2, US-03-08-AC4, US-10-17-AC4, US-10-19-AC4, US-09-01-AC7, US-09-10-AC4, US-09-18-AC4, TS-02-054, TS-03-057, TS-10-089, TS-10-097
+    [Fact] // US-02-10-AC2, US-03-08-AC4, US-10-17-AC4, US-10-19-AC4, US-09-01-AC7, US-09-10-AC4, US-09-18-AC4, US-09-02-AC7, US-09-04-AC7, US-09-06-AC5, US-09-09-AC4, US-09-11-AC4, US-09-12-AC4, US-09-17-AC4, US-09-20-AC4, US-09-21-AC4 (TS-09-016, TS-09-030, TS-09-043, TS-09-062, TS-09-070, TS-09-074, TS-09-094, TS-09-106, TS-09-110), TS-02-054, TS-03-057, TS-10-089, TS-10-097
     public async Task A_branch_of_another_pharmacy_does_not_exist()
     {
         var wrong = new List<string>();

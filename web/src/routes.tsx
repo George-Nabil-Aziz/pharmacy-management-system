@@ -88,6 +88,14 @@ const ExpensePage = lazyPage(() => import('./pages/expenses/ExpensePage'), 'Expe
 const ExpenseCategoriesPage = lazyPage(() => import('./pages/expenses/ExpenseCategoriesPage'), 'ExpenseCategoriesPage');
 const ExpensesReportPage = lazyPage(() => import('./pages/reports/ExpensesReportPage'), 'ExpensesReportPage');
 const FiguresPage = lazyPage(() => import('./pages/reports/FiguresPage'), 'FiguresPage');
+const SalesAnalysisPage = lazyPage(() => import('./pages/reports/SalesAnalysisPage'), 'SalesAnalysisPage');
+const ReturnsReportPage = lazyPage(() => import('./pages/reports/ReturnsReportPage'), 'ReturnsReportPage');
+const OperatingSummaryPage = lazyPage(() => import('./pages/reports/OperatingSummaryPage'), 'OperatingSummaryPage');
+const TaxSummaryPage = lazyPage(() => import('./pages/reports/TaxSummaryPage'), 'TaxSummaryPage');
+const PurchasesReportPage = lazyPage(() => import('./pages/reports/PurchasesReportPage'), 'PurchasesReportPage');
+const LossesPage = lazyPage(() => import('./pages/reports/LossesPage'), 'LossesPage');
+const RollForwardPage = lazyPage(() => import('./pages/reports/RollForwardPage'), 'RollForwardPage');
+const BranchComparisonPage = lazyPage(() => import('./pages/reports/BranchComparisonPage'), 'BranchComparisonPage');
 const ExportsPage = lazyPage(() => import('./pages/exports/ExportsPage'), 'ExportsPage');
 
 /** A page for users with one permission. */
@@ -177,6 +185,14 @@ export const routes: RouteObject[] = [
               only('reports.finance.read', '/b/:branchId/reports/profit', <ProfitPage />),
               only('reports.finance.read', '/b/:branchId/reports/cash-sessions', <CashDifferencesPage />),
               only('reports.finance.read', '/b/:branchId/reports/cash-sessions/:sessionId', <ClosedSessionPage />),
+              only('reports.sales.read', '/b/:branchId/reports/analysis', <SalesAnalysisPage />),
+              only('reports.sales.read', '/b/:branchId/reports/returns', <ReturnsReportPage />),
+              only('reports.finance.read', '/b/:branchId/reports/operating-summary', <OperatingSummaryPage />),
+              only('reports.finance.read', '/b/:branchId/reports/tax', <TaxSummaryPage />),
+              only('reports.finance.read', '/b/:branchId/reports/purchases', <PurchasesReportPage />),
+              only('reports.finance.read', '/b/:branchId/reports/losses', <LossesPage />),
+              only('reports.inventory.read', '/b/:branchId/reports/stock-changes', <RollForwardPage />),
+              only('reports.organization.read', '/reports/branches', <BranchComparisonPage />),
               only('reports.projections.manage', '/b/:branchId/reports/figures', <FiguresPage />),
               only('reports.finance.read', '/b/:branchId/reports/expenses', <ExpensesReportPage />),
               only('finance.expenses.manage', '/b/:branchId/expenses', <ExpensesPage />),

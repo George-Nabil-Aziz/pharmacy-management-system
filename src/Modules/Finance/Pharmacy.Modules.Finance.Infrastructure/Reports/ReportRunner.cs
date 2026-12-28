@@ -75,7 +75,7 @@ public sealed class ReportRunner(ISettingsReader settings, TimeProvider clock)
         var page = paging.Value!;
         return Result<LoadedReport>.Success(new LoadedReport(report.Name, period, rows.Count,
             () => new { meta, items = rows.Skip(page.Offset).Take(page.Size), totals = result.Totals, page = page.Number, pageSize = page.Size, totalCount = rows.Count },
-            (output, arabic) => WriteAsync(output, report.Columns, rows, result.TotalLines, arabic)));
+            (output, arabic) => WriteAsync(output, report.Columns, rows, result.TotalLines, arabic ? result.Note?.Ar : result.Note?.En, arabic)));
     }
 
     /// <summary>VR-09-001, VR-09-002, VR-09-005.</summary>
@@ -114,7 +114,7 @@ public sealed class ReportRunner(ISettingsReader settings, TimeProvider clock)
         return [.. descending ? rows.OrderByDescending(column.Value, comparer) : rows.OrderBy(column.Value, comparer)];
     }
 
-    private static async Task WriteAsync<TRow>(Stream output, IReadOnlyList<ReportColumn<TRow>> columns, IReadOnlyList<TRow> rows, IReadOnlyList<TotalLine<TRow>> totals, bool arabic)
+    private static async Task WriteAsync<TRow>(Stream output, IReadOnlyList<ReportColumn<TRow>> columns, IReadOnlyList<TRow> rows, IReadOnlyList<TotalLine<TRow>> totals, string? note, bool arabic)
     {
         var shown = columns.Where(c => !c.SortOnly).ToList();
         await using var csv = new CsvLines(output);
@@ -127,6 +127,11 @@ public sealed class ReportRunner(ISettingsReader settings, TimeProvider clock)
         foreach (var line in totals)
         {
             await csv.WriteAsync([arabic ? line.Ar : line.En, .. shown.Skip(1).Select(c => c.Value(line.Cells))]);
+        }
+
+        if (note is not null)
+        {
+            await csv.WriteAsync(note);
         }
     }
 }

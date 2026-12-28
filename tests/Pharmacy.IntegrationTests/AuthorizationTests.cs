@@ -79,6 +79,7 @@ public sealed partial class AuthorizationTests(TestPharmacy pharmacy) : IClassFi
 
     /* The part of these criteria that denies the permission; the part about another organization is deferred (D-03):
        US-03-01-AC6, US-03-02-AC7, US-03-04-AC9, US-03-05-AC7, US-03-06-AC9, US-03-09-AC4, US-03-10-AC4, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7, US-06-01-AC6, US-06-02-AC5, US-06-04-AC5, US-06-08-AC6, US-06-11-AC5,
+       US-09-04-AC6, US-09-06-AC4, US-09-09-AC3, US-09-11-AC3, US-09-12-AC3, US-09-17-AC3, US-09-21-AC3 (TS-09-029, TS-09-042, TS-09-061, TS-09-069, TS-09-073, TS-09-093),
        US-08-02-AC4, US-08-03-AC6, US-08-06-AC4, US-08-08-AC7, US-08-09-AC5, US-08-10-AC4, US-10-02-AC7 */
     [Fact] // TS-01-053, TS-01-048: endpoint x system role
     public async Task Every_role_without_the_permission_is_denied_on_every_endpoint()
@@ -98,7 +99,7 @@ public sealed partial class AuthorizationTests(TestPharmacy pharmacy) : IClassFi
         }
     }
 
-    /* Unknown branch (404), then permission, then branch scope: US-02-10-AC3. The branch part of: US-04-11-AC8, US-04-12-AC6, US-04-13-AC7, US-06-01-AC7, US-06-02-AC6, US-06-04-AC5, US-06-08-AC6, US-06-11-AC5, US-08-03-AC6, US-08-06-AC4, US-08-09-AC5 */
+    /* Unknown branch (404), then permission, then branch scope: US-02-10-AC3. The branch part of: US-04-11-AC8, US-04-12-AC6, US-04-13-AC7, US-06-01-AC7, US-06-02-AC6, US-06-04-AC5, US-06-08-AC6, US-06-11-AC5, US-08-03-AC6, US-08-06-AC4, US-08-09-AC5, US-09-04-AC6, US-09-06-AC5, US-09-09-AC3, US-09-11-AC3, US-09-12-AC3, US-09-17-AC3, US-09-20-AC3 */
     [Theory] // TS-01-049, TS-02-053, TS-02-057 (CS-07)
     [InlineData(SystemRoles.Manager)]
     [InlineData(SystemRoles.Pharmacist)]

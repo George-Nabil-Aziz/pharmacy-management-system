@@ -26,7 +26,8 @@ public sealed record SalesTax(string TaxCategoryCode, decimal RatePercent, decim
 public sealed record DiscardedItem(DateOnly BusinessDate, Guid MedicineId, Guid BatchId, string BatchNumber, int Quantity, decimal UnitCost, decimal Cost, Guid ReturnId, string ReturnNumber);
 
 /// <param name="Cash">Opening floats plus the movements so far.</param>
-public sealed record OpenCash(int SessionCount, decimal Cash);
+/// <param name="OwnIsOpen">The user has an open session, which is not in the other two figures.</param>
+public sealed record OpenCash(int SessionCount, decimal Cash, bool OwnIsOpen);
 
 /// <summary>More figures of a branch for reports. Both dates are included; everything means the same as in <see cref="ISalesReporting"/>.</summary>
 public interface ISalesAnalysis

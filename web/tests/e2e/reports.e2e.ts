@@ -107,6 +107,45 @@ test('E2E-15 the reports show the golden figures, on the screen and in the files
   }
 });
 
+// US-09-19-AC1, US-09-20-AC1, US-09-21-AC1, US-09-04-AC2: the numbers of the screens belong together
+test('an owner starts with the figures of today and has the file of a long period made in the background', async ({ journey, page }) => {
+  test.setTimeout(150_000); // the job looks for work every 30 seconds
+  const [cashier, owner] = [await journey.user('CASHIER'), await journey.user('OWNER')];
+  const m = await medicine({ packSize: 1, packPrice: 40, split: false, batches: [{ number: 'D1', expires: 900, units: 10, cost: 25 }] });
+  await sell(cashier, await openDrawer(cashier), 80, [line(m, 2)]);
+  await journey.signIn(owner.email);
+
+  const day = await today();
+  const tile = page.getByRole('listitem').filter({ has: journey.link('dashboard:netSales') });
+  await expect(tile.locator('p').nth(1)).toHaveText(new RegExp(day.netSales.toLocaleString('en-US', { minimumFractionDigits: 2 }).replace('.', '\\.')));
+  await expect(page.getByRole('img', { name: journey.t('dashboard:trend.summary').split('.')[0] })).toBeVisible();
+
+  await journey.menu('salesAnalysis').click();
+  await journey.field('reports:periodLabel').selectOption('Today');
+  await journey.field('reports:groupBy').selectOption('paymentMethod');
+  const methods = page.getByRole('table', { name: journey.t('reports:analysis.title') });
+  await expect(methods.locator('tbody tr')).toHaveCount(2);
+  expect(read((await cells(methods.locator('tfoot tr')))[3])).toBeCloseTo(day.netSales + day.netTaxCollected, 2);
+
+  await journey.menu('operatingSummary').click();
+  await journey.field('reports:periodLabel').selectOption('Today');
+  const summary = page.getByRole('table', { name: journey.t('reports:operating.title') });
+  expect(read((await cells(summary.getByRole('row').filter({ hasText: journey.t('reports:operating.lines.netSales') }).first()))[1])).toBe(day.netSales);
+
+  await journey.menu('dailySales').click();
+  await journey.field('reports:periodLabel').selectOption('Custom');
+  await journey.field('reports:from').fill(new Date(Date.now() - 800 * 86_400_000).toISOString().slice(0, 10));
+  await journey.button('reports:inBackground').click();
+  await journey.link('exports:open').click();
+  const ready = page.getByRole('row').filter({ hasText: journey.t('exports:statuses.Completed') });
+  await expect(ready).toHaveCount(1, { timeout: 90_000 });
+  const saved = page.waitForEvent('download');
+  await ready.getByRole('button').click();
+  const text = readFileSync(await (await saved).path(), 'utf8');
+  expect(text.trim().split(/\r?\n/)).toHaveLength(803); // 801 days, the headers and the total
+  expect(text).toContain(journey.t('reports:sales.netSales'));
+});
+
 /** The rows of the file that the button of the report saves. */
 async function download({ journey, page }: Counter): Promise<string[][]> {
   const saved = page.waitForEvent('download');

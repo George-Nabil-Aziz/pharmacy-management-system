@@ -389,5 +389,6 @@
   "FINANCE.ATTACHMENT_LIMIT_EXCEEDED": "للمصروف 5 ملفات على الأكثر.",
   "FINANCE.ATTACHMENT_NOT_CHECKED": "تعذّر حفظ الملف أو فحصه من البرامج الضارة. حاول بعد دقائق.",
   "REPORTS.PROJECTION_REBUILD_IN_PROGRESS": "جارٍ حساب أرقام هذا الفرع بالفعل. انتظر حتى ينتهي.",
-  "REPORTS.REBUILD_RANGE_INVALID": "اختر فترة لا تزيد عن 366 يومًا وتنتهي اليوم أو قبله."
+  "REPORTS.REBUILD_RANGE_INVALID": "اختر فترة لا تزيد عن 366 يومًا وتنتهي اليوم أو قبله.",
+  "REPORTS.CLASS_NOT_KNOWN": "في الأيام السابقة لا يمكن تمييز إلا المنتهي الصلاحية. اختر «منتهي الصلاحية» أو «قابل للبيع»."
 }
