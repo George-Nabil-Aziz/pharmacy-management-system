@@ -199,7 +199,7 @@ try {
     }
     if ($DryRun) { Write-Host 'Nothing was changed.'; exit 0 }
     Write-ServerLog $Root "Version $version installed. Address: https://$Address"
-    Write-Host "Keep a copy of Auth:MfaKey from $Root\config\appsettings.Production.json in a safe place: it is not part of a backup, and two-step sign-in needs it after a restore on another server."
+    Write-Host "Keep a copy of Auth:MfaKey and Encryption:NationalIdKey from $Root\config\appsettings.Production.json in a safe place: they are not part of a backup, and two-step sign-in and stored national IDs need them after a restore on another server."
     Write-Host "Now delete $Definition : it contains the temporary password of the owner."
 }
 catch {
