@@ -32,7 +32,7 @@ public sealed class MedicineList(Db db)
                SELECT id FROM tree))
         """;
 
-    private const string Where = $"""
+    internal const string Where = $"""
          WHERE m.organization_id = @o
            AND (@status::text IS NULL OR m.status = @status)
            AND {InCategory}
@@ -45,7 +45,8 @@ public sealed class MedicineList(Db db)
            AND (@hasBarcode::boolean IS NULL OR @hasBarcode = EXISTS (SELECT 1 FROM catalog.medicine_barcodes b WHERE b.organization_id = @o AND b.medicine_id = m.id))
         """;
 
-    public async Task<Result<Page<MedicineListItem>>> ListAsync(Actor actor, MedicineFilter filter, CancellationToken ct)
+    /// <summary>The values of <see cref="Where"/> and the order, or what is wrong with the filter.</summary>
+    internal static Result<Query> Prepare(Actor actor, MedicineFilter filter)
     {
         var errors = new FieldErrors();
         errors.OneOf("status", filter.Status, ["Active", "Inactive"]);
@@ -53,23 +54,34 @@ public sealed class MedicineList(Db db)
         errors.OneOf("storageCondition", filter.StorageCondition, StorageCondition.All);
         var sort = (filter.Sort.Clean() ?? "tradeNameEn").Split(',').Select(f => (Field: f.TrimStart('-'), Descending: f.StartsWith('-'))).ToList();
         errors.AddIf(sort.Any(f => !SortColumns.ContainsKey(f.Field)), "sort", "COMMON.INVALID_ENUM");
-        var paging = Paging.From(filter.Page, filter.PageSize);
-        if ((errors.ToError() ?? paging.Error) is { } invalid)
+        if (errors.ToError() is { } invalid)
+        {
+            return Result<Query>.Failure(invalid);
+        }
+
+        return Result<Query>.Success(new Query(
+        [
+            ("o", actor.OrganizationId), ("status", filter.Status.Clean()), ("category", filter.CategoryId), ("manufacturer", filter.ManufacturerId), ("form", filter.DosageFormId),
+            ("class", filter.PrescriptionClass.Clean()), ("ingredient", filter.ActiveIngredientId), ("storage", filter.StorageCondition.Clean()), ("tax", filter.TaxCategoryId),
+            ("hasBarcode", filter.HasBarcode),
+        ], string.Join(", ", sort.Select(f => $"{SortColumns[f.Field]}{(f.Descending ? " DESC" : "")} NULLS LAST"))));
+    }
+
+    internal sealed record Query((string Name, object? Value)[] Parameters, string Order);
+
+    public async Task<Result<Page<MedicineListItem>>> ListAsync(Actor actor, MedicineFilter filter, CancellationToken ct)
+    {
+        var (query, paging) = (Prepare(actor, filter), Paging.From(filter.Page, filter.PageSize));
+        if ((query.Error ?? paging.Error) is { } invalid)
         {
             return Result<Page<MedicineListItem>>.Failure(invalid);
         }
 
-        (string, object?)[] parameters =
-        [
-            ("o", actor.OrganizationId), ("b", null), ("status", filter.Status.Clean()), ("category", filter.CategoryId), ("manufacturer", filter.ManufacturerId), ("form", filter.DosageFormId),
-            ("class", filter.PrescriptionClass.Clean()), ("ingredient", filter.ActiveIngredientId), ("storage", filter.StorageCondition.Clean()), ("tax", filter.TaxCategoryId),
-            ("hasBarcode", filter.HasBarcode), ("limit", paging.Value!.Size), ("offset", paging.Value.Offset),
-        ];
-        var order = string.Join(", ", sort.Select(f => $"{SortColumns[f.Field]}{(f.Descending ? " DESC" : "")} NULLS LAST"));
+        var (parameters, order) = query.Value!;
         await using var s = await db.OpenAsync(ct);
         var total = await s.ScalarAsync<long>("SELECT count(*) FROM catalog.medicines m" + Where, parameters);
         var items = await s.QueryAsync($"SELECT {MedicineListItem.Columns} FROM catalog.medicines m {MedicineListItem.Joins}{Where} ORDER BY {order}, m.id LIMIT @limit OFFSET @offset",
-            MedicineListItem.Map, parameters);
+            MedicineListItem.Map, [.. parameters, ("b", null), ("limit", paging.Value!.Size), ("offset", paging.Value.Offset)]);
         return Result<Page<MedicineListItem>>.Success(new Page<MedicineListItem>(items, paging.Value.Number, paging.Value.Size, total));
     }
 }

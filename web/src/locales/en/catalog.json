@@ -2,6 +2,7 @@
   "title": "Medicines",
   "new": "Add a medicine",
   "import": "Import from a file",
+  "export": "Save the list as a file",
   "create": "Add the medicine",
   "stockCard": "Stock card",
   "edit": "Edit details",

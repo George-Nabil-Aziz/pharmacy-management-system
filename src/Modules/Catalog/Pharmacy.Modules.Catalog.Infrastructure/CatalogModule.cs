@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.BuildingBlocks.Infrastructure.Exports;
 using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Catalog.Infrastructure.Endpoints;
@@ -24,6 +25,8 @@ public static class CatalogModule
         .AddSingleton<MedicineAlternatives>()
         .AddSingleton<IMedicineAlternatives>(services => services.GetRequiredService<MedicineAlternatives>())
         .AddSingleton<MedicineImport>()
+        .AddSingleton<IFileExportKind, MedicineFile>()
+        .AddSingleton<MedicineExport>()
         .AddSingleton<ImportReports>()
         .AddSingleton<IBackgroundJob, ImportCleanupJob>()
         .AddSingleton<MedicineSearch>()

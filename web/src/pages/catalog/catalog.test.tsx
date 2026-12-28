@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { api, openAs, stubApi } from '../../test/app';
 import type { Category, Medicine, TaxCategory } from './catalog';
 
@@ -61,6 +61,34 @@ describe('medicine list', () => {
     openAs('/catalog/medicines', { permissions: read }, 'ar');
     expect(await screen.findByRole('link', { name: 'بنادول إكسترا' })).toBeInTheDocument();
     expect(screen.getByText('Panadol Extra')).toBeInTheDocument();
+  });
+});
+
+describe('medicines as a file', () => {
+  it('uses the filters of the list, and tells when the file is made in the background', async () => {
+    serve();
+    const save = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    URL.createObjectURL = () => 'blob:x';
+    URL.revokeObjectURL = () => {};
+    let status = 200;
+    api.on('POST /catalog/medicines/export', () => ({ status, body: {} }));
+    openAs('/catalog/medicines?prescriptionClass=Controlled&page=2', { permissions: [...read, 'catalog.medicines.export'] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Save the list as a file' }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(Object.fromEntries(api.sent('POST /catalog/medicines/export')[0].url.searchParams)).toEqual({ format: 'csv', prescriptionClass: 'Controlled' });
+    expect(screen.queryByRole('link', { name: 'Open my files' })).not.toBeInTheDocument();
+    status = 202;
+    await userEvent.click(button('Save the list as a file'));
+    expect(await screen.findByRole('link', { name: 'Open my files' })).toHaveAttribute('href', '/exports');
+    expect(save).toHaveBeenCalledTimes(1);
+    save.mockRestore();
+  });
+
+  it('is not offered without the permission', async () => {
+    serve();
+    openAs('/catalog/medicines', { permissions: read });
+    await screen.findByRole('link', { name: 'Panadol Extra' });
+    expect(screen.queryByRole('button', { name: 'Save the list as a file' })).not.toBeInTheDocument();
   });
 });
 
