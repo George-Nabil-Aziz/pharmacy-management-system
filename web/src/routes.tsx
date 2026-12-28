@@ -41,6 +41,9 @@ const SupplierReturnPage = lazyPage(() => import('./pages/supplier-returns/Suppl
 const PurchaseHistoryPage = lazyPage(() => import('./pages/receipts/PurchaseHistoryPage'), 'PurchaseHistoryPage');
 const InvoicesPage = lazyPage(() => import('./pages/supplier-invoices/InvoicesPage'), 'InvoicesPage');
 const InvoicePage = lazyPage(() => import('./pages/supplier-invoices/InvoicePage'), 'InvoicePage');
+const PaymentsPage = lazyPage(() => import('./pages/supplier-payments/PaymentsPage'), 'PaymentsPage');
+const NewPaymentPage = lazyPage(() => import('./pages/supplier-payments/NewPaymentPage'), 'NewPaymentPage');
+const PaymentPage = lazyPage(() => import('./pages/supplier-payments/PaymentPage'), 'PaymentPage');
 const DocumentsPage = lazyPage(() => import('./pages/stock-documents/DocumentsPage'), 'DocumentsPage');
 const DocumentPage = lazyPage(() => import('./pages/stock-documents/DocumentPage'), 'DocumentPage');
 const ImportPage = lazyPage(() => import('./pages/stock-documents/ImportPage'), 'ImportPage');
@@ -78,6 +81,7 @@ const CashDifferencesPage = lazyPage(() => import('./pages/reports/CashDifferenc
 const ClosedSessionPage = lazyPage(() => import('./pages/reports/ClosedSessionPage'), 'ClosedSessionPage');
 const StockValuePage = lazyPage(() => import('./pages/reports/StockValuePage'), 'StockValuePage');
 const ExpiringStockPage = lazyPage(() => import('./pages/reports/ExpiringStockPage'), 'ExpiringStockPage');
+const SupplierAgingPage = lazyPage(() => import('./pages/reports/SupplierAgingPage'), 'SupplierAgingPage');
 
 /** A page for users with one permission. */
 const only = (permission: string, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
@@ -123,6 +127,9 @@ export const routes: RouteObject[] = [
               only('procurement.supplier-returns.read', '/b/:branchId/procurement/supplier-returns/:returnId', <SupplierReturnPage />),
               only('procurement.supplier-invoices.read', '/b/:branchId/procurement/supplier-invoices', <InvoicesPage />),
               only('procurement.supplier-invoices.read', '/b/:branchId/procurement/supplier-invoices/:invoiceId', <InvoicePage />),
+              only('procurement.supplier-ledger.read', '/b/:branchId/procurement/supplier-payments', <PaymentsPage />),
+              only('procurement.supplier-payments.create', '/b/:branchId/procurement/supplier-payments/new', <NewPaymentPage />),
+              only('procurement.supplier-ledger.read', '/b/:branchId/procurement/supplier-payments/:paymentId', <PaymentPage />),
               only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances', <DocumentsPage key="openingBalances" kind="openingBalances" />),
               only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances/import', <ImportPage />),
               only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances/:documentId', <DocumentPage key="openingBalances" kind="openingBalances" />),
@@ -164,6 +171,7 @@ export const routes: RouteObject[] = [
               only('reports.finance.read', '/b/:branchId/reports/cash-sessions/:sessionId', <ClosedSessionPage />),
               only('reports.inventory.read', '/b/:branchId/reports/stock', <StockValuePage />),
               only('reports.inventory.read', '/b/:branchId/reports/expiry', <ExpiringStockPage />),
+              only('procurement.supplier-ledger.read', '/b/:branchId/reports/supplier-aging', <SupplierAgingPage />),
               only('identity.users.read', '/settings/users', <UsersPage />),
               only('identity.users.create', '/settings/users/new', <NewUserPage />),
               only('identity.users.read', '/settings/users/:userId', <UserPage />),

@@ -20,6 +20,8 @@ interface Props<Row, Totals> {
   branchId: string;
   /** Path of the report below `/reports`. */
   report: string;
+  /** Path of the API, for a report that is not below `/reports` of the branch. */
+  path?: string;
   title: string;
   /** What the figures mean. */
   help: string;
@@ -36,16 +38,15 @@ interface Props<Row, Totals> {
 }
 
 /** What every report shows: period and filters, the rows with their totals, and the file (US-09-01, US-09-18). */
-export function ReportTable<Row extends object, Totals = Row>({ branchId, report, title, help, ofPeriod = true, filters = [], children, rowId, columns, summary }: Props<Row, Totals>) {
+export function ReportTable<Row extends object, Totals = Row>({ branchId, report, path = `${reportsPath(branchId)}/${report}`, title, help, ofPeriod = true, filters = [], children, rowId, columns, summary }: Props<Row, Totals>) {
   const { t } = useTranslation('reports');
   const format = useFormatSettings();
   const canExport = useCanExport();
   const { get, set } = useUrlFilters();
   const period = usePeriod();
   const wanted: Record<string, string> = { ...(ofPeriod ? period : {}), ...Object.fromEntries([...filters, 'sort'].map((name) => [name, get(name)])) };
-  const path = `${reportsPath(branchId)}/${report}`;
   const query = useQuery({
-    queryKey: [...reportsKey(branchId), report, wanted, get('page')],
+    queryKey: [...reportsKey(branchId), path, wanted, get('page')],
     queryFn: () => apiFetch<ReportPage<Row, Totals>>(withQuery(path, { ...wanted, page: get('page') })),
     placeholderData: keepPreviousData,
     staleTime: 0,
@@ -53,7 +54,7 @@ export function ReportTable<Row extends object, Totals = Row>({ branchId, report
   const download = useMutation({
     mutationFn: async ({ meta }: ReportPage<Row, Totals>) => {
       const file = await apiFetchBlob(withQuery(path, { ...wanted, format: 'csv', lang: format.language }));
-      saveFile(file, `${[meta.report, ...(meta.from && meta.to ? [meta.from, meta.to] : [meta.businessDate])].join('-')}.csv`);
+      saveFile(file, `${[meta.report, ...(meta.from && meta.to ? [meta.from, meta.to] : [meta.asOf ?? meta.businessDate])].join('-')}.csv`);
     },
   });
   return (

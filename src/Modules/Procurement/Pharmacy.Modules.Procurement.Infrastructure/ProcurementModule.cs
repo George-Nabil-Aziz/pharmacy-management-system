@@ -1,9 +1,13 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Modules.Inventory.Contracts;
+using Pharmacy.Modules.Procurement.Contracts;
 using Pharmacy.Modules.Procurement.Infrastructure.Endpoints;
 using Pharmacy.Modules.Procurement.Infrastructure.Orders;
 using Pharmacy.Modules.Procurement.Infrastructure.Invoices;
+using Pharmacy.Modules.Procurement.Infrastructure.Payables;
+using Pharmacy.Modules.Procurement.Infrastructure.Payments;
 using Pharmacy.Modules.Procurement.Infrastructure.Receipts;
 using Pharmacy.Modules.Procurement.Infrastructure.SupplierReturns;
 using Pharmacy.Modules.Procurement.Infrastructure.Suppliers;
@@ -17,6 +21,12 @@ public static class ProcurementModule
         => services
             .AddSingleton<SupplierService>()
             .AddSingleton<SupplierContactService>()
+            .AddSingleton<PaymentService>()
+            .AddSingleton<PaymentQueries>()
+            .AddSingleton<OpeningBalanceService>()
+            .AddSingleton<SupplierStatement>()
+            .AddSingleton<ISupplierAging, SupplierAging>()
+            .AddSingleton<IBackgroundJob, PayablesCheckJob>()
             .AddSingleton<ReceiptReader>()
             .AddSingleton<ReceiptDraftService>()
             .AddSingleton<ReceiptPostingService>()
@@ -36,5 +46,5 @@ public static class ProcurementModule
             .AddSingleton<InvoiceQueries>();
 
     public static IEndpointRouteBuilder MapProcurementEndpoints(this IEndpointRouteBuilder app)
-        => app.MapSupplierEndpoints().MapReceiptEndpoints().MapPurchaseOrderEndpoints().MapSupplierReturnEndpoints().MapInvoiceEndpoints();
+        => app.MapSupplierEndpoints().MapReceiptEndpoints().MapPurchaseOrderEndpoints().MapSupplierReturnEndpoints().MapInvoiceEndpoints().MapPaymentEndpoints();
 }

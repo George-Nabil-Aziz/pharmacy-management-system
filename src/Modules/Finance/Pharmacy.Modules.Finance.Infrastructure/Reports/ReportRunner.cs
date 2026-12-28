@@ -22,9 +22,10 @@ public sealed class ReportRunner(Db db, ISettingsReader settings, TimeProvider c
     /// <summary>FR-09-040. Larger files come with the background exports (US-09-19).</summary>
     public const int MaxCsvRows = 5000;
 
+    /// <param name="branchId">Null for all branches; the report has checked that the user may see them.</param>
     /// <param name="wrong">Errors of the parameters that only this report has.</param>
     public async Task<IResult> RunAsync<TRow>(
-        HttpContext http, Guid branchId, ReportQuery query, ReportDefinition<TRow> report, IEnumerable<(string Field, string Code)> wrong,
+        HttpContext http, Guid? branchId, ReportQuery query, ReportDefinition<TRow> report, IEnumerable<(string Field, string Code)> wrong,
         Func<ReportScope, CancellationToken, Task<ReportResult<TRow>>> load, CancellationToken ct)
         where TRow : class
     {
@@ -38,12 +39,13 @@ public sealed class ReportRunner(Db db, ISettingsReader settings, TimeProvider c
             return http.Problem(ReportErrors.ExportDenied);
         }
 
-        var timeZone = actor.Branches.First(b => b.Id == branchId).TimeZone;
+        var timeZone = actor.Branches.First(b => branchId is null || b.Id == branchId).TimeZone;
         var today = new BusinessCalendar(clock).BusinessDateNow(timeZone);
         var errors = wrong.ToList();
-        var period = report.OfPeriod ? await PeriodAsync(actor, query, today, errors, ct) : new ReportPeriod(today, today);
+        var period = report.OfPeriod ? await PeriodAsync(actor, query, today, errors, ct) : new ReportPeriod(query.AsOf ?? today, query.AsOf ?? today);
         var paging = Paging.From(query.Page, query.PageSize);
         var sortBy = query.Sort is null ? null : report.Columns.FirstOrDefault(c => c.Key == query.Sort.TrimStart('-'));
+        if (query.AsOf > today) errors.Add(("asOf", ReportErrors.FutureDate));
         if (!paging.IsSuccess) errors.Add(("page", ReportErrors.InvalidPagination));
         if (query.Sort is not null && sortBy is null) errors.Add(("sort", ReportErrors.InvalidPagination));
         if (query.Format is not (null or "json" or "csv")) errors.Add(("format", ReportErrors.UnsupportedFormat));
@@ -77,7 +79,7 @@ public sealed class ReportRunner(Db db, ISettingsReader settings, TimeProvider c
                 : Results.File(File(report.Columns, rows, result.TotalLines, arabic: query.Lang == "ar"), "text/csv; charset=utf-8", $"{report.Name}-{Iso(period.From)}-{Iso(period.To)}.csv");
         }
 
-        var meta = new ReportMeta(report.Name, branchId, today, report.OfPeriod ? period.From : null, report.OfPeriod ? period.To : null, report.OfPeriod ? query.Preset : null, timeZone,
+        var meta = new ReportMeta(report.Name, branchId, today, report.OfPeriod ? period.From : null, report.OfPeriod ? period.To : null, report.OfPeriod ? query.Preset : null, report.OfOneDay ? period.To : null, timeZone,
             await settings.GetAsync(PharmacySettings.Currency, actor.OrganizationId, branchId, ct), clock.GetUtcNow(), dataAsOf);
         var page = paging.Value!;
         return Results.Ok(new { meta, items = rows.Skip(page.Offset).Take(page.Size), totals = result.Totals, page = page.Number, pageSize = page.Size, totalCount = rows.Count });
@@ -138,7 +140,7 @@ public sealed class ReportRunner(Db db, ISettingsReader settings, TimeProvider c
     }
 
     /// <summary>FR-09-042. The file is sent only when the entry is written.</summary>
-    private Task<Result> AuditAsync(HttpContext http, Actor actor, Guid branchId, string report, int rowCount, string outcome, CancellationToken ct)
+    private Task<Result> AuditAsync(HttpContext http, Actor actor, Guid? branchId, string report, int rowCount, string outcome, CancellationToken ct)
         => db.TransactAsync(async s =>
         {
             var parameters = http.Request.Query.ToDictionary(q => q.Key, q => q.Value.ToString());

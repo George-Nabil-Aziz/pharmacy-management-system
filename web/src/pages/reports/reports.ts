@@ -10,6 +10,8 @@ export interface ReportPage<Row, Totals = Row> extends Page<Row> {
   meta: {
     report: string;
     businessDate: string;
+    /** Only in a report of one day. */
+    asOf?: string;
     /** Missing for a report of the present stock. */
     from?: string;
     to?: string;
@@ -102,6 +104,21 @@ export interface ExpiringStock {
   onHand: number;
   costValue: number;
   retailValue: number;
+}
+
+/** `overdue` is the sum of the four late buckets. `balance` is the opening balance and the five buckets minus the unapplied credits. */
+export interface SupplierAging {
+  /** Missing in the totals. */
+  supplier: { id: string; code: string; nameAr: string | null; nameEn: string | null } | null;
+  openingBalance: number;
+  notDue: number;
+  days1To30: number;
+  days31To60: number;
+  days61To90: number;
+  over90: number;
+  unappliedCredits: number;
+  balance: number;
+  overdue: number;
 }
 
 export const reportsPath = (branchId: string) => `/branches/${branchId}/reports`;

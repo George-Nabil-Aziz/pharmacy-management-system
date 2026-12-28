@@ -107,5 +107,21 @@
     "days": "Expires within",
     "branchSetting": "As set for the branch",
     "within": "{{days}} days"
+  },
+  "aging": {
+    "title": "Owed to suppliers",
+    "help": "What the pharmacy owes each supplier on the chosen day, by the days since each invoice was due. Balance = opening balance + open invoices − credit with the supplier.",
+    "supplier": "Supplier",
+    "asOf": "On the day",
+    "allBranches": "All branches together",
+    "openingBalance": "Opening balance without invoices",
+    "notDue": "Not due yet",
+    "days1To30": "1–30 days late",
+    "days31To60": "31–60 days late",
+    "days61To90": "61–90 days late",
+    "over90": "More than 90 days late",
+    "unappliedCredits": "Unused credit",
+    "balance": "Balance",
+    "overdue": "Overdue in all"
   }
 }

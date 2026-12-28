@@ -23,6 +23,7 @@ export async function pages(): Promise<Record<string, string>> {
   const draftInvoice = await api<{ id: string }>(token, 'POST', invoices, { ...invoice, supplierInvoiceNumber: `S-${unique()}` });
   const postedInvoice = await api<{ id: string }>(token, 'POST', invoices, { ...invoice, supplierInvoiceNumber: `S-${unique()}` });
   await api(token, 'POST', `${invoices}/${postedInvoice.id}/post`, { varianceReason: 'The supplier raised the price' }, { 'Idempotency-Key': crypto.randomUUID() });
+  const payment = await api<{ id: string }>(token, 'POST', `/branches/${branch}/supplier-payments`, { supplierId: supplier.id, paymentDate: body.supplierDeliveryDate, method: 'Cash', amount: 250 }, { 'Idempotency-Key': crypto.randomUUID() });
   const inventory = `/branches/${branch}/inventory`;
   const opening = await api<{ id: string }>(token, 'POST', `${inventory}/opening-balances`, { lines: [{ medicineId: medicine.id, batchNumber: `C${unique()}`, expiry: line.expiryDate, unitCost: 100, units: 20, sellingPriceOverride: 95 }] });
   const { items } = await api<{ items: { id: string }[] }>(token, 'GET', `${inventory}/batches?medicineId=${medicine.id}`);
@@ -73,6 +74,10 @@ export async function pages(): Promise<Record<string, string>> {
     newSupplierReturn: `/b/${branch}/procurement/supplier-returns/new`,
     draftSupplierReturn: `/b/${branch}/procurement/supplier-returns/${draftReturn.id}`,
     postedSupplierReturn: `/b/${branch}/procurement/supplier-returns/${postedReturn.id}`,
+    supplierPayments: `/b/${branch}/procurement/supplier-payments`,
+    newSupplierPayment: `/b/${branch}/procurement/supplier-payments/new?supplierId=${supplier.id}`,
+    supplierPayment: `/b/${branch}/procurement/supplier-payments/${payment.id}`,
+    supplierAging: `/b/${branch}/reports/supplier-aging`,
     openingBalances: `/b/${branch}/inventory/opening-balances`,
     newOpeningBalance: `/b/${branch}/inventory/opening-balances/new`,
     importOpeningBalance: `/b/${branch}/inventory/opening-balances/import`,

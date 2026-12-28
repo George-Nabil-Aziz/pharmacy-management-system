@@ -14,6 +14,7 @@ internal static class ReportErrors
     public const string UnsupportedFormat = "REPORTS.UNSUPPORTED_FORMAT";
 
     public static readonly Error ExportDenied = new("IDENTITY.PERMISSION_DENIED", "You do not have permission to export reports.", ErrorKind.Forbidden);
+    public static readonly Error AllBranchesDenied = new("IDENTITY.PERMISSION_DENIED", "Only users of all branches may see the figures of all branches.", ErrorKind.Forbidden);
     public static readonly Error TooLarge = new("REPORTS.RANGE_REQUIRES_EXPORT", "The report is too large. Choose a shorter period.", ErrorKind.Unprocessable);
     public static readonly Error Timeout = new("REPORTS.QUERY_TIMEOUT", "The report took too long. Choose a shorter period.", ErrorKind.Unavailable);
 }

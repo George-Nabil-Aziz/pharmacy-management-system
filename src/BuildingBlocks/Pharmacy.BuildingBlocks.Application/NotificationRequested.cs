@@ -49,6 +49,9 @@ public static class NotificationType
 
     /// <summary>To the submitter only. Parameters: orderNumber, amount.</summary>
     public const string PurchaseOrderClosed = "PO_CLOSED";
+
+    /// <summary>Parameters: supplierCount, businessDate.</summary>
+    public const string PayablesDriftDetected = "PAYABLES_DRIFT_DETECTED";
 }
 
 /// <summary>
