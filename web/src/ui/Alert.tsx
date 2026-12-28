@@ -15,7 +15,7 @@ export function Alert({ tone = 'info', children }: { tone?: 'info' | 'warning' |
 
 /**
  * Shows a failed request; renders nothing when there is no error. When somebody else changed the record in the meantime
- * (412) it offers to reload it.
+ * (412), or created it before this form knew of it (428), it offers to reload it.
  */
 export function ErrorAlert({ error, onReload }: { error: unknown; onReload?: () => unknown }) {
   const errorText = useErrorText();
@@ -24,7 +24,7 @@ export function ErrorAlert({ error, onReload }: { error: unknown; onReload?: () 
   return (
     <Alert tone="danger">
       <p>{errorText(error)}</p>
-      {onReload && error instanceof ApiError && error.status === 412 && (
+      {onReload && error instanceof ApiError && (error.status === 412 || error.status === 428) && (
         <Button variant="secondary" className="mt-3 text-ink" onClick={() => void onReload()}>
           {t('reload')}
         </Button>
