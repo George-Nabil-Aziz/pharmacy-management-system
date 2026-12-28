@@ -83,7 +83,7 @@ public class PermissionCatalogTests
             "prescriptions.prescriptions.read", "prescriptions.prescriptions.create", "notifications.read",
         ]);
 
-    [Theory] // SPEC-01 §5.3 (owner decisions of 2026-12-24 and 2026-12-25)
+    [Theory] // SPEC-01 §5.3 (owner decisions of 2026-12-24, 2026-12-25 and 2026-12-28)
     [InlineData("patients.allergy-alerts.acknowledge", "OWNER", "PHARMACIST")]
     [InlineData("sales.returns.inspect", "OWNER", "MANAGER", "PHARMACIST")]
     [InlineData("prescriptions.prescribers.manage", "OWNER", "PHARMACIST")]
@@ -92,7 +92,17 @@ public class PermissionCatalogTests
     [InlineData("inventory.reorder-settings.manage", "OWNER", "MANAGER", "INVENTORY")]
     [InlineData("patients.profiles.manage", "OWNER", "MANAGER", "PHARMACIST", "CASHIER")]
     [InlineData("reports.inventory.read", "OWNER", "MANAGER", "PHARMACIST", "INVENTORY", "ACCOUNTANT")]
-    [InlineData("catalog.costs.read", "OWNER", "ACCOUNTANT")]
+    [InlineData("catalog.costs.read", "OWNER", "MANAGER", "INVENTORY", "ACCOUNTANT")]
+    [InlineData("catalog.reference-data.manage", "OWNER", "MANAGER", "PHARMACIST")]
+    [InlineData("procurement.supplier-ledger.read", "OWNER", "MANAGER", "ACCOUNTANT")]
+    [InlineData("inventory.batches.read", "OWNER", "MANAGER", "PHARMACIST", "INVENTORY", "ACCOUNTANT")]
+    [InlineData("reports.organization.read", "OWNER")]
+    [InlineData("procurement.receipts.create", "OWNER", "MANAGER", "INVENTORY")]
+    [InlineData("procurement.receipts.post", "OWNER", "MANAGER", "INVENTORY")]
+    [InlineData("inventory.write-offs.create", "OWNER", "MANAGER", "INVENTORY")]
+    [InlineData("prescriptions.prescriptions.create", "OWNER", "PHARMACIST", "CASHIER")]
+    [InlineData("org.branches.update", "OWNER")]
+    [InlineData("sales.cash-sessions.manage", "OWNER", "MANAGER")]
     [InlineData("sales.sales.read-cost", "OWNER", "MANAGER", "ACCOUNTANT")]
     [InlineData("procurement.receipts.read", "OWNER", "MANAGER", "INVENTORY", "ACCOUNTANT")]
     public void Permissions_decided_by_the_owner_belong_to_exactly_these_roles(string permission, params string[] roles)

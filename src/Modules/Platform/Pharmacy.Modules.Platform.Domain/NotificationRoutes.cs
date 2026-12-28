@@ -16,7 +16,7 @@ public static class NotificationRoutes
         new("LOW_STOCK", "lowStock", "Warning", "inventory.stock.read", ["MANAGER", "INVENTORY"], ["medicineName", "sellableQty", "reorderMin"]),
         new("NEAR_EXPIRY", "nearExpiry", "Warning", "inventory.stock.read", ["MANAGER", "INVENTORY", "PHARMACIST"], ["batchCount", "valuation", "businessDate"]),
         new("EXPIRED_DETECTED", "expiredDetected", "Critical", "inventory.stock.read", ["MANAGER", "INVENTORY", "PHARMACIST"], ["batchCount", "valuation", "businessDate"]),
-        new("CASH_VARIANCE_ABOVE_THRESHOLD", "cashVarianceAboveThreshold", "Warning", "sales.cash-sessions.manage", ["MANAGER", "ACCOUNTANT", "OWNER"], ["cashierName", "variance", "businessDate"]),
+        new("CASH_VARIANCE_ABOVE_THRESHOLD", "cashVarianceAboveThreshold", "Warning", "sales.cash-sessions.manage", ["MANAGER", "OWNER"], ["cashierName", "variance", "businessDate"]),
         new("CASH_SESSION_FORCE_CLOSED", "cashSessionForceClosed", "Warning", "sales.cash-sessions.open-close", ["CASHIER", "PHARMACIST", "MANAGER", "OWNER"], ["managerName", "businessDate"]),
         new("CASH_SESSION_STILL_OPEN", "cashSessionStillOpen", "Warning", "sales.cash-sessions.manage", ["MANAGER", "OWNER"], ["cashierName", "businessDate"]),
         new("ATTACHMENT_INFECTED", "attachmentInfected", "Critical", "prescriptions.prescriptions.read", ["CASHIER", "PHARMACIST", "MANAGER", "OWNER"], ["prescriptionNumber"]),

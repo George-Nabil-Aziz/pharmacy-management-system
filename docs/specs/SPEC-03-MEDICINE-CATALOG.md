@@ -113,7 +113,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | `catalog.medicines.classify` | **New (SPEC-03)** | Set a classification other than `PrescriptionOnly` at creation, or change the classification of an existing medicine |
 | `catalog.costs.read` | **New (SPEC-03)** | See `LastPurchaseCost` in API responses and exports |
 
-### 5.3 Default role grants (the matrix of SPEC-01 §5.3, corrected 2026-12-24)
+### 5.3 Default role grants (the matrix of SPEC-01 §5.3, corrected 2026-12-28)
 
 | Permission | OWNER | MANAGER | PHARMACIST | CASHIER | INVENTORY | ACCOUNTANT |
 |---|---|---|---|---|---|---|
@@ -125,8 +125,8 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | `catalog.medicines.import` | ✓ | | | | | |
 | `catalog.medicines.export` | ✓ | ✓ | | | | |
 | `catalog.prices.update` | ✓ | ✓ | | | | |
-| `catalog.costs.read` | ✓ | | | | | |
-| `catalog.reference-data.manage` | ✓ | ✓ | | | | |
+| `catalog.costs.read` | ✓ | ✓ | | | ✓ | ✓ |
+| `catalog.reference-data.manage` | ✓ | ✓ | ✓ | | | |
 | `settings.organization.manage` | ✓ | | | | | |
 
 ## 6. Functional Requirements

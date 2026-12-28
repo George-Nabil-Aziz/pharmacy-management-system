@@ -27,7 +27,7 @@ Principles:
 
 ## 3. Representation and wire formats
 
-All JSON uses UTF-8 and lower camelCase. Timestamps are ISO-8601 UTC strings with a `Z` suffix; business dates are ISO-8601 calendar dates (`YYYY-MM-DD`) interpreted in the branch time zone. Money is a JSON **number** read and written as an exact `decimal` on the server (amended 2026-12-24; before: a decimal string), with the scale specified by the field (normally two decimal places; unit costs and unit prices may use four). Money **settings** are decimal strings (SPEC-10 §8.3). SPEC-09 still asks for strings in reports; settle this before reports are built ([SDD-GAPS.md](../roadmap/SDD-GAPS.md)). Quantities are integers in base units unless the endpoint explicitly describes a pack count. The client never calculates money that the server decides; it shows the server's totals.
+All JSON uses UTF-8 and lower camelCase. Timestamps are ISO-8601 UTC strings with a `Z` suffix; business dates are ISO-8601 calendar dates (`YYYY-MM-DD`) interpreted in the branch time zone. Money is a JSON **number** read and written as an exact `decimal` on the server (amended 2026-12-24; before: a decimal string), with the scale specified by the field (normally two decimal places; unit costs and unit prices may use four). Money **settings** are decimal strings (SPEC-10 §8.3). The same is true for reports (SPEC-09 §10). Quantities are integers in base units unless the endpoint explicitly describes a pack count. The client never calculates money that the server decides; it shows the server's totals.
 
 Example request:
 

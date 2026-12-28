@@ -577,12 +577,12 @@ public sealed class CatalogImportPermissionTests(TestPharmacy pharmacy) : IClass
         }
 
         (await Refused("PHARMACIST", row)).Should().Be("sellingPrice,baseUnitPrice,lastPurchaseCost,status");
-        (await Refused("INVENTORY", row)).Should().Be("sellingPrice,baseUnitPrice,lastPurchaseCost,prescriptionClass,status");
+        (await Refused("INVENTORY", row)).Should().Be("sellingPrice,baseUnitPrice,prescriptionClass,status");
         (await Refused("INVENTORY", "KNOWN,,,,,,,,,,PrescriptionOnly,Active")).Should().Be("prescriptionClass", "it is OTC, and any change needs the permission");
         (await Refused("INVENTORY", "KNOWN,Another name,,,,,,,,,OTC,Active")).Should().Be("");
         known.Status.Should().Be(201);
 
-        var missing = await Send(await pharmacy.UserAsync("PHARMACIST"), $"{header}\n{row}", "true");
+        var missing = await Send(await pharmacy.UserAsync("INVENTORY"), $"{header}\n{row}", "true");
         (missing.Status, missing.Code).Should().Be((403, "IDENTITY.PERMISSION_DENIED"), "it may not manage the lists");
         (await Send(await pharmacy.UserAsync("CASHIER"), $"{header}\n{row}")).Code.Should().Be("IDENTITY.PERMISSION_DENIED", "a cashier may not add a medicine on its page either");
     }

@@ -65,6 +65,11 @@ public sealed class CatalogListTests(TestPharmacy pharmacy) : IClassFixture<Test
         owner["lastPurchaseCost"].GetDecimal().Should().Be(2.5m);
         owner.Body.TryGetProperty("lastPurchaseCostAt", out _).Should().BeTrue();
 
+        foreach (var role in new[] { "MANAGER", "INVENTORY", "ACCOUNTANT" })
+        {
+            (await (await pharmacy.UserAsync(role)).GetAsync($"{Medicines}/{medicine.Id}"))["lastPurchaseCost"].GetDecimal().Should().Be(2.5m, role);
+        }
+
         var cashier = await (await pharmacy.UserAsync("CASHIER")).GetAsync($"{Medicines}/{medicine.Id}");
         cashier.Status.Should().Be(200);
         cashier.Text.Should().NotContain("lastPurchaseCost");

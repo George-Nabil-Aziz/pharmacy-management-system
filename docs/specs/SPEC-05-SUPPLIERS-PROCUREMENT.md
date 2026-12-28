@@ -82,7 +82,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 
 ## 5. Actors and Permissions
 
-> **Role grants (2026-12-24):** the grants in force are those of SPEC-01 §5.3, defined in code. Where a table below names a role that SPEC-01 §5.3 does not, the grant is not active until the owner decides (OD-01-10; list in [SDD-GAPS.md](../roadmap/SDD-GAPS.md)).
+> **Role grants (2026-12-28):** the grants in force are those of SPEC-01 §5.3, defined in code. Where a table below names a role that SPEC-01 §5.3 does not, the grant is not active: the owner decided against it, or it waits for the story that uses it (OD-01-10; list in [SDD-GAPS.md](../roadmap/SDD-GAPS.md) §2).
 
 ### 5.1 Actors
 

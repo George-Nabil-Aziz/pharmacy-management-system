@@ -39,7 +39,7 @@ public static class SystemRoles
             "identity.users.reset-password", "identity.roles.read", "identity.sessions.read", "identity.sessions.revoke",
             "org.organization.read", "org.branches.read", "org.branch-assignments.manage",
             "catalog.medicines.read", "catalog.medicines.create", "catalog.medicines.update", "catalog.medicines.deactivate",
-            "catalog.medicines.export", "catalog.prices.update", "catalog.reference-data.manage",
+            "catalog.medicines.export", "catalog.prices.update", "catalog.costs.read", "catalog.reference-data.manage",
             .. AllOfModule("inventory"),
             .. AllOfModule("procurement"),
             .. AllOfModule("sales"),
@@ -55,6 +55,7 @@ public static class SystemRoles
         [Pharmacist] = Set(
         [
             "catalog.medicines.read", "catalog.medicines.create", "catalog.medicines.update", "catalog.medicines.classify",
+            "catalog.reference-data.manage",
             "inventory.stock.read", "inventory.batches.read", "inventory.batches.override-fefo", "inventory.movements.read",
             "sales.pos.sell", "sales.sales.read", "sales.discounts.apply", "sales.returns.create", "sales.returns.inspect",
             "sales.cash-sessions.open-close",
@@ -76,7 +77,7 @@ public static class SystemRoles
 
         [Inventory] = Set(
         [
-            "catalog.medicines.read", "catalog.medicines.create", "catalog.medicines.update",
+            "catalog.medicines.read", "catalog.medicines.create", "catalog.medicines.update", "catalog.costs.read",
             "inventory.stock.read", "inventory.batches.read", "inventory.batches.update-metadata",
             "inventory.movements.read", "inventory.adjustments.create", "inventory.write-offs.create", "inventory.stocktakes.manage",
             "inventory.reorder-settings.manage",
@@ -88,8 +89,8 @@ public static class SystemRoles
 
         [Accountant] = Set(
         [
-            "catalog.medicines.read", "catalog.costs.read", "inventory.stock.read", "inventory.movements.read",
-            "procurement.suppliers.read", "procurement.receipts.read",
+            "catalog.medicines.read", "catalog.costs.read", "inventory.stock.read", "inventory.batches.read", "inventory.movements.read",
+            "procurement.suppliers.read", "procurement.supplier-ledger.read", "procurement.receipts.read",
             "procurement.purchase-orders.read", "procurement.supplier-invoices.manage", "procurement.supplier-payments.create",
             "sales.sales.read", "sales.sales.read-cost", "finance.expenses.manage", "finance.cash.manage", "reports.sales.read", "reports.inventory.read",
             "reports.finance.read", "reports.export", "notifications.read", "audit.logs.read",
@@ -110,14 +111,14 @@ public static class SystemRoles
     /// <summary>
     /// Whether someone with these roles and permissions may give the role to a user: only what they hold themselves
     /// (BR-01-009), except that a manager may appoint every role but the owner although a pharmacist and a cashier may do things
-    /// with prescriptions, and an accountant sees purchase costs, that the manager may not (owner decisions of 2026-12-24).
+    /// with prescriptions that the manager may not (owner decision of 2026-12-24).
     /// </summary>
     public static bool CanGrant(IReadOnlySet<string> actorRoles, IReadOnlySet<string> actorPermissions, string? roleCode, IReadOnlySet<string> rolePermissions)
     {
         ArgumentNullException.ThrowIfNull(actorRoles);
         ArgumentNullException.ThrowIfNull(rolePermissions);
         return roleCode == Owner ? actorRoles.Contains(Owner)
-            : rolePermissions.IsSubsetOf(actorPermissions) || (roleCode is Pharmacist or Cashier or Accountant && actorRoles.Contains(Manager));
+            : rolePermissions.IsSubsetOf(actorPermissions) || (roleCode is Pharmacist or Cashier && actorRoles.Contains(Manager));
     }
 
     private static IEnumerable<string> AllOfModule(string module)

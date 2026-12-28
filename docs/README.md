@@ -2,7 +2,7 @@
 
 Software design documents of the Pharmacy Management System (ASP.NET Core .NET 10 modular monolith, React and TypeScript, PostgreSQL 17 or later). Nothing in this folder is application code.
 
-**Status (2026-12-28): the code of the first release is complete.** Every acceptance criterion of the first release is named by a test or deferred by a written decision ([roadmap/STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md)). Before the pharmacy can use it, [operations/GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md) must be done: the real server, restore of a backup, devices, trial by the pharmacist and legal answers. Role permissions that still need an answer of the owner are in [roadmap/SDD-GAPS.md](roadmap/SDD-GAPS.md) §2. The stories of V1 are not started.
+**Status (2026-12-28): the code of the first release is complete.** Every acceptance criterion of the first release is named by a test or deferred by a written decision ([roadmap/STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md)). Before the pharmacy can use it, [operations/GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md) must be done: the real server, restore of a backup, devices, trial by the pharmacist and legal answers. The stories of V1 are not started.
 
 **How to read:** the specifications and stories describe the required behavior, with `(amended 2026-12-24: …)` where a decision changed it. The architecture documents start with an "As built" section; the rest is the target design. Decisions and their reasons are in [ASSUMPTIONS-AND-OPEN-DECISIONS.md](ASSUMPTIONS-AND-OPEN-DECISIONS.md) §2.
 

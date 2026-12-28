@@ -142,6 +142,9 @@ public sealed class SuppliersTests(TestPharmacy pharmacy) : IClassFixture<TestPh
         var inventory = await pharmacy.UserAsync(SystemRoles.Inventory);
         (await inventory.GetAsync($"{Url}/{supplier.Id}")).Text.Should().NotContain("creditLimit");
         (await inventory.GetAsync($"{Url}?search=secret")).Text.Should().NotContain("creditLimit");
+        var accountant = await pharmacy.UserAsync(SystemRoles.Accountant);
+        (await accountant.GetAsync($"{Url}/{supplier.Id}"))["creditLimit"].GetDecimal().Should().Be(1000m);
+        (await accountant.PostAsync(Url, new { nameEn = "X" })).Code.Should().Be("IDENTITY.PERMISSION_DENIED", "an accountant only reads suppliers");
         (await pharmacy.Owner.GetAsync($"{Url}/{Guid.NewGuid()}")).Code.Should().Be("COMMON.NOT_FOUND");
     }
 
