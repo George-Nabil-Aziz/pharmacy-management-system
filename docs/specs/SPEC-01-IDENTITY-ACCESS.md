@@ -197,6 +197,7 @@ The matrix is code (`SystemRoles`), not data: a release changes the permissions 
 - The blocked passwords are the file `blocked-passwords.txt` of the module: the 12,000 most common ones of a public collection that the other rules would accept, with source and licence at its head. A few obvious ones are added in `PasswordPolicy`.
 - A hash with weaker parameters than today's is renewed at the next successful sign-in, change of password or manager approval.
 - The job `identity.sign-in-cleanup` deletes once a day login attempts older than `Identity:LoginAttemptRetentionDays` and refresh tokens 30 days after the absolute end of their session. Sessions stay.
+- The page of a new user asks before typed values are lost (2026-12-28). The dialogs of the user page do not, like all dialogs.
 - Requirements of this section that the code does not meet yet are listed in [SDD-GAPS.md](../roadmap/SDD-GAPS.md).
 
 ## 7. Business Rules
@@ -257,7 +258,7 @@ Conventions of DOCUMENTATION-CONVENTIONS §6 apply (UUIDv7 `Id`, `OrganizationId
 
 | Table | Stores | Differences from the entity |
 |---|---|---|
-| `identity.users` | `User` | One `email` column, already normalized (unique on the platform). `status`, `locked_until`, `must_change_password`, `security_stamp`, `all_branches` (organization-wide scope), `phone_number`, `preferred_language`, `deactivated_at/by`, `deactivation_reason`, `last_login_at`. ETag from `xmin`. No `EmailVerifiedAt`, `MfaEnabled` |
+| `identity.users` | `User` | One `email` column, already normalized (unique on the platform). `status`, `locked_until`, `must_change_password`, `security_stamp`, `all_branches` (organization-wide scope), `phone_number`, `preferred_language`, `deactivated_at/by`, `deactivation_reason`, `last_login_at`. ETag: a hash of the row without `last_login_at` and `password_hash` (amended 2026-12-28, before: `xmin`), so a sign-in of the edited user is no conflict; every change of the user, the roles, the branches and the status is one. No `EmailVerifiedAt`, `MfaEnabled` |
 | `identity.password_history` | `UserPasswordHistory` | Replaced password hashes; the last 5 passwords are the current one and the 4 newest rows |
 | `identity.login_locks` | Failed-attempt counter and `locked_until` | Keyed by the SHA-256 of the e-mail, so an unknown e-mail locks exactly like a real account |
 | `identity.roles`, `identity.user_roles` | `Role`, `UserRole` | System roles only (`system_code`); permissions come from code |
