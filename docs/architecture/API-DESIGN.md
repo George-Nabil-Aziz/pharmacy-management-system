@@ -188,7 +188,7 @@ Filters use named query parameters defined by the resource. Sort with `sort=fiel
 
 ## 8. Optimistic concurrency: ETag and If-Match
 
-Mutable aggregates expose a strong ETag derived from PostgreSQL `xmin`. Clients send `If-Match: "<etag>"` for updates and any workflow transition whose spec requires it.
+Mutable aggregates expose a strong ETag derived from PostgreSQL `xmin`; that of a user is a hash of the row, which a sign-in does not change (SPEC-01 §8). Clients send `If-Match: "<etag>"` for updates and any workflow transition whose spec requires it.
 
 - Missing required `If-Match` → `428 COMMON.PRECONDITION_REQUIRED`.
 - ETag mismatch → `412 COMMON.CONCURRENCY_CONFLICT`.

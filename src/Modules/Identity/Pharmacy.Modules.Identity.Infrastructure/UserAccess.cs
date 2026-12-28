@@ -43,9 +43,13 @@ internal static class UserAccess
     // An expired lock ends by itself at the next login, so it is already shown as Active.
     public const string EffectiveStatus = "CASE WHEN u.status = 'Locked' AND u.locked_until <= @now THEN 'Active' ELSE u.status END";
 
+    // Not xmin: a sign-in writes these two columns, and that is no conflict for the administrator who edits the user.
+    // Every other column counts, among them updated_at, which a change of the roles or branches also writes.
+    private const string ETag = "md5((to_jsonb(u) - 'last_login_at' - 'password_hash')::text)";
+
     public const string Columns = $"""
         SELECT u.id, u.email, u.full_name, u.phone_number, u.preferred_language, {EffectiveStatus} AS status, u.locked_until, u.must_change_password,
-               u.all_branches, u.created_at, u.xmin::text AS etag,
+               u.all_branches, u.created_at, {ETag} AS etag,
                ARRAY(SELECT ur.role_id FROM identity.user_roles ur WHERE ur.user_id = u.id) AS role_ids,
                ARRAY(SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id ORDER BY b.is_default DESC, b.branch_id) AS branch_ids,
                (SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id AND b.is_default) AS default_branch

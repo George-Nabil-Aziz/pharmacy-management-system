@@ -79,6 +79,32 @@ public sealed class UserAdministrationTests(TestPharmacy pharmacy) : IClassFixtu
         (await pharmacy.AuditCountAsync("IDENTITY.USER_UPDATED", user.Id)).Should().Be(2);
     }
 
+    [Fact] // US-01-13-AC2: only a change of the user is a conflict, not a sign-in
+    public async Task A_sign_in_of_the_edited_user_is_no_conflict()
+    {
+        var user = await pharmacy.UserAsync(SystemRoles.Cashier);
+        var etag = await ETagAsync(user);
+
+        (await pharmacy.LoginAsync(user.Email)).Status.Should().Be(200);
+
+        (await ETagAsync(user)).Should().Be(etag);
+        var renamed = await pharmacy.Owner.PatchAsync(Url(user), new { fullName = "Sara Adel" }, etag);
+        renamed.Status.Should().Be(200);
+
+        // Every change of an administrator still is one, in both directions.
+        var roles = await SetRolesAsync(pharmacy.Owner, user, SystemRoles.Inventory);
+        roles.Status.Should().Be(200);
+        (await pharmacy.Owner.PatchAsync(Url(user), new { fullName = "Sara" }, renamed.ETag)).Code.Should().Be("COMMON.CONCURRENCY_CONFLICT");
+        var branches = await SetBranchesAsync(pharmacy.Owner, user, pharmacy.OtherBranchId);
+        branches.Status.Should().Be(200);
+        (await pharmacy.Owner.PatchAsync(Url(user), new { fullName = "Sara" }, roles.ETag)).Code.Should().Be("COMMON.CONCURRENCY_CONFLICT");
+        (await SetScopeAsync(pharmacy.Owner, user, true)).Status.Should().Be(200);
+        (await pharmacy.Owner.PatchAsync(Url(user), new { fullName = "Sara" }, branches.ETag)).Code.Should().Be("COMMON.CONCURRENCY_CONFLICT");
+        etag = await ETagAsync(user);
+        (await pharmacy.Owner.PostAsync(Url(user, "deactivate"), new { reason = "Left the pharmacy" })).Status.Should().Be(204);
+        (await pharmacy.Owner.PatchAsync(Url(user), new { fullName = "Sara" }, etag)).Code.Should().Be("COMMON.CONCURRENCY_CONFLICT");
+    }
+
     [Fact] // US-01-13-AC3, TS-01-066
     public async Task Users_outside_the_scope_cannot_be_read_or_changed()
     {

@@ -48,13 +48,13 @@ interface FormProps {
 
 function BranchForm({ path, record: { data, etag, justSaved = false }, onReload, onSaved }: FormProps) {
   const { t } = useTranslation('organization');
-  const { field, onSubmit, failure, busy } = useApiForm(schema, filled(data, FIELDS), async (values) => {
+  const { field, onSubmit, failure, busy, form } = useApiForm(schema, filled(data, FIELDS), async (values) => {
     const body = { ...values, licenseExpiryDate: values.licenseExpiryDate || null };
     onSaved({ ...(await apiFetchWithEtag<Branch>(path, { method: 'PUT', body, ifMatch: etag ?? undefined })), justSaved: true });
     await loadMe().catch(() => undefined); // the header and the time zone of every page come from there
   });
   return (
-    <RecordForm onSubmit={onSubmit} failure={failure} busy={busy} canEdit={useCan('org.branches.update')} onReload={onReload} saved={justSaved}>
+    <RecordForm onSubmit={onSubmit} failure={failure} busy={busy} canEdit={useCan('org.branches.update')} onReload={onReload} saved={justSaved} isDirty={form.formState.isDirty}>
       <ContactFields field={field} />
       <TextField label={t('code')} hint={t('codeHint')} dir="ltr" {...field('code')} />
       <TextField label={t('timeZone')} hint={t('timeZoneHint')} dir="ltr" list="time-zones" {...field('timeZone')} />

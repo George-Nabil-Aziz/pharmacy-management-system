@@ -487,8 +487,11 @@ Consumers: SPEC-06, SPEC-08, SPEC-09 (no patient data in finance reports), SPEC-
 - **Anonymization over deletion:** respects BR-G-33/BR-G-34; retention periods pending REG-05.
 - **Consent and legal basis:** pending REG-04; the product does not claim compliance with any data protection law.
 - **Cross-border transfer / data residency** of patient data: pending REG-04 (OD-07-11).
+- **Search text (2026-12-28):** what is typed in the search of patients is kept for Back in the memory of the page only, never in the address, the history or the storage of the browser. A page load or a sign-out forgets it. The address of a record or of a filtered prescription list holds the id of the patient, so it stays in the history; the next user sees there only what their own permissions allow.
 - **Rate limiting:** search endpoints limited to 60 requests/minute/user to reduce enumeration by phone suffix.
 - **Decision support disclaimer:** allergy alerts show "Decision support only — exact ingredient match; no cross-reactivity checked."
+
+The form of a patient asks before typed values are lost (2026-12-28).
 
 ## 18. Testing Considerations
 

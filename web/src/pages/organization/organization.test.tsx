@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { api, me, openAs, stubApi } from '../../test/app';
@@ -45,6 +45,22 @@ describe('organization profile', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Reload' }));
     await waitFor(() => expect(screen.getByLabelText('City or district')).toHaveValue('Maadi'));
+  });
+});
+
+describe('unsaved profile', () => {
+  it('asks before typed values are lost, but not after saving', async () => {
+    api.on('GET /organization', () => ({ body: organization, etag: '7' }));
+    api.on('PUT /organization', ({ body }) => ({ body, etag: '8' }));
+    openAs('/settings/organization', { permissions: [...read, 'org.organization.update'] });
+    await userEvent.type(await screen.findByLabelText('Legal name'), ' 2');
+    await userEvent.click(screen.getAllByRole('link', { name: 'Home' })[0]);
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stay on this page' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Saved.');
+    await userEvent.click(screen.getAllByRole('link', { name: 'Home' })[0]);
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 

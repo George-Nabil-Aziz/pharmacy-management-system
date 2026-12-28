@@ -41,11 +41,11 @@ interface FormProps {
 
 function OrganizationForm({ record: { data, etag, justSaved = false }, onReload, onSaved }: FormProps) {
   const { t } = useTranslation('organization');
-  const { field, onSubmit, failure, busy } = useApiForm(schema, filled(data, FIELDS), async (body) =>
+  const { field, onSubmit, failure, busy, form } = useApiForm(schema, filled(data, FIELDS), async (body) =>
     onSaved({ ...(await apiFetchWithEtag<Organization>('/organization', { method: 'PUT', body, ifMatch: etag ?? undefined })), justSaved: true }),
   );
   return (
-    <RecordForm onSubmit={onSubmit} failure={failure} busy={busy} canEdit={useCan('org.organization.update')} onReload={onReload} saved={justSaved}>
+    <RecordForm onSubmit={onSubmit} failure={failure} busy={busy} canEdit={useCan('org.organization.update')} onReload={onReload} saved={justSaved} isDirty={form.formState.isDirty}>
       <ContactFields field={field} />
       <TextField label={t('legalName')} {...field('legalName')} />
       <TextField label={t('taxRegistrationNumber')} hint={t('taxHint')} dir="ltr" inputMode="numeric" {...field('taxRegistrationNumber')} />

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -14,6 +14,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { CheckboxField, CheckboxGroup, SelectField, TextField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
+import { UnsavedWarning } from '../../ui/UnsavedWarning';
 import { email } from '../auth/rules';
 import { BranchFields } from './BranchFields';
 import { TemporaryPassword } from './TemporaryPassword';
@@ -47,6 +48,7 @@ function NewUserForm({ roles, onPassword }: { roles: Role[]; onPassword: (id: st
   const me = useSession((s) => s.me!);
   const onlyBranch = me.branches.length === 1 ? [me.branches[0].id] : [];
 
+  const unsaved = useRef(false);
   const { register, onSubmit, errorOf, failure, busy, form } = useApiForm(
     schema,
     { method: 'invitation', email: '', fullName: '', phoneNumber: '', preferredLanguage: 'ar', roleIds: [], allBranches: false, branchIds: onlyBranch, defaultBranchId: '' },
@@ -57,17 +59,23 @@ function NewUserForm({ roles, onPassword }: { roles: Role[]; onPassword: (id: st
         onPassword(user.id, user.temporaryPassword);
       } else {
         const { userId } = await apiFetch<{ userId: string }>('/users/invitations', { method: 'POST', body });
+        unsaved.current = false;
         await navigate(`/settings/users/${userId}`, { state: { message: 'invited' } });
       }
       void queries.invalidateQueries({ queryKey: USERS });
     },
     { branches: 'branchIds' },
   );
+  const { isDirty } = form.formState;
+  useEffect(() => {
+    unsaved.current = isDirty;
+  }, [isDirty]);
   const [method, chosenRoles, allBranches, branchIds] = useWatch({ control: form.control, name: ['method', 'roleIds', 'allBranches', 'branchIds'] });
   const owner = roles.some((r) => r.systemCode === OWNER && chosenRoles.includes(r.id));
 
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-2xl space-y-4">
+      <UnsavedWarning unsaved={unsaved} />
       <ErrorAlert error={failure} />
       <SelectField label={t('new.method')} hint={t(`new.hints.${method}`)} {...register('method')}>
         <option value="invitation">{t('new.invitation')}</option>

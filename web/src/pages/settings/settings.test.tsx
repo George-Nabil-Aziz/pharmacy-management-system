@@ -59,6 +59,31 @@ describe('organization settings', () => {
   });
 });
 
+describe('unsaved settings', () => {
+  const leave = () => userEvent.click(screen.getAllByRole('link', { name: 'Home' })[0]);
+
+  it('asks before changes are lost, but not after they are saved or discarded', async () => {
+    api.on('GET /settings/definitions', () => ({ body: definitions }));
+    api.on('GET /settings/organization', () => ({ body: { items }, etag: '"a"' }));
+    api.on('PATCH /settings/organization', () => ({ body: { items }, etag: '"b"' }));
+    openAs('/settings/organization/settings', { permissions: ['settings.organization.manage'] });
+    await userEvent.selectOptions(await screen.findByLabelText('Date format'), '2026-12-31');
+    await leave();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stay on this page' }));
+    expect(screen.getByLabelText('Date format')).toHaveValue('yyyy-MM-dd');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+    await userEvent.selectOptions(screen.getByLabelText('Date format'), '2026-12-31');
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Saved.');
+    await leave();
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
 describe('settings that somebody else changes', () => {
   // The bell, the formats and other parts of every page read the settings too, so a newer version can arrive while somebody types.
   it('refuses to save over a change that arrived meanwhile', async () => {
