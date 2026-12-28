@@ -129,5 +129,29 @@
   "expensesReport": {
     "title": "Expenses",
     "help": "Expenses on their own day. A reversed expense has a second line with a minus on the day of the reversal."
+  },
+  "figures": {
+    "title": "Daily figures",
+    "help": "The dashboard and the comparisons use figures that are stored for each day. They are updated every minute and checked every night against the documents.",
+    "updatedUntil": "Updated until",
+    "lastNightCheck": "Last nightly check",
+    "never": "Not yet",
+    "differences": "Corrected by the nightly check",
+    "none": "The nightly check found nothing wrong.",
+    "metric": "Figure",
+    "stored": "Stored",
+    "calculated": "Calculated",
+    "foundAt": "Found",
+    "rebuild": "Calculate again",
+    "rebuildHelp": "Only when somebody who looks after the system asks for it. Documents are never changed.",
+    "lastRebuild": "Last calculation asked for",
+    "rebuildOf": "{{from}} to {{to}}: {{status}}",
+    "changedDays": "Days that changed: {{days}}",
+    "statuses": {
+      "Queued": "Waiting",
+      "Running": "Being calculated",
+      "Completed": "Finished",
+      "Failed": "Failed. Ask again"
+    }
   }
 }

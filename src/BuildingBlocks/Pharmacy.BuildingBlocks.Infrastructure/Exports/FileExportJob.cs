@@ -20,55 +20,46 @@ public sealed partial class FileExportJob(Db db, FileExports exports, IFileStora
     /// <summary>A run takes no further export after this time, because the other jobs wait for it.</summary>
     private static readonly TimeSpan MaxRun = TimeSpan.FromMinutes(1);
 
-    private const long LockKey = 9017_0006;
-
     public string Name => "platform.file-exports";
 
     public TimeSpan Interval => TimeSpan.Zero; // at every tick: somebody is waiting
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        await using var guard = await db.OpenAsync(cancellationToken);
-        if (!await guard.ScalarAsync<bool>("SELECT pg_try_advisory_lock(@k)", ("k", LockKey)))
+        await using var alone = await DatabaseLock.TryAsync(db, Name, cancellationToken);
+        if (alone is null)
         {
             return;
         }
 
-        try
+        var started = Stopwatch.StartNew();
+        var failures = new List<Exception>();
+        foreach (var export in await OpenExportsAsync(cancellationToken))
         {
-            var started = Stopwatch.StartNew();
-            var failures = new List<Exception>();
-            foreach (var export in await OpenExportsAsync(cancellationToken))
+            if (started.Elapsed > MaxRun)
             {
-                if (started.Elapsed > MaxRun)
-                {
-                    break;
-                }
-
-                try
-                {
-                    if (await MakeAsync(export, cancellationToken) is { } failure)
-                    {
-                        failures.Add(failure);
-                    }
-                }
-#pragma warning disable CA1031 // One export that cannot even be marked as failed must not keep all others waiting.
-                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
-#pragma warning restore CA1031
-                {
-                    failures.Add(ex);
-                }
+                break;
             }
 
-            await DeleteExpiredAsync(cancellationToken);
-            if (failures.Count > 0)
+            try
             {
-                throw new AggregateException("Some exports could not be made.", failures); // recorded with the run of the job
+                if (await MakeAsync(export, cancellationToken) is { } failure)
+                {
+                    failures.Add(failure);
+                }
+            }
+#pragma warning disable CA1031 // One export that cannot even be marked as failed must not keep all others waiting.
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+#pragma warning restore CA1031
+            {
+                failures.Add(ex);
             }
         }
-        finally
+
+        await DeleteExpiredAsync(cancellationToken);
+        if (failures.Count > 0)
         {
-            await new DbSession(guard.Connection, null, ownsConnection: false, CancellationToken.None).ExecuteAsync("SELECT pg_advisory_unlock(@k)", ("k", LockKey));
+            throw new AggregateException("Some exports could not be made.", failures); // recorded with the run of the job
         }
     }
 

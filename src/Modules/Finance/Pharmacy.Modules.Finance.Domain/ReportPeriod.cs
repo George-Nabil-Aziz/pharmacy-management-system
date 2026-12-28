@@ -13,6 +13,32 @@ public sealed record ReportPeriod(DateOnly From, DateOnly To)
 
     public IEnumerable<DateOnly> Dates => Enumerable.Range(0, Days).Select(From.AddDays);
 
+    /// <summary>Few periods that contain all these dates, none longer than <paramref name="maxDays"/>. Dates less than a week apart are in one period.</summary>
+    public static IEnumerable<ReportPeriod> Covering(IEnumerable<DateOnly> dates, int maxDays)
+    {
+        ReportPeriod? period = null;
+        foreach (var date in dates.Order())
+        {
+            if (period is not null && date <= period.To.AddDays(7) && date < period.From.AddDays(maxDays))
+            {
+                period = period with { To = date };
+                continue;
+            }
+
+            if (period is not null)
+            {
+                yield return period;
+            }
+
+            period = new ReportPeriod(date, date);
+        }
+
+        if (period is not null)
+        {
+            yield return period;
+        }
+    }
+
     /// <summary>The period of a preset (FR-09-003), or null when it does not exist. A period that is still running ends today.</summary>
     public static ReportPeriod? Of(string preset, DateOnly today, DayOfWeek weekStart)
     {

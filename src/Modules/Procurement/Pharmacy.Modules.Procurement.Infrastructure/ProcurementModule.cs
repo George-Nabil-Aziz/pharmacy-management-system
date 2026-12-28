@@ -9,6 +9,7 @@ using Pharmacy.Modules.Procurement.Infrastructure.Invoices;
 using Pharmacy.Modules.Procurement.Infrastructure.Payables;
 using Pharmacy.Modules.Procurement.Infrastructure.Payments;
 using Pharmacy.Modules.Procurement.Infrastructure.Receipts;
+using Pharmacy.Modules.Procurement.Infrastructure.Reporting;
 using Pharmacy.Modules.Procurement.Infrastructure.SupplierReturns;
 using Pharmacy.Modules.Procurement.Infrastructure.Suppliers;
 
@@ -25,6 +26,7 @@ public static class ProcurementModule
             .AddSingleton<PaymentQueries>()
             .AddSingleton<OpeningBalanceService>()
             .AddSingleton<SupplierStatement>()
+            .AddSingleton<IPurchaseReporting, PurchaseReporting>()
             .AddSingleton<ISupplierAging, SupplierAging>()
             .AddSingleton<IBackgroundJob, PayablesCheckJob>()
             .AddSingleton<ReceiptReader>()

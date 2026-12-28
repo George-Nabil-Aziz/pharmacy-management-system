@@ -217,6 +217,21 @@ describe('stock', () => {
   });
 });
 
+// US-09-02-AC5
+it('the owner sees what the nightly check corrected and has a period calculated again', async () => {
+  const state = { updatedUntil: '2026-11-10T08:00:00Z', lastNightCheck: '2026-11-10', differences: [{ businessDate: '2026-11-09', metric: 'grossSales', stored: 590, calculated: 600, foundAt: '2026-11-10T00:10:00Z' }], rebuild: null as object | null };
+  api.on(`GET ${API}/projections`, () => ({ body: state }));
+  api.on(`POST ${API}/projections/rebuild`, () => {
+    state.rebuild = { id: 'r1', from: '2026-11-01', to: '2026-11-09', status: 'Completed', changedDays: 2, requestedAt: '2026-11-10T08:00:00Z', requestedByName: 'Mona' };
+    return { status: 202, body: state.rebuild };
+  });
+  openAs(`${PAGE}/figures`, { permissions: ['reports.projections.manage'] });
+  expect(await screen.findByRole('row', { name: /grossSales/ })).toHaveTextContent('590.00');
+  await userEvent.click(screen.getByRole('button', { name: 'Calculate again' }));
+  expect(await screen.findByText('Days that changed: 2')).toBeInTheDocument();
+  expect(api.sent(`POST ${API}/projections/rebuild`)[0].headers.get('Idempotency-Key')).toBeTruthy();
+});
+
 // US-09-03-AC5, US-09-05-AC6
 it('the menu has only the reports the user may read', async () => {
   openAs('/', { permissions: ['reports.inventory.read'] });

@@ -128,5 +128,6 @@
   "SETTINGS.ORGANIZATION_SETTING_CHANGED": "Organization setting changed",
   "PRESCRIPTIONS.CONTROLLED_REGISTER_EXPORTED": "Controlled medicines register exported",
   "SALES.RX_ONLY_SOLD_WITHOUT_PRESCRIPTION": "Prescription-only medicine sold without a prescription",
-  "FINANCE.EXPENSE_CATEGORY_CHANGED": "Expense category changed"
+  "FINANCE.EXPENSE_CATEGORY_CHANGED": "Expense category changed",
+  "FINANCE.DAILY_SUMMARY_REBUILT": "Daily figures calculated again"
 }

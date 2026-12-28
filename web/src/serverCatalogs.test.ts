@@ -9,7 +9,7 @@ import { CLASSES, STORAGE, STRENGTH_UNITS } from './pages/catalog/catalog';
 import { FILE_REASONS, MEDICINE_COLUMNS, OUTCOMES } from './pages/catalog/medicineImport';
 import { SEVERITIES, SOURCES } from './pages/patients/allergy';
 import { ROUTES, SCAN_STATUSES, STATUSES, UNITS } from './pages/prescriptions/prescriptions';
-import { PRESETS, STOCK_CLASSES } from './pages/reports/reports';
+import { PRESETS, REBUILD_STATUSES, STOCK_CLASSES } from './pages/reports/reports';
 import { STATUSES as ORDER_STATUSES } from './pages/purchase-orders/orders';
 import { REASONS as RETURN_REASONS, STATUSES as RETURN_STATUSES } from './pages/supplier-returns/supplierReturns';
 import { INVOICING_STATUSES, STATUSES as RECEIPT_STATUSES } from './pages/receipts/receipts';
@@ -60,6 +60,11 @@ describe('server lists have names here', () => {
       const used = all(i18n.t(`notifications:${name}.body`, { skipInterpolation: true }), /\{\{(\w+)\}\}/g);
       expect(all(parameters, /"(\w+)"/g), name).toEqual(expect.arrayContaining(used));
     }
+  });
+
+  it('states of a new calculation of the daily figures', () => {
+    expect(all(files[Object.keys(files).find((path) => path.endsWith('/DailySummaries.cs'))!], /status = '(\w+)'/g).concat('Queued').sort()).toEqual([...REBUILD_STATUSES].sort());
+    expect(REBUILD_STATUSES.filter((s) => !i18n.exists(`reports:figures.statuses.${s}`))).toEqual([]);
   });
 
   it('payment and states of an expense', () => {

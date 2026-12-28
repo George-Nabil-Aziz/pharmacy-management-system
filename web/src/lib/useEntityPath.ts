@@ -25,6 +25,7 @@ const PAGES: Record<string, { permission: string; path: (id: string, branchId: s
   CashSession: { permission: 'sales.cash-sessions.open-close', path: (id, branchId) => `/b/${branchId}/cash-sessions/${id}` },
   Expense: { permission: 'finance.expenses.manage', path: (id, branchId) => `/b/${branchId}/expenses/${id}` },
   ExpenseCategory: { permission: 'finance.expenses.manage', path: () => '/expense-categories' },
+  DailySummary: { permission: 'reports.projections.manage', path: (id) => `/b/${id}/reports/figures` },
   FileExport: { permission: 'notifications.read', path: () => '/exports' },
   TaxCategory: { permission: 'catalog.medicines.read', path: () => '/catalog/reference-data/tax-categories' },
 };

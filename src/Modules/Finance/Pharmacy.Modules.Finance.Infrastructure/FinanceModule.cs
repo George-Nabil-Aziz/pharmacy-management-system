@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Infrastructure.Exports;
+using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Modules.Finance.Infrastructure.Expenses;
 using Pharmacy.Modules.Finance.Infrastructure.Reports;
+using Pharmacy.Modules.Finance.Infrastructure.Summaries;
 
 namespace Pharmacy.Modules.Finance.Infrastructure;
 
@@ -15,6 +17,9 @@ public static class FinanceModule
             .AddSingleton<ExpenseService>()
             .AddSingleton<ExpenseAttachments>()
             .AddSingleton<ExpenseEntries>()
+            .AddSingleton<DailyFiguresReader>()
+            .AddSingleton<DailySummaries>()
+            .AddSingleton<IBackgroundJob, DailySummaryJob>()
             .AddSingleton<ReportRunner>()
             .AddSingleton<ReportExports>()
             .AddSingleton<IFileExportKind, ReportFile>()

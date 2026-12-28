@@ -9,6 +9,9 @@ public sealed record SellerProfile(
 /// <summary>Read access to the organization itself for other modules.</summary>
 public interface IOrganizationDirectory
 {
+    /// <summary>All of them, for background jobs.</summary>
+    Task<IReadOnlyList<Guid>> ListIdsAsync(CancellationToken cancellationToken);
+
     Task<string?> GetNameAsync(Guid organizationId, CancellationToken cancellationToken);
 
     /// <summary>Uses its own connection, so call it before opening a transaction.</summary>

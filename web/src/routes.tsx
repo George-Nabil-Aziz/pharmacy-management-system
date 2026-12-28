@@ -87,6 +87,7 @@ const NewExpensePage = lazyPage(() => import('./pages/expenses/NewExpensePage'),
 const ExpensePage = lazyPage(() => import('./pages/expenses/ExpensePage'), 'ExpensePage');
 const ExpenseCategoriesPage = lazyPage(() => import('./pages/expenses/ExpenseCategoriesPage'), 'ExpenseCategoriesPage');
 const ExpensesReportPage = lazyPage(() => import('./pages/reports/ExpensesReportPage'), 'ExpensesReportPage');
+const FiguresPage = lazyPage(() => import('./pages/reports/FiguresPage'), 'FiguresPage');
 const ExportsPage = lazyPage(() => import('./pages/exports/ExportsPage'), 'ExportsPage');
 
 /** A page for users with one permission. */
@@ -176,6 +177,7 @@ export const routes: RouteObject[] = [
               only('reports.finance.read', '/b/:branchId/reports/profit', <ProfitPage />),
               only('reports.finance.read', '/b/:branchId/reports/cash-sessions', <CashDifferencesPage />),
               only('reports.finance.read', '/b/:branchId/reports/cash-sessions/:sessionId', <ClosedSessionPage />),
+              only('reports.projections.manage', '/b/:branchId/reports/figures', <FiguresPage />),
               only('reports.finance.read', '/b/:branchId/reports/expenses', <ExpensesReportPage />),
               only('finance.expenses.manage', '/b/:branchId/expenses', <ExpensesPage />),
               only('finance.expenses.manage', '/b/:branchId/expenses/new', <NewExpensePage />),

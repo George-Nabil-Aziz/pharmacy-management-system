@@ -75,6 +75,7 @@ A lockout after wrong passwords stops new sign-ins only; it does not end session
 | `LowStockJob` (Inventory) | 20 seconds, so every tick | Notifies once about medicines below their reorder level |
 | `NightlyStockJob` (Inventory) | 30 minutes, works once a night after 01:30 | Values the stock of the day that ended and compares balances with the ledger |
 | `PayablesCheckJob` (Procurement) | 1 day | Compares supplier invoices and payments with their allocations and the ledger; reports differences and changes nothing |
+| `DailySummaryJob` (Finance) | every tick (30 s) | Calculates the figures of changed business dates again, compares the last seven days with the documents once a night after 02:00, and runs rebuilds that the owner asked for |
 | `ImportCleanupJob` (Catalog) | 1 day | Deletes import reports older than 30 days |
 
 The other jobs of §12 are deferred.

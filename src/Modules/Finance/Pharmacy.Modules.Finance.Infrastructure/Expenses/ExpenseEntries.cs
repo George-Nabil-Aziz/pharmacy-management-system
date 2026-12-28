@@ -15,6 +15,16 @@ public sealed class ExpenseEntries(Db db)
         UNION ALL SELECT organization_id, branch_id, id, 'Reversal', reversal_business_date, -amount FROM finance.expenses WHERE reversal_business_date IS NOT NULL
         """;
 
+    /// <summary>The business dates whose expenses changed since this moment. An expense can be dated back.</summary>
+    public async Task<IReadOnlyList<DateOnly>> GetChangedDatesAsync(Guid organizationId, Guid branchId, DateTimeOffset since, CancellationToken ct)
+    {
+        await using var s = await db.OpenAsync(ct);
+        return await s.QueryAsync("""
+            SELECT expense_date FROM finance.expenses WHERE organization_id = @o AND branch_id = @b AND recorded_at >= @since
+            UNION SELECT reversal_business_date FROM finance.expenses WHERE organization_id = @o AND branch_id = @b AND reversed_at >= @since
+            """, r => r.GetFieldValue<DateOnly>(0), ("o", organizationId), ("b", branchId), ("since", since.UtcDateTime));
+    }
+
     public async Task<IReadOnlyList<ExpenseEntry>> GetAsync(Guid organizationId, Guid branchId, DateOnly from, DateOnly to, CancellationToken ct)
     {
         await using var s = await db.OpenAsync(ct);

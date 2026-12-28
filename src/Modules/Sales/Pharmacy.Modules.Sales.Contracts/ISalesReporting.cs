@@ -16,10 +16,11 @@ public sealed record MethodAmounts(string Method, decimal Received, decimal Refu
 
 /// <summary>One business date. The amounts of the sales are without tax and mean the same as in <see cref="SalesAmounts"/>.</summary>
 /// <param name="VoidCount">Sales voided on this date. They are in no other figure.</param>
+/// <param name="ReturnCount">Returns completed on this date.</param>
 /// <param name="Payments">Every method, also without any payment.</param>
 public sealed record SalesDay(
     DateOnly BusinessDate, int SaleCount, decimal GrossSales, decimal Discounts, decimal SalesReturns, decimal TaxOnSales, decimal TaxReversed, int VoidCount, decimal VoidedAmount,
-    IReadOnlyList<MethodAmounts> Payments);
+    IReadOnlyList<MethodAmounts> Payments, int ReturnCount);
 
 /// <param name="BusinessDate">The date on which it was closed, in the time zone of the branch.</param>
 /// <param name="Variance">Counted minus expected: negative when cash is missing.</param>

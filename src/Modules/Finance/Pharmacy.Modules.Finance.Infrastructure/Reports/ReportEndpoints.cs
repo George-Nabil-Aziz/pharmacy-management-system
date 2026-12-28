@@ -8,13 +8,15 @@ using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
-using Pharmacy.Modules.Finance.Domain;
+using Pharmacy.Modules.Finance.Infrastructure.Summaries;
 
 namespace Pharmacy.Modules.Finance.Infrastructure.Reports;
 
 /// <summary>A path for every report (SPEC-09 §10). The X- and Z-report of one cash session is an endpoint of Sales.</summary>
 public static class ReportEndpoints
 {
+    private const string Projections = "reports.projections.manage";
+
     private static readonly ReportInfo[] All = [DailySalesReport.About, ProfitReport.About, CashReconciliationReport.About, ValuationReport.About, NearExpiryReport.About, SupplierAgingReport.About, ExpensesReport.About];
 
     public static IEndpointRouteBuilder MapReportEndpoints(this IEndpointRouteBuilder app)
@@ -43,6 +45,14 @@ public static class ReportEndpoints
             var export = await exports.RequestAsync(http.Actor(), request, ct);
             return export.IsSuccess ? Results.Accepted($"/api/v1/exports/{export.Value!.Id}", export.Value) : http.Problem(export.Error!);
         }).RequirePermission(ReportAccess.Export);
+
+        var summaries = app.MapGroup("/api/v1/branches/{branchId}/reports/projections");
+        summaries.MapGet("", async (Guid branchId, HttpContext http, DailySummaries service, CancellationToken ct) => Results.Ok(await service.StateAsync(http.Actor(), branchId, ct))).RequirePermission(Projections);
+        summaries.MapPost("rebuild", async (Guid branchId, RebuildRequest request, HttpContext http, DailySummaries service, CancellationToken ct) =>
+        {
+            var rebuild = await service.RequestRebuildAsync(http.Actor(), branchId, request, http.IdempotentRequest(), ct);
+            return rebuild.IsSuccess ? Results.Accepted($"/api/v1/branches/{branchId}/reports/projections", rebuild.Value) : http.Problem(rebuild.Error!);
+        }).RequirePermission(Projections).RequireIdempotencyKey();
         return app;
     }
 
