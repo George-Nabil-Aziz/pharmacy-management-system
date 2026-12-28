@@ -124,6 +124,35 @@ public sealed class InventoryReorderTests(TestPharmacy pharmacy) : InventoryTest
         (await IsLowAsync(stocked)).Should().BeFalse();
     }
 
+    [Theory] // FR-04-046 (amended 2026-12-28, owner decision): nobody orders a deactivated medicine
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_deactivated_medicine_is_not_low_until_it_is_active_again(bool hasLevels)
+    {
+        var name = CatalogData.Unique("Retired");
+        var medicine = hasLevels ? await MedicineAsync(overrides: new { tradeNameEn = name }) : (await Pharmacy.MedicineAsync(new { tradeNameEn = name, defaultMinStock = 30 })).Id;
+        await Pharmacy.BatchAsync(medicine, 10);
+        async Task<(bool Listed, bool Filtered, bool Marked)> SeenAsync()
+        {
+            async Task<List<bool>> Rows(string query) => [.. (await Pharmacy.Owner.GetAsync($"{Url}/stock?search={name}{query}"))["items"].EnumerateArray().Select(r => r.GetProperty("isLow").GetBoolean())];
+            return (await LowRowAsync(medicine) is not null, (await Rows("&lowStock=true")).Count == 1, (await Rows("")).Single());
+        }
+
+        (await Pharmacy.Owner.PostAsync($"{CatalogData.Medicines}/{medicine}/deactivate", new { reason = "Not sold any more", acknowledgeStock = true })).Status.Should().Be(200);
+        await RunJobAsync();
+        (await SeenAsync()).Should().Be((false, false, false));
+        ((await IsLowAsync(medicine)), (await NotificationsAsync(medicine))).Should().Be((false, 0L));
+
+        (await Pharmacy.Owner.PostAsync($"{CatalogData.Medicines}/{medicine}/reactivate")).Status.Should().Be(200);
+        await RunJobAsync();
+        (await SeenAsync()).Should().Be((true, true, true));
+        ((await IsLowAsync(medicine)), (await NotificationsAsync(medicine))).Should().Be((true, 1L));
+
+        await Pharmacy.Owner.PostAsync($"{CatalogData.Medicines}/{medicine}/deactivate", new { reason = "Not sold any more", acknowledgeStock = true });
+        await RunJobAsync();
+        (await IsLowAsync(medicine)).Should().BeFalse("the job forgets it");
+    }
+
     [Fact] // US-04-07-AC3, TS-04-050
     public async Task The_overview_marks_and_filters_low_stock()
     {
