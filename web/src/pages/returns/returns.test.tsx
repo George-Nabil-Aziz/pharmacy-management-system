@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSession } from '../../auth/session';
 import { api, openAs, stubApi } from '../../test/app';
 import { refundsOf, type InspectionItem, type Returnable, type ReturnQuote, type SalesReturn } from './returns';
 
@@ -29,6 +30,7 @@ let quote: ReturnQuote;
 let stored: SalesReturn;
 
 beforeEach(() => {
+  localStorage.clear();
   vi.stubGlobal('print', vi.fn());
   quote = { refundTotal: 50, otherReturnsTotal: 0, refunds: [{ method: 'Cash', amount: 50, cardLast4: null }], approvalReasons: [], requiredOverride: null };
   stored = done;
@@ -174,6 +176,116 @@ describe('a new return', () => {
     expect(created()).toHaveLength(2);
     expect(created()[1]).toEqual(created()[0]);
     expect(recorded.size).toBe(1);
+  });
+
+  describe('whose answer was lost, after the page was loaded again', () => {
+    const UNKNOWN = 'It is not known whether the return was recorded';
+    /** The returns the server recorded, by Idempotency-Key. */
+    let recorded: Map<string, unknown>;
+    let answer: null | 'lost' | { status: number; code: string };
+    beforeEach(() => {
+      recorded = new Map();
+      answer = 'lost';
+      api.on(`POST ${RETURNS}`, ({ headers, body }) => {
+        if (typeof answer === 'object' && answer) return { status: answer.status, body: { code: answer.code } };
+        recorded.set(headers.get('Idempotency-Key')!, body);
+        if (answer === 'lost') throw new TypeError('Failed to fetch');
+        return { status: 201, body: done };
+      });
+    });
+    const keys = () => api.sent(`POST ${RETURNS}`).map((r) => r.headers.get('Idempotency-Key'));
+    const complete = async (reason = 'Changed mind') => {
+      await userEvent.type(screen.getByLabelText('Reason of the return'), reason);
+      await waitFor(() => expect(button('Complete the return')).toBeEnabled());
+      await userEvent.click(button('Complete the return'));
+    };
+    const lose = async () => {
+      const app = openAs('/b/b1/sales/s1/return', { permissions: cashier });
+      await userEvent.type(await screen.findByLabelText('Units of Panadol, batch B1'), '5');
+      await screen.findByLabelText('Reason of the return');
+      await complete();
+      await screen.findByText(UNKNOWN);
+      app.unmount();
+    };
+    const reload = (user: Parameters<typeof openAs>[1] = {}, branch = 'b1') => {
+      useSession.setState({ status: 'unknown', accessToken: null, me: null }); // only what the browser stored is left
+      return openAs(`/b/${branch}/sales/s1/return`, { permissions: cashier, ...user });
+    };
+
+    // CS-11, US-06-21-AC4
+    it('is only repeated with the same key, also when everything of the sale is returned by now', async () => {
+      await lose();
+      api.on(`GET ${SALE}/returnable`, () => ({ status: 409, body: { code: 'SALES.SALE_NOT_RETURNABLE' } }));
+      const app = reload();
+      expect(await screen.findByText(UNKNOWN)).toBeInTheDocument();
+      expect(screen.queryByLabelText('Units of Panadol, batch B1')).not.toBeInTheDocument();
+      answer = null;
+      await userEvent.click(button('Check again and complete'));
+      expect(await screen.findByText('The return is completed.')).toBeInTheDocument();
+      expect(created()[1]).toEqual(created()[0]);
+      expect(recorded.size).toBe(1);
+      app.unmount();
+      api.on(`GET ${SALE}/returnable`, () => ({ body: returnable }));
+      reload();
+      expect(await screen.findByLabelText('Units of Panadol, batch B1')).toBeInTheDocument(); // forgotten after the success
+    });
+
+    it('starts again after a refusal, and another return has another key', async () => {
+      await lose();
+      reload();
+      await screen.findByText(UNKNOWN);
+      answer = { status: 422, code: 'SALES.CASH_SESSION_NOT_OPEN' };
+      await userEvent.click(button('Check again and complete'));
+      expect(await screen.findByText('The cash session is closed. Reload the page.')).toBeInTheDocument();
+      answer = null;
+      await userEvent.type(await screen.findByLabelText('Units of Panadol, batch B1'), '5');
+      await screen.findByLabelText('Reason of the return');
+      await complete('Wrong size');
+      expect(await screen.findByText('The return is completed.')).toBeInTheDocument();
+      expect(keys()[1]).toBe(keys()[0]);
+      expect(keys()[2]).not.toBe(keys()[0]);
+    });
+
+    it('is not shown to another user or in another branch', async () => {
+      await lose();
+      const app = reload({ userId: 'u2' });
+      expect(await screen.findByLabelText('Units of Panadol, batch B1')).toBeInTheDocument();
+      app.unmount();
+      api.on('GET /branches/b2/sales/s1/returnable', () => ({ body: returnable }));
+      reload({ branches: ['b1', 'b2'].map((id) => ({ id, code: id, name: id, timeZone: 'Africa/Cairo', isDefault: id === 'b1' })) }, 'b2');
+      expect(await screen.findByLabelText('Units of Panadol, batch B1')).toBeInTheDocument();
+    });
+
+    it('is not sent after a day, when the server has forgotten the key, and can be given up', async () => {
+      await lose();
+      const now = Date.now();
+      vi.spyOn(Date, 'now').mockReturnValue(now + 24 * 3_600_000);
+      reload();
+      expect(await screen.findByText(/too old to check here/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Check again and complete' })).not.toBeInTheDocument();
+      await userEvent.click(button('Give up this return'));
+      await userEvent.click(dialog().getByRole('button', { name: 'Give up this return' }));
+      expect(await screen.findByLabelText('Units of Panadol, batch B1')).toBeInTheDocument();
+      expect(created()).toHaveLength(1);
+      vi.restoreAllMocks();
+    });
+
+    it('is not replaced by a return that another window sends', async () => {
+      const app = openAs('/b/b1/sales/s1/return', { permissions: cashier });
+      await userEvent.type(await screen.findByLabelText('Units of Panadol, batch B1'), '3');
+      await screen.findByLabelText('Reason of the return');
+      const other = { key: '00000000-0000-4000-8000-000000000001', body: { saleId: 's1', reason: 'Of the other window' }, sentAt: new Date().toISOString() };
+      localStorage.setItem('pms-unconfirmed:return:u1:b1:s1', JSON.stringify(other));
+      await complete();
+      expect(await screen.findByText(UNKNOWN)).toBeInTheDocument();
+      expect(created()).toHaveLength(0);
+      answer = null;
+      await userEvent.click(button('Check again and complete'));
+      await screen.findByText('The return is completed.');
+      expect(created()).toEqual([other.body]);
+      expect(keys()).toEqual([other.key]);
+      app.unmount();
+    });
   });
 
   // US-06-21-AC4, CS-05

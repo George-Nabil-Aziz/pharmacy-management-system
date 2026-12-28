@@ -32,7 +32,11 @@
   "unknown": {
     "title": "It is not known whether the return was recorded",
     "help": "The connection failed while the return was being recorded. Check again: it is never recorded twice.",
-    "repeat": "Check again and complete"
+    "expired": "A return of this sale was sent long ago and its result is unknown. It is too old to check here. Look at the invoice: it lists its returns.",
+    "repeat": "Check again and complete",
+    "giveUp": "Give up this return",
+    "giveUpHelp": "First look at the invoice: the return may have been recorded. This return can no longer be checked here afterwards.",
+    "giveUpCard": "If the return is not there, reverse the card refund on the terminal."
   },
   "managerApproval": "Manager's approval",
   "approvalHelp": "The manager approves this return with a refund of {{amount}}.",
