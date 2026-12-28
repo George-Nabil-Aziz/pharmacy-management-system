@@ -55,6 +55,12 @@ public static class NotificationType
 
     /// <summary>The audit log was changed outside the application, or is no longer sealed. Parameters: sequence ("-" without one).</summary>
     public const string AuditChainIntegrityFailure = "AUDIT_CHAIN_INTEGRITY_FAILURE";
+
+    /// <summary>To the requester only. Parameters: exportKind, fileName.</summary>
+    public const string ExportReady = "EXPORT_READY";
+
+    /// <summary>To the requester only. Parameters: exportKind.</summary>
+    public const string ExportFailed = "EXPORT_FAILED";
 }
 
 /// <summary>

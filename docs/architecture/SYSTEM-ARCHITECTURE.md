@@ -64,6 +64,7 @@ A lockout after wrong passwords stops new sign-ins only; it does not end session
 | Job | Interval | Work |
 |---|---|---|
 | `EmailJob` | every tick (30 s) | Sends queued rows of `platform.emails` (SPEC-10 §8.8) |
+| `FileExportJob` | every tick (30 s) | Makes the files that users asked for, one after the other, and deletes files after their time. A lock of the database lets only one run work; a run takes no further file after one minute |
 | `IdempotencyCleanupJob` | 1 hour | Deletes idempotency records older than 24 hours |
 | `NotificationPurgeJob` | 1 day | Deletes old notifications |
 | `SignInCleanupJob` (Identity) | 1 day | Deletes old login attempts, ended refresh tokens (SPEC-01 NFR-01-013) failure counters that no longer count, and old tokens of the second sign-in step |

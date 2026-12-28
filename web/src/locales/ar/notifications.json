@@ -23,7 +23,8 @@
   },
   "severities": {
     "Warning": "تحذير",
-    "Critical": "عاجل"
+    "Critical": "عاجل",
+    "Information": "معلومة"
   },
   "lowStock": {
     "title": "مخزون منخفض",
@@ -92,5 +93,13 @@
   "returnRejected": {
     "title": "رُفض المرتجع",
     "body": "رُفض مرتجع الفاتورة {{invoiceNumber}} بمبلغ {{amount}}: {{reason}}"
+  },
+  "exportReady": {
+    "title": "ملفك جاهز",
+    "body": "{{exportKind}}: {{fileName}}. نزّله قبل انتهاء مدته."
+  },
+  "exportFailed": {
+    "title": "تعذّر تجهيز ملفك",
+    "body": "{{exportKind}}: افتح ملفاتك لمعرفة السبب."
   }
 }

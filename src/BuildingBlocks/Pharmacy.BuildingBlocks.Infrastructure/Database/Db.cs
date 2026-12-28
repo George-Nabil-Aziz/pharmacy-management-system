@@ -186,6 +186,18 @@ public sealed class DbSession : IAsyncDisposable
         return rows;
     }
 
+    /// <summary>One row after the other, for results that are too large for the memory. The session can do nothing else until the last row.</summary>
+    public async IAsyncEnumerable<T> StreamAsync<T>(string sql, Func<NpgsqlDataReader, T> map, params (string Name, object? Value)[] parameters)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        await using var command = Command(sql, parameters);
+        await using var reader = await command.ExecuteReaderAsync(Ct);
+        while (await reader.ReadAsync(Ct))
+        {
+            yield return map(reader);
+        }
+    }
+
     /// <summary>The first row, or null when nothing matches.</summary>
     public async Task<T?> FirstAsync<T>(string sql, Func<NpgsqlDataReader, T> map, params (string Name, object? Value)[] parameters)
         where T : class

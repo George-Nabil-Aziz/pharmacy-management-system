@@ -14,7 +14,11 @@ public sealed class ActorLoader(Db db, IBranchDirectory branches, ISettingsReade
 {
     private sealed record UserRow(Guid OrganizationId, string FullName, bool AllBranches, bool MustChangePassword, RoleAccess Access, Guid[] BranchIds, Guid? DefaultBranchId, bool MfaEnabled);
 
-    public async Task<Actor?> LoadAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken)
+    public Task<Actor?> LoadAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken) => FindAsync(userId, sessionId, cancellationToken);
+
+    public Task<Actor?> LoadAsync(Guid userId, CancellationToken cancellationToken) => FindAsync(userId, null, cancellationToken);
+
+    private async Task<Actor?> FindAsync(Guid userId, Guid? sessionId, CancellationToken cancellationToken)
     {
         // The branches are read on another connection, so this one is returned first: a request that holds one connection
         // while waiting for a second can exhaust the pool under load.
@@ -34,7 +38,7 @@ public sealed class ActorLoader(Db db, IBranchDirectory branches, ISettingsReade
         return new Actor(
             userId,
             user.OrganizationId,
-            sessionId,
+            sessionId ?? Guid.Empty,
             user.FullName,
             user.Access.Roles,
             user.Access.Permissions,
@@ -50,7 +54,7 @@ public sealed class ActorLoader(Db db, IBranchDirectory branches, ISettingsReade
         };
     }
 
-    private async Task<UserRow?> FindUserAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken)
+    private async Task<UserRow?> FindUserAsync(Guid userId, Guid? sessionId, CancellationToken cancellationToken)
     {
         await using var s = await db.OpenAsync(cancellationToken);
         return await s.FirstAsync($"""
@@ -59,8 +63,8 @@ public sealed class ActorLoader(Db db, IBranchDirectory branches, ISettingsReade
                    ARRAY(SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id) AS branch_ids,
                    (SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id AND b.is_default) AS default_branch,
                    EXISTS (SELECT 1 FROM identity.user_mfa_factors f WHERE f.user_id = u.id AND f.confirmed_at IS NOT NULL) AS mfa_enabled
-            FROM identity.users u JOIN identity.sessions s ON s.user_id = u.id
-            WHERE u.id = @u AND s.id = @s AND s.revoked_at IS NULL AND u.status IN ('Active', 'Locked')
+            FROM identity.users u
+            WHERE u.id = @u AND (@s::uuid IS NULL OR EXISTS (SELECT 1 FROM identity.sessions s WHERE s.user_id = u.id AND s.id = @s AND s.revoked_at IS NULL)) AND u.status IN ('Active', 'Locked')
             """, r => new UserRow(r.GetGuid(0), r.GetString(1), r.GetBoolean(2), r.GetBoolean(3), RoleAccess.Read(r), r.Get<Guid[]>("branch_ids")!, r.Get<Guid?>("default_branch"), r.Get<bool>("mfa_enabled")),
             ("u", userId), ("s", sessionId));
     }

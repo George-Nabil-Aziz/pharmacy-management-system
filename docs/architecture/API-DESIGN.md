@@ -265,6 +265,8 @@ Return `202 Accepted` for work that exceeds the interactive budget or is explici
 
 The client polls the status resource with bounded backoff. On completion, notify through SignalR as a hint and require a subsequent authorized REST read/download. Re-check the requester's authorization at job execution and download time. Store generated files privately and return a pre-signed URL only after authorization. Synchronous report responses must honor SPEC-09's range/row limits.
 
+**As built (2026-12-28):** all background files work alike. The endpoint of the module answers 202 with the export; then `GET /api/v1/exports` (own files, newest first), `GET /api/v1/exports/{id}` (`Queued`, `Running`, `Completed`, `Failed`, `Expired`; `failureCode`) and `GET /api/v1/exports/{id}/file`, which streams the file. They need a signed-in user; which permission a kind needs is checked by the service each time, together with the branch. Errors: 404 `COMMON.NOT_FOUND` for the file of another user, 409 `EXPORTS.NOT_READY` or `EXPORTS.FAILED`, 410 `EXPORTS.EXPIRED`, 429 `EXPORTS.TOO_MANY` for a fourth unfinished file. There are no signed links (D-06).
+
 ## 14. SignalR contract
 
 > **Deferred (D-09).** The web application reads `GET /api/v1/notifications/unread-count` every 60 seconds and when the window gets the focus.

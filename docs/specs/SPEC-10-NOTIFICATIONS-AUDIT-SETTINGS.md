@@ -287,7 +287,8 @@ In the first release only the types that are raised exist: `LOW_STOCK`, `NEAR_EX
 | `RETURN_REJECTED` | SPEC-06: sales return rejected (US-06-22) | creator of the return (explicit) | `sales.returns.create` | Warning | 1 per return | P1 |
 | `RECONCILIATION_DRIFT_DETECTED` | SPEC-04 nightly reconciliation finds balance ≠ Σ movements | OWNER, MANAGER (mandatory) | `inventory.stock.read` | Critical | 1 per branch per run, only for new differences (amended 2026-12-24) | P1 |
 | `OCR_EXTRACTION_READY` | SPEC-08: OCR extraction completed or failed | uploading user (explicit) | `prescriptions.prescriptions.read` | Info | 1 per extraction | P1 |
-| `EXPORT_READY` | This spec / SPEC-09: export file ready or failed | requester (explicit) | none beyond requester | Info | 1 per export | P1 |
+| `EXPORT_READY` | This spec / SPEC-09: export file ready (amended 2026-12-28: built for all background files) | requester (explicit) | none beyond requester | Info | 1 per export | P1 |
+| `EXPORT_FAILED` | Export file could not be made (added 2026-12-28) | requester (explicit) | none beyond requester | Warning | 1 per export | P1 |
 | `AUDIT_CHAIN_INTEGRITY_FAILURE` | This spec: verification failed | OWNER (mandatory) | `audit.logs.read` | Critical | 1 per verification run | P1 |
 | `SUSPICIOUS_ACTIVITY_DETECTED` | This spec: daily suspicious-activity evaluation | OWNER | `audit.reports.read` | Warning | 1 per org per business date | P2 |
 | `SYSTEM_MAINTENANCE` | Platform administrator | all active users (mandatory) | `notifications.read` | Warning | 1 per announcement | P2 |

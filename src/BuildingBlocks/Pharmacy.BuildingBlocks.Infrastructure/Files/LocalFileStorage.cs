@@ -6,6 +6,12 @@ public interface IFileStorage
     /// <summary>The content is on the disk when this returns, so the caller may commit the row that names it.</summary>
     Task<Guid> SaveAsync(Stream content, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Like <see cref="SaveAsync(Stream, CancellationToken)"/> for a file that is written piece by piece under an id the caller has
+    /// recorded before, so that a file that was cut off can be found and deleted. Returns the size in bytes.
+    /// </summary>
+    Task<long> SaveAsync(Guid id, Func<Stream, Task> write, CancellationToken cancellationToken = default);
+
     /// <summary>Opens a stored file. Throws <see cref="FileNotFoundException"/> when it does not exist.</summary>
     Task<Stream> OpenReadAsync(Guid id, CancellationToken cancellationToken = default);
 
@@ -40,6 +46,18 @@ public sealed class LocalFileStorage : IFileStorage
         return id;
     }
 
+    public async Task<long> SaveAsync(Guid id, Func<Stream, Task> write, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(write);
+        var path = PathOf(id);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        await write(file);
+        await file.FlushAsync(cancellationToken);
+        file.Flush(flushToDisk: true);
+        return file.Length;
+    }
+
     public Task<Stream> OpenReadAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var path = PathOf(id);
@@ -48,7 +66,7 @@ public sealed class LocalFileStorage : IFileStorage
             throw new FileNotFoundException("The file does not exist.", id.ToString("N"));
         }
 
-        return Task.FromResult<Stream>(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read));
+        return Task.FromResult<Stream>(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete));
     }
 
     public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)

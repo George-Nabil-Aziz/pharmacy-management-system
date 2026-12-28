@@ -87,6 +87,7 @@ const ClosedSessionPage = lazyPage(() => import('./pages/reports/ClosedSessionPa
 const StockValuePage = lazyPage(() => import('./pages/reports/StockValuePage'), 'StockValuePage');
 const ExpiringStockPage = lazyPage(() => import('./pages/reports/ExpiringStockPage'), 'ExpiringStockPage');
 const SupplierAgingPage = lazyPage(() => import('./pages/reports/SupplierAgingPage'), 'SupplierAgingPage');
+const ExportsPage = lazyPage(() => import('./pages/exports/ExportsPage'), 'ExportsPage');
 
 /** A page for users with one permission. */
 const only = (permission: string, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
@@ -114,6 +115,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: '/', element: <HomePage /> },
               { path: '/settings/account', element: <AccountPage /> },
+              { path: '/exports', element: <ExportsPage /> },
               only('catalog.medicines.read', '/catalog/medicines', <MedicinesPage />),
               only('catalog.medicines.create', '/catalog/medicines/new', <NewMedicinePage />),
               only('catalog.medicines.import', '/catalog/medicines/import', <MedicineImportPage />),
