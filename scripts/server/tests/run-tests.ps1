@@ -132,6 +132,7 @@ try {
 
     # The real tables, and an uploaded file
     $settings = Read-Json "$root\config\appsettings.Production.json"
+    Check 'install: a new key for national IDs' { Assert ([Convert]::FromBase64String($settings.Encryption.NationalIdKey).Length -eq 32) 'the key must have 32 bytes' }
     $connection = $settings.ConnectionStrings.Default
     $env:ConnectionStrings__Default = $connection; $env:ASPNETCORE_ENVIRONMENT = 'Testing'
     try { Invoke-Program $realHost @('provision', "$work\definition.json") | Out-Null } finally { $env:ConnectionStrings__Default = $null; $env:ASPNETCORE_ENVIRONMENT = $null }

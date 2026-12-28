@@ -6,7 +6,9 @@ using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
+using Pharmacy.Modules.Organization.Contracts;
 using Pharmacy.Modules.Patients.Domain;
+using Pharmacy.Modules.Patients.Infrastructure.Medical;
 
 namespace Pharmacy.Modules.Patients.Infrastructure.Profiles;
 
@@ -31,21 +33,68 @@ public sealed record PatientView(
     /// <summary>Only in the answer to a creation, where it is always <c>Unknown</c>; otherwise it is medical data.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? AllergyStatus { get; init; }
+
+    /// <summary>Only the last four digits. Left out when none is recorded, and while the organization does not collect it (BR-07-015).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NationalIdMasked { get; init; }
 }
 
-/// <summary>Patient profiles (US-07-01).</summary>
-public sealed class PatientService(Db db, TimeProvider clock)
+public sealed record NationalIdView(string NationalId);
+
+/// <summary>Patient profiles (US-07-01) with the optional national ID (US-07-13).</summary>
+public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader settings, NationalIdProtector protector, MedicalAccessLog accessLog)
 {
+    private static readonly Error NationalIdUnavailable = new("PATIENTS.NATIONAL_ID_UNAVAILABLE", "The national ID cannot be stored or read, because the server does not have its key.", ErrorKind.Unavailable);
+
+    private Task<bool> CollectsNationalIdAsync(Actor actor, CancellationToken ct) => settings.GetAsync(PharmacySettings.CollectNationalId, actor.OrganizationId, null, ct);
+
     public async Task<Result<PatientView>> GetAsync(Actor actor, Guid patientId, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(actor);
+        var collect = await CollectsNationalIdAsync(actor, ct);
         await using var s = await db.OpenAsync(ct);
-        return await ReadAsync(s, actor, patientId);
+        return await ReadAsync(s, actor, patientId, collect);
+    }
+
+    /// <summary>The whole number, for somebody who asks for it. The access is logged before it is shown (FR-07-034).</summary>
+    public async Task<Result<NationalIdView>> RevealNationalIdAsync(MedicalAccess access, Guid patientId, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(access);
+        var organizationId = access.Actor.OrganizationId;
+        var collect = await CollectsNationalIdAsync(access.Actor, ct);
+        return await db.TransactAsync(async s =>
+        {
+            if (!await PatientRecord.ExistsAsync(s, organizationId, patientId))
+            {
+                return Result<NationalIdView>.Failure(PatientRecord.NotFound);
+            }
+
+            if (!collect)
+            {
+                return Result<NationalIdView>.Failure(Errors.Validation(("nationalId", "PATIENTS.NATIONAL_ID_DISABLED")));
+            }
+
+            if (await s.ScalarAsync<byte[]>("SELECT national_id_encrypted FROM patients.patients WHERE organization_id = @o AND id = @id", ("o", organizationId), ("id", patientId)) is not { } encrypted)
+            {
+                return Result<NationalIdView>.Failure(PatientRecord.NotFound);
+            }
+
+            if (protector.Reveal(organizationId, patientId, encrypted) is not { } number)
+            {
+                return Result<NationalIdView>.Failure(NationalIdUnavailable);
+            }
+
+            var notLogged = await accessLog.WriteAsync(s, access with { AccessType = "Reveal" }, patientId, MedicalAccessLog.NationalId);
+            return notLogged is null ? Result<NationalIdView>.Success(new NationalIdView(number)) : Result<NationalIdView>.Failure(notLogged);
+        }, ct);
     }
 
     public async Task<Result<PatientView>> CreateAsync(Actor actor, PatientInput input, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(input);
-        var valid = input.Validate(Today(actor, clock));
+        var collect = await CollectsNationalIdAsync(actor, ct);
+        var valid = input.Validate(Today(actor, clock), collect);
         if (!valid.IsSuccess)
         {
             return Result<PatientView>.Failure(valid.Error!);
@@ -64,16 +113,23 @@ public sealed class PatientService(Db db, TimeProvider clock)
                     date_of_birth, birth_year, gender, created_at, created_by, updated_at, updated_by)
                 VALUES (@id, @o, @code, @name, @normalized, @phone, @email, @address, @birth, @year, @gender, @now, @u, @now, @u)
                 """, actor, id, valid.Value!, ("code", string.Create(CultureInfo.InvariantCulture, $"PAT-{number:D6}")));
-            await AuditAsync(s, actor, id, valid.Value!.Fields().Where(f => f.Value is not null).Select(f => f.Key), created: true);
-            var created = await ReadAsync(s, actor, id);
+            if (await SaveNationalIdAsync(s, actor, id, valid.Value!.NationalId) is { } notSaved)
+            {
+                return Result<PatientView>.Failure(notSaved);
+            }
+
+            await AuditAsync(s, actor, id, valid.Value.Fields().Where(f => f.Value is not null).Select(f => f.Key).Concat(valid.Value.NationalId?.Value is null ? [] : ["nationalId"]), created: true);
+            var created = await ReadAsync(s, actor, id, collect);
             return Result<PatientView>.Success(created.Value! with { AllergyStatus = "Unknown" });
         }, ct);
     }
 
     public async Task<Result<PatientView>> UpdateAsync(Actor actor, Guid patientId, PatientInput input, string ifMatch, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(input);
-        var valid = input.Validate(Today(actor, clock));
+        var collect = await CollectsNationalIdAsync(actor, ct);
+        var valid = input.Validate(Today(actor, clock), collect);
         if (!valid.IsSuccess)
         {
             return Result<PatientView>.Failure(valid.Error!);
@@ -87,7 +143,7 @@ public sealed class PatientService(Db db, TimeProvider clock)
                 return Result<PatientView>.Failure(patient.Error!);
             }
 
-            var before = (await ReadAsync(s, actor, patientId)).Value!;
+            var before = (await ReadAsync(s, actor, patientId, collect)).Value!;
             if (before.ETag != ifMatch)
             {
                 return Result<PatientView>.Failure(Errors.Concurrency);
@@ -98,9 +154,14 @@ public sealed class PatientService(Db db, TimeProvider clock)
                     date_of_birth = @birth, birth_year = @year, gender = @gender, updated_at = @now, updated_by = @u
                 WHERE organization_id = @o AND id = @id
                 """, actor, patientId, valid.Value!);
+            if (await SaveNationalIdAsync(s, actor, patientId, valid.Value!.NationalId) is { } notSaved)
+            {
+                return Result<PatientView>.Failure(notSaved);
+            }
+
             var old = new PatientProfile(before.FullName, before.MobilePhone, before.Email, before.AddressLine, BirthDate.FromStored(before.DateOfBirth, before.BirthYear), before.Gender);
-            await AuditAsync(s, actor, patientId, AuditDiff.Of(old.Fields(), valid.Value!.Fields()).After.Keys);
-            return await ReadAsync(s, actor, patientId);
+            await AuditAsync(s, actor, patientId, AuditDiff.Of(old.Fields(), valid.Value.Fields()).After.Keys.Concat(valid.Value.NationalId is { } n && (n.Value ?? before.NationalIdMasked) is not null ? ["nationalId"] : []));
+            return await ReadAsync(s, actor, patientId, collect);
         }, ct);
     }
 
@@ -116,8 +177,10 @@ public sealed class PatientService(Db db, TimeProvider clock)
     internal static DateOnly Today(Actor actor, TimeProvider clock)
         => new BusinessCalendar(clock).BusinessDateNow(actor.Branches.FirstOrDefault(b => b.IsDefault)?.TimeZone ?? "Africa/Cairo");
 
-    private Task<Result<PatientView>> SetStatusAsync(Actor actor, Guid patientId, string status, string? reason, CancellationToken ct)
-        => db.TransactAsync(async s =>
+    private async Task<Result<PatientView>> SetStatusAsync(Actor actor, Guid patientId, string status, string? reason, CancellationToken ct)
+    {
+        var collect = await CollectsNationalIdAsync(actor, ct);
+        return await db.TransactAsync(async s =>
         {
             var patient = await PatientRecord.LockForChangeAsync(s, actor.OrganizationId, patientId, allowInactive: true);
             if (!patient.IsSuccess || patient.Value!.Status == status)
@@ -131,8 +194,27 @@ public sealed class PatientService(Db db, TimeProvider clock)
                 """, ("status", status), ("at", reason is null ? null : clock.GetUtcNow()), ("reason", reason), ("now", clock.GetUtcNow()),
                 ("u", actor.UserId), ("o", actor.OrganizationId), ("id", patientId));
             await s.AuditAsync(actor, "PATIENTS.PROFILE_CHANGED", "Patient", patientId, new { status = patient.Value.Status }, new { status });
-            return await ReadAsync(s, actor, patientId);
+            return await ReadAsync(s, actor, patientId, collect);
         }, ct);
+    }
+
+    private async Task<Error?> SaveNationalIdAsync(DbSession s, Actor actor, Guid patientId, NationalIdChange? change)
+    {
+        if (change is null)
+        {
+            return null;
+        }
+
+        var encrypted = change.Value is null ? null : protector.Protect(actor.OrganizationId, patientId, change.Value);
+        if (change.Value is not null && encrypted is null)
+        {
+            return NationalIdUnavailable;
+        }
+
+        await s.ExecuteAsync("UPDATE patients.patients SET national_id_encrypted = @encrypted::bytea, national_id_last4 = @last WHERE organization_id = @o AND id = @id",
+            ("encrypted", encrypted), ("last", change.Value?[^4..]), ("o", actor.OrganizationId), ("id", patientId));
+        return null;
+    }
 
     /// <summary>The audit names the changed fields but never holds their values (US-07-01-AC5).</summary>
     private static Task AuditAsync(DbSession s, Actor actor, Guid patientId, IEnumerable<string> changedFields, bool created = false)
@@ -143,21 +225,24 @@ public sealed class PatientService(Db db, TimeProvider clock)
             ("email", p.Email), ("address", p.AddressLine), ("birth", p.Birth?.Date), ("year", p.Birth?.Year), ("gender", p.Gender),
             ("now", clock.GetUtcNow()), ("u", actor.UserId), .. more]);
 
-    private async Task<Result<PatientView>> ReadAsync(DbSession s, Actor actor, Guid patientId)
+    private async Task<Result<PatientView>> ReadAsync(DbSession s, Actor actor, Guid patientId, bool collectNationalId)
     {
         var today = Today(actor, clock);
         var patient = await s.FirstAsync("""
-            SELECT id, patient_code, full_name, mobile_phone_e164, email, address_line, date_of_birth, birth_year, gender, status, deactivated_at, deactivation_reason, xmin::text AS etag
+            SELECT id, patient_code, full_name, mobile_phone_e164, email, address_line, date_of_birth, birth_year, gender, status, deactivated_at, deactivation_reason, national_id_last4, xmin::text AS etag
             FROM patients.patients WHERE organization_id = @o AND id = @id
-            """, r => Map(r, today), ("o", actor.OrganizationId), ("id", patientId));
+            """, r => Map(r, today, collectNationalId), ("o", actor.OrganizationId), ("id", patientId));
         return patient is null ? Result<PatientView>.Failure(PatientRecord.NotFound) : Result<PatientView>.Success(patient);
     }
 
-    private static PatientView Map(NpgsqlDataReader r, DateOnly today)
+    private static PatientView Map(NpgsqlDataReader r, DateOnly today, bool collectNationalId)
     {
         var birth = BirthDate.FromStored(r.Get<DateOnly?>("date_of_birth"), r.Get<short?>("birth_year"));
         return new PatientView(r.Get<Guid>("id"), r.Get<string>("patient_code")!, r.Get<string>("full_name")!, r.Get<string>("mobile_phone_e164")!, r.Get<string>("email"),
             r.Get<string>("address_line"), birth?.Date, birth?.Year, birth?.Precision, birth?.AgeOn(today), r.Get<string>("gender"), r.Get<string>("status")!,
-            r.Get<DateTimeOffset?>("deactivated_at"), r.Get<string>("deactivation_reason"), r.ETag());
+            r.Get<DateTimeOffset?>("deactivated_at"), r.Get<string>("deactivation_reason"), r.ETag())
+        {
+            NationalIdMasked = collectNationalId && r.Get<string>("national_id_last4") is { } last ? NationalId.Mask(last) : null,
+        };
     }
 }

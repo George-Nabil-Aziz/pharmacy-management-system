@@ -4,12 +4,13 @@ using Microsoft.AspNetCore.Routing;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.Modules.Patients.Infrastructure.Medical;
+using Pharmacy.Modules.Patients.Infrastructure.Profiles;
 
 namespace Pharmacy.Modules.Patients.Infrastructure.Endpoints;
 
 public sealed record PatientAllergyStatusInput(string? AllergyStatus);
 
-/// <summary>Allergies, chronic conditions, notes and the access log (SPEC-07 §10). Every endpoint that answers with medical data goes through <see cref="WithAccessAsync"/>.</summary>
+/// <summary>Allergies, chronic conditions, notes, the national ID and the access log (SPEC-07 §10). Every endpoint that answers with medical data goes through <see cref="WithAccessAsync"/>.</summary>
 public static class MedicalEndpoints
 {
     private const string Read = "patients.medical.read";
@@ -61,6 +62,9 @@ public static class MedicalEndpoints
             => WithAccessAsync(http, async access => http.ReplyCreated(await service.AddAsync(access, patientId, body, ct), _ => $"/api/v1/patients/{patientId}/notes"))).RequirePermission(Manage);
 
         patient.MapNotAllowed("notes/{noteId:guid}", Read, "PUT", "PATCH", "DELETE"); // a note is amended by another note
+
+        patient.MapPost("national-id/reveal", (Guid patientId, HttpContext http, PatientService service, CancellationToken ct)
+            => WithAccessAsync(http, async access => http.Reply(await service.RevealNationalIdAsync(access, patientId, ct)))).RequirePermission("patients.profiles.manage");
 
         patient.MapGet("access-logs", async (Guid patientId, string? category, Guid? userId, DateTimeOffset? from, DateTimeOffset? to, string? cursor, int? limit, HttpContext http, MedicalAccessLog log, CancellationToken ct)
             => http.Reply(await log.ListAsync(http.Actor(), patientId, new AccessLogQuery(category, userId, from, to, cursor, limit), ct))).RequirePermission("patients.access-logs.read");

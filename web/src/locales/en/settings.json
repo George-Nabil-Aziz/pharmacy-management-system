@@ -90,7 +90,9 @@
     "DefaultLanguage": "Shown to users who have not chosen a language.",
     "AllowDirectRestockOnReturn": "With \"No\", every returned item is inspected before it is sold again.",
     "DoNotSellWindowDays": "It cannot be longer than the near-expiry period.",
-    "PurchaseOrderApprovalThreshold": "With 0, a second person approves every order."
+    "PurchaseOrderApprovalThreshold": "With 0, a second person approves every order.",
+    "CollectNationalId": "Leave this at \"No\" unless the pharmacy needs it, and take legal advice first. The number is stored encrypted; its key is in the settings file of the server and not in a backup.",
+    "AllergyAlertMode": "Warn: somebody with the permission completes the sale after giving a reason. Block: the medicine cannot be sold to this patient."
   },
   "options": {
     "Currency": {

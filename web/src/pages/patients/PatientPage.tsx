@@ -21,6 +21,7 @@ import { AccessLog } from './AccessLog';
 import { Allergies } from './Allergies';
 import { Conditions } from './Conditions';
 import { Consents } from './Consents';
+import { NationalId } from './NationalId';
 import { Notes } from './Notes';
 import { PATIENTS, REASON, type Patient } from './patients';
 
@@ -82,6 +83,7 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
             { label: t('gender'), value: p.gender ? t(`genders.${p.gender}`) : t('notRecorded') },
             { label: t('email'), value: p.email ? <bdi dir="ltr">{p.email}</bdi> : t('notRecorded') },
             { label: t('addressLine'), value: p.addressLine ? <bdi>{p.addressLine}</bdi> : t('notRecorded') },
+            ...(p.nationalIdMasked ? [{ label: t('nationalId'), value: <NationalId patientId={p.id} masked={p.nationalIdMasked} /> }] : []),
           ]}
         />
       </Section>

@@ -14,6 +14,7 @@ public static class PatientsModule
     public static IServiceCollection AddPatientsModule(this IServiceCollection services)
         => services
             .AddSingleton<PatientService>()
+            .AddSingleton<NationalIdProtector>()
             .AddSingleton<PatientSearch>()
             .AddSingleton<ConsentService>()
             .AddSingleton<IPatientConsents>(sp => sp.GetRequiredService<ConsentService>())

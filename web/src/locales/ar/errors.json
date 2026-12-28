@@ -167,6 +167,8 @@
   "PATIENTS.INVALID_BIRTH_DATE": "العمر يجب أن يكون من 0 إلى 130 سنة.",
   "PATIENTS.INVALID_GENDER": "اختر النوع من القائمة.",
   "PATIENTS.NATIONAL_ID_DISABLED": "تسجيل الرقم القومي غير متاح.",
+  "PATIENTS.INVALID_NATIONAL_ID": "الرقم القومي 14 رقمًا.",
+  "PATIENTS.NATIONAL_ID_UNAVAILABLE": "لا يمكن حفظ الرقم القومي أو عرضه الآن، لأن مفتاح تشفيره غير موجود على الخادم. أخبر المسؤول عن الخادم.",
   "PATIENTS.INVALID_CONDITION": "القيمة غير صحيحة. اسم المرض 200 حرف على الأكثر، والسنة ليست قبل ميلاد المريض ولا في المستقبل، ونظام الأكواد يحتاج كودًا.",
   "PATIENTS.INVALID_NOTE": "اكتب ملاحظة من 2000 حرف على الأكثر.",
   "PATIENTS.SEARCH_TERM_TOO_SHORT": "اكتب كلمة من حرفين على الأقل، أو آخر 6 أرقام من الهاتف.",

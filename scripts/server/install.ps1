@@ -154,11 +154,12 @@ try {
     } { Invoke-Sql $PgBin "DROP DATABASE $Database WITH (FORCE);" 'postgres' | Out-Null }
 
     # 4. Settings
-    Step "write the settings and a new signing key into $Root\config" {
+    Step "write the settings and new keys into $Root\config" {
         $logFile = [ordered]@{ path = "$Root\logs\api-.log"; rollingInterval = 'Day'; retainedFileCountLimit = 90; formatter = 'Serilog.Formatting.Compact.CompactJsonFormatter, Serilog.Formatting.Compact' }
         $settings = [ordered]@{
             ConnectionStrings = @{ Default = "Host=$DatabaseHost;Port=$DatabasePort;Username=$Database;Password=$password;Database=$Database" }
             Auth              = @{ SigningKeyPem = New-SigningKey }
+            Encryption        = @{ NationalIdKey = [Convert]::ToBase64String((New-Bytes 32)) }
             App               = @{ PublicUrl = "https://$Address" }
             Files             = @{ RootPath = "$Root\files" }
             Urls              = "http://127.0.0.1:$ApiPort"

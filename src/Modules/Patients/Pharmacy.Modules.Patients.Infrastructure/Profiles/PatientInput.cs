@@ -5,6 +5,7 @@ using Pharmacy.Modules.Patients.Domain;
 namespace Pharmacy.Modules.Patients.Infrastructure.Profiles;
 
 /// <summary>Demographics of a create or update request (FR-07-001).</summary>
+/// <param name="NationalId">Answers show it only masked, so a client that does not change it leaves it out. An empty text removes it.</param>
 public sealed record PatientInput(
     string? FullName,
     string? MobilePhone,
@@ -16,8 +17,9 @@ public sealed record PatientInput(
     string? Gender,
     string? NationalId)
 {
-    /// <summary>The trimmed and normalized profile, or every field error (VR-07-001…007).</summary>
-    internal Result<PatientProfile> Validate(DateOnly today)
+    /// <summary>The trimmed and normalized profile, or every field error (VR-07-001…008).</summary>
+    /// <param name="collectNationalId">The setting <c>CollectNationalId</c>.</param>
+    internal Result<PatientProfile> Validate(DateOnly today, bool collectNationalId)
     {
         var (name, email, address, gender) = (Text.Clean(FullName), Text.Clean(Email), Text.Clean(AddressLine), Text.Clean(Gender));
         var phone = PatientPhone.Normalize(MobilePhone);
@@ -34,17 +36,23 @@ public sealed record PatientInput(
 
         if (gender is not (null or "Male" or "Female")) errors.Add(("gender", "PATIENTS.INVALID_GENDER"));
 
-        // Never stored in this release, whatever the CollectNationalId setting says: encrypted storage comes with US-07-13.
-        if (Text.Clean(NationalId) is not null) errors.Add(("nationalId", "PATIENTS.NATIONAL_ID_DISABLED"));
+        var nationalId = Domain.NationalId.Normalize(NationalId);
+        if (Text.Clean(NationalId) is not null && (!collectNationalId || nationalId is null)) errors.Add(("nationalId", collectNationalId ? "PATIENTS.INVALID_NATIONAL_ID" : "PATIENTS.NATIONAL_ID_DISABLED"));
 
         return errors.Count > 0
             ? Result<PatientProfile>.Failure(Errors.Validation([.. errors]))
-            : Result<PatientProfile>.Success(new PatientProfile(name!, phone!, email, address, birth, gender));
+            : Result<PatientProfile>.Success(new PatientProfile(name!, phone!, email, address, birth, gender) { NationalId = collectNationalId && NationalId is not null ? new NationalIdChange(nationalId) : null });
     }
 }
 
+/// <param name="Value">14 digits, or null to remove the stored number.</param>
+internal sealed record NationalIdChange(string? Value);
+
 internal sealed record PatientProfile(string FullName, string MobilePhone, string? Email, string? AddressLine, BirthDate? Birth, string? Gender)
 {
+    /// <summary>Null: the stored one stays.</summary>
+    public NationalIdChange? NationalId { get; init; }
+
     public IReadOnlyDictionary<string, object?> Fields() => new Dictionary<string, object?>
     {
         ["fullName"] = FullName,

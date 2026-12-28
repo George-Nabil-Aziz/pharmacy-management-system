@@ -167,6 +167,8 @@
   "PATIENTS.INVALID_BIRTH_DATE": "The age must be from 0 to 130 years.",
   "PATIENTS.INVALID_GENDER": "Choose from the list.",
   "PATIENTS.NATIONAL_ID_DISABLED": "The national ID cannot be recorded.",
+  "PATIENTS.INVALID_NATIONAL_ID": "The national ID has 14 digits.",
+  "PATIENTS.NATIONAL_ID_UNAVAILABLE": "The national ID cannot be stored or shown now, because its key is missing on the server. Tell whoever maintains the server.",
   "PATIENTS.INVALID_CONDITION": "The value is not valid. The condition has at most 200 characters, the year is not before the birth of the patient or in the future, and a code system needs a code.",
   "PATIENTS.INVALID_NOTE": "Write a note of at most 2,000 characters.",
   "PATIENTS.SEARCH_TERM_TOO_SHORT": "Enter a word of at least 2 letters, or the last 6 digits of the phone.",
