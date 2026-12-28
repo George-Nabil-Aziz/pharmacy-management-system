@@ -289,7 +289,7 @@ V1 is delivered in four increments so value reaches pilot customers early:
 
 | Increment | Theme | Content |
 |---|---|---|
-| V1.1 | Procurement completion | Purchase orders, receiving against PO (CS-03), supplier invoices and matching, supplier returns, payments, ledger, aging |
+| V1.1 | Procurement completion | Purchase orders, receiving against PO (CS-03), supplier invoices and matching, supplier returns, payments, ledger, aging. **Built 2026-12-28** |
 | V1.2 | Multi-branch operations | Transfers (CS-06), branch deactivation, transfer policy, multi-branch visibility, quarantine/recall, stocktakes |
 | V1.3 | SaaS & security | Platform admin auth and organization administration, support grants, self-signup, custom roles, MFA, API action log, audit export |
 | V1.4 | Reporting, privacy & real-time | Remaining finance reports, projections, background exports, dashboards, patient history/timeline/privacy tools, export/anonymize, SignalR real-time, notification rules, catalog export and alternatives |

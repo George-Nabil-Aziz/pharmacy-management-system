@@ -233,3 +233,50 @@ test('accountant and owner', async ({ journey, page }) => {
   await page.getByRole('heading', { name: journey.t('medicineImport:preview.title') }).evaluate((e) => e.scrollIntoView());
   await shot(page, 'medicine-import', 760);
 });
+
+// Last, so that its documents are not in the other pictures.
+test('purchasing', async ({ journey, page }) => {
+  const [keeper, manager, accountant] = [await journey.user('INVENTORY', 'محمد إبراهيم'), await journey.user('MANAGER', 'كريم حسن'), await journey.user('ACCOUNTANT', 'ليلى مصطفى')];
+  const branch = await branchId();
+  const [root, today] = [`/branches/${branch}`, new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })];
+  const { items } = await api<{ items: { id: string }[] }>(keeper.token, 'GET', `/suppliers?search=${encodeURIComponent('الدلتا')}`);
+  const supplierId = items[0].id;
+  const order = await api<{ id: string }>(keeper.token, 'POST', `${root}/purchase-orders`, {
+    supplierId, lines: [{ medicineId: shop.painkiller.id, orderedPacks: 40, expectedBonusPacks: 4, expectedUnitCostPerPack: 21.5 }, { medicineId: shop.vitamin.id, orderedPacks: 10, expectedBonusPacks: 0, expectedUnitCostPerPack: 62 }],
+  }, key());
+  await api(keeper.token, 'POST', `${root}/purchase-orders/${order.id}/submit`);
+  await journey.signIn(manager.email);
+  await page.goto(`/b/${branch}/procurement/purchase-orders/${order.id}`);
+  await shot(page, 'purchase-order', 700);
+  await api(manager.token, 'POST', `${root}/purchase-orders/${order.id}/approve`);
+  await journey.button('navigation:signOut').click();
+
+  const year = new Date().getFullYear() + 2;
+  const line = { bonusPacks: 0, discountPercent: 0 };
+  const receipt = await api<{ id: string; lines: { id: string }[] }>(keeper.token, 'POST', `${root}/goods-receipts`, {
+    supplierId, supplierDeliveryDate: today, purchaseOrderId: order.id,
+    lines: [{ ...line, medicineId: shop.painkiller.id, batchNumber: 'D2210', expiryDate: `09/${year}`, paidPacks: 40, bonusPacks: 4, unitCostPerPack: 21.5 }, { ...line, medicineId: shop.vitamin.id, batchNumber: 'D2211', expiryDate: `05/${year}`, paidPacks: 10, unitCostPerPack: 62 }],
+  });
+  await api(keeper.token, 'POST', `${root}/goods-receipts/${receipt.id}/post`, undefined, key());
+  const back = await api<{ id: string }>(keeper.token, 'POST', `${root}/supplier-returns`, { supplierId, reasonCode: 'Damaged', notes: 'عبوتان مكسورتان', lines: [{ medicineId: shop.vitamin.id, quantity: 40 }] }, key());
+  await journey.submitSignIn(keeper.email, 'Nile-Pharma-2026');
+  await expect(journey.button('navigation:signOut')).toBeVisible();
+  await page.goto(`/b/${branch}/procurement/supplier-returns/${back.id}`);
+  await shot(page, 'supplier-return', 700);
+  await journey.button('navigation:signOut').click();
+
+  const invoice = await api<{ id: string; totalAmount: number }>(accountant.token, 'POST', `${root}/supplier-invoices`, {
+    supplierId, supplierInvoiceNumber: '4471', invoiceDate: today, supplierStatedTotal: 1480,
+    lines: [{ goodsReceiptLineId: receipt.lines[0].id, invoicedPacks: 40, unitCostPerPack: 21.5 }, { goodsReceiptLineId: receipt.lines[1].id, invoicedPacks: 10, unitCostPerPack: 62 }],
+  });
+  await api(accountant.token, 'POST', `${root}/supplier-invoices/${invoice.id}/post`, undefined, key());
+  await journey.submitSignIn(accountant.email, 'Nile-Pharma-2026');
+  await expect(journey.button('navigation:signOut')).toBeVisible();
+  await page.goto(`/b/${branch}/procurement/supplier-invoices/${invoice.id}`);
+  await shot(page, 'supplier-invoice', 760);
+  const payment = await api<{ id: string }>(accountant.token, 'POST', `${root}/supplier-payments`, { supplierId, paymentDate: today, method: 'BankTransfer', bankReference: 'TR-1042', amount: 1000, allocations: [{ supplierInvoiceId: invoice.id, amount: 1000 }] }, key());
+  await page.goto(`/b/${branch}/procurement/supplier-payments/${payment.id}`);
+  await shot(page, 'supplier-payment', 700);
+  await journey.menu('supplierAging').click();
+  await shot(page, 'supplier-aging', 560);
+});

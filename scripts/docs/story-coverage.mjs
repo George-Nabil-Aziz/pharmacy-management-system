@@ -1,5 +1,5 @@
 /**
- * Compares the acceptance criteria of the MVP stories with the automated tests.
+ * Compares the acceptance criteria of the MVP stories, and of the later stories that are built, with the automated tests.
  *
  *   node scripts/docs/story-coverage.mjs            summary per story
  *   node scripts/docs/story-coverage.mjs --missing  every criterion without a test
@@ -24,7 +24,10 @@ const walk = (dir) =>
 
 const plan = read('docs/roadmap/RELEASE-PLAN.md');
 const mvp = plan.slice(plan.indexOf('<!-- BEGIN:MVP -->'), plan.indexOf('<!-- END:MVP -->'));
-const stories = [...mvp.matchAll(/\[(US-\d\d-\d\d)\]\(\.\.\/([^)]+)\)[^|]*\| ([^|]+) \|/g)].map(([, id, file, title]) => {
+// Stories of later releases count from the day they are built.
+const BUILT = /^US-(05-(09|1\d|2[01])|09-13)$/;
+const v1 = plan.slice(plan.indexOf('<!-- BEGIN:V1 -->'), plan.indexOf('<!-- END:V1 -->')).split('\n').filter((l) => BUILT.test(l.match(/US-\d\d-\d\d/)?.[0])).join('\n');
+const stories = [...(mvp + v1).matchAll(/\[(US-\d\d-\d\d)\]\(\.\.\/([^)]+)\)[^|]*\| ([^|]+) \|/g)].map(([, id, file, title]) => {
   const text = read(`docs/${file}`);
   const criteria = [...text.matchAll(/^### (US-\d\d-\d\d-AC\d+): (.+)$/gm)].map(([, ac, name]) => ({ id: ac, name }));
   const scenarios = [...text.matchAll(/^\| (TS-\d\d-\d+) \|(.*)$/gm)].map(([, ts, rest]) => ({ id: ts, covers: expand(rest) }));
@@ -59,7 +62,7 @@ const total = rows.reduce((n, r) => n + r.criteria.length, 0);
 const open = rows.reduce((n, r) => n + r.missing.length, 0);
 const deferred = rows.reduce((n, r) => n + r.deferred.length, 0);
 const done = rows.filter((r) => r.untested.length === 0).length;
-const summary = `${total - open - deferred} of ${total} acceptance criteria and ${done} of ${rows.length} MVP stories are named by a test. ${deferred} more are outside the first release by a written decision; ${open} are open.`;
+const summary = `${total - open - deferred} of ${total} acceptance criteria and ${done} of ${rows.length} built stories are named by a test. ${deferred} more are outside the first release by a written decision; ${open} are open.`;
 
 if (process.argv.includes('--write')) {
   const short = (list) => list.map((c) => c.id.split('-').pop()).join(', ');

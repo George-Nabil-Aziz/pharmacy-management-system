@@ -10,7 +10,7 @@ export interface NavigationItem {
 }
 
 /** In the order of the menu. */
-export const GROUPS = ['stock', 'reports', 'administration'] as const;
+export const GROUPS = ['purchasing', 'stock', 'reports', 'administration'] as const;
 
 export const NAVIGATION: NavigationItem[] = [
   { path: '/', label: 'home' },
@@ -22,13 +22,13 @@ export const NAVIGATION: NavigationItem[] = [
   { path: '/b/:branchId/controlled-register', label: 'controlledRegister', permission: 'prescriptions.controlled-register.read' },
   { path: '/catalog/medicines', label: 'medicines', permission: 'catalog.medicines.read' },
   { path: '/patients', label: 'patients', permission: 'patients.profiles.read' },
-  { path: '/b/:branchId/procurement/purchase-orders', label: 'purchaseOrders', permission: 'procurement.purchase-orders.read' },
-  { path: '/b/:branchId/procurement/receipts', label: 'goodsReceipts', permission: 'procurement.receipts.read' },
-  { path: '/b/:branchId/procurement/supplier-returns', label: 'supplierReturns', permission: 'procurement.supplier-returns.read' },
-  { path: '/b/:branchId/procurement/supplier-invoices', label: 'supplierInvoices', permission: 'procurement.supplier-invoices.read' },
-  { path: '/suppliers', label: 'suppliers', permission: 'procurement.suppliers.read' },
-  { path: '/b/:branchId/procurement/supplier-payments', label: 'supplierPayments', permission: 'procurement.supplier-ledger.read' },
   { path: '/notifications', label: 'notifications', permission: 'notifications.read' },
+  { path: '/b/:branchId/procurement/purchase-orders', label: 'purchaseOrders', permission: 'procurement.purchase-orders.read', group: 'purchasing' },
+  { path: '/b/:branchId/procurement/receipts', label: 'goodsReceipts', permission: 'procurement.receipts.read', group: 'purchasing' },
+  { path: '/b/:branchId/procurement/supplier-invoices', label: 'supplierInvoices', permission: 'procurement.supplier-invoices.read', group: 'purchasing' },
+  { path: '/b/:branchId/procurement/supplier-payments', label: 'supplierPayments', permission: 'procurement.supplier-ledger.read', group: 'purchasing' },
+  { path: '/b/:branchId/procurement/supplier-returns', label: 'supplierReturns', permission: 'procurement.supplier-returns.read', group: 'purchasing' },
+  { path: '/suppliers', label: 'suppliers', permission: 'procurement.suppliers.read', group: 'purchasing' },
   { path: '/b/:branchId/stock', label: 'stockLevels', permission: 'inventory.stock.read', group: 'stock' },
   { path: '/b/:branchId/stock/batches', label: 'batches', permission: 'inventory.batches.read', group: 'stock' },
   { path: '/b/:branchId/stock/low-stock', label: 'lowStock', permission: 'inventory.stock.read', group: 'stock' },

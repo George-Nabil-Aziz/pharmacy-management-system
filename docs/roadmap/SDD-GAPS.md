@@ -1,6 +1,6 @@
 # SDD Gaps
 
-**Date:** 2026-12-28 · **Scope:** requirements of the first release (MVP), all modules.
+**Date:** 2026-12-28 · **Scope:** requirements of the first release (MVP) and of V1.1, all modules.
 
 What the code still lacks against the documents. The requirement stays as written; nothing here is deferred until the owner says so. What a person must check on the real server is in [MANUAL-CHECKS.md](../test-plans/MANUAL-CHECKS.md).
 
@@ -24,8 +24,8 @@ All grants with an effect in the first release are decided (section 2 of [the de
 | Role | Permission |
 |---|---|
 | `PHARMACIST` | `prescriptions.interactions.override`, `inventory.batches.quarantine`, `inventory.stock.read-other-branches` |
-| `INVENTORY` | `procurement.supplier-returns.read`, `inventory.stock.read-other-branches` |
-| `ACCOUNTANT` | `procurement.supplier-invoices.read`, `procurement.supplier-returns.read`, `procurement.supplier-ledger.manage`, `catalog.medicines.export`, `finance.expenses.approve`; `reports.organization.read` waits for a second branch |
+| `INVENTORY` | `inventory.stock.read-other-branches` |
+| `ACCOUNTANT` | `catalog.medicines.export`, `finance.expenses.approve`; `reports.organization.read` waits for a second branch |
 | `MANAGER` | `finance.expenses.approve`, `notifications.customer.manage` |
 
 The matrix also gives some roles more than the specifications name: `MANAGER` has every inventory, procurement and sales permission (for example opening balances and supplier payments) and `patients.medical.read`; `OWNER` can verify prescriptions and dispense controlled medicines.

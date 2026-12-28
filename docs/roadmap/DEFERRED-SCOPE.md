@@ -51,7 +51,7 @@ Status values: **Deferred** (will be added when the trigger happens) · **Simpli
 
 ### D. Features already planned after the MVP (unchanged, listed for completeness)
 
-These stay in the specs and stories and are scheduled in [RELEASE-PLAN.md](RELEASE-PLAN.md) §5 (V1) and §6 (Future): purchase orders, supplier invoices, supplier returns and payments, supplier ledger and aging (US-05-09…24); stock transfers, stocktakes, recalls (US-04-17, US-04-19…25, US-04-27, US-04-28, US-02-12); catalog export, alternatives, internal barcodes, labels (US-03-13, US-03-16…18; the import US-03-14 and US-03-15 moved into the first release on 2026-12-27); patient history, privacy tools, export, anonymize, merge (US-07-08…17); prescription refills, substitution, labels, OCR, interaction checks (US-08-16…22); loyalty and e-invoice readiness (US-06-28…30); expense workflow, advanced reports, dashboards, analytics, background exports (US-09-02, 04, 06, 09, 11…17, 19…22); notification rules, e-mail/SMS, platform health (US-10-10, 11, 14…16, 24).
+These stay in the specs and stories and are scheduled in [RELEASE-PLAN.md](RELEASE-PLAN.md) §5 (V1) and §6 (Future): purchasing suggestions and supplier analytics (US-05-22…24; US-05-09…21 were built as V1.1 on 2026-12-28); stock transfers, stocktakes, recalls (US-04-17, US-04-19…25, US-04-27, US-04-28, US-02-12); catalog export, alternatives, internal barcodes, labels (US-03-13, US-03-16…18; the import US-03-14 and US-03-15 moved into the first release on 2026-12-27); patient history, privacy tools, export, anonymize, merge (US-07-08…17); prescription refills, substitution, labels, OCR, interaction checks (US-08-16…22); loyalty and e-invoice readiness (US-06-28…30); expense workflow, advanced reports, dashboards, analytics, background exports (US-09-02, 04, 06, 09, 11, 12, 14…17, 19…22); notification rules, e-mail/SMS, platform health (US-10-10, 11, 14…16, 24).
 
 ### E. Branches and clinical scope
 
@@ -107,9 +107,7 @@ MVP stories stay as written, also where a decision takes one criterion out of th
 | US-02-01-AC6 | D-15 (named by the scope note of the story) | Jobs are not enqueued with an organization; they run for the whole server and take it from the rows they read |
 | US-03-19-AC3, US-04-02-AC7 | D-13 and [ASSUMPTIONS-AND-OPEN-DECISIONS.md](../ASSUMPTIONS-AND-OPEN-DECISIONS.md) §2 (2026-12-24) | No outbox, and the events are not published because nothing subscribes to them |
 | US-04-07-AC2, US-04-26-AC2 | D-17 | No stock transfers, so nothing is in transit |
-| US-04-04-AC9, US-05-02-AC3 | §2.D: supplier returns, payments and the ledger are V1 (US-05-16 to US-05-23); for the allocation also ASSUMPTIONS-AND-OPEN-DECISIONS.md §2 (2026-12-24, "FEFO allocation serves sales only") | The operations do not exist |
 | US-06-01-AC5, US-06-02-AC4 | [RELEASE-PLAN.md](RELEASE-PLAN.md) §2: P2 is Future; both criteria are marked P2 | No alternatives at the point of sale, and barcodes are read without the batch of GS1 data |
 | US-08-06-AC2 | D-06 (named by the amended criterion) | There is no link that could expire: every download needs a valid access token |
-| US-05-07-AC3, US-05-07-AC4 | §2.D: purchase orders and supplier invoices are V1 (US-05-09 to US-05-15) | A receipt has no order and no invoice |
 
 <!-- END:CRITERIA -->

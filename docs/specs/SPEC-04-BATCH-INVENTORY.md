@@ -398,7 +398,7 @@ New `BranchSettings` fields (owned by SPEC-02, consumed here): `AdjustmentApprov
 **As built (2026-12-24).** Tables `inventory.batches`, `inventory.batch_balances` and `inventory.stock_movements`; the documents (opening balances, adjustments, write-offs, reorder settings) are described with their tasks. Differences from the table above:
 
 - The receipt key of a batch is medicine, batch number, expiry date, unit cost and supplier in one branch (`ux_batches_receipt_key`; an empty supplier counts as a value). There is no `SourceBatchId` and no recall reference, because transfers and recalls are later features. `quarantined_at` and its reason exist and block selling; the workflow that sets them is US-04-17.
-- `reserved` exists, is respected everywhere and stays 0 until transfers and supplier returns are built.
+- `reserved` is the stock that draft supplier returns hold (V1.1, `ISupplierReturnStock`); `inventory.stock_reservations` says which document holds it, and the reconciliation compares both. Transfers are not built.
 - The ledger is one ordinary table, not partitioned. Triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`.
 - Movement types: `Receipt`, `ReceiptReversal`, `Sale`, `SaleVoid`, `SalesReturn`, `AdjustmentIncrease`, `AdjustmentDecrease`, `WriteOffDamaged`, `WriteOffExpired`, `OpeningBalance`. The type decides the sign and the source document.
 - The contracts of §6.2 and §6.4 are `IInventoryAllocation` (`AllocateAsync`, `PreviewAsync`, `GetSellableAsync`) and `IInventoryLedger` (`PrepareAsync`, `ReceiveAsync`, `IssueAsync`, `ReturnAsync`). They join the caller's transaction. No outbox message is written.

@@ -56,6 +56,7 @@ public sealed class TestPharmacy : IAsyncLifetime
     public HttpClient Client()
     {
         var client = Factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        client.Timeout = TimeSpan.FromMinutes(5); // the tests have their own limits, and the largest import may take 3 minutes
         client.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
         client.DefaultRequestHeaders.Add("Origin", "http://localhost");
         return client;

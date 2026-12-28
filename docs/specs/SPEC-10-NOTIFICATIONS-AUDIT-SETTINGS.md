@@ -266,7 +266,10 @@ In the first release only the types that are raised exist: `LOW_STOCK`, `NEAR_EX
 | `LOW_STOCK` | SPEC-04 event: sellable quantity of medicine in branch < reorder minimum (amended 2026-12-24) | MANAGER, INVENTORY | `inventory.stock.read` | Warning | 1 per org+branch+medicine per rolling 24 h | P0 |
 | `NEAR_EXPIRY` | SPEC-04 daily expiry scan: batches newly inside `NearExpiryThresholdDays` with on-hand > 0 | MANAGER, INVENTORY, PHARMACIST | `inventory.stock.read` | Warning | 1 per branch per business date (aggregated) | P0 |
 | `EXPIRED_DETECTED` | SPEC-04 nightly scan: batches newly flagged `Expired` with on-hand > 0 | MANAGER, INVENTORY, PHARMACIST | `inventory.stock.read` | Critical | 1 per branch per business date (aggregated) | P0 |
-| `PO_APPROVED` | SPEC-05: purchase order → `Approved` | PO creator (explicit) + INVENTORY | `procurement.purchase-orders.read` | Info | 1 per source event | P1 |
+| `PO_APPROVED` | SPEC-05: purchase order → `Approved` | Submitter only (amended 2026-12-28) | `procurement.purchase-orders.read` | Info | 1 per source event | P1 |
+| `PO_PENDING_APPROVAL` | SPEC-05: order submitted above the threshold | MANAGER, OWNER | `procurement.purchase-orders.approve` | Warning | 1 per submission | P1 |
+| `PO_REJECTED`, `PO_CANCELLED`, `PO_CLOSED` | SPEC-05: order sent back, cancelled or closed by somebody else | Submitter (or writer of a draft) | `procurement.purchase-orders.read` | Warning; closed: Info | 1 per event | P1 |
+| `PAYABLES_DRIFT_DETECTED` | SPEC-05 NFR-05-007: invoices or payments differ from their ledger entries or allocations | OWNER, MANAGER, ACCOUNTANT | `procurement.supplier-ledger.read` | Critical | 1 per branch and day | P1 |
 | `PO_RECEIVED` | SPEC-05: goods receipt posted against a PO | MANAGER, ACCOUNTANT | `procurement.purchase-orders.read` | Info | 1 per source event | P1 |
 | `TRANSFER_REQUESTED` | SPEC-04: transfer → `Requested` | holders of `inventory.transfers.approve` in source branch | `inventory.transfers.approve` | Info | 1 per source event | P1 |
 | `TRANSFER_DISPATCHED` | SPEC-04: transfer → `InTransit` | holders of `inventory.transfers.receive` in destination branch | `inventory.transfers.receive` | Info | 1 per source event | P1 |
@@ -352,11 +355,14 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 30a | `INVENTORY.RECONCILIATION_REQUESTED` (added 2026-12-25) | SPEC-04 | A user starts a reconciliation run | batches checked, open and new findings | FIN |
 | 30a | `PROCUREMENT.SUPPLIER_CREATED` / `_UPDATED` / `_DEACTIVATED` / `_REACTIVATED` | SPEC-05 | Supplier master data | supplier id, diff, reason | FIN |
 | 30b | `PROCUREMENT.SUPPLIER_CONTACT_ADDED` / `_UPDATED` / `_REMOVED` | SPEC-05 | Supplier contacts (a removed contact is kept only here) | supplier id, contact before and after | FIN |
-| 31 | `PROCUREMENT.PO_APPROVED` / `PROCUREMENT.PO_CANCELLED` | SPEC-05 | PO approval/cancellation | PO id/number, total, approver | FIN |
+| 31 | `PROCUREMENT.PO_SUBMITTED` / `PO_APPROVED` / `PO_REJECTED` / `PO_CANCELLED` / `PO_CLOSED` | SPEC-05 | Steps of a purchase order | PO id/number, total, approver | FIN |
 | 32 | `PROCUREMENT.RECEIPT_POSTED` / `PROCUREMENT.RECEIPT_REVERSED` | SPEC-05 | Goods receipt posted/reversed | receipt id/number, lines count, value, PO id? | FIN |
 | 33 | `PROCUREMENT.SUPPLIER_INVOICE_POSTED` | SPEC-05 | Supplier invoice posted | invoice id, supplier id, total | FIN |
+| 33a | `PROCUREMENT.SUPPLIER_INVOICE_VARIANCE_APPROVED` / `PROCUREMENT.SUPPLIER_INVOICE_CANCELLED` | SPEC-05 | A difference was accepted; an invoice was cancelled | invoice id, reason, flagged lines | FIN |
 | 34 | `PROCUREMENT.SUPPLIER_RETURN_POSTED` | SPEC-05 | Supplier return posted | return id/number, value | FIN |
 | 35 | `PROCUREMENT.SUPPLIER_PAYMENT_CREATED` | SPEC-05 | Supplier payment | payment id, supplier id, amount, method, allocations | FIN |
+| 35a | `PROCUREMENT.SUPPLIER_PAYMENT_ALLOCATED` / `PROCUREMENT.SUPPLIER_PAYMENT_REVERSED` | SPEC-05 | Rest of a payment used; payment reversed | payment id, allocations, reason | FIN |
+| 35b | `PROCUREMENT.SUPPLIER_OPENING_BALANCE_RECORDED` / `PROCUREMENT.PAYABLES_DRIFT_DETECTED` | SPEC-05 | Opening balance of a supplier; finding of the daily check | supplier id, amount; documents | FIN |
 | 36 | `SALES.SALE_COMPLETED` | SPEC-06 | Sale completed | sale id/invoice number, total, payment methods, cash session id, lines count | FIN |
 | 37 | `SALES.SALE_VOIDED` | SPEC-06 | Sale voided | sale id, reason, approver, total | FIN |
 | 38 | `SALES.RETURN_COMPLETED` / `_APPROVED` / `_REJECTED` | SPEC-06 | Sales return lifecycle | return id, original sale id, lines, amount | FIN |

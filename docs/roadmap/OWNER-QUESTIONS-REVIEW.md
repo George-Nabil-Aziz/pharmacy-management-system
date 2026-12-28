@@ -29,3 +29,9 @@ All defects that this review had listed here were corrected on 2026-12-28, each 
 | Selling price in opening balances and their import | Needs no price permission. No role can use this today; decide it together with custom roles (US-01-09) |
 | Address that was tried 1 to 4 times with a wrong password | Its counter stays until the attempts are deleted, 180 days by default |
 | Alerts after a clock that was ahead by less than an hour | A repeated alert can stay silent for up to 25 hours |
+| Credit limit of a supplier | Goods received and not invoiced yet, and orders that wait for approval, do not count. Several orders together can exceed the limit |
+| Draft return to a supplier | It holds its stock without a time limit and without a reminder |
+| Posted return to a supplier | It cannot be reversed; a mistake needs an adjustment, and the debit note stays |
+| Opening balance of a supplier | It cannot be marked as paid: the payment stays beside it as credit. The total is right |
+| Storekeeper and purchase orders | A storekeeper cannot cancel their own draft; the manager does |
+| Whoever enters a supplier invoice | May also accept its difference, when they hold both permissions (manager, owner). Nobody is notified that a draft waits for this |
