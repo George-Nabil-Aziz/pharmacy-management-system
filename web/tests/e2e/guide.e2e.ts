@@ -15,6 +15,7 @@ const shot = async (page: Page, name: string, height = 720) => {
   await page.setViewportSize({ width: 1180, height });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('main').getByText('جارٍ التحميل', { exact: false })).toHaveCount(0);
+  await page.mouse.move(590, 5); // else the menu item under the pointer looks chosen
   await page.waitForTimeout(400); // the last pictures and texts
   await page.screenshot({ path: path.join(FOLDER, `${name}.png`) });
 };
@@ -178,6 +179,7 @@ test('manager', async ({ journey, page }) => {
   await journey.field('users:email').fill('yasmin@example.eg');
   await shot(page, 'user-new', 700);
   await journey.menu('branchSettings').click();
+  await journey.button('common:unsaved.leave', page.getByRole('dialog')).click();
   await shot(page, 'branch-settings', 700);
   await journey.menu('dailySales').click();
   await today(page);
