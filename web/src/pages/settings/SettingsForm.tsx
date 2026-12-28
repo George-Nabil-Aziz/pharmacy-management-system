@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiFetchWithEtag, ApiError, toFieldErrors } from '../../api/client';
 import { useFormatSettings, type Setting } from '../../lib/useFormatSettings';
@@ -7,6 +7,7 @@ import { Alert, ErrorAlert } from '../../ui/Alert';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Section } from '../../ui/Section';
+import { UnsavedWarning } from '../../ui/UnsavedWarning';
 import { SettingInput } from './SettingInput';
 import { byArea, parseDraft, toDraft, valueText, type Definition, type Draft } from './settings';
 
@@ -43,6 +44,10 @@ export function SettingsForm({ settings, definitions, path, level, canEdit, onSa
   const [state, setState] = useState<'idle' | 'busy' | 'saved'>('idle');
   const definition = (key: string) => definitions.find((d) => d.key === key)!;
   const changed = Object.keys(drafts).length;
+  const unsaved = useRef(false);
+  useEffect(() => {
+    unsaved.current = changed > 0;
+  }, [changed]);
 
   const change = (key: string, draft: Draft) => {
     setState('idle');
@@ -103,6 +108,7 @@ export function SettingsForm({ settings, definitions, path, level, canEdit, onSa
 
   return (
     <form onSubmit={save} noValidate className="max-w-4xl">
+      <UnsavedWarning unsaved={unsaved} />
       <fieldset disabled={!canEdit}>
         {byArea(settings.data.items).map(({ area, items }) => (
           <Section key={area} title={t(`areas.${area}`)}>

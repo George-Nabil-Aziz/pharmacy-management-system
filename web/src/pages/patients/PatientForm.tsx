@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
@@ -12,6 +12,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { SelectField, TextField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
+import { UnsavedWarning } from '../../ui/UnsavedWarning';
 import { BIRTH_KINDS, patientBody, PATIENTS, patientSchema, patientValues, type Patient } from './patients';
 
 export function NewPatientPage() {
@@ -41,10 +42,16 @@ function PatientForm({ record, onReload }: { record?: Versioned<Patient>; onRelo
   const { t } = useTranslation('patients');
   const { timeZone } = useFormatSettings();
   const navigate = useNavigate();
+  const unsaved = useRef(false);
   const { field, onSubmit, failure, busy, form } = useApiForm(patientSchema, patientValues(record?.data), async (values) => {
     const { id } = await apiFetch<Patient>(record ? `/patients/${record.data.id}` : '/patients', { method: record ? 'PUT' : 'POST', body: patientBody(values), ifMatch: record?.etag ?? undefined });
+    unsaved.current = false;
     await navigate(`/patients/${id}`, { state: { message: record ? 'saved' : 'created' } });
   });
+  const { isDirty } = form.formState;
+  useEffect(() => {
+    unsaved.current = isDirty;
+  }, [isDirty]);
   const birthKind = useWatch({ control: form.control, name: 'birthKind' });
   // A wrong value in a field that is no longer shown could not be corrected.
   useEffect(() => {
@@ -54,6 +61,7 @@ function PatientForm({ record, onReload }: { record?: Versioned<Patient>; onRelo
   }, [birthKind, form]);
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-4xl space-y-4">
+      <UnsavedWarning unsaved={unsaved} />
       <ErrorAlert error={failure} onReload={onReload} />
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <TextField label={t('fullName')} dir="auto" autoComplete="off" maxLength={150} {...field('fullName')} />

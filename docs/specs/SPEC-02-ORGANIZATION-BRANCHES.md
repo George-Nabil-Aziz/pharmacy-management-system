@@ -180,6 +180,7 @@ Platform-level permissions are never assignable to organization roles; organizat
 - `dotnet Pharmacy.Host.dll migrate` applies the database migrations and exits.
 - Provisioning over HTTP, suspension and support access belong to D-01 and are not built.
 - Assignments follow SPEC-01: `PUT /users/{id}/branches` and `PUT /users/{id}/scope`.
+- The profile and the settings of the organization and of a branch ask before typed values are lost (2026-12-28).
 
 ## 7. Business Rules
 

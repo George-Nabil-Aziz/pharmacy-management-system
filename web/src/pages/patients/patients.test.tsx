@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { api, openAs, stubApi } from '../../test/app';
+import { api, me, openAs, stubApi } from '../../test/app';
 import type { Allergy } from './allergy';
 import { searchParams, type Patient } from './patients';
 
@@ -48,6 +48,42 @@ describe('patient search', () => {
     expect(window.location.search).toBe('');
     expect(screen.queryByRole('link', { name: 'إضافة مريض' })).not.toBeInTheDocument();
   });
+
+  it('is still there after Back from the record', async () => {
+    serve();
+    openAs('/patients', { permissions: cashier });
+    await userEvent.type(await screen.findByLabelText(/^Search by name/), 'Hala');
+    await userEvent.click(await screen.findByLabelText('Also show inactive files'));
+    await userEvent.click(await screen.findByRole('link', { name: 'هالة محمود' }));
+    await screen.findByText('Not asked yet');
+    act(() => window.history.back());
+    expect(await screen.findByLabelText(/^Search by name/)).toHaveValue('Hala');
+    expect(screen.getByLabelText('Also show inactive files')).toBeChecked();
+    expect(await screen.findByRole('link', { name: 'هالة محمود' })).toBeInTheDocument();
+  });
+
+  // Shared computers: names and phone numbers of patients are private.
+  it.each(['u1', 'u2'])('is forgotten when the user signs out (next user: %s)', async (userId) => {
+    serve();
+    api.on('POST /auth/logout', () => ({ status: 204 }));
+    openAs('/patients', { permissions: cashier });
+    await userEvent.type(await screen.findByLabelText(/^Search by name/), 'Hala');
+    await userEvent.click(await screen.findByRole('link', { name: 'هالة محمود' }));
+    await screen.findByText('Not asked yet');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    api.on('POST /auth/login', () => ({ body: { accessToken: 't2' } }));
+    api.on('GET /auth/me', () => ({ body: { ...me, userId, permissions: cashier } }));
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'omar@example.eg');
+    await userEvent.type(screen.getByLabelText('Password'), 'Nile-Pharma-2026{Enter}');
+    await screen.findByRole('button', { name: 'Sign out' });
+    const searches = api.sent('GET /patients').length;
+
+    act(() => window.history.back());
+    expect(await screen.findByLabelText(/^Search by name/)).toHaveValue('');
+    expect(screen.queryByText('هالة محمود')).not.toBeInTheDocument();
+    expect(api.sent('GET /patients')).toHaveLength(searches);
+    expect(JSON.stringify(window.history.state)).not.toContain('Hala');
+  });
 });
 
 describe('patient form', () => {
@@ -64,6 +100,39 @@ describe('patient form', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add the patient' }));
     await waitFor(() => expect(screen.getByLabelText('Mobile number')).toHaveAccessibleDescription(/Enter an Egyptian mobile number/));
     expect(api.sent('POST /patients')[0].body).toEqual({ fullName: 'Hala Mahmoud', mobilePhone: '123', gender: null, dateOfBirth: null, birthYear: null, approximateAgeYears: 46, email: '', addressLine: '' });
+  });
+});
+
+describe('unsaved patient', () => {
+  const leave = () => userEvent.click(screen.getByRole('link', { name: 'Cancel' }));
+
+  it('asks before typed values are lost', async () => {
+    serve();
+    openAs('/patients/new', { permissions: pharmacist });
+    await userEvent.type(await screen.findByLabelText('Full name'), 'Hala');
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
+    await leave();
+    await userEvent.click(dialog().getByRole('button', { name: 'Stay on this page' }));
+    expect(screen.getByLabelText('Full name')).toHaveValue('Hala');
+    await leave();
+    await userEvent.click(dialog().getByRole('button', { name: 'Leave without saving' }));
+    expect(await screen.findByLabelText(/^Search by name/)).toBeInTheDocument();
+  });
+
+  it('asks nothing when nothing was changed, or after saving', async () => {
+    serve();
+    api.on('PUT /patients/p1', () => ({ body: patient, etag: '2' }));
+    openAs('/patients/p1/edit', { permissions: pharmacist });
+    const name = await screen.findByLabelText('Full name');
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+    await userEvent.type(name, ' 2');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Not asked yet');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Edit details' }));
+    await screen.findByLabelText('Full name');
+    await leave();
+    expect(await screen.findByText('Not asked yet')).toBeInTheDocument();
   });
 });
 

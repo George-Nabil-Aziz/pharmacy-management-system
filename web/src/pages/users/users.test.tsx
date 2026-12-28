@@ -98,6 +98,35 @@ describe('new user', () => {
   });
 });
 
+describe('unsaved new user', () => {
+  it('asks before typed values are lost, but not when nothing was typed', async () => {
+    serve();
+    openAs('/settings/users/new', manager);
+    await screen.findByLabelText('Full name');
+    await userEvent.click(screen.getByRole('link', { name: 'Cancel' }));
+    await userEvent.click(await screen.findByRole('link', { name: 'Add a user' }));
+    await userEvent.click(await screen.findByLabelText('Cashier'));
+    await userEvent.click(screen.getByRole('link', { name: 'Cancel' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stay on this page' }));
+    expect(screen.getByLabelText('Cashier')).toBeChecked();
+    await userEvent.click(screen.getByRole('link', { name: 'Cancel' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave without saving' }));
+    expect(await screen.findByRole('link', { name: 'Add a user' })).toBeInTheDocument();
+  });
+
+  it('opens the invited user without a question', async () => {
+    serve();
+    api.on('POST /users/invitations', () => ({ status: 201, body: { userId: 'u2' } }));
+    openAs('/settings/users/new', manager);
+    await userEvent.type(await screen.findByLabelText('Full name'), 'Ali Hassan');
+    await userEvent.type(screen.getByLabelText('E-mail'), 'ali@example.eg');
+    await userEvent.click(screen.getByLabelText('Cashier'));
+    await userEvent.click(screen.getByRole('button', { name: 'Send the invitation' }));
+    expect(await screen.findByRole('heading', { name: 'علي حسن' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
 describe('user page', () => {
   it('offers only the actions the permissions and the rules allow', async () => {
     serve();
