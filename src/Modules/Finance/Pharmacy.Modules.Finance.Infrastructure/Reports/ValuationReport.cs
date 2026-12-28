@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Http;
+using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
 
@@ -31,7 +31,7 @@ public sealed record ValuationRow(
 }
 
 /// <summary>What the present stock is worth at the cost of its batches (US-09-08).</summary>
-public sealed class ValuationReport(ReportRunner reports, IStockOnHand stock, ICatalogQueries catalog)
+public sealed class ValuationReport(ReportRunner reports, IStockOnHand stock, ICatalogQueries catalog) : IReport
 {
     private const string Batch = "batch";
 
@@ -65,15 +65,17 @@ public sealed class ValuationReport(ReportRunner reports, IStockOnHand stock, IC
         [Group.Category] = new("valuation-by-category", false, [.. Group.CategoryColumns<ValuationRow>(r => r.Category), .. Amounts, .. ByClass]),
     };
 
-    /// <param name="groupBy"><c>batch</c> (default), <c>medicine</c> or <c>category</c>.</param>
-    /// <param name="stockClass">Only batches of this class; the totals are then theirs.</param>
-    public Task<IResult> RunAsync(HttpContext http, Guid branchId, ReportQuery query, string? groupBy, string? stockClass, CancellationToken ct)
+    public static ReportInfo About { get; } = new("inventory/valuation", "reports.inventory.read");
+
+    public ReportInfo Info => About;
+
+    /// <summary><c>groupBy</c>: <c>batch</c> (default), <c>medicine</c> or <c>category</c>. <c>class</c>: only batches of this class; the totals are then theirs.</summary>
+    public Task<Result<LoadedReport>> LoadAsync(ReportCall call, CancellationToken ct)
     {
-        groupBy ??= Batch;
-        var errors = new List<(string, string)>();
-        if (!Definitions.TryGetValue(groupBy, out var definition)) errors.Add(("groupBy", ReportErrors.InvalidGroupBy));
-        if (stockClass is not null && !ClassValues.Names.Contains(stockClass)) errors.Add(("class", "COMMON.VALUE_INVALID"));
-        return reports.RunAsync(http, branchId, query, definition ?? Definitions[Batch], errors, async (scope, token) =>
+        ArgumentNullException.ThrowIfNull(call);
+        var groupBy = call.Choice("groupBy", Definitions.Keys, ReportErrors.InvalidGroupBy);
+        var stockClass = call.Text("class") is null ? null : call.Choice("class", ClassValues.Names);
+        return reports.LoadAsync(call, Definitions[groupBy], async (scope, token) =>
         {
             var batches = (await stock.GetAsync(scope.OrganizationId, scope.BranchId, token)).Where(b => stockClass is null || b.Class == stockClass).ToList();
             var medicines = await catalog.GetMedicinesAsync(scope.OrganizationId, scope.BranchId, [.. batches.Select(b => b.MedicineId).Distinct()], null, token);

@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Http;
+using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Finance.Domain;
 using Pharmacy.Modules.Sales.Contracts;
@@ -26,7 +26,7 @@ public sealed record ProfitRow(
 }
 
 /// <summary>Net sales, cost of goods sold, gross profit and margin (US-09-05).</summary>
-public sealed class ProfitReport(ReportRunner reports, ISalesReporting sales, ICatalogQueries catalog)
+public sealed class ProfitReport(ReportRunner reports, ISalesReporting sales, ICatalogQueries catalog) : IReport
 {
     private const string Day = "day";
 
@@ -47,15 +47,19 @@ public sealed class ProfitReport(ReportRunner reports, ISalesReporting sales, IC
         [Group.Category] = new("profit-by-category", true, [.. Group.CategoryColumns<ProfitRow>(r => r.Category), .. Amounts]),
     };
 
-    /// <param name="groupBy"><c>day</c> (default), <c>medicine</c> or <c>category</c>.</param>
-    /// <param name="negativeOnly">Only rows that lost money; the totals are then theirs.</param>
-    public Task<IResult> RunAsync(HttpContext http, Guid branchId, ReportQuery query, string? groupBy, bool? negativeOnly, CancellationToken ct)
+    public static ReportInfo About { get; } = new("profit", "reports.finance.read");
+
+    public ReportInfo Info => About;
+
+    /// <summary><c>groupBy</c>: <c>day</c> (default), <c>medicine</c> or <c>category</c>. <c>negativeOnly</c>: only rows that lost money; the totals are then theirs.</summary>
+    public Task<Result<LoadedReport>> LoadAsync(ReportCall call, CancellationToken ct)
     {
-        var known = Definitions.TryGetValue(groupBy ?? Day, out var definition);
-        return reports.RunAsync(http, branchId, query, definition ?? Definitions[Day], known ? [] : [("groupBy", ReportErrors.InvalidGroupBy)], async (scope, token) =>
+        ArgumentNullException.ThrowIfNull(call);
+        var (groupBy, negativeOnly) = (call.Choice("groupBy", Definitions.Keys, ReportErrors.InvalidGroupBy), call.Flag("negativeOnly"));
+        return reports.LoadAsync(call, Definitions[groupBy], async (scope, token) =>
         {
-            var rows = groupBy is null or Day ? await ByDayAsync(scope, token) : await ByMedicineAsync(scope, groupBy == Group.Category, token);
-            rows = negativeOnly == true ? [.. rows.Where(r => r.NegativeMargin)] : rows;
+            var rows = groupBy == Day ? await ByDayAsync(scope, token) : await ByMedicineAsync(scope, groupBy == Group.Category, token);
+            rows = negativeOnly ? [.. rows.Where(r => r.NegativeMargin)] : rows;
             return new ReportResult<ProfitRow>(rows, ProfitRow.Sum(null, null, null, rows));
         }, ct);
     }

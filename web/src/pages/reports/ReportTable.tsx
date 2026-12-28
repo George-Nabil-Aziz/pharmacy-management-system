@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, withQuery } from '../../api/client';
+import { apiFetch, hasCode, withQuery } from '../../api/client';
 import { apiFetchBlob } from '../../api/files';
 import { formatAmount, formatDate, formatDateTime } from '../../lib/format';
 import { saveFile } from '../../lib/saveFile';
@@ -12,6 +12,8 @@ import { Button } from '../../ui/Button';
 import { DataTable, Pagination, type Column } from '../../ui/DataTable';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
+import { ExportStarted } from '../exports/ExportStarted';
+import type { FileExport } from '../exports/exports';
 import { PeriodFilter } from './PeriodFilter';
 import { reportsKey, reportsPath, useCanExport, type ReportPage } from './reports';
 import { usePeriod } from './usePeriod';
@@ -22,6 +24,8 @@ interface Props<Row, Totals> {
   report: string;
   /** Path of the API, for a report that is not below `/reports` of the branch. */
   path?: string;
+  /** False when `path` shows all branches together. */
+  ofBranch?: boolean;
   title: string;
   /** What the figures mean. */
   help: string;
@@ -37,8 +41,8 @@ interface Props<Row, Totals> {
   summary?: (totals: Totals) => ReactNode;
 }
 
-/** What every report shows: period and filters, the rows with their totals, and the file (US-09-01, US-09-18). */
-export function ReportTable<Row extends object, Totals = Row>({ branchId, report, path = `${reportsPath(branchId)}/${report}`, title, help, ofPeriod = true, filters = [], children, rowId, columns, summary }: Props<Row, Totals>) {
+/** What every report shows: period and filters, the rows with their totals, and the file, also one made in the background (US-09-01, US-09-18, US-09-19). */
+export function ReportTable<Row extends object, Totals = Row>({ branchId, report, path = `${reportsPath(branchId)}/${report}`, ofBranch = true, title, help, ofPeriod = true, filters = [], children, rowId, columns, summary }: Props<Row, Totals>) {
   const { t } = useTranslation('reports');
   const format = useFormatSettings();
   const canExport = useCanExport();
@@ -57,6 +61,13 @@ export function ReportTable<Row extends object, Totals = Row>({ branchId, report
       saveFile(file, `${[meta.report, ...(meta.from && meta.to ? [meta.from, meta.to] : [meta.asOf ?? meta.businessDate])].join('-')}.csv`);
     },
   });
+  const inBackground = useMutation({
+    mutationFn: () => {
+      const chosen = Object.fromEntries(Object.entries(wanted).filter(([, value]) => value !== ''));
+      return apiFetch<FileExport>('/report-exports', { method: 'POST', body: { reportType: report, branchId: ofBranch ? branchId : null, parameters: { ...chosen, lang: format.language }, format: 'csv' } });
+    },
+  });
+  const tooLarge = [query.error, download.error].some((e) => hasCode(e, 'REPORTS.RANGE_REQUIRES_EXPORT') || hasCode(e, 'REPORTS.QUERY_TIMEOUT'));
   return (
     <>
       <PageHeader title={title} description={help}>
@@ -72,8 +83,15 @@ export function ReportTable<Row extends object, Totals = Row>({ branchId, report
           {children}
         </div>
       )}
-      <div className="mb-4 empty:hidden">
+      <div className="mb-4 space-y-3 empty:hidden">
         <ErrorAlert error={download.error} />
+        <ErrorAlert error={inBackground.error} />
+        {inBackground.isSuccess && <ExportStarted />}
+        {canExport && tooLarge && !inBackground.isSuccess && (
+          <Button variant="secondary" busy={inBackground.isPending} onClick={() => inBackground.mutate()}>
+            {t('inBackground')}
+          </Button>
+        )}
       </div>
       <QueryView query={query}>
         {(page) => (

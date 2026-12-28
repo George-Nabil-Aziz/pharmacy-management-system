@@ -113,6 +113,7 @@ public sealed class TwoPharmacies : IAsyncLifetime
         var sale = await drawer.SoldAsync(20, Line(medicine, 2));
         Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(10)]));
 
+        await Post("/api/v1/report-exports", new { reportType = "inventory/valuation", branchId = Pharmacy.BranchId, format = "csv" });
         await Pharmacy.UserAsync("CASHIER");
         await Pharmacy.ExecuteAsync("""
             INSERT INTO platform.notifications (id, organization_id, type, parameters, created_at) SELECT @id, @o, 'LOW_STOCK', '{}', now();
@@ -186,6 +187,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         ("/", "userId", "id FROM identity.users WHERE email LIKE 'cashier%'"),
         ("/", "roleId", "id FROM identity.roles WHERE system_code = 'CASHIER'"),
         ("/imports/", "jobId", "id FROM catalog.import_jobs"),
+        ("/exports/", "id", "id FROM platform.file_exports"),
         ("/logs/", "id", "id FROM platform.audit_logs"),
         ("/notifications/", "id", "id FROM platform.notifications"),
         ("/settings/", "key", "'NearExpiryThresholdDays'"), // the same key for everyone; the branch of the route is what counts
@@ -264,7 +266,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
     /* US-02-01-AC3, US-02-06-AC8, US-03-01-AC7, US-03-07-AC4, US-10-04-AC6, US-10-09-AC4, US-10-13-AC4 (TS-02-003, TS-02-036, TS-03-007, TS-03-053, TS-10-025,
        TS-10-057, TS-10-073); the part about another organization of US-04-07-AC5, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7,
        US-06-16-AC5, US-06-17-AC4, US-06-18-AC5 (their other parts are in AuthorizationTests), US-05-09-AC4, US-05-10-AC4, US-05-11-AC4, US-05-12-AC4 (TS-05-044, TS-05-048, TS-05-052, TS-05-056), US-05-16-AC4, US-05-17-AC4 (TS-05-072, TS-05-076), US-05-13-AC4, US-05-14-AC4, US-05-15-AC4 (TS-05-060, TS-05-064, TS-05-068), and US-08-06-AC5; US-03-14-AC4, US-03-15-AC4 (TS-03-081, TS-03-085);
-       US-05-18-AC4, US-05-19-AC4, US-05-20-AC4, US-05-21-AC4, US-09-13-AC4 (TS-05-080, TS-05-084, TS-05-088, TS-05-092, TS-09-078) */
+       US-05-18-AC4, US-05-19-AC4, US-05-20-AC4, US-05-21-AC4, US-09-13-AC4 (TS-05-080, TS-05-084, TS-05-088, TS-05-092, TS-09-078); US-09-19-AC4 (TS-09-102), whose file of the other pharmacy is unknown like any other id */
     [Fact]
     public async Task Ids_of_another_pharmacy_answer_like_ids_that_nobody_has()
     {

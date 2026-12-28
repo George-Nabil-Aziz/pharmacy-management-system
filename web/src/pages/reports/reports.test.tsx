@@ -76,7 +76,18 @@ describe('daily sales', () => {
   it('explains a period that is too long', async () => {
     api.on(`GET ${API}/sales/daily`, () => ({ status: 422, body: { code: 'REPORTS.RANGE_REQUIRES_EXPORT' } }));
     openAs(`${PAGE}/sales?preset=Custom&from=2024-01-01&to=2026-11-09`, manager);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Choose a shorter period');
+    expect(await screen.findByRole('alert')).toHaveTextContent('choose a shorter period');
+  });
+
+  // US-09-19-AC1: the button is the way out of a period that is too long
+  it('has the file of a long period made in the background', async () => {
+    api.on(`GET ${API}/sales/daily`, () => ({ status: 422, body: { code: 'REPORTS.RANGE_REQUIRES_EXPORT' } }));
+    api.on('POST /report-exports', () => ({ status: 202, body: { id: 'e1', status: 'Queued' } }));
+    openAs(`${PAGE}/sales?preset=Custom&from=2024-01-01&to=2026-11-09`, manager);
+    await userEvent.click(await screen.findByRole('button', { name: 'Make the file in the background' }));
+    expect(await screen.findByText(/The file is being made/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open my files' })).toHaveAttribute('href', '/exports');
+    expect(api.sent('POST /report-exports')[0].body).toEqual({ reportType: 'sales/daily', branchId: 'b1', format: 'csv', parameters: { from: '2024-01-01', to: '2026-11-09', lang: 'en' } });
   });
 });
 

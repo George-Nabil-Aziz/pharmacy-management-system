@@ -6,6 +6,9 @@ public sealed record ReportPeriod(DateOnly From, DateOnly To)
     /// <summary>VR-09-003: the longest period that is answered at once.</summary>
     public const int MaxDays = 366;
 
+    /// <summary>VR-09-004: the longest period of a background file, five years.</summary>
+    public const int MaxExportDays = 1827;
+
     public int Days => To.DayNumber - From.DayNumber + 1;
 
     public IEnumerable<DateOnly> Dates => Enumerable.Range(0, Days).Select(From.AddDays);

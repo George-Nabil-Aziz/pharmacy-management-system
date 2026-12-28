@@ -123,5 +123,6 @@
     "unappliedCredits": "لنا ولم يُستخدم",
     "balance": "الرصيد",
     "overdue": "إجمالي المتأخر"
-  }
+  },
+  "inBackground": "جهّز الملف في الخلفية"
 }

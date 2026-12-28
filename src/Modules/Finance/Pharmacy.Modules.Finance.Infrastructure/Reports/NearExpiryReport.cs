@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Http;
+using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Finance.Domain;
 using Pharmacy.Modules.Inventory.Contracts;
@@ -19,7 +19,7 @@ public sealed record ExpiryRow(
     long OnHand, decimal CostValue, decimal RetailValue);
 
 /// <summary>Stock that has expired or expires soon (US-09-10, FR-09-028).</summary>
-public sealed class NearExpiryReport(ReportRunner reports, IStockOnHand stock, ICatalogQueries catalog, ISettingsReader settings)
+public sealed class NearExpiryReport(ReportRunner reports, IStockOnHand stock, ICatalogQueries catalog, ISettingsReader settings) : IReport
 {
     private const string Expired = "Expired";
     private const string NearExpiry = "NearExpiry";
@@ -37,9 +37,16 @@ public sealed class NearExpiryReport(ReportRunner reports, IStockOnHand stock, I
         new("retailValue", "Retail value", "القيمة بسعر البيع", r => r.RetailValue),
     ]);
 
-    /// <param name="days">1 to 730; without it the near-expiry threshold of the branch.</param>
-    public Task<IResult> RunAsync(HttpContext http, Guid branchId, ReportQuery query, int? days, CancellationToken ct)
-        => reports.RunAsync(http, branchId, query, Definition, days is < 1 or > 730 ? [("days", ReportErrors.InvalidExpiryWindow)] : [], async (scope, token) =>
+    public static ReportInfo About { get; } = new("inventory/near-expiry", "reports.inventory.read");
+
+    public ReportInfo Info => About;
+
+    /// <summary><c>days</c>: 1 to 730; without it the near-expiry threshold of the branch.</summary>
+    public Task<Result<LoadedReport>> LoadAsync(ReportCall call, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(call);
+        var days = call.Number("days", ReportErrors.InvalidExpiryWindow, 1, 730);
+        return reports.LoadAsync(call, Definition, async (scope, token) =>
         {
             var until = scope.Today.AddDays(days ?? await settings.GetAsync(PharmacySettings.NearExpiryThresholdDays, scope.OrganizationId, scope.BranchId, token));
             var batches = (await stock.GetAsync(scope.OrganizationId, scope.BranchId, token)).Where(b => b.ExpiryDate <= until).ToList();
@@ -59,4 +66,5 @@ public sealed class NearExpiryReport(ReportRunner reports, IStockOnHand stock, I
                 return new ExpiryRow(section, null, null, null, of.Sum(r => r.OnHand), of.Sum(r => r.CostValue) + 0.00m, of.Sum(r => r.RetailValue) + 0.00m);
             }
         }, ct);
+    }
 }

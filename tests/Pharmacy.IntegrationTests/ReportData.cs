@@ -1,7 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Domain;
+using Pharmacy.BuildingBlocks.Infrastructure.Exports;
+using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 
 namespace Pharmacy.IntegrationTests;
 
@@ -28,6 +31,10 @@ internal static class ReportData
         answer.Status.Should().Be(200, answer.Text);
         return answer;
     }
+
+    /// <summary>Lets the job make all files that were asked for.</summary>
+    public static Task RunExportsAsync(this TestPharmacy pharmacy)
+        => pharmacy.Factory.Services.GetServices<IBackgroundJob>().OfType<FileExportJob>().Single().RunAsync(CancellationToken.None);
 
     public static List<JsonElement> Items(this ApiResponse report) => [.. report["items"].EnumerateArray()];
 

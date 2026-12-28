@@ -123,5 +123,6 @@
     "unappliedCredits": "Unused credit",
     "balance": "Balance",
     "overdue": "Overdue in all"
-  }
+  },
+  "inBackground": "Make the file in the background"
 }

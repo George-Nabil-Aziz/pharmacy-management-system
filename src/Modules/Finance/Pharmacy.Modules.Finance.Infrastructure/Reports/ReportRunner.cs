@@ -1,114 +1,107 @@
-using System.Globalization;
-using System.Text;
-using Microsoft.AspNetCore.Http;
 using Npgsql;
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
-using Pharmacy.BuildingBlocks.Infrastructure.Audit;
-using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.BuildingBlocks.Infrastructure.Exports;
 using Pharmacy.BuildingBlocks.Web;
-using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.Modules.Finance.Domain;
 using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Finance.Infrastructure.Reports;
 
 /// <summary>
-/// What all reports share: period and presets, sorting, paging, totals over all rows, and the CSV file (US-09-01, US-09-18).
-/// A report loads all its rows; that is one row for each date, medicine, batch or cash session of one branch.
+/// What all reports share: period and presets, sorting, paging, totals over all rows, and the lines of the CSV file (US-09-01, US-09-18).
+/// A report loads all its rows; that is one row for each date, medicine, batch, document line or cash session of one branch.
 /// </summary>
-public sealed class ReportRunner(Db db, ISettingsReader settings, TimeProvider clock)
+public sealed class ReportRunner(ISettingsReader settings, TimeProvider clock)
 {
-    /// <summary>FR-09-040. Larger files come with the background exports (US-09-19).</summary>
+    /// <summary>FR-09-040. Larger files are made in the background (US-09-19).</summary>
     public const int MaxCsvRows = 5000;
 
-    /// <param name="branchId">Null for all branches; the report has checked that the user may see them.</param>
-    /// <param name="wrong">Errors of the parameters that only this report has.</param>
-    public async Task<IResult> RunAsync<TRow>(
-        HttpContext http, Guid? branchId, ReportQuery query, ReportDefinition<TRow> report, IEnumerable<(string Field, string Code)> wrong,
-        Func<ReportScope, CancellationToken, Task<ReportResult<TRow>>> load, CancellationToken ct)
+    /// <summary>VR-09-011.</summary>
+    public const int MaxBackgroundRows = 1_000_000;
+
+    public async Task<Result<LoadedReport>> LoadAsync<TRow>(ReportCall call, ReportDefinition<TRow> report, Func<ReportScope, CancellationToken, Task<ReportResult<TRow>>> load, CancellationToken ct)
         where TRow : class
     {
-        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(call);
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(load);
-        var actor = http.Actor();
-        var csv = query.Format == "csv";
-        if (csv && !actor.Can("reports.export"))
-        {
-            return http.Problem(ReportErrors.ExportDenied);
-        }
-
-        var timeZone = actor.Branches.First(b => branchId is null || b.Id == branchId).TimeZone;
+        var actor = call.Actor;
+        var timeZone = actor.Branches.First(b => call.BranchId is null || b.Id == call.BranchId).TimeZone;
         var today = new BusinessCalendar(clock).BusinessDateNow(timeZone);
-        var errors = wrong.ToList();
-        var period = report.OfPeriod ? await PeriodAsync(actor, query, today, errors, ct) : new ReportPeriod(query.AsOf ?? today, query.AsOf ?? today);
-        var paging = Paging.From(query.Page, query.PageSize);
-        var sortBy = query.Sort is null ? null : report.Columns.FirstOrDefault(c => c.Key == query.Sort.TrimStart('-'));
-        if (query.AsOf > today) errors.Add(("asOf", ReportErrors.FutureDate));
-        if (!paging.IsSuccess) errors.Add(("page", ReportErrors.InvalidPagination));
-        if (query.Sort is not null && sortBy is null) errors.Add(("sort", ReportErrors.InvalidPagination));
-        if (query.Format is not (null or "json" or "csv")) errors.Add(("format", ReportErrors.UnsupportedFormat));
-        if (errors.Count > 0)
+        var asOf = report.OfOneDay ? call.Date("asOf") : null;
+        var period = report.OfPeriod ? await PeriodAsync(call, today, ct) : new ReportPeriod(asOf ?? today, asOf ?? today);
+        var paging = Paging.From(call.Number("page", ReportErrors.InvalidPagination), call.Number("pageSize", ReportErrors.InvalidPagination));
+        var sort = call.Text("sort");
+        var sortBy = sort is null ? null : report.Columns.FirstOrDefault(c => c.Key == sort.TrimStart('-'));
+        if (asOf > today) call.Errors.Add(("asOf", ReportErrors.FutureDate));
+        if (!paging.IsSuccess) call.Errors.Add(("page", ReportErrors.InvalidPagination));
+        if (sort is not null && sortBy is null) call.Errors.Add(("sort", ReportErrors.InvalidPagination));
+        if (call.Text("format") is not (null or "json" or "csv")) call.Errors.Add(("format", ReportErrors.UnsupportedFormat));
+        if (call.Errors.Count > 0)
         {
-            return http.Problem(Errors.Validation([.. errors]));
+            return Result<LoadedReport>.Failure(Errors.Validation([.. call.Errors]));
         }
 
-        if (period!.Days > ReportPeriod.MaxDays)
+        if (period!.Days > (call.Mode == ReportMode.Interactive ? ReportPeriod.MaxDays : ReportPeriod.MaxExportDays))
         {
-            return http.Problem(ReportErrors.TooLarge);
+            return Result<LoadedReport>.Failure(call.Mode == ReportMode.Interactive ? ReportErrors.TooLarge : ReportErrors.PeriodTooLong);
+        }
+
+        if (call.Mode == ReportMode.Check)
+        {
+            return Result<LoadedReport>.Success(new LoadedReport(report.Name, period, 0, () => new { }, (_, _) => Task.CompletedTask));
         }
 
         var dataAsOf = clock.GetUtcNow();
         ReportResult<TRow> result;
         try
         {
-            result = await load(new ReportScope(actor.OrganizationId, branchId, timeZone, today, period), ct);
+            result = await load(new ReportScope(actor.OrganizationId, call.BranchId, timeZone, today, period), ct);
         }
-        catch (NpgsqlException ex) when (ex.InnerException is TimeoutException) // 30 seconds, the default of Npgsql, which also cancels the query
+        catch (NpgsqlException ex) when (ex.InnerException is TimeoutException && call.Mode == ReportMode.Interactive) // 30 seconds, the default of Npgsql, which also cancels the query
         {
-            return http.Problem(ReportErrors.Timeout);
+            return Result<LoadedReport>.Failure(ReportErrors.Timeout);
         }
 
-        var rows = sortBy is null ? result.Rows : Sorted(result.Rows, sortBy, descending: query.Sort![0] == '-');
-        if (csv)
+        if (result.Rows.Count > MaxBackgroundRows)
         {
-            var tooLarge = rows.Count > MaxCsvRows;
-            await AuditAsync(http, actor, branchId, report.Name, rows.Count, tooLarge ? "TooManyRows" : "Completed", ct);
-            return tooLarge ? http.Problem(ReportErrors.TooLarge)
-                : Results.File(File(report.Columns, rows, result.TotalLines, arabic: query.Lang == "ar"), "text/csv; charset=utf-8", $"{report.Name}-{Iso(period.From)}-{Iso(period.To)}.csv");
+            return Result<LoadedReport>.Failure(ReportErrors.TooManyRows);
         }
 
-        var meta = new ReportMeta(report.Name, branchId, today, report.OfPeriod ? period.From : null, report.OfPeriod ? period.To : null, report.OfPeriod ? query.Preset : null, report.OfOneDay ? period.To : null, timeZone,
-            await settings.GetAsync(PharmacySettings.Currency, actor.OrganizationId, branchId, ct), clock.GetUtcNow(), dataAsOf);
+        var rows = sortBy is null ? result.Rows : Sorted(result.Rows, sortBy, descending: sort![0] == '-');
+        var meta = new ReportMeta(report.Name, call.BranchId, today, report.OfPeriod ? period.From : null, report.OfPeriod ? period.To : null, report.OfPeriod ? call.Text("preset") : null, report.OfOneDay ? period.To : null, timeZone,
+            await settings.GetAsync(PharmacySettings.Currency, actor.OrganizationId, call.BranchId, ct), clock.GetUtcNow(), dataAsOf);
         var page = paging.Value!;
-        return Results.Ok(new { meta, items = rows.Skip(page.Offset).Take(page.Size), totals = result.Totals, page = page.Number, pageSize = page.Size, totalCount = rows.Count });
+        return Result<LoadedReport>.Success(new LoadedReport(report.Name, period, rows.Count,
+            () => new { meta, items = rows.Skip(page.Offset).Take(page.Size), totals = result.Totals, page = page.Number, pageSize = page.Size, totalCount = rows.Count },
+            (output, arabic) => WriteAsync(output, report.Columns, rows, result.TotalLines, arabic)));
     }
 
     /// <summary>VR-09-001, VR-09-002, VR-09-005.</summary>
-    private async Task<ReportPeriod?> PeriodAsync(Actor actor, ReportQuery query, DateOnly today, List<(string, string)> errors, CancellationToken ct)
+    private async Task<ReportPeriod?> PeriodAsync(ReportCall call, DateOnly today, CancellationToken ct)
     {
-        if (query.Preset is { } preset)
+        if (call.Text("preset") is { } preset)
         {
-            var weekStart = await settings.GetAsync(PharmacySettings.ReportWeekStartDay, actor.OrganizationId, null, ct);
+            var weekStart = await settings.GetAsync(PharmacySettings.ReportWeekStartDay, call.Actor.OrganizationId, null, ct);
             var period = ReportPeriod.Of(preset, today, Enum.Parse<DayOfWeek>(weekStart));
-            if (period is null || query.From is not null || query.To is not null)
+            if (period is null || call.Text("from") is not null || call.Text("to") is not null)
             {
-                errors.Add(("preset", ReportErrors.InvalidPreset));
+                call.Errors.Add(("preset", ReportErrors.InvalidPreset));
             }
 
             return period;
         }
 
-        if (query.From is not { } from || query.To is not { } to || from > to)
+        if (call.Date("from") is not { } from || call.Date("to") is not { } to || from > to)
         {
-            errors.Add(("from", ReportErrors.InvalidDateRange));
+            call.Errors.Add(("from", ReportErrors.InvalidDateRange));
             return null;
         }
 
         if (to > today)
         {
-            errors.Add(("to", ReportErrors.FutureDate));
+            call.Errors.Add(("to", ReportErrors.FutureDate));
         }
 
         return new ReportPeriod(from, to);
@@ -121,32 +114,19 @@ public sealed class ReportRunner(Db db, ISettingsReader settings, TimeProvider c
         return [.. descending ? rows.OrderByDescending(column.Value, comparer) : rows.OrderBy(column.Value, comparer)];
     }
 
-    /// <summary>With a byte order mark, so that Excel reads the Arabic text (FR-09-041).</summary>
-    private static byte[] File<TRow>(IReadOnlyList<ReportColumn<TRow>> columns, IReadOnlyList<TRow> rows, IReadOnlyList<TotalLine<TRow>> totals, bool arabic)
+    private static async Task WriteAsync<TRow>(Stream output, IReadOnlyList<ReportColumn<TRow>> columns, IReadOnlyList<TRow> rows, IReadOnlyList<TotalLine<TRow>> totals, bool arabic)
     {
         var shown = columns.Where(c => !c.SortOnly).ToList();
-        var csv = new StringBuilder(Csv.Line([.. shown.Select(c => arabic ? c.Ar : c.En)]));
+        await using var csv = new CsvLines(output);
+        await csv.WriteAsync([.. shown.Select(c => arabic ? c.Ar : c.En)]);
         foreach (var row in rows)
         {
-            csv.Append(Csv.Line([.. shown.Select(c => c.Value(row))]));
+            await csv.WriteAsync([.. shown.Select(c => c.Value(row))]);
         }
 
         foreach (var line in totals)
         {
-            csv.Append(Csv.Line([arabic ? line.Ar : line.En, .. shown.Skip(1).Select(c => c.Value(line.Cells))]));
+            await csv.WriteAsync([arabic ? line.Ar : line.En, .. shown.Skip(1).Select(c => c.Value(line.Cells))]);
         }
-
-        return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(csv.ToString())];
     }
-
-    /// <summary>FR-09-042. The file is sent only when the entry is written.</summary>
-    private Task<Result> AuditAsync(HttpContext http, Actor actor, Guid? branchId, string report, int rowCount, string outcome, CancellationToken ct)
-        => db.TransactAsync(async s =>
-        {
-            var parameters = http.Request.Query.ToDictionary(q => q.Key, q => q.Value.ToString());
-            await s.AuditAsync(actor, "FINANCE.REPORT_EXPORTED", "Report", Guid.CreateVersion7(), after: new { report, parameters, format = "csv", rowCount, outcome }, branchId: branchId);
-            return Result.Success();
-        }, ct);
-
-    private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

@@ -335,7 +335,7 @@
   "REPORTS.INVALID_PAGINATION": "The page or the order is not valid.",
   "REPORTS.INVALID_PRESET": "Choose a ready period or two dates, not both.",
   "REPORTS.QUERY_TIMEOUT": "The report took too long. Choose a shorter period.",
-  "REPORTS.RANGE_REQUIRES_EXPORT": "The report is too large. Choose a shorter period: at most 366 days, and 5,000 rows in a file.",
+  "REPORTS.RANGE_REQUIRES_EXPORT": "The report is too large to show or download at once. Have the file made in the background, or choose a shorter period.",
   "REPORTS.UNSUPPORTED_FORMAT": "This file format is not available.",
   "COMMON.DUPLICATE": "This value is repeated.",
   "IDENTITY.ORIGIN_NOT_ALLOWED": "The request did not come from the pharmacy application. Open it at its usual address and try again.",
@@ -369,5 +369,8 @@
   "EXPORTS.EXPIRED": "The time of this file is over and it was deleted. Ask for it again.",
   "EXPORTS.TOO_MANY": "Three of your files are still being made. Wait until one of them is ready.",
   "EXPORTS.PERMISSION_REVOKED": "You no longer have permission for this file.",
-  "EXPORTS.GENERATION_FAILED": "The file could not be made after three attempts. Ask for it again, or tell the system administrator."
+  "EXPORTS.GENERATION_FAILED": "The file could not be made after three attempts. Ask for it again, or tell the system administrator.",
+  "REPORTS.DATE_RANGE_TOO_LARGE": "A file covers at most five years. Choose a shorter period.",
+  "REPORTS.EXPORT_ROW_LIMIT_EXCEEDED": "The report has more than 1,000,000 rows. Choose a shorter period.",
+  "REPORTS.UNKNOWN_REPORT_TYPE": "There is no such report."
 }
