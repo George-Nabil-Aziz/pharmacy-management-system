@@ -42,6 +42,11 @@ public sealed class InventoryLedger(StockContexts contexts, IMedicineLocks medic
         }
 
         var keys = lines.Select(l => new BatchKey(l.MedicineId, BatchFormat.NormalizeNumber(l.BatchNumber), l.ExpiryDate, l.UnitCost, l.SupplierId)).ToList();
+        if (await InboundBatches.CheckQuarantineAsync(s, context, keys) is { } blocked)
+        {
+            return Result<IReadOnlyList<Guid>>.Failure(blocked);
+        }
+
         var batches = await InboundBatches.FindOrCreateAsync(s, context, keys);
         if (!batches.IsSuccess)
         {

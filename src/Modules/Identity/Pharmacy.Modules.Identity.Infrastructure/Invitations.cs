@@ -18,10 +18,12 @@ public sealed class Invitations(Db db, UserCreation creation, IOrganizationDirec
 {
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromHours(72);
 
-    public Task<Result<InvitedUser>> InviteAsync(Actor actor, NewUser request, CancellationToken cancellationToken)
-        => db.TransactAsync(async s =>
+    public async Task<Result<InvitedUser>> InviteAsync(Actor actor, NewUser request, CancellationToken cancellationToken)
+    {
+        var ceiling = await creation.CeilingAsync(actor, cancellationToken);
+        return await db.TransactAsync(async s =>
         {
-            var created = await creation.InsertAsync(s, actor, request, "Invited", temporaryPassword: null);
+            var created = await creation.InsertAsync(s, actor, request, "Invited", temporaryPassword: null, ceiling);
             if (!created.IsSuccess)
             {
                 return Result<InvitedUser>.Failure(created.Error!);
@@ -30,6 +32,7 @@ public sealed class Invitations(Db db, UserCreation creation, IOrganizationDirec
             await SendAsync(s, actor, created.Value!);
             return Result<InvitedUser>.Success(new InvitedUser(created.Value!.Id, "Invited"));
         }, cancellationToken);
+    }
 
     /// <summary>Sends a new link; the previous one stops working.</summary>
     public Task<Result> ResendAsync(Actor actor, Guid userId, CancellationToken cancellationToken)

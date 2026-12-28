@@ -11,10 +11,13 @@ const LoginPage = lazyPage(() => import('./pages/auth/LoginPage'), 'LoginPage');
 const ForgotPasswordPage = lazyPage(() => import('./pages/auth/ForgotPasswordPage'), 'ForgotPasswordPage');
 const SetPasswordPage = lazyPage(() => import('./pages/auth/SetPasswordPage'), 'SetPasswordPage');
 const ChangePasswordPage = lazyPage(() => import('./pages/auth/ChangePasswordPage'), 'ChangePasswordPage');
+const TwoStepPage = lazyPage(() => import('./pages/auth/TwoStepPage'), 'TwoStepPage');
 const UsersPage = lazyPage(() => import('./pages/users/UsersPage'), 'UsersPage');
 const NewUserPage = lazyPage(() => import('./pages/users/NewUserPage'), 'NewUserPage');
 const UserPage = lazyPage(() => import('./pages/users/UserPage'), 'UserPage');
 const RolesPage = lazyPage(() => import('./pages/users/RolesPage'), 'RolesPage');
+const NewRolePage = lazyPage(() => import('./pages/users/RoleFormPage'), 'NewRolePage');
+const EditRolePage = lazyPage(() => import('./pages/users/RoleFormPage'), 'EditRolePage');
 const AccountPage = lazyPage(() => import('./pages/account/AccountPage'), 'AccountPage');
 const OrganizationPage = lazyPage(() => import('./pages/organization/OrganizationPage'), 'OrganizationPage');
 const BranchPage = lazyPage(() => import('./pages/organization/BranchPage'), 'BranchPage');
@@ -57,6 +60,8 @@ const PrescriptionPage = lazyPage(() => import('./pages/prescriptions/Prescripti
 const VerifyPrescriptionPage = lazyPage(() => import('./pages/prescriptions/VerifyPrescriptionPage'), 'VerifyPrescriptionPage');
 const RegisterPage = lazyPage(() => import('./pages/prescriptions/RegisterPage'), 'RegisterPage');
 const PrescribersPage = lazyPage(() => import('./pages/prescriptions/PrescribersPage'), 'PrescribersPage');
+const ActivityPage = lazyPage(() => import('./pages/audit/ActivityPage'), 'ActivityPage');
+const ChainPage = lazyPage(() => import('./pages/audit/ChainPage'), 'ChainPage');
 const PosPage = lazyPage(() => import('./pages/pos/PosPage'), 'PosPage');
 const SalesPage = lazyPage(() => import('./pages/sales/SalesPage'), 'SalesPage');
 const SalePage = lazyPage(() => import('./pages/sales/SalePage'), 'SalePage');
@@ -67,6 +72,9 @@ const InspectionPage = lazyPage(() => import('./pages/returns/InspectionPage'), 
 const CashSessionsPage = lazyPage(() => import('./pages/cash/CashSessionsPage'), 'CashSessionsPage');
 const CashSessionPage = lazyPage(() => import('./pages/cash/CashSessionPage'), 'CashSessionPage');
 const CloseSessionPage = lazyPage(() => import('./pages/cash/CloseSessionPage'), 'CloseSessionPage');
+const StocktakesPage = lazyPage(() => import('./pages/stocktakes/StocktakesPage'), 'StocktakesPage');
+const NewStocktakePage = lazyPage(() => import('./pages/stocktakes/NewStocktakePage'), 'NewStocktakePage');
+const StocktakePage = lazyPage(() => import('./pages/stocktakes/StocktakePage'), 'StocktakePage');
 const StockPage = lazyPage(() => import('./pages/stock/StockPage'), 'StockPage');
 const StockCardPage = lazyPage(() => import('./pages/stock/StockCardPage'), 'StockCardPage');
 const BatchesPage = lazyPage(() => import('./pages/stock/BatchesPage'), 'BatchesPage');
@@ -118,6 +126,7 @@ export const routes: RouteObject[] = [
         element: <SignedIn />,
         children: [
           { path: '/change-password', element: <ChangePasswordPage /> },
+          { path: '/two-step', element: <TwoStepPage /> },
           {
             element: <AppLayout />,
             children: [
@@ -153,6 +162,9 @@ export const routes: RouteObject[] = [
               only('inventory.movements.read', '/b/:branchId/inventory/adjustments/:documentId', <DocumentPage key="adjustments" kind="adjustments" />),
               only('inventory.write-offs.create', '/b/:branchId/inventory/write-offs', <DocumentsPage key="writeOffs" kind="writeOffs" />),
               only('inventory.write-offs.create', '/b/:branchId/inventory/write-offs/:documentId', <DocumentPage key="writeOffs" kind="writeOffs" />),
+              only('inventory.stocktakes.manage', '/b/:branchId/inventory/stocktakes', <StocktakesPage />),
+              only('inventory.stocktakes.manage', '/b/:branchId/inventory/stocktakes/new', <NewStocktakePage />),
+              only('inventory.stocktakes.manage', '/b/:branchId/inventory/stocktakes/:stocktakeId', <StocktakePage />),
               only('patients.profiles.read', '/patients', <PatientsPage />),
               only('patients.profiles.manage', '/patients/new', <NewPatientPage />),
               only('patients.profiles.read', '/patients/:patientId', <PatientPage />),
@@ -206,12 +218,16 @@ export const routes: RouteObject[] = [
               only('identity.users.create', '/settings/users/new', <NewUserPage />),
               only('identity.users.read', '/settings/users/:userId', <UserPage />),
               only('identity.roles.read', '/settings/roles', <RolesPage />),
+              only('identity.roles.manage', '/settings/roles/new', <NewRolePage />),
+              only('identity.roles.manage', '/settings/roles/:roleId/edit', <EditRolePage />),
               only('org.organization.read', '/settings/organization', <OrganizationPage />),
               only('settings.organization.manage', '/settings/organization/settings', <OrganizationSettingsPage />),
               only('org.branches.read', '/settings/branches/:branchId', <BranchPage />),
               only('settings.branch.manage', '/settings/branches/:branchId/settings', <BranchSettingsPage />),
               only('notifications.read', '/notifications', <NotificationsPage />),
               only('audit.logs.read', '/audit', <AuditPage />),
+              only('audit.logs.read', '/audit/activity', <ActivityPage />),
+              only('audit.chain.verify', '/audit/chain', <ChainPage />),
             ],
           },
         ],

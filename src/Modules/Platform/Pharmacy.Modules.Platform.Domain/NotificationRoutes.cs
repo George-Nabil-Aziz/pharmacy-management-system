@@ -30,6 +30,7 @@ public static class NotificationRoutes
         new("PO_CLOSED", "orderClosed", "Information", "procurement.purchase-orders.read", ["INVENTORY", "MANAGER", "OWNER"], ["orderNumber", "amount"]),
         new("PAYABLES_DRIFT_DETECTED", "payablesDriftDetected", "Critical", "procurement.supplier-ledger.read", ["OWNER", "MANAGER", "ACCOUNTANT"], ["supplierCount", "businessDate"]),
         new("FIGURES_DRIFT_DETECTED", "figuresDriftDetected", "Critical", "reports.projections.manage", ["OWNER"], ["dayCount", "businessDate"]),
+        new("AUDIT_CHAIN_INTEGRITY_FAILURE", "auditChainFailure", "Critical", "audit.chain.verify", ["OWNER"], ["sequence"]),
         new("EXPORT_READY", "exportReady", "Information", "notifications.read", ["OWNER", "MANAGER", "PHARMACIST", "CASHIER", "INVENTORY", "ACCOUNTANT"], ["exportKind", "fileName"]),
         new("EXPORT_FAILED", "exportFailed", "Warning", "notifications.read", ["OWNER", "MANAGER", "PHARMACIST", "CASHIER", "INVENTORY", "ACCOUNTANT"], ["exportKind"]),
     }.ToDictionary(r => r.Type, StringComparer.Ordinal);

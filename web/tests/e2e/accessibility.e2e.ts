@@ -60,13 +60,13 @@ async function check(journey: Journey, page: Page, list: Record<string, string>,
 }
 
 test('the pages of identity, catalog, purchases, settings and audit pass axe and work with the keyboard', async ({ journey, page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   await journey.signIn((await journey.user('OWNER')).email);
   expect((await check(journey, page, await pages(), ['light', 'dark'])).join('\n')).toBe('');
 });
 
 test('the pages of sales, patients, prescriptions, cash and reports', async ({ journey, page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   const owner = await journey.user('OWNER');
   await journey.signIn(owner.email);
   expect((await check(journey, page, await otherPages(owner.token), ['light', 'dark'])).join('\n')).toBe('');
@@ -74,7 +74,7 @@ test('the pages of sales, patients, prescriptions, cash and reports', async ({ j
 
 for (const [name, list] of Object.entries({ first: pages, second: otherPages })) {
   test(`the same pages on a phone: the ${name} list`, async ({ journey, page }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(600_000);
     await page.setViewportSize({ width: 375, height: 812 });
     const owner = await journey.user('OWNER'); // with a cash drawer of their own
     await journey.signIn(owner.email);

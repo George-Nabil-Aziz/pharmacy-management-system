@@ -20,6 +20,9 @@ public static class SettingsRegistry
         new SettingDefinition("TimeFormat", SettingScope.Organization, SettingType.Enum, J("H12"), Values: ["H12", "H24"]),
         new SettingDefinition("MedicineNameDisplay", SettingScope.Organization, SettingType.Enum, J("EnglishPrimary"), Values: ["EnglishPrimary", "UiLanguagePrimary"]),
 
+        // SPEC-01: sign-in
+        new SettingDefinition("RequireMfaForOwnerAndManager", SettingScope.Organization, SettingType.Boolean, J(false)),
+
         // SPEC-09: reports
         new SettingDefinition("ReportWeekStartDay", SettingScope.Organization, SettingType.Enum, J("Saturday"), Values: ["Saturday", "Sunday"]),
         new SettingDefinition("ExpenseBackdateDays", SettingScope.Organization, SettingType.WholeNumber, J(31), Min: 0, Max: 366),

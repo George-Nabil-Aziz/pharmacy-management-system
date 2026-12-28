@@ -15,7 +15,7 @@ On 2026-11-11 the product owner reduced the first release to **one pharmacy runn
 
 ## 2. Register
 
-Status values: **Deferred** (will be added when the trigger happens) · **Simplified** (a lighter version ships now; the full version is added later).
+Status values: **Added** (built, with the date) · **Deferred** (will be added when the trigger happens) · **Simplified** (a lighter version ships now; the full version is added later).
 
 ### A. Multi-pharmacy (SaaS) support
 
@@ -40,8 +40,8 @@ Status values: **Deferred** (will be added when the trigger happens) · **Simpli
 | ID | Item | Status | Ships now instead | Affected stories / docs | Add it back when | How to add it back |
 |---|---|---|---|---|---|---|
 | D-09 | SignalR real-time notifications | Deferred (already V1) | Notification list refreshed on page load and on a 60-second poll | US-10-12; API-DESIGN §14 | Users need instant alerts | Implement US-10-12 on top of the existing notification store. |
-| D-10 | Multi-factor authentication (TOTP) | Deferred (already V1) | Password login with lockout | US-01-18, US-01-19 | Before exposing the system outside the pharmacy network | Implement the two stories. |
-| D-11 | Audit hash chain and verification job | Deferred (moved from MVP back to V1) | Append-only audit log (database privileges prevent update/delete) | US-10-03; ADR-008; SECURITY-TEST-PLAN SEC-L-04 | Tamper evidence is required by the owner or an auditor | Add `sealed_hash` columns, the sealer job, and the verification endpoint per ADR-008. |
+| D-10 | Multi-factor authentication (TOTP) | **Added 2026-12-28** | Two-step sign-in, off until a user turns it on or the owner requires it | US-01-18, US-01-19 | – | Done. **Before the system can be reached from outside the pharmacy network, turn on `RequireMfaForOwnerAndManager`.** |
+| D-11 | Audit hash chain and verification job | **Added 2026-12-28** | Hash chain, sealing job, nightly and weekly checks, page for the owner. Still open: the external anchor (ADR-008 §4) | US-10-03; ADR-008; SECURITY-TEST-PLAN SEC-L-04 | Anchor: an auditor asks for proof against a database administrator | Anchor: a daily job that copies number and hash to storage that nobody can overwrite. |
 | D-12 | Signing-key rotation schedule (90 days, publish-ahead) | Simplified | One signing key in configuration, rotated manually | ADR-005 amendment; SECURITY-ARCHITECTURE | Several clients or compliance demand | Add the key ring and rotation job per ADR-005. |
 | D-13 | Transactional outbox and asynchronous integration events | Simplified | Synchronous in-process events (same transaction) through an `IDomainEventPublisher` interface | SYSTEM-ARCHITECTURE §5; execution plan T-0.7 | A module is split out or work must be retried after failure | Add the outbox table and dispatcher behind the same interface. |
 | D-14 | OpenTelemetry traces and metrics | Deferred | Structured Serilog logs with correlation id | Execution plan T-0.11; DEPLOYMENT-ARCHITECTURE §8 | Performance investigation needs tracing | Add OpenTelemetry packages and an exporter. |
@@ -51,7 +51,7 @@ Status values: **Deferred** (will be added when the trigger happens) · **Simpli
 
 ### D. Features already planned after the MVP (unchanged, listed for completeness)
 
-These stay in the specs and stories and are scheduled in [RELEASE-PLAN.md](RELEASE-PLAN.md) §5 (V1) and §6 (Future): purchasing suggestions and supplier analytics (US-05-22…24; US-05-09…21 were built as V1.1 on 2026-12-28); stock transfers, stocktakes, recalls (US-04-17, US-04-19…25, US-04-27, US-04-28, US-02-12); catalog export, alternatives, internal barcodes, labels (US-03-13, US-03-16…18; the import US-03-14 and US-03-15 moved into the first release on 2026-12-27); patient history, privacy tools, export, anonymize, merge (US-07-08…17); prescription refills, substitution, labels, OCR, interaction checks (US-08-16…22); loyalty and e-invoice readiness (US-06-28…30); expense workflow, advanced reports, dashboards, analytics, background exports (US-09-02, 04, 06, 09, 11, 12, 14…17, 19…22); notification rules, e-mail/SMS, platform health (US-10-10, 11, 14…16, 24).
+These stay in the specs and stories and are scheduled in [RELEASE-PLAN.md](RELEASE-PLAN.md) §5 (V1) and §6 (Future): purchasing suggestions and supplier analytics (US-05-22…24; US-05-09…21 were built as V1.1 on 2026-12-28); stock transfers (US-04-19…22, US-04-27, US-04-28, US-02-12; quarantine, recalls and stocktakes, US-04-17 and US-04-23…25, were built on 2026-12-28); catalog export, alternatives, internal barcodes, labels (US-03-13, US-03-16…18; the import US-03-14 and US-03-15 moved into the first release on 2026-12-27); patient history, privacy tools, export, anonymize, merge (US-07-08…17); prescription refills, substitution, labels, OCR, interaction checks (US-08-16…22); loyalty and e-invoice readiness (US-06-28…30); expense workflow, advanced reports, dashboards, analytics, background exports (US-09-02, 04, 06, 09, 11, 12, 14…17, 19…22); notification rules, e-mail/SMS, platform health (US-10-10, 11, 14…16, 24).
 
 ### E. Branches and clinical scope
 
@@ -82,7 +82,7 @@ The notes below are generated by `node scripts/docs/gen-scope-notes.mjs` (specs 
 |---|---|
 | Specifications | **10 of 10** have a section *4.1 Deferred scope* listing, per item, the requirements (FR-xx) that mention it and the first-release behavior |
 | User stories | **201 of 223** carry a *Scope note* under the title listing the affected acceptance criteria and test scenarios (the other 22 touch no deferred item). 21 stories also carry a *Status: Deferred* banner |
-| Items by story count | D-03 cross-organization checks: 191 · D-02 RLS: 77 · D-13 outbox: 16 · D-01 multi-organization: 15 · D-17 single branch: 11 · D-06 storage: 8 · D-15 Hangfire: 4 · D-09 real-time: 3 · D-12 key rotation: 3 · D-10 MFA: 2 · D-11 hash chain: 2 |
+| Items by story count | D-03 cross-organization checks: 191 · D-02 RLS: 77 · D-13 outbox: 16 · D-01 multi-organization: 15 · D-17 single branch: 11 · D-06 storage: 8 · D-15 Hangfire: 4 · D-09 real-time: 3 · D-12 key rotation: 3 |
 | Test cases | **278 of 1,233** are tagged with the deferred item(s) they touch ([test-cases/README.md](../test-cases/README.md)) |
 | Architecture, ADRs, test plans, roadmap | 29 documents carry an *Amended 2026-11-11* banner; ADR-011 records the decision |
 

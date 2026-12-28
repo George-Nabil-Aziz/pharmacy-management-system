@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Pharmacy.BuildingBlocks.Application;
+using Pharmacy.BuildingBlocks.Infrastructure.ActionLog;
 using Pharmacy.BuildingBlocks.Infrastructure.Events;
 using Pharmacy.BuildingBlocks.Infrastructure.Exports;
 using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
@@ -16,11 +17,21 @@ public static class PlatformModule
     public static IServiceCollection AddPlatformModule(this IServiceCollection services)
     {
         services.AddSingleton<IBackgroundJob, IdempotencyCleanupJob>();
+        services.AddSingleton<ActionLogBuffer>();
+        services.AddHostedService<ActionLogWriter>();
+        services.AddSingleton<IBackgroundJob, ActionLogMaintenanceJob>();
+        services.AddSingleton<ActivitySearch>();
+        services.AddSingleton<IBackgroundJob, AuditSealingJob>(); // before the verification, which otherwise finds entries that wait since the last stop
+        services.AddSingleton<AuditVerification>();
+        services.AddSingleton<IBackgroundJob, AuditVerificationJob>();
         services.AddSingleton<AuditSearch>();
         services.AddSingleton<UserPreferences>();
         services.AddSingleton<NotificationCenter>();
         services.AddSingleton<IDomainEventSubscriber<NotificationRequested>, NotificationWriter>();
         services.AddSingleton<IBackgroundJob, NotificationPurgeJob>();
+        services.AddSingleton(new AuditExportLimit());
+        services.AddSingleton<AuditExport>();
+        services.AddSingleton<IFileExportKind>(sp => sp.GetRequiredService<AuditExport>());
         services.AddSingleton<FileExports>();
         services.AddSingleton<IBackgroundJob, FileExportJob>();
         services.TryAddSingleton<IDomainEventPublisher, InProcessDomainEventPublisher>();

@@ -64,6 +64,11 @@ public sealed class DocumentPosting(IMedicineLocks medicineLocks)
             BatchKey KeyOf(DocumentLine l) => new(l.MedicineId, l.BatchNumber!, l.ExpiryDate!.Value, sources[l.BatchId!.Value].Cost, sources[l.BatchId!.Value].Supplier);
             var prices = moved.Where(l => sources[l.BatchId!.Value].Price is not null).GroupBy(KeyOf).ToDictionary(g => g.Key, g => sources[g.First().BatchId!.Value].Price!.Value);
             var created = await InboundBatches.FindOrCreateAsync(s, context, [.. moved.Select(KeyOf)], prices, allowOtherExpiry: true);
+            if (!created.IsSuccess)
+            {
+                return Result<Dictionary<Guid, Guid>>.Failure(created.Error!);
+            }
+
             moved.ForEach(l => targets.Add(l.Id, created.Value![KeyOf(l)]));
         }
 
@@ -95,6 +100,13 @@ public sealed class DocumentPosting(IMedicineLocks medicineLocks)
         if (lines.Any(l => l.Direction == Direction.Reclassify && targets[l.Id] == l.BatchId))
         {
             return InventoryErrors.ReclassificationInvalid;
+        }
+
+        // A new label must not make blocked stock sellable; only the release does (BR-04-027).
+        if (lines.FirstOrDefault(l => l.Direction == Direction.Reclassify && stock.Find(l.BatchId!.Value)!.Facts.IsQuarantined && !stock.Find(targets[l.Id])!.Facts.IsQuarantined) is { } escaping)
+        {
+            var source = stock.Find(escaping.BatchId!.Value)!.Facts;
+            return InventoryErrors.BatchQuarantined([new { medicineId = source.MedicineId, batchNumber = source.BatchNumber }]);
         }
 
         var taken = lines.Where(l => l.Direction != Direction.Increase).Select(l => (Batch: stock.Find(l.BatchId!.Value)!, l.Quantity)).ToList();

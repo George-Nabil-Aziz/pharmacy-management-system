@@ -18,6 +18,7 @@ import { FORMATS, METHODS, STATUSES as SALE_STATUSES } from './pages/sales/sales
 import { AREAS } from './pages/settings/settings';
 import { REASONS, RECLASSIFICATION, STATUSES as DOCUMENT_STATUSES, WRITE_OFF_TYPES } from './pages/stock-documents/documents';
 import { COLUMNS as IMPORT_COLUMNS } from './pages/stock-documents/importColumns';
+import { EXCLUSIONS, LINE_STATES, STATUSES as STOCKTAKE_STATUSES, TYPES as STOCKTAKE_TYPES } from './pages/stocktakes/stocktakes';
 import { BATCH_STATUSES, CHECKS, DOCUMENT_TYPES, MOVEMENT_TYPES } from './pages/stock/stock';
 
 // Lists the server owns and this application translates, read from its source so that neither side can forget the other.
@@ -146,6 +147,16 @@ describe('server lists have names here', () => {
     expect([...DIFFERENCES.map((d) => `variance.${d}`), ...INVOICE_STATUSES.map((s) => `statuses.${s}`), ...INVOICING_STATUSES.map((s) => `invoicingStatuses.${s}`)].filter((key) => !i18n.exists(`supplierInvoices:${key}`))).toEqual([]);
   });
 
+  it('types, statuses, line states and reasons of a stocktake', () => {
+    const [types, statuses, exclusions] = source('Stocktake.cs').split('public static class').slice(1);
+    expect(all(types, /const string \w+ = "(\w+)"/g)).toEqual([...STOCKTAKE_TYPES]);
+    expect(all(statuses, /const string \w+ = "(\w+)"/g)).toEqual([...STOCKTAKE_STATUSES]);
+    expect([...all(exclusions.split('=> ')[0].split('All { get; }')[1], /"(\w+)"/g), 'Other']).toEqual([...EXCLUSIONS]);
+    expect([...all(source('StocktakeQueries.cs').split('LineStates { get; } =')[1].split('];')[0], /"(\w+)"/g), 'Different']).toEqual([...LINE_STATES]);
+    const keys = [...STOCKTAKE_TYPES.map((x) => `types.${x}`), ...STOCKTAKE_STATUSES.map((s) => `statuses.${s}`), ...LINE_STATES.map((s) => `lineStates.${s}`), ...EXCLUSIONS.map((r) => `exclusions.${r}`)];
+    expect(keys.filter((key) => !i18n.exists(`stocktakes:${key}`))).toEqual([]);
+  });
+
   it('statuses, reasons and import columns of the stock documents', () => {
     expect(all(source('DocumentViews.cs').split('class DocumentStatus')[1].split('}')[0], /const string \w+ = "(\w+)"/g)).toEqual([...DOCUMENT_STATUSES]);
     const reasons = source('Approval.cs').split('All { get; } =')[1].split('];')[0];
@@ -193,7 +204,7 @@ describe('server lists have names here', () => {
 
   it('movements, documents, statuses and checks of the stock', () => {
     const movements = [...source('MovementType.cs').matchAll(/MovementType \w+ = new\("(\w+)", -?1, "(\w+)"\)/g)];
-    expect(movements.map((m) => m[1])).toEqual([...MOVEMENT_TYPES]);
+    expect([...new Set(movements.map((m) => m[1]))]).toEqual([...MOVEMENT_TYPES]);
     expect([...new Set(movements.map((m) => m[2]))].sort()).toEqual([...DOCUMENT_TYPES].sort());
     const batch = source('BatchStock.cs');
     expect(all(batch, /const string \w+ = "(\w+)"/g).sort()).toEqual([...BATCH_STATUSES].sort());

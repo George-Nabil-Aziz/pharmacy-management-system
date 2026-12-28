@@ -40,6 +40,7 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   PO_CLOSED: 'orderClosed',
   PAYABLES_DRIFT_DETECTED: 'payablesDriftDetected',
   FIGURES_DRIFT_DETECTED: 'figuresDriftDetected',
+  AUDIT_CHAIN_INTEGRITY_FAILURE: 'auditChainFailure',
   EXPORT_READY: 'exportReady',
   EXPORT_FAILED: 'exportFailed',
 };

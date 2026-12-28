@@ -30,7 +30,7 @@ const movement: Movement = {
 const sale: Movement = { ...movement, id: 'v2', batchSequence: 2, type: 'Sale', quantityDelta: -3, balanceAfter: 97, sourceDocumentType: 'Sale', sourceDocumentId: 's1', sourceDocumentNumber: 'CAI01-INV-2026-000001' };
 const batch: Batch = {
   id: 'x1', medicine: panadol, batchNumber: 'AB1', expiryDate: '2027-08-31', supplierId: null, sellingPriceOverride: null, status: 'Active', onHand: 100, reserved: 0, sellable: 100, ineligibleReason: null,
-  quarantineReason: null, createdAt: '2026-12-01T22:30:00Z', movements: [movement],
+  quarantineReason: null, quarantinedAt: null, quarantinedBy: null, recallReference: null, createdAt: '2026-12-01T22:30:00Z', movements: [movement],
 };
 const setting: ReorderSetting = { medicine: panadol, minQuantity: 30, maxQuantity: 120, isActive: true, updatedAt: '2026-12-20T08:00:00Z', updatedBy: 'u1', etag: '"7"' };
 
@@ -382,6 +382,67 @@ describe('low stock and levels', () => {
     expect(dialog().queryByRole('table')).not.toBeInTheDocument();
     expect(((api.sent(post).at(-1)!.body as FormData).get('file') as File).name).toBe('levels.csv');
     await waitFor(() => expect(api.sent(settings).length).toBeGreaterThan(before));
+  });
+});
+
+describe('quarantine', () => {
+  const URL = `${API}/batches/x1`;
+  const pharmacist = { permissions: [`${I}stock.read`, `${I}batches.read`, `${I}batches.quarantine`] };
+  const blocked: Batch = { ...batch, status: 'Quarantined', ineligibleReason: 'Quarantined', sellable: 0, quarantineReason: 'Cloudy suspension', quarantinedAt: '2026-12-28T08:00:00Z', quarantinedBy: 'u1', recallReference: 'RC-2026-14' };
+
+  // US-04-17-AC1, US-04-17-AC2, US-04-17-AC6
+  it('blocks a batch with a reason and releases it again', async () => {
+    api.on(`GET ${URL}`, () => ({ body: { ...batch, reserved: 4 }, etag: '"1"' }));
+    api.on(`POST ${URL}/quarantine`, () => ({ body: blocked, etag: '"2"' }));
+    api.on(`POST ${URL}/release`, () => ({ body: { ...batch, status: 'Expired', ineligibleReason: 'Expired' }, etag: '"3"' }));
+    openAs(`${PAGE}/batches/x1`, pharmacist);
+    await userEvent.click(await screen.findByRole('button', { name: 'Put in quarantine' }));
+    expect(dialog().getByText(/held by a draft return/)).toBeInTheDocument();
+    await userEvent.type(dialog().getByLabelText('Reason'), 'short');
+    await userEvent.click(dialog().getByRole('button', { name: 'Block the batch' }));
+    expect(await dialog().findByText('Give a reason of 10 to 500 characters.')).toBeInTheDocument();
+    await userEvent.type(dialog().getByLabelText('Reason'), ' but now long enough');
+    await userEvent.type(dialog().getByLabelText('Recall reference'), 'RC-2026-14');
+    await userEvent.click(dialog().getByRole('button', { name: 'Block the batch' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(api.sent(`POST ${URL}/quarantine`)[0].body).toEqual({ reason: 'short but now long enough', recallReference: 'RC-2026-14' });
+    expect(screen.getByText('Cloudy suspension')).toBeInTheDocument();
+    expect(screen.getByText('RC-2026-14')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Put in quarantine' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Recall this number' })).not.toBeInTheDocument(); // US-04-17-AC5
+
+    await userEvent.click(button('Release from quarantine'));
+    await userEvent.type(dialog().getByLabelText('Reason'), 'Laboratory result is good');
+    await userEvent.click(dialog().getByRole('button', { name: 'Release from quarantine' }));
+    expect(await screen.findByRole('button', { name: 'Put in quarantine' })).toBeInTheDocument();
+    expect(screen.getByText('Expired')).toBeInTheDocument();
+  });
+
+  // US-04-17-AC4
+  it('recalls the number in all branches and shows where it is', async () => {
+    api.on(`GET ${URL}`, () => ({ body: batch, etag: '"1"' }));
+    const recalled = (branchName: string, batchId: string, onHand: number, wasQuarantined = false) => ({ branchId: 'b', branchName, batchId, expiryDate: '2027-08-31', onHand, reserved: 0, wasQuarantined });
+    api.on('POST /inventory/recalls', () => ({ body: { medicineId: 'm1', batchNumber: 'AB1', batches: [recalled('Main', 'x1', 100), recalled('Giza', 'x9', 4, true)] } }));
+    openAs(`${PAGE}/batches/x1`, { ...pharmacist, allBranches: true });
+    await userEvent.click(await screen.findByRole('button', { name: 'Recall this number' }));
+    await userEvent.type(dialog().getByLabelText('Reason'), 'Letter of the health authority');
+    await userEvent.click(dialog().getByRole('button', { name: 'Block everywhere' }));
+    const rows = within(await dialog().findByRole('table', { name: 'Blocked batches' })).getAllByRole('row');
+    expect(cells(rows[1])).toEqual(['Main', '31/08/2027', '100', '0', 'Not blocked']);
+    expect(cells(rows[2])).toEqual(['Giza', '31/08/2027', '4', '0', 'Already in quarantine']);
+    const request = api.sent('POST /inventory/recalls')[0];
+    expect(request.body).toEqual({ medicineId: 'm1', batchNumber: 'AB1', reason: 'Letter of the health authority', recallReference: null });
+    expect(request.headers.get('Idempotency-Key')).toMatch(/^[\w-]{36}$/);
+    api.on(`GET ${URL}`, () => ({ body: blocked, etag: '"2"' }));
+    await userEvent.click(dialog().getByRole('button', { name: 'Close' }));
+    expect(await screen.findByRole('button', { name: 'Release from quarantine' })).toBeInTheDocument();
+  });
+
+  it('is not offered without the permission', async () => {
+    api.on(`GET ${URL}`, () => ({ body: blocked, etag: '"1"' }));
+    openAs(`${PAGE}/batches/x1`, { ...keeper, allBranches: true });
+    expect(await screen.findByText('Cloudy suspension')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /quarantine|recall/i })).not.toBeInTheDocument();
   });
 });
 

@@ -27,8 +27,25 @@ function isSigningOut(): boolean {
   }
 }
 
-export async function signIn(email: string, password: string): Promise<void> {
-  const { accessToken } = await apiFetch<{ accessToken: string }>('/auth/login', { method: 'POST', body: { email, password } });
+interface SignInAnswer {
+  accessToken?: string;
+  mfaToken?: string;
+}
+
+/** Null when the user is signed in; the token for `signInWithCode` when the second step is missing (US-01-18). */
+export async function signIn(email: string, password: string): Promise<string | null> {
+  const { accessToken, mfaToken } = await apiFetch<SignInAnswer>('/auth/login', { method: 'POST', body: { email, password } });
+  if (!accessToken) return mfaToken!;
+  await start(accessToken);
+  return null;
+}
+
+export async function signInWithCode(mfaToken: string, code: string): Promise<void> {
+  const { accessToken } = await apiFetch<{ accessToken: string }>('/auth/login/mfa', { method: 'POST', body: { mfaToken, code } });
+  await start(accessToken);
+}
+
+async function start(accessToken: string): Promise<void> {
   markSigningOut(false); // the cookie is a new one
   useSession.setState({ accessToken });
   await loadPreferences();

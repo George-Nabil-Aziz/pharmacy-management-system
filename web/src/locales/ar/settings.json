@@ -24,6 +24,7 @@
   "areas": {
     "formats": "اللغة والتنسيقات",
     "sales": "المبيعات والمرتجعات",
+    "security": "الدخول إلى النظام",
     "receipts": "الإيصالات",
     "stock": "المخزون",
     "purchasing": "المشتريات",
@@ -48,6 +49,7 @@
     "DateFormat": "صيغة التاريخ",
     "TimeFormat": "صيغة الوقت",
     "MedicineNameDisplay": "اسم الدواء الذي يظهر أولًا",
+    "RequireMfaForOwnerAndManager": "إلزام المالك والمدير بالتحقق بخطوتين",
     "ReportWeekStartDay": "أول يوم في أسبوع التقارير",
     "PricesIncludeTax": "الأسعار شاملة الضريبة",
     "RoleDiscountLimits": "أقصى خصم لكل دور (%)",

@@ -13,10 +13,10 @@ interface LoginAttempt {
   occurredAt: string;
   ipAddress: string | null;
   userAgent: string | null;
-  outcome: 'Succeeded' | 'Failed' | 'Locked';
+  outcome: 'Succeeded' | 'Failed' | 'Locked' | 'MfaRequired' | 'MfaFailed';
 }
 
-const TONES = { Succeeded: 'good', Failed: 'warning', Locked: 'danger' } as const;
+const TONES = { Succeeded: 'good', Failed: 'warning', Locked: 'danger', MfaRequired: 'neutral', MfaFailed: 'warning' } as const;
 
 export function LoginHistory({ userId }: { userId: string }) {
   const { t } = useTranslation('users');

@@ -23,9 +23,10 @@ public sealed class StockHistory(Db db, StockContexts contexts, ReorderLevels le
         ArgumentNullException.ThrowIfNull(types);
         await using var s = await db.OpenAsync(cancellationToken);
         return await s.QueryAsync($"""
-            SELECT m.business_date, m.type, m.medicine_id, m.batch_id, b.batch_number, m.quantity_delta, m.unit_cost, round(m.quantity_delta * m.unit_cost, 2), m.source_document_type, m.source_document_id, d.number
+            SELECT m.business_date, m.type, m.medicine_id, m.batch_id, b.batch_number, m.quantity_delta, m.unit_cost, round(m.quantity_delta * m.unit_cost, 2), m.source_document_type, m.source_document_id, COALESCE(d.number, t.number)
             FROM inventory.stock_movements m JOIN inventory.batches b ON b.organization_id = m.organization_id AND b.id = m.batch_id
                 LEFT JOIN inventory.stock_documents d ON d.organization_id = m.organization_id AND d.id = m.source_document_id
+                LEFT JOIN inventory.stocktakes t ON t.organization_id = m.organization_id AND t.id = m.source_document_id
             WHERE {InScope} AND m.type = ANY(@types) ORDER BY m.position
             """, r => new StockMovementItem(r.GetFieldValue<DateOnly>(0), r.GetString(1), r.GetGuid(2), r.GetGuid(3), r.GetString(4), r.GetInt32(5), r.GetDecimal(6), r.GetDecimal(7), r.GetString(8), r.GetGuid(9), r.IsDBNull(10) ? null : r.GetString(10)),
             ("o", organizationId), ("b", branchId), ("from", from), ("to", to), ("types", types.ToArray()));

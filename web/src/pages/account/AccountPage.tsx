@@ -6,8 +6,9 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { PageHeader } from '../../ui/PageHeader';
 import { Sessions } from '../users/Sessions';
+import { TwoStep } from './TwoStep';
 
-/** The signed-in user's own page: password and sessions (US-01-16). */
+/** The signed-in user's own page: password, two-step sign-in and sessions (US-01-16, US-01-19). */
 export function AccountPage() {
   const { t } = useTranslation('users');
   const { fullName, email } = useSession((s) => s.me!);
@@ -26,6 +27,7 @@ export function AccountPage() {
           {t('account.changePassword')}
         </ButtonLink>
       </PageHeader>
+      <TwoStep />
       <Sessions
         title={t('account.sessions')}
         path="/auth/sessions"

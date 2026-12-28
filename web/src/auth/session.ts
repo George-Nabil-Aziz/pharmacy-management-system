@@ -19,6 +19,8 @@ export interface Me {
   allBranches: boolean;
   branches: Branch[];
   mustChangePassword: boolean;
+  /** What the user has to do before anything else (BR-01-023). */
+  restriction?: 'PasswordChangeRequired' | 'MfaEnrollmentRequired' | null;
 }
 
 interface Session {

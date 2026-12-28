@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { apiFetch } from '../api/client';
 import { requiredText } from '../lib/fields';
+import { toWesternDigits } from '../lib/format';
 import { useApiForm } from '../lib/useApiForm';
 import { TextField } from './Field';
 import { FormDialog } from './FormDialog';
@@ -20,7 +21,7 @@ export interface GrantedOverride {
   by: string;
 }
 
-const schema = z.object({ email: requiredText, password: z.string().min(1, 'COMMON.REQUIRED') });
+const schema = z.object({ email: requiredText, password: z.string().min(1, 'COMMON.REQUIRED'), code: z.string().transform(toWesternDigits) });
 
 interface Props {
   branchId: string;
@@ -37,11 +38,11 @@ export function OverrideDialog({ branchId, title, required, onApproved, onClose,
   const { t } = useTranslation();
   const form = useApiForm(
     schema,
-    { email: '', password: '' },
+    { email: '', password: '', code: '' },
     async (v) => {
       const granted = await apiFetch<{ managerOverrideId: string; expiresAt: string; overridingUser: { fullName: string } }>(`/branches/${branchId}/auth/override`, {
         method: 'POST',
-        body: { overriderEmail: v.email, password: v.password, permission: required.permission, contextType: required.contextType, contextHash: required.contextHash },
+        body: { overriderEmail: v.email, password: v.password, code: v.code.trim() || undefined, permission: required.permission, contextType: required.contextType, contextHash: required.contextHash },
       });
       await onApproved({ overrideId: granted.managerOverrideId, expiresAt: granted.expiresAt, by: granted.overridingUser.fullName });
     },
@@ -52,6 +53,7 @@ export function OverrideDialog({ branchId, title, required, onApproved, onClose,
       {children}
       <TextField label={t('approval.email')} type="email" dir="ltr" autoComplete="off" data-autofocus {...form.field('email')} />
       <TextField label={t('approval.password')} type="password" dir="ltr" autoComplete="new-password" {...form.field('password')} />
+      <TextField label={t('approval.code')} hint={t('approval.codeHint')} dir="ltr" autoComplete="off" {...form.field('code')} />
     </FormDialog>
   );
 }

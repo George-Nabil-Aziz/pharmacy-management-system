@@ -391,3 +391,35 @@ public sealed class FinanceReportTests(TestPharmacy pharmacy) : IClassFixture<Te
         (await pharmacy.Owner.GetAsync("/api/v1/reports/branch-comparison?preset=Today")).Items().Should().HaveCount(2);
     }
 }
+
+/// <summary>Differences that a real stocktake posted (US-04-25) in the reports of Finance.</summary>
+public sealed class StocktakeReportTests(TestPharmacy pharmacy) : StocktakeTest(pharmacy)
+{
+    [Fact] // US-09-11-AC1, US-09-09-AC1, US-09-21-AC1, FR-09-029, FR-09-048, RC-04
+    public async Task A_posted_stocktake_is_a_loss_where_goods_are_missing_and_lowers_it_where_more_were_found()
+    {
+        var medicine = await MedicineAsync();
+        var (missing, more, right) = (await Pharmacy.BatchAsync(medicine, 10, Today.AddYears(1), 12.5m), await Pharmacy.BatchAsync(medicine, 10, Today.AddYears(2), 4), await Pharmacy.BatchAsync(medicine, 10, Today.AddYears(3), 7));
+        var stocktake = await StartedAsync(medicine);
+        Ok(await CountAsync(stocktake.Id, missing, 7));
+        Ok(await CountAsync(stocktake.Id, more, 12));
+        Ok(await CountAsync(stocktake.Id, right, 10));
+        Ok(await SubmitAsync(stocktake.Id));
+        (await Pharmacy.Owner.ReportAsync("inventory/losses?preset=Today")).Items().Should().BeEmpty("nothing is posted before the approval");
+        var before = (await Pharmacy.Owner.ReportAsync("inventory/valuation"))["totals"].GetProperty("value").GetDecimal();
+        Ok(await ApproveAsync(stocktake.Id));
+
+        var losses = await Pharmacy.Owner.ReportAsync("inventory/losses?preset=Today&sort=-costValue");
+        losses.Items().Select(r => (r.GetProperty("type").GetString(), r.GetProperty("quantity").GetInt32(), r.GetProperty("costValue").GetDecimal())).Should().Equal(("StocktakeVariance", 3, 37.5m), ("StocktakeVariance", -2, -8m));
+        losses.Items().Select(r => r.GetProperty("loss")).Should().OnlyContain(l => l.GetProperty("documentType").GetString() == "Stocktake" && l.GetProperty("documentId").GetGuid() == stocktake.Id
+            && l.GetProperty("documentNumber").GetString() == stocktake["number"].GetString());
+        losses["totals"].Numbers("quantity", "costValue").Should().Equal(1, 29.5m);
+        losses["totals"].GetProperty("types").EnumerateArray().Single(x => x.GetProperty("type").GetString() == "StocktakeVariance").Numbers("quantity", "costValue").Should().Equal(1, 29.5m);
+
+        var changes = (await Pharmacy.Owner.ReportAsync("inventory/roll-forward?preset=Today")).Items().ToDictionary(r => r.GetProperty("line").GetString()!, r => r.Numbers("quantity", "value"));
+        changes["StocktakeVariance"].Should().Equal(-1, -29.5m);
+        changes["Closing"][1].Should().Be(before - 29.5m).And.Be((await Pharmacy.Owner.ReportAsync("inventory/valuation"))["totals"].GetProperty("value").GetDecimal());
+        var summary = (await Pharmacy.Owner.ReportAsync("operating-summary?preset=Today")).Items().ToDictionary(r => r.GetProperty("line").GetString()!, r => r.GetProperty("amount").GetDecimal());
+        (summary["stocktakeVarianceValue"], summary["writeOffLoss"], summary["contributionAfterExpenses"]).Should().Be((-29.5m, 0m, -29.5m));
+    }
+}

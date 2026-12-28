@@ -47,6 +47,14 @@ public static class StockLedger
         return new LockedStock(await s.QueryAsync(SelectStock + " AND b.id = ANY(@ids)", MapStock, parameters));
     }
 
+    /// <summary>The same lock for batches of every branch, for a recall. The result is not for posting: a document belongs to one branch.</summary>
+    internal static async Task<LockedStock> LockEverywhereAsync(DbSession s, Guid organizationId, Guid[] batchIds)
+    {
+        (string, object?)[] parameters = [("o", organizationId), ("ids", batchIds)];
+        await s.ExecuteAsync("SELECT 1 FROM inventory.batch_balances WHERE organization_id = @o AND batch_id = ANY(@ids) ORDER BY batch_id FOR UPDATE", parameters);
+        return new LockedStock(await s.QueryAsync(SelectEverywhere + " AND b.id = ANY(@ids)", MapStock, parameters));
+    }
+
     /// <summary>
     /// Writes the movements of one document, the new balances and the derived status of the batches. When one movement is
     /// refused nothing is written, and the caller must return the error so that its transaction rolls back.
@@ -127,11 +135,13 @@ public static class StockLedger
             """, ("at", context.At.UtcDateTime), ("o", context.OrganizationId), ("ids", batchIds));
 
     /// <summary>Batches of the branch @b with their balances.</summary>
-    internal const string SelectStock = """
+    internal const string SelectStock = SelectEverywhere + " AND b.branch_id = @b";
+
+    private const string SelectEverywhere = """
         SELECT b.id, b.medicine_id, b.batch_number, b.expiry_date, b.unit_cost, b.selling_price_override, b.quarantined_at IS NOT NULL AS quarantined, b.created_at,
             l.on_hand, l.reserved, l.last_movement_sequence
         FROM inventory.batches b JOIN inventory.batch_balances l ON l.batch_id = b.id
-        WHERE b.organization_id = @o AND b.branch_id = @b
+        WHERE b.organization_id = @o
         """;
 
     internal static BatchStock MapStock(NpgsqlDataReader r) => new(
