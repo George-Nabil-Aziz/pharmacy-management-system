@@ -26,6 +26,8 @@
   "medicines": "Medicines",
   "referenceData": "Medicine lists",
   "suppliers": "Suppliers",
+  "supplierPayments": "Supplier payments",
+  "supplierAging": "Owed to suppliers",
   "patients": "Patients",
   "cashSessions": "Cash sessions",
   "prescriptions": "Prescriptions",

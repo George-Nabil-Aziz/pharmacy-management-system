@@ -16,6 +16,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { ReasonDialog } from '../../ui/ReasonDialog';
 import { Facts, Section } from '../../ui/Section';
+import { Account } from './Account';
 import { Contacts } from './Contacts';
 import { REASON, SUPPLIERS, type Supplier } from './suppliers';
 
@@ -95,6 +96,7 @@ function SupplierView({ supplier: s, onReload, onSaved }: { supplier: Supplier; 
           ]}
         />
       </Section>
+      {seesCredit && <Account supplier={s} />}
       <Contacts supplier={s} canManage={canManage} onReload={onReload} />
       {changing && (
         <ReasonDialog

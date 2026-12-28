@@ -1,7 +1,11 @@
+using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Pharmacy.Modules.Identity.Domain;
+using Pharmacy.Modules.Identity.Infrastructure;
 using static Pharmacy.IntegrationTests.CashDrawer;
 using static Pharmacy.IntegrationTests.PayablesData;
 
@@ -296,6 +300,47 @@ public sealed class SupplierPaymentTests(TestPharmacy pharmacy) : IClassFixture<
         {
             await FluentActions.Awaiting(() => pharmacy.ExecuteAsync(sql, ("p", payment.Id))).Should().ThrowAsync<PostgresException>(sql);
         }
+    }
+
+    [Fact] // SPEC-05 §17: not even when everything is logged and the payment fails
+    public async Task Bank_references_and_cheque_numbers_are_not_logged()
+    {
+        await using var host = pharmacy.Factory.WithWebHostBuilder(b => b.UseSetting("Serilog:MinimumLevel", "Verbose"));
+        using var client = host.CreateClient();
+        var session = await pharmacy.ScalarAsync<Guid>("SELECT id FROM identity.sessions WHERE user_id = @u LIMIT 1", ("u", Accountant.Id));
+        var token = host.Services.GetRequiredService<TokenService>().CreateAccessToken(Accountant.Id, pharmacy.OrganizationId, session);
+        async Task<int> PayAsync(object body)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, Payments) { Content = JsonContent.Create(body) };
+            request.Headers.Authorization = new("Bearer", token);
+            request.Headers.Add("Idempotency-Key", NewKey());
+            return (int)(await client.SendAsync(request)).StatusCode;
+        }
+
+        var transfer = new { supplierId = Supplier, paymentDate = Today.Iso(), method = "BankTransfer", amount = 10, bankReference = "REF-778899" };
+        var cheque = new { supplierId = Supplier, paymentDate = Today.Iso(), method = "Cheque", amount = 10, chequeNumber = "CHQ-665544", chequeBankName = "National Bank", chequeDueDate = Today.Iso() };
+        var (console, log) = (Console.Out, new StringWriter());
+        Console.SetOut(TextWriter.Synchronized(log));
+        try
+        {
+            (await PayAsync(transfer), await PayAsync(cheque)).Should().Be((201, 201));
+            await pharmacy.DuringAsync("procurement.supplier_payments", Faults.Error, async () => (await PayAsync(transfer), await PayAsync(cheque)).Should().Be((500, 500)));
+        }
+        finally
+        {
+            Console.SetOut(console);
+        }
+
+        log.ToString().Should().Contain("injected fault").And.NotContain("REF-778899").And.NotContain("CHQ-665544");
+    }
+
+    [Fact] // FR-05-006
+    public async Task An_inactive_supplier_is_still_paid()
+    {
+        var invoice = await InvoiceAsync(100);
+        Ok(await pharmacy.Owner.PostAsync($"/api/v1/suppliers/{Supplier}/deactivate", new { reason = "No longer delivers" }));
+        await PaidAsync(100, (invoice, 100));
+        (await pharmacy.SupplierInvoiceStateAsync(invoice)).Status.Should().Be("Paid");
     }
 
     [Fact] // SPEC-05 §10.1

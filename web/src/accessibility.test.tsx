@@ -19,6 +19,7 @@ const PERMISSIONS = ['catalog.medicines.import',
   'settings.organization.manage', 'notifications.read', 'audit.logs.read', 'procurement.suppliers.read', 'procurement.suppliers.manage', 'patients.profiles.read', 'patients.profiles.manage',
   'prescriptions.prescriptions.read', 'prescriptions.prescriptions.create', 'sales.cash-sessions.open-close', 'sales.cash-sessions.manage',
   'inventory.stock.read', 'inventory.batches.read', 'inventory.batches.update-metadata', 'inventory.movements.read', 'inventory.reorder-settings.manage', 'inventory.reconciliation.read', 'reports.inventory.read', 'reports.export',
+  'procurement.supplier-ledger.read', 'procurement.supplier-ledger.manage', 'procurement.supplier-payments.create', 'procurement.supplier-payments.reverse',
 ];
 
 /** WCAG 2.2 A and AA. Contrast needs a real layout, which jsdom does not have; contrast.test.ts calculates it. */
@@ -53,6 +54,18 @@ function stubData() {
   api.on(`GET ${stock}/batches/x1`, () => ({ body: batch, etag: '"1"' }));
   api.on(`GET ${stock}/low-stock`, all([{ medicine: m, sellable: 0, minQuantity: 50, maxQuantity: 90, suggestedQuantity: 90, suggestedPacks: 5, lowStockSince: null }]));
   api.on(`GET ${stock}/reorder-settings`, all([{ medicine: m, minQuantity: 50, maxQuantity: 90, isActive: true, updatedAt: '2026-12-24T10:00:00Z', updatedBy: 'u2', etag: '"1"' }]));
+  const supplier = { id: 's1', code: 'SUP-1', nameEn: 'Ibnsina', nameAr: 'ابن سينا', status: 'Active', paymentTermsDays: 30, contacts: [] };
+  const payment = {
+    id: 'p1', number: 'CAI01-SPY-2026-000001', status: 'Recorded', supplier, paymentDate: '2026-12-24', method: 'Cash', amount: 600, allocatedAmount: 100, unallocatedAmount: 500, recordedAt: '2026-12-24T10:00:00Z', recordedByName: 'Mona',
+    allocations: [{ id: 'a1', supplierInvoiceId: 'i1', invoiceNumber: 'CAI01-SINV-2026-000001', supplierInvoiceNumber: 'A-1', dueDate: '2026-12-01', amount: 100 }],
+  };
+  const aging = { supplier, openingBalance: 0, notDue: 5, days1To30: 0, days31To60: 0, days61To90: 0, over90: 0, unappliedCredits: 0, balance: 5, overdue: 0 };
+  api.on('GET /suppliers/s1', () => ({ body: supplier, etag: '"1"' }));
+  api.on('GET /suppliers/s1/ledger', () => ({ body: { openingBalance: 0, totalDebit: 0, totalCredit: 5, closingBalance: 5, hasEntries: true, nextCursor: null, items: [{ id: 'e1', businessDate: '2026-12-24', type: 'Invoice', branchId: 'b1', branchName: 'Main', documentId: 'i1', number: 'A-1', debit: 0, credit: 5, balance: 5 }] } }));
+  api.on('GET /branches/b1/supplier-payments', all([payment]));
+  api.on('GET /branches/b1/supplier-payments/p1', () => ({ body: payment }));
+  api.on('GET /branches/b1/suppliers/s1/open-invoices', () => ({ body: { items: [{ id: 'i1', number: 'CAI01-SINV-2026-000001', supplierInvoiceNumber: 'A-1', dueDate: '2026-12-01', isOverdue: true, outstandingAmount: 5, proposedAmount: 0 }], totalOutstanding: 5, balance: 5, unallocatedPayments: 0 } }));
+  api.on('GET /branches/b1/supplier-aging', () => ({ body: { items: [aging], totals: { ...aging, supplier: null }, page: 1, pageSize: 25, totalCount: 1, meta: { report: 'supplier-aging', businessDate: '2026-12-24', asOf: '2026-12-24', currency: 'EGP', dataAsOf: '2026-12-24T10:00:00Z' } } }));
   api.on('GET /inventory/reconciliation-runs', all([{ id: 'r1', businessDate: '2026-12-24', runAt: '2026-12-24T10:00:00Z', requestedBy: null, batchesChecked: 1, openFindings: 1, newFindings: 1 }]));
   api.on('GET /inventory/reconciliation-runs/r1/findings', all([{ id: 'f1', branchId: 'b1', batchId: 'x1', batchNumber: 'AB1', checkCode: 'ON_HAND_SUM', expectedValue: '40', actualValue: '41', firstDetectedAt: '2026-12-24T10:00:00Z', resolvedAt: null }]));
 }
@@ -62,6 +75,7 @@ const PAGES = [
   '/', '/settings/account', '/notifications', '/audit', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
   '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles',
   '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
+  '/suppliers/s1', '/b/b1/procurement/supplier-payments', '/b/b1/procurement/supplier-payments/new?supplierId=s1', '/b/b1/procurement/supplier-payments/p1', '/b/b1/reports/supplier-aging',
 ];
 
 describe.each(['ar', 'en'] as const)('accessibility in %s (US-10-23, FR-10-051, NFR-G-08)', (language) => {
@@ -69,7 +83,7 @@ describe.each(['ar', 'en'] as const)('accessibility in %s (US-10-23, FR-10-051, 
     stubData();
     openAs(path, { permissions: PERMISSIONS } satisfies Partial<Me>, language);
     await screen.findByRole('heading', { level: 1 });
-    if (path.includes('/stock')) await screen.findByRole('table');
+    if (path.includes('/stock') || path.includes('supplier-') || path === '/suppliers/s1') await screen.findByRole('table');
     await waitFor(() => expect(document.documentElement).toHaveAttribute('lang', language));
 
     expect(await violations()).toEqual([]);
