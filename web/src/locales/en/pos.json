@@ -94,7 +94,11 @@
     "change": "Change",
     "back": "Back to the cart",
     "complete": "Complete the sale",
-    "notPayable": "The amounts are being calculated. If this takes long, go back to the cart."
+    "blocked": {
+      "calculating": "The amounts are being calculated. If this takes long, go back to the cart.",
+      "failed": "The total could not be calculated, so the sale cannot be completed yet. What you typed here is kept.",
+      "cart": "Something in the cart must be settled first. Before you go back to the cart, write down the reference of a card that was already charged."
+    }
   },
   "cardCharged": "The sale was not recorded. If the card was charged, reverse the card transaction on the terminal, unless you complete this sale now with the same reference.",
   "pending": {
