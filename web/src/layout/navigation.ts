@@ -52,5 +52,6 @@ export const NAVIGATION: NavigationItem[] = [
   { path: '/settings/organization/settings', label: 'organizationSettings', permission: 'settings.organization.manage', group: 'administration' },
   { path: '/settings/branches/:branchId', label: 'branch', permission: 'org.branches.read', group: 'administration' },
   { path: '/settings/branches/:branchId/settings', label: 'branchSettings', permission: 'settings.branch.manage', group: 'administration' },
+  { path: '/settings/notification-rules', label: 'notificationRules', permission: 'notifications.rules.manage', group: 'administration' },
   { path: '/audit', label: 'audit', permission: 'audit.logs.read', group: 'administration' },
 ];

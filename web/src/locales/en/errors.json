@@ -393,5 +393,8 @@
   "EXPORTS.EXPIRED": "The time of this file is over and it was deleted. Ask for it again.",
   "EXPORTS.TOO_MANY": "Three of your files are still being made. Wait until one of them is ready.",
   "EXPORTS.PERMISSION_REVOKED": "You no longer have permission for this file.",
-  "EXPORTS.GENERATION_FAILED": "The file could not be made after three attempts. Ask for it again, or tell the system administrator."
+  "EXPORTS.GENERATION_FAILED": "The file could not be made after three attempts. Ask for it again, or tell the system administrator.",
+  "NOTIFICATIONS.UNKNOWN_TYPE": "There is no such kind of notification.",
+  "NOTIFICATIONS.INVALID_RECIPIENT": "One of the chosen roles or people cannot receive this notification. Reload the page and choose again.",
+  "NOTIFICATIONS.MANDATORY_TYPE": "This notification cannot be switched off, and the owner must receive it."
 }

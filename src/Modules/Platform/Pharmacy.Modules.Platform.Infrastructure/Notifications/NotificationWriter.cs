@@ -33,6 +33,12 @@ public sealed partial class NotificationWriter(IUserDirectory users, TimeProvide
         }
 
         var s = DbSession.Join(e.Transaction, cancellationToken);
+        var rule = await NotificationRules.EffectiveAsync(s, e.OrganizationId, e.BranchId, route);
+        if (rule is { Enabled: false })
+        {
+            return; // before the keys below, so that the next event is told as soon as the rule is on again
+        }
+
         var now = clock.GetUtcNow();
         // A time in the future comes from a clock that was wrong then, and must not silence the notification until that moment. Less than an
         // hour is another request at the same time or a small correction of the clock.
@@ -53,10 +59,10 @@ public sealed partial class NotificationWriter(IUserDirectory users, TimeProvide
             return; // this event was told before (FR-10-027)
         }
 
-        // A custom role has no place in the lists of roles, so its holders get what its permissions are about (US-01-09).
+        // Whatever a rule says, nobody gets what they may not open (BR-10-008).
         var recipients = (await users.ListAsync(e.OrganizationId, e.Transaction, cancellationToken))
-            .Where(u => u.IsActive && u.Permissions.Contains("notifications.read") && u.Permissions.Contains(permission) && (e.BranchId is null || u.HasBranch(e.BranchId.Value))
-                && (route.IsPersonal ? u.Id == e.RecipientUserId : u.Roles.Overlaps(route.Roles) || u.CustomRolePermissions.Contains(permission))
+            .Where(u => u.IsActive && u.Permissions.Contains(NotificationRules.ReadPermission) && u.Permissions.Contains(permission) && (e.BranchId is null || u.HasBranch(e.BranchId.Value))
+                && (route.IsPersonal ? u.Id == e.RecipientUserId : NotificationRules.IsRecipient(route, rule, u, permission))
                 && e.ExceptUserIds?.Contains(u.Id) != true)
             .Select(u => u.Id).ToArray();
         if (recipients.Length == 0)

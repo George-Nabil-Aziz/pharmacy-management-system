@@ -54,5 +54,6 @@
   "cashDifferences": "Cash differences",
   "stockValue": "Stock value",
   "expiringStock": "Expiring stock",
-  "myFiles": "My files"
+  "myFiles": "My files",
+  "notificationRules": "Who receives notifications"
 }

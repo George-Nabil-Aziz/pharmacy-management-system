@@ -13,7 +13,10 @@ namespace Pharmacy.BuildingBlocks.Web;
 public static class ServerTexts
 {
     private static readonly FrozenDictionary<string, FrozenDictionary<string, string>> Files =
-        new[] { "ar.errors", "en.errors", "ar.auditEvents", "en.auditEvents" }.ToFrozenDictionary(n => n, Read);
+        new[] { "ar.errors", "en.errors", "ar.auditEvents", "en.auditEvents" }.ToFrozenDictionary(n => n, n => Read(n));
+
+    /// <summary>Notifications have a title and a body each, so their file has two levels.</summary>
+    private static readonly FrozenDictionary<string, JsonElement> Notifications = new[] { "ar", "en" }.ToFrozenDictionary(l => l, l => Read<JsonElement>($"{l}.notifications"));
 
     /// <summary><c>ar</c> or <c>en</c> from <c>Accept-Language</c>; Arabic when it asks for neither.</summary>
     public static string Language(HttpContext context)
@@ -41,9 +44,15 @@ public static class ServerTexts
     /// <summary>The name of an audit event (SPEC-10 §8.3); the code itself when it has none.</summary>
     public static string AuditEvent(string language, string code) => Files[$"{language}.auditEvents"].GetValueOrDefault(code, code);
 
-    private static FrozenDictionary<string, string> Read(string name)
+    /// <summary>The name of a type of notifications (SPEC-10 §8.2).</summary>
+    /// <param name="key">As in <c>notifications:{key}.title</c>.</param>
+    public static string NotificationTitle(string language, string key) => Notifications[language].GetProperty(key).GetProperty("title").GetString()!;
+
+    private static FrozenDictionary<string, string> Read(string name) => Read<Dictionary<string, string>>(name).ToFrozenDictionary(StringComparer.Ordinal);
+
+    private static T Read<T>(string name)
     {
         using var stream = typeof(ServerTexts).Assembly.GetManifestResourceStream($"{name}.json")!;
-        return JsonSerializer.Deserialize<Dictionary<string, string>>(stream)!.ToFrozenDictionary(StringComparer.Ordinal);
+        return JsonSerializer.Deserialize<T>(stream)!;
     }
 }

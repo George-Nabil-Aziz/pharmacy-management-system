@@ -54,5 +54,6 @@
   "cashDifferences": "فروق الخزينة",
   "stockValue": "قيمة المخزون",
   "expiringStock": "مخزون قارب الانتهاء",
-  "myFiles": "ملفاتي"
+  "myFiles": "ملفاتي",
+  "notificationRules": "من يستلم الإشعارات"
 }

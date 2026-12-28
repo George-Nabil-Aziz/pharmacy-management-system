@@ -27,6 +27,7 @@ public static class PlatformModule
         services.AddSingleton<AuditSearch>();
         services.AddSingleton<UserPreferences>();
         services.AddSingleton<NotificationCenter>();
+        services.AddSingleton<NotificationRules>();
         services.AddSingleton<IDomainEventSubscriber<NotificationRequested>, NotificationWriter>();
         services.AddSingleton<IBackgroundJob, NotificationPurgeJob>();
         services.AddSingleton(new AuditExportLimit());
@@ -42,6 +43,7 @@ public static class PlatformModule
     {
         PlatformEndpoints.Map(app);
         ExportEndpoints.Map(app);
+        NotificationRuleEndpoints.Map(app);
         return app;
     }
 }

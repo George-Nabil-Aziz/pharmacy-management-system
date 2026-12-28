@@ -109,6 +109,7 @@ MVP stories stay as written, also where a decision takes one criterion out of th
 | US-04-07-AC2, US-04-26-AC2 | D-17 | No stock transfers, so nothing is in transit |
 | US-06-01-AC5, US-06-02-AC4 | [RELEASE-PLAN.md](RELEASE-PLAN.md) §2: P2 is Future; both criteria are marked P2 | No alternatives at the point of sale, and barcodes are read without the batch of GS1 data |
 | US-10-10-AC1, only the types `TRANSFER_REQUESTED`, `TRANSFER_DISPATCHED`, `TRANSFER_RECEIVED` and `OCR_EXTRACTION_READY` of FR-10-027 | D-17; [RELEASE-PLAN.md](RELEASE-PLAN.md) §6: OCR (US-08-20) is Future | There are no stock transfers and there is no text recognition, so nothing could raise them. The other types are built and tested |
+| US-10-11-AC1, only the values `DailyDigest` and `Email` of FR-10-028 | [RELEASE-PLAN.md](RELEASE-PLAN.md) §6: US-10-15 (digest and e-mail) is Future | Both values are refused until something acts on them. Everything else of the rules is built and tested |
 | US-08-06-AC2 | D-06 (named by the amended criterion) | There is no link that could expire: every download needs a valid access token |
 
 <!-- END:CRITERIA -->

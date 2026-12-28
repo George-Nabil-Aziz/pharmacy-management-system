@@ -198,6 +198,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         ("/exports/", "id", "id FROM platform.file_exports"),
         ("/chain/verifications/", "id", "id FROM platform.audit_chain_verifications"),
         ("/notifications/", "id", "id FROM platform.notifications"),
+        ("/notification-rules/", "type", "'LOW_STOCK'"),
         ("/settings/", "key", "'NearExpiryThresholdDays'"), // the same key for everyone; the branch of the route is what counts
     ];
 
@@ -273,7 +274,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         }
 
         string Fill(Func<string, string> value) => RouteParameter().Replace(path, m => m.Groups[1].Value == "branchId" ? branch.ToString() : value(m.Groups[1].Value));
-        return (Fill(name => values[name]), Fill(name => name switch { "key" => values[name], "code" => "4006381333948", _ => Guid.NewGuid().ToString() }));
+        return (Fill(name => values[name]), Fill(name => name switch { "key" or "type" => values[name], "code" => "4006381333948", _ => Guid.NewGuid().ToString() }));
     }
 
     /* US-02-01-AC3, US-02-06-AC8, US-03-01-AC7, US-03-07-AC4, US-10-04-AC6, US-10-09-AC4, US-10-10-AC4, US-10-13-AC4 (TS-02-003, TS-02-036, TS-03-007, TS-03-053, TS-10-025,
@@ -285,7 +286,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
     {
         var before = await two.ChecksumsAsync();
         var wrong = new List<string>();
-        foreach (var endpoint in Endpoints().Where(e => RouteParameter().Matches(Path(e)).Any(m => m.Groups[1].Value is not ("branchId" or "key"))))
+        foreach (var endpoint in Endpoints().Where(e => RouteParameter().Matches(Path(e)).Any(m => m.Groups[1].Value is not ("branchId" or "key" or "type"))))
         {
             var (method, name) = (Method(endpoint), $"{Method(endpoint)} {Path(endpoint)}");
             var (theirs, nobodys) = await AddressesAsync(Path(endpoint), two.OutsiderBranch);
@@ -313,7 +314,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
             """, ("o", Pharmacy.OrganizationId), ("u", two.Outsider.Id))).Should().Be(0);
     }
 
-    [Fact] // US-02-10-AC2, US-03-08-AC4, US-10-17-AC4, US-10-19-AC4, US-09-01-AC7, US-09-10-AC4, US-09-18-AC4, TS-02-054, TS-03-057, TS-10-089, TS-10-097
+    [Fact] // US-02-10-AC2, US-03-08-AC4, US-10-11-AC4, US-10-17-AC4, US-10-19-AC4, US-09-01-AC7, US-09-10-AC4, US-09-18-AC4, TS-02-054, TS-03-057, TS-10-089, TS-10-097
     public async Task A_branch_of_another_pharmacy_does_not_exist()
     {
         var wrong = new List<string>();

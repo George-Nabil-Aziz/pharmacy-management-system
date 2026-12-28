@@ -10,12 +10,18 @@ public sealed record NotificationRoute(string Type, string Key, string Severity,
 
     public bool IsPersonal => Roles.Count == 0;
 
+    /// <summary>A rule can neither switch it off nor leave the owners out (BR-10-012).</summary>
+    public bool IsMandatory { get; init; }
+
+    /// <summary>False for what belongs to the whole organization: a branch cannot have a rule of its own for it.</summary>
+    public bool HasBranch { get; init; } = true;
+
     public bool Accepts(string permission) => permission == Permission || OtherPermissions.Contains(permission);
 }
 
 /// <summary>
-/// Who receives which notification (SPEC-10 §8.2). The defaults live in code; a table of rules is added when they become
-/// editable (US-10-11). Types of later releases are added together with their feature.
+/// Who receives which notification (SPEC-10 §8.2), as long as the organization or a branch has no rule of its own (US-10-11).
+/// Types of later releases are added together with their feature.
 /// </summary>
 public static class NotificationRoutes
 {
@@ -30,7 +36,7 @@ public static class NotificationRoutes
         new("ATTACHMENT_INFECTED", "attachmentInfected", "Critical", "prescriptions.prescriptions.read", [], ["prescriptionNumber"]),
         new("RETURN_PENDING_APPROVAL", "returnPendingApproval", "Warning", "sales.returns.approve", ["MANAGER", "OWNER"], ["userName", "invoiceNumber", "amount"]),
         new("RETURN_REJECTED", "returnRejected", "Warning", "sales.returns.create", [], ["invoiceNumber", "amount", "reason"]),
-        new("RECONCILIATION_DRIFT_DETECTED", "reconciliationDriftDetected", "Critical", "inventory.stock.read", ["OWNER", "MANAGER"], ["batchCount", "businessDate"]),
+        new("RECONCILIATION_DRIFT_DETECTED", "reconciliationDriftDetected", "Critical", "inventory.stock.read", ["OWNER", "MANAGER"], ["batchCount", "businessDate"]) { IsMandatory = true },
         new("PO_PENDING_APPROVAL", "orderPendingApproval", "Warning", "procurement.purchase-orders.approve", ["MANAGER", "OWNER"], ["userName", "supplierName", "orderNumber", "amount"]),
         new("PO_APPROVED", "orderApproved", "Information", "procurement.purchase-orders.read", [], ["orderNumber", "amount"]),
         new("PO_REJECTED", "orderRejected", "Warning", "procurement.purchase-orders.read", [], ["orderNumber", "amount", "reason"]),
@@ -39,8 +45,8 @@ public static class NotificationRoutes
         new("PO_RECEIVED", "orderReceived", "Information", "procurement.purchase-orders.read", ["MANAGER", "ACCOUNTANT"], ["orderNumber", "receiptNumber", "supplierName"]),
         new("ADJUSTMENT_PENDING_APPROVAL", "adjustmentPendingApproval", "Warning", "inventory.adjustments.approve", ["MANAGER", "OWNER"], ["userName", "documentKind", "documentNumber"]) { OtherPermissions = ["inventory.write-offs.approve", "inventory.stocktakes.approve"] },
         new("PAYABLES_DRIFT_DETECTED", "payablesDriftDetected", "Critical", "procurement.supplier-ledger.read", ["OWNER", "MANAGER", "ACCOUNTANT"], ["supplierCount", "businessDate"]),
-        new("AUDIT_CHAIN_INTEGRITY_FAILURE", "auditChainFailure", "Critical", "audit.chain.verify", ["OWNER"], ["sequence"]),
-        new("EXPORT_READY", "exportReady", "Information", "notifications.read", [], ["exportKind", "fileName"]),
-        new("EXPORT_FAILED", "exportFailed", "Warning", "notifications.read", [], ["exportKind"]),
+        new("AUDIT_CHAIN_INTEGRITY_FAILURE", "auditChainFailure", "Critical", "audit.chain.verify", ["OWNER"], ["sequence"]) { IsMandatory = true, HasBranch = false },
+        new("EXPORT_READY", "exportReady", "Information", "notifications.read", [], ["exportKind", "fileName"]) { HasBranch = false },
+        new("EXPORT_FAILED", "exportFailed", "Warning", "notifications.read", [], ["exportKind"]) { HasBranch = false },
     }.ToDictionary(r => r.Type, StringComparer.Ordinal);
 }
