@@ -106,7 +106,27 @@
     "signOutEverywhere": "Sign out everywhere",
     "signOutHelp": "You will be signed out of every device, including this one."
   },
-  "rolesPage": { "title": "Roles and permissions", "help": "The built-in roles are fixed and cannot be changed." },
+  "rolesPage": {
+    "title": "Roles and permissions",
+    "help": "The built-in roles are fixed. To change one, copy it and edit the copy.",
+    "builtIn": "Built-in roles",
+    "custom": "Roles of this pharmacy",
+    "add": "Add a role",
+    "edit": "Edit role",
+    "editHelp": "A change applies at once to everybody who has this role.",
+    "clone": "Copy role",
+    "cloneHelp": "The copy starts with the same permissions, and you can then change it.",
+    "delete": "Delete role",
+    "deleteHelp": "The role {{name}} will be deleted. This is only possible while no user has it.",
+    "deleted": "The role was deleted.",
+    "users": "Users with this role",
+    "nameAr": "Name in Arabic",
+    "nameEn": "Name in English",
+    "description": "Description",
+    "discount": "Highest discount without approval (%)",
+    "discountHint": "Only matters with the permission to give or approve discounts. Empty means 0.",
+    "notYours": "You do not have this permission yourself, so you cannot give it."
+  },
   "modules": {
     "identity": "Users",
     "org": "Organization and branches",

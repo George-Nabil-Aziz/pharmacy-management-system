@@ -133,7 +133,7 @@ public sealed class SaleCompletion(
         var amounts = priced.Value!.Amounts;
         if (amounts.Total != input.ExpectedTotal)
         {
-            var limit = DiscountLimits.For(actor.Roles, sale.DiscountLimits);
+            var limit = DiscountLimits.For(actor.Roles, sale.DiscountLimits, actor.CustomRoleDiscountPercent);
             return Refuse(SalesErrors.PriceMismatch(Quote.Of(priced.Value, limit, input.CartId, amounts.DiscountPercent > limit && input.OverrideId is null, [], [])));
         }
 

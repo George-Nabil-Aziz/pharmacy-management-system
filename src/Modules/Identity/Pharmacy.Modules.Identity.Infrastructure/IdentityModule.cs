@@ -44,6 +44,7 @@ public static class IdentityModule
         services.AddSingleton(new RequestLimitOptions(configuration.GetValue("RateLimits:RequestsPerUserPerMinute", 300)));
         services.AddSingleton<IBackgroundJob>(sp => new SignInCleanupJob(sp.GetRequiredService<Db>(), sp.GetRequiredService<TimeProvider>(),
             TimeSpan.FromDays(configuration.GetValue("Identity:LoginAttemptRetentionDays", 180))));
+        services.AddSingleton<CustomRoles>();
         services.AddSingleton<UserCreation>();
         services.AddSingleton<UserDirectory>();
         services.AddSingleton<UserAssignments>();

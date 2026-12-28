@@ -125,7 +125,7 @@ Every authenticated user may, without any permission: call `/auth/me`, read and 
 
 System roles are seeded per organization at provisioning and are read-only (BR-01-012). The matrix below is what the system grants. The product owner decided its disputed points on 2026-12-24, 2026-12-25 and 2026-12-28 (OD-01-10). `OWNER` always holds every organization permission of the catalog, including permissions added in later releases; the platform-only permissions (`org.platform-organizations.*`) are never granted to an organization role.
 
-The matrix is code (`SystemRoles`), not data: a release changes the permissions of a system role for every organization at once. There is no `role_permissions` table until custom roles are built (US-01-09). Where another specification lists default grants and differs, this matrix is what applies; grants that a specification asks for and this matrix lacks are listed for the owner in [SDD-GAPS.md](../roadmap/SDD-GAPS.md).
+The matrix is code (`SystemRoles`), not data: a release changes the permissions of a system role for every organization at once. Only custom roles have rows in `identity.role_permissions` (US-01-09). Where another specification lists default grants and differs, this matrix is what applies; grants that a specification asks for and this matrix lacks are listed for the owner in [SDD-GAPS.md](../roadmap/SDD-GAPS.md).
 
 | Role | Default permissions |
 |---|---|
@@ -212,7 +212,7 @@ The matrix is code (`SystemRoles`), not data: a release changes the permissions 
 | BR-01-006 | Access token lifetime is 15 minutes; refresh token lifetime is 14 days sliding and 30 days absolute per family. | ADR-005 |
 | BR-01-007 | Every organization has at least one `Active` user holding `OWNER`. | Analysis |
 | BR-01-008 | A user cannot change their own roles, branch assignments, organization-wide scope, or status. | Analysis |
-| BR-01-009 | An actor can only grant permissions (through role definition or role assignment) that the actor already holds. Exception (owner decision 2026-12-24): `MANAGER` may assign `PHARMACIST` and `CASHIER`, although they hold permissions that `MANAGER` lacks. When roles are replaced, only the added roles are checked. | Analysis |
+| BR-01-009 | An actor can only grant permissions (through role definition or role assignment) that the actor already holds. Exception (owner decision 2026-12-24): `MANAGER` may assign `PHARMACIST` and `CASHIER`, although they hold permissions that `MANAGER` lacks. When roles are replaced, only the added roles are checked. A custom role is changed, copied or deleted only by somebody who holds everything in it, before and after the change, and a temporary password is set only for somebody whose roles the actor could give (US-01-09, 2026-12-28). | Analysis |
 | BR-01-010 | Only an Owner can assign the `OWNER` role or the organization-wide scope flag; holders of `OWNER` always have organization-wide scope. | §5.1 |
 | BR-01-011 | A user without organization-wide scope has ≥1 branch assignment and exactly one default branch among them. | §5.3 |
 | BR-01-012 | System roles are read-only; customization is done by cloning into a custom role. | §5.1 |
@@ -261,7 +261,7 @@ Conventions of DOCUMENTATION-CONVENTIONS §6 apply (UUIDv7 `Id`, `OrganizationId
 | `identity.users` | `User` | One `email` column, already normalized (unique on the platform). `status`, `locked_until`, `must_change_password`, `security_stamp`, `all_branches` (organization-wide scope), `phone_number`, `preferred_language`, `deactivated_at/by`, `deactivation_reason`, `last_login_at`. ETag: a hash of the row without `last_login_at` and `password_hash` (amended 2026-12-28, before: `xmin`), so a sign-in of the edited user is no conflict; every change of the user, the roles, the branches and the status is one. No `EmailVerifiedAt`, `MfaEnabled` |
 | `identity.password_history` | `UserPasswordHistory` | Replaced password hashes; the last 5 passwords are the current one and the 4 newest rows |
 | `identity.login_locks` | Failed-attempt counter and `locked_until` | Keyed by the SHA-256 of the e-mail, so an unknown e-mail locks exactly like a real account. `SignInCleanupJob` deletes a row whose lock is over when it counts no failure, or when all attempts of the address are older than `Identity:LoginAttemptRetentionDays` |
-| `identity.roles`, `identity.user_roles` | `Role`, `UserRole` | System roles only (`system_code`); permissions come from code |
+| `identity.roles`, `identity.user_roles`, `identity.role_permissions` | `Role`, `UserRole`, `RolePermission` | The permissions of system roles (`system_code`) come from code; only custom roles have rows in `role_permissions`. Custom roles also have `description`, `cloned_from_role_id` and `max_discount_percent` (US-01-09). ETag: `xmin` |
 | `identity.user_branches` | `UserBranchAssignment` | Partial unique index: one default branch per user |
 | `identity.sessions` | `UserSession` | The session is the token family. The device label is derived from the user agent when read; the restriction is derived from `must_change_password` |
 | `identity.refresh_tokens` | `RefreshToken` | `token_hash`, `issued_at`, `rotated_at`; expiry is computed from `issued_at` (14 days) and the start of the session (30 days) |
@@ -306,7 +306,7 @@ The SPEC-10 codes are used; the names `identity.*` proposed in earlier versions 
 | `IDENTITY.SESSION_REVOKED` | A session ended by the user or an administrator, or all sessions (reason and count) |
 | `IDENTITY.REFRESH_TOKEN_REUSE_DETECTED` | CS-12 |
 | `IDENTITY.OVERRIDE_GRANTED`, `IDENTITY.OVERRIDE_DENIED`, `IDENTITY.OVERRIDE_CONSUMED` | Manager override; the denial holds the reason that the caller does not see |
-| `IDENTITY.ROLE_PERMISSIONS_CHANGED` | Custom role created, changed or deleted (with US-01-09) |
+| `IDENTITY.ROLE_PERMISSIONS_CHANGED` | Custom role created, changed or deleted: names, discount limit and permissions before and after (US-01-09) |
 
 The events of MFA and of organization sign-up get their codes with US-01-18, US-01-19 and US-01-01.
 
@@ -346,6 +346,7 @@ Issuer and audience are both `pharmacy` in the first release; the audiences `org
 | VR-01-010 | `preferredLanguage` | `ar` or `en` | `IDENTITY.LANGUAGE_INVALID` |
 | VR-01-011 | Role `nameEn`, `nameAr` | Required; 2–60 characters; unique per organization (case-insensitive for `nameEn`) | `IDENTITY.ROLE_NAME_INVALID`, `IDENTITY.ROLE_NAME_EXISTS` (409) |
 | VR-01-012 | Role `permissions` | ≥1 entry; every code exists in the catalog; no duplicates | `IDENTITY.ROLE_PERMISSIONS_REQUIRED`, `IDENTITY.UNKNOWN_PERMISSION` |
+| VR-01-012a | Role `maxDiscountPercent` | 0–100, at most 2 decimals; missing means 0 | `IDENTITY.ROLE_DISCOUNT_INVALID` |
 | VR-01-013 | User `roleIds` | ≥1 entry; every role exists in the caller's organization | `IDENTITY.ROLES_REQUIRED`, `IDENTITY.ROLE_NOT_FOUND` (404) |
 | VR-01-014 | User `branches` | When not organization-wide: ≥1 entry; each branch known, `Active` and listed once; exactly one `isDefault = true` | `IDENTITY.BRANCH_ASSIGNMENT_REQUIRED`, `ORG.BRANCH_NOT_FOUND` (404, unknown branch), `IDENTITY.BRANCH_INVALID` (inactive or repeated), `IDENTITY.DEFAULT_BRANCH_INVALID` |
 | VR-01-015 | Deactivation `reason` | Required; 3–500 characters | `IDENTITY.REASON_REQUIRED` |
@@ -367,7 +368,7 @@ All validation failures return 400 Problem Details with `code = COMMON.VALIDATIO
 
 Base path `/api/v1`. Anonymous endpoints are marked "Anonymous". "Authenticated" means any authenticated organization user without a specific permission.
 
-Not built in the first release: `/auth/signup*` and `/platform/auth/*` (D-01), `/auth/login/mfa`, `/auth/mfa/*` and `/users/{userId}/mfa` (D-10), and `POST /roles`, `POST /roles/{roleId}/clone` (US-01-09, V1). `PUT` and `DELETE /roles/{roleId}` exist and refuse every system role with 409. The optional `Idempotency-Key` of the user endpoints is not read: the unique e-mail prevents a second user.
+Not built in the first release: `/auth/signup*` and `/platform/auth/*` (D-01), `/auth/login/mfa`, `/auth/mfa/*` and `/users/{userId}/mfa` (D-10). The body of a role is `nameEn`, `nameAr`, `description`, `permissions` and `maxDiscountPercent`; a copy takes the last two from its source. `PUT` and `DELETE /roles/{roleId}` need `If-Match` and refuse every system role with 409. The optional `Idempotency-Key` of the user endpoints is not read: the unique e-mail prevents a second user.
 
 | Method | Path | Purpose | Permission | Idempotency |
 |---|---|---|---|---|
@@ -591,7 +592,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 | OD-01-01 | Grace window for concurrent refresh with the same token (multi-tab race) | No server grace; frontend single-flight refresh with cross-tab lock |
 | OD-01-02 | Login identifier for staff without email (username or Egyptian mobile number) and email change flow | v1: email required; email change = deactivate + re-invite |
 | OD-01-03 | One person working for several organizations with the same email | v1: not supported (BR-01-001) |
-| OD-01-04 | Storage of per-role discount limit for BR-G-32 | **Resolved 2026-11-10:** organization setting `RoleDiscountLimits` (role code → max discount %) defined by SPEC-06 and stored in the SPEC-10 settings registry; no column on `Role`. |
+| OD-01-04 | Storage of per-role discount limit for BR-G-32 | **Resolved 2026-11-10:** organization setting `RoleDiscountLimits` (role code → max discount %) defined by SPEC-06 and stored in the SPEC-10 settings registry; no column on `Role`. **Amended 2026-12-28 (US-01-09):** custom roles have their own limit in `max_discount_percent`, default 0. |
 | OD-01-05 | Final override-eligible permission set; PIN-based quick override as alternative to password | `sales.discounts.override`, `sales.sales.void`, `sales.returns.approve`, `patients.allergy-alerts.acknowledge` (BR-07-011); password only |
 | OD-01-06 | NFR-G-07 anonymous endpoint list must be extended with `/auth/signup`, `/auth/signup/verify`, `/auth/login/mfa`, `/auth/invitations/validate\|accept`, `/platform/auth/login\|refresh` | **Resolved 2026-12-24:** NFR-G-07 amended with `/auth/logout` and `/auth/invitations/validate\|accept`; the others are added with their feature. |
 | OD-01-07 | Email-existence disclosure via 409 on invite/signup versus an enumeration-safe asynchronous flow | v1: 409 with rate limiting |

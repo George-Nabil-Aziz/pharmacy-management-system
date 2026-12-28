@@ -30,7 +30,7 @@ Controls that run today, and where they differ from the design below. Controls t
 | Lockout | 5 failures → 15 minutes, per e-mail address, also for unknown addresses. Stops new sign-ins and approvals; open sessions go on | §3.2 |
 | Rate limits | Login, forgot password, token redemption, refresh (30 a minute per address), manager override, patient search, 10 imports or exports of stock files and 60 previews or imports of medicines an hour per user, and 300 requests a minute per user over all endpoints. In memory of the one process | §3.2, §5.2 |
 | Passwords | 12,000 blocked passwords from a public collection (file with source and licence in the Identity module); weaker hashes are renewed at sign-in | §3.2 |
-| Permissions | Defined in code for the six system roles (SPEC-01 §5.3). Every endpoint declares a policy; one without a policy is denied to everybody, and a test checks every endpoint against every role and against a foreign branch | §4.1 |
+| Permissions | Defined in code for the six system roles (SPEC-01 §5.3); custom roles are stored and never contain a permission that their author does not hold (US-01-09). Every endpoint declares a policy; one without a policy is denied to everybody, and a test checks every endpoint against every role and against a foreign branch | §4.1 |
 | Organization isolation | `organization_id` from the signed-in user in every query and composite foreign key. No RLS and no global filter for plain SQL | §4.2 (D-02, D-03) |
 | Database role | One role that owns the schema | §4.2 |
 | Manager override | One-time, bound to organization, branch, requester, permission and a SHA-256 hash of the operation (for a discount: the cart). Issue, denial and use are audited (`IDENTITY.OVERRIDE_*`, SPEC-10 §8.3) | §3.7 |

@@ -1,6 +1,5 @@
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
-using Pharmacy.Modules.Identity.Domain;
 using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Identity.Infrastructure;
@@ -12,7 +11,7 @@ namespace Pharmacy.Modules.Identity.Infrastructure;
 /// </summary>
 public sealed class ActorLoader(Db db, IBranchDirectory branches) : IActorLoader
 {
-    private sealed record UserRow(Guid OrganizationId, string FullName, bool AllBranches, bool MustChangePassword, string[] Roles, Guid[] BranchIds, Guid? DefaultBranchId);
+    private sealed record UserRow(Guid OrganizationId, string FullName, bool AllBranches, bool MustChangePassword, RoleAccess Access, Guid[] BranchIds, Guid? DefaultBranchId);
 
     public async Task<Actor?> LoadAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken)
     {
@@ -33,12 +32,13 @@ public sealed class ActorLoader(Db db, IBranchDirectory branches) : IActorLoader
             user.OrganizationId,
             sessionId,
             user.FullName,
-            user.Roles.ToHashSet(StringComparer.Ordinal),
-            user.Roles.SelectMany(SystemRoles.PermissionsOf).ToHashSet(StringComparer.Ordinal),
+            user.Access.Roles,
+            user.Access.Permissions,
             user.AllBranches,
             [.. scope.Select(b => new ActorBranch(b.Id, b.Code, b.Name, b.TimeZone, b.Id == defaultId))],
             user.MustChangePassword)
         {
+            CustomRoleDiscountPercent = user.Access.CustomDiscountPercent,
             OrganizationBranchIds = all.Select(b => b.Id).ToHashSet(),
         };
     }
@@ -46,15 +46,14 @@ public sealed class ActorLoader(Db db, IBranchDirectory branches) : IActorLoader
     private async Task<UserRow?> FindUserAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken)
     {
         await using var s = await db.OpenAsync(cancellationToken);
-        return await s.FirstAsync("""
+        return await s.FirstAsync($"""
             SELECT u.organization_id, u.full_name, u.all_branches, u.must_change_password,
-                   ARRAY(SELECT r.system_code::text FROM identity.user_roles ur JOIN identity.roles r ON r.id = ur.role_id
-                         WHERE ur.user_id = u.id AND r.system_code IS NOT NULL) AS roles,
+                   {RoleAccess.Columns},
                    ARRAY(SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id) AS branch_ids,
                    (SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id AND b.is_default) AS default_branch
             FROM identity.users u JOIN identity.sessions s ON s.user_id = u.id
             WHERE u.id = @u AND s.id = @s AND s.revoked_at IS NULL AND u.status IN ('Active', 'Locked')
-            """, r => new UserRow(r.GetGuid(0), r.GetString(1), r.GetBoolean(2), r.GetBoolean(3), r.GetFieldValue<string[]>(4), r.GetFieldValue<Guid[]>(5), r.IsDBNull(6) ? null : r.GetGuid(6)),
+            """, r => new UserRow(r.GetGuid(0), r.GetString(1), r.GetBoolean(2), r.GetBoolean(3), RoleAccess.Read(r), r.Get<Guid[]>("branch_ids")!, r.Get<Guid?>("default_branch")),
             ("u", userId), ("s", sessionId));
     }
 }

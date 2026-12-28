@@ -116,6 +116,7 @@ public sealed class PricingCalculatorTests
         DiscountLimits.For(["CASHIER", "PHARMACIST"], limits).Should().Be(10);
         DiscountLimits.For(["CUSTOM"], limits).Should().Be(0);
         DiscountLimits.For([], limits).Should().Be(0);
+        DiscountLimits.For(["CASHIER"], limits, customRolePercent: 7).Should().Be(7); // US-01-09
     }
 
     [Fact] // US-06-07: the POS computes the same hash

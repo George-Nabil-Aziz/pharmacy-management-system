@@ -25,9 +25,9 @@ public sealed class ManagerOverrides(Db db, ISettingsReader settings, TimeProvid
 {
     private static readonly Error Denied = new("IDENTITY.OVERRIDE_DENIED", "The approval was refused.", ErrorKind.Forbidden);
 
-    private sealed record Approver(bool AllBranches, string[] Roles, bool InBranch);
+    private sealed record Approver(bool AllBranches, RoleAccess Access, bool InBranch);
 
-    private sealed record Usable(Guid ApprovedBy, DateTime ExpiresAt, string? Reason, string[] ApproverRoles);
+    private sealed record Usable(Guid ApprovedBy, DateTime ExpiresAt, string? Reason, RoleAccess Access);
 
     public async Task<Result<OverrideGrant>> GrantAsync(Actor actor, Guid branchId, OverrideRequest request, string? ip, string? userAgent, CancellationToken cancellationToken)
     {
@@ -74,15 +74,13 @@ public sealed class ManagerOverrides(Db db, ISettingsReader settings, TimeProvid
     {
         ArgumentNullException.ThrowIfNull(use);
         var s = DbSession.Join(transaction, cancellationToken);
-        var found = await s.FirstAsync("""
-            SELECT m.approved_by_user_id, m.expires_at, m.reason,
-                   ARRAY(SELECT r.system_code::text FROM identity.user_roles ur JOIN identity.roles r ON r.id = ur.role_id
-                         WHERE ur.user_id = m.approved_by_user_id AND r.system_code IS NOT NULL) AS roles
-            FROM identity.manager_overrides m
+        var found = await s.FirstAsync($"""
+            SELECT m.approved_by_user_id, m.expires_at, m.reason, {RoleAccess.Columns}
+            FROM identity.manager_overrides m JOIN identity.users u ON u.id = m.approved_by_user_id
             WHERE m.id = @id AND m.organization_id = @o AND m.branch_id = @b AND m.requested_by_user_id = @by AND m.permission_code = @permission
               AND m.context_type = @type AND m.context_hash = @hash AND m.consumed_at IS NULL
             FOR UPDATE OF m
-            """, r => new Usable(r.GetGuid(0), r.GetDateTime(1), r.Get<string>("reason"), r.Get<string[]>("roles")!),
+            """, r => new Usable(r.GetGuid(0), r.GetDateTime(1), r.Get<string>("reason"), RoleAccess.Read(r)),
             ("id", use.OverrideId), ("o", use.OrganizationId), ("b", use.BranchId), ("by", use.RequestedByUserId), ("permission", use.Permission),
             ("type", use.ContextType), ("hash", use.ContextHash.ToLowerInvariant()));
 
@@ -97,7 +95,7 @@ public sealed class ManagerOverrides(Db db, ISettingsReader settings, TimeProvid
             ("now", now), ("type", use.DocumentType), ("doc", use.DocumentId), ("id", use.OverrideId));
         await AuditWriter.WriteAsync(s.Connection, s.Transaction!, new AuditEntry(use.OrganizationId, use.BranchId, use.RequestedByUserId, "IDENTITY.OVERRIDE_CONSUMED", "ManagerOverride", use.OverrideId,
             null, JsonSerializer.Serialize(new { approvedBy = found.ApprovedBy, use.Permission, use.DocumentType, use.DocumentId }, JsonSerializerOptions.Web), use.CorrelationId), cancellationToken);
-        return new ApprovedOverride(found.ApprovedBy, found.ApproverRoles, found.Reason);
+        return new ApprovedOverride(found.ApprovedBy, found.Access.SystemRoleCodes, found.Reason) { ApproverCustomDiscountPercent = found.Access.CustomDiscountPercent };
     }
 
     /// <summary>Why a person with the right password still cannot approve, or null when they can.</summary>
@@ -118,14 +116,13 @@ public sealed class ManagerOverrides(Db db, ISettingsReader settings, TimeProvid
 
     private static async Task<string?> AccessRefusalAsync(DbSession s, Guid branchId, Guid approverId, string permission)
     {
-        var access = await s.FirstAsync("""
-            SELECT u.all_branches,
-                   ARRAY(SELECT r.system_code::text FROM identity.user_roles ur JOIN identity.roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.system_code IS NOT NULL),
-                   EXISTS (SELECT 1 FROM identity.user_branches b WHERE b.user_id = u.id AND b.branch_id = @b)
+        var approver = await s.FirstAsync($"""
+            SELECT u.all_branches, {RoleAccess.Columns},
+                   EXISTS (SELECT 1 FROM identity.user_branches b WHERE b.user_id = u.id AND b.branch_id = @b) AS in_branch
             FROM identity.users u WHERE u.id = @u AND u.status = 'Active'
-            """, r => new Approver(r.GetBoolean(0), r.GetFieldValue<string[]>(1), r.GetBoolean(2)), ("u", approverId), ("b", branchId));
-        return access is null ? "NotAllowedToSignIn"
-            : !access.Roles.Any(r => SystemRoles.PermissionsOf(r).Contains(permission)) ? "PermissionMissing"
-            : !access.AllBranches && !access.InBranch ? "BranchMissing" : null;
+            """, r => new Approver(r.GetBoolean(0), RoleAccess.Read(r), r.Get<bool>("in_branch")), ("u", approverId), ("b", branchId));
+        return approver is null ? "NotAllowedToSignIn"
+            : !approver.Access.Permissions.Contains(permission) ? "PermissionMissing"
+            : !approver.AllBranches && !approver.InBranch ? "BranchMissing" : null;
     }
 }

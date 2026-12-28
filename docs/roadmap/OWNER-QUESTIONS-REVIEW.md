@@ -26,7 +26,6 @@ All defects that this review had listed here were corrected on 2026-12-28, each 
 | Browser that stores nothing (private window, storage blocked) | A return or cash movement whose answer was lost can be repeated safely only while the page is open |
 | Sale paid with several cards | The refund is divided over the cards in the order of the payments. To let the staff choose the card, refunds need a new column |
 | Drafts of found stock with a selling price, saved before 2026-12-28 | The permission of whoever typed the price was not checked, and is not checked later |
-| Selling price in opening balances and their import | Needs no price permission. No role can use this today; decide it together with custom roles (US-01-09) |
 | Address that was tried 1 to 4 times with a wrong password | Its counter stays until the attempts are deleted, 180 days by default |
 | Alerts after a clock that was ahead by less than an hour | A repeated alert can stay silent for up to 25 hours |
 | Credit limit of a supplier | Goods received and not invoiced yet, and orders that wait for approval, do not count. Several orders together can exceed the limit |

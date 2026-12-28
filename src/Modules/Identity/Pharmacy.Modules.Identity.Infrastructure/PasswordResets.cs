@@ -81,6 +81,11 @@ public sealed class PasswordResets(Db db, TimeProvider clock, string publicUrl)
                 return Result<string?>.Failure(found.Error ?? UserAccess.InvalidTransition);
             }
 
+            if (mode == "temporaryPassword" && UserAccess.CheckTakeover(actor, found.Value) is { } refused)
+            {
+                return Result<string?>.Failure(refused);
+            }
+
             var account = (await Credentials.FindForUpdateAsync(s, found.Value.Email))!;
             await Sessions.RevokeAllAsync(s, userId, "PasswordReset", now);
             if (mode == "email")

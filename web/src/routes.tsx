@@ -15,6 +15,8 @@ const UsersPage = lazyPage(() => import('./pages/users/UsersPage'), 'UsersPage')
 const NewUserPage = lazyPage(() => import('./pages/users/NewUserPage'), 'NewUserPage');
 const UserPage = lazyPage(() => import('./pages/users/UserPage'), 'UserPage');
 const RolesPage = lazyPage(() => import('./pages/users/RolesPage'), 'RolesPage');
+const NewRolePage = lazyPage(() => import('./pages/users/RoleFormPage'), 'NewRolePage');
+const EditRolePage = lazyPage(() => import('./pages/users/RoleFormPage'), 'EditRolePage');
 const AccountPage = lazyPage(() => import('./pages/account/AccountPage'), 'AccountPage');
 const OrganizationPage = lazyPage(() => import('./pages/organization/OrganizationPage'), 'OrganizationPage');
 const BranchPage = lazyPage(() => import('./pages/organization/BranchPage'), 'BranchPage');
@@ -176,6 +178,8 @@ export const routes: RouteObject[] = [
               only('identity.users.create', '/settings/users/new', <NewUserPage />),
               only('identity.users.read', '/settings/users/:userId', <UserPage />),
               only('identity.roles.read', '/settings/roles', <RolesPage />),
+              only('identity.roles.manage', '/settings/roles/new', <NewRolePage />),
+              only('identity.roles.manage', '/settings/roles/:roleId/edit', <EditRolePage />),
               only('org.organization.read', '/settings/organization', <OrganizationPage />),
               only('settings.organization.manage', '/settings/organization/settings', <OrganizationSettingsPage />),
               only('org.branches.read', '/settings/branches/:branchId', <BranchPage />),

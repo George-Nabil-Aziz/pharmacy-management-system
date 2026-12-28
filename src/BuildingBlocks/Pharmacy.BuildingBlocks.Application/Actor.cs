@@ -4,6 +4,7 @@ namespace Pharmacy.BuildingBlocks.Application;
 /// The signed-in user of the current request with everything needed for authorization, loaded from the database on
 /// every request (never from the client or the token), so a change applies to the next call (FR-01-025).
 /// </summary>
+/// <param name="Roles">Codes of the system roles. Custom roles have no code: what they allow is in <paramref name="Permissions"/>.</param>
 public sealed record Actor(
     Guid UserId,
     Guid OrganizationId,
@@ -18,6 +19,9 @@ public sealed record Actor(
 {
     /// <summary>All branches of the organization, used to tell an unknown branch (404) from an unassigned one (403).</summary>
     public IReadOnlySet<Guid> OrganizationBranchIds { get; init; } = new HashSet<Guid>();
+
+    /// <summary>The highest discount limit of the user's custom roles (US-01-09); the limits of system roles are a setting.</summary>
+    public decimal CustomRoleDiscountPercent { get; init; }
 
     public bool IsOwner => Roles.Contains("OWNER");
 

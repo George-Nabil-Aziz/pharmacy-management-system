@@ -8,9 +8,24 @@ import type { Page } from '../../ui/DataTable';
 
 export interface Role {
   id: string;
+  /** Null for a custom role. */
   systemCode: string | null;
   nameEn: string;
   nameAr: string;
+}
+
+/** A role with what it allows. */
+export interface RoleDetail extends Role {
+  description: string | null;
+  permissions: string[];
+  userCount: number;
+  /** Null for a built-in role, whose limit is a setting. */
+  maxDiscountPercent: number | null;
+}
+
+export interface PermissionGroup {
+  module: string;
+  permissions: { code: string; nameEn: string; nameAr: string; descriptionEn: string; descriptionAr: string }[];
 }
 
 export interface BranchAssignment {
@@ -36,11 +51,21 @@ export interface User {
 }
 
 export const USERS = ['org', 'users'];
+export const ROLES = ['org', 'roles'];
 export const OWNER = 'OWNER';
 
 export function useRoles(enabled = true) {
-  return useQuery({ queryKey: ['org', 'roles'], queryFn: () => apiFetch<Role[]>('/roles'), enabled });
+  return useQuery({ queryKey: ROLES, queryFn: () => apiFetch<Role[]>('/roles'), enabled });
 }
+
+/** Every permission, by part of the program. */
+export function usePermissionGroups() {
+  return useQuery({ queryKey: ['org', 'permissions'], queryFn: () => apiFetch<PermissionGroup[]>('/permissions') });
+}
+
+const roleName = z.string().trim().min(2, 'IDENTITY.ROLE_NAME_INVALID').max(60, 'IDENTITY.ROLE_NAME_INVALID');
+
+export const roleNames = { nameAr: roleName, nameEn: roleName };
 
 /** The users to choose from in a filter; undefined for someone who may not see users. */
 export function useUserList(): User[] | undefined {
