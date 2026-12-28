@@ -20,6 +20,7 @@ test('a manager pays an expense from the own drawer, keeps the receipt, takes it
   // Without an open session the drawer cannot pay.
   await journey.menu('expenses').click();
   await journey.link('expenses:new').click();
+  await expect(page.getByRole('heading', { level: 1, name: journey.t('expenses:new') })).toBeVisible(); // the list has a filter with the same label as the category
   await journey.field('expenses:category').selectOption(journey.language === 'ar' ? nameAr : nameEn);
   await page.getByLabel(journey.t('expenses:amountInput', { currency: 'EGP' })).fill('125.50');
   await journey.field('expenses:source').selectOption('CashDrawer');

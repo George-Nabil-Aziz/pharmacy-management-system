@@ -130,7 +130,9 @@ test('an owner starts with the figures of today and has the file of a long perio
   await journey.menu('operatingSummary').click();
   await journey.field('reports:periodLabel').selectOption('Today');
   const summary = page.getByRole('table', { name: journey.t('reports:operating.title') });
-  expect(read((await cells(summary.getByRole('row').filter({ hasText: journey.t('reports:operating.lines.netSales') }).first()))[1])).toBe(day.netSales);
+  const netSales = summary.getByRole('row').filter({ hasText: journey.t('reports:operating.lines.netSales') }).first();
+  await expect(netSales).toBeVisible();
+  expect(read((await cells(netSales))[1])).toBe(day.netSales);
 
   await journey.menu('dailySales').click();
   await journey.field('reports:periodLabel').selectOption('Custom');

@@ -268,6 +268,7 @@ Every open decision has a default that the documentation and stories already fol
 | **2026-12-28** | **Figures on the dashboard are those of the reports:** the tile of expiring stock contains quarantined batches because the report does. The cash of open sessions leaves out the own session of the reader, otherwise a manager with an open drawer would know what to count. Without any permission for a tile the answer is 403 | US-09-20, FR-09-046, SPEC-06 §11 |
 | **2026-12-28** | **Changes of the stock value have a line for rounding.** RC-04 asks for an exact sum, but a batch is rounded as a whole and its movements one by one: three units of 0.3333 are 1.00, and sold one by one 0.99. The line shows the difference instead of hiding it | US-09-09, RC-04, SAC-09-08 |
 | **2026-12-28** | **Reports of several branches** show the branches of the user, and need `reports.organization.read`, which only OWNER holds. The supplier aging of all branches still needs the scope of all of them, because it adds up everything (BR-02-015). Stocktake differences are read from movements of the type `StocktakeVariance`, which come with US-04-23 | US-09-21, BR-09-014 |
+| **2026-12-29** | **A background file of several branches closes when its requester loses one of them.** The export stores the branches of the request; a file that is made later has only those, also when the user has more by then. The same rule as for the file of the audit log | US-09-19, US-09-21, BR-09-014 |
 
 ## 3. Global open decisions
 

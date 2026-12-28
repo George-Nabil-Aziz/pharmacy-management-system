@@ -14,8 +14,8 @@ namespace Pharmacy.Modules.Finance.Infrastructure.Reports;
 /// <param name="Format"><c>csv</c>.</param>
 public sealed record ReportExportRequest(string? ReportType, Guid? BranchId, Dictionary<string, string>? Parameters, string? Format);
 
-/// <summary>What is stored with the export.</summary>
-internal sealed record StoredReport(string ReportType, Dictionary<string, string> Parameters);
+/// <summary>What is stored with the export: also which branches the requester could see, because a file without a branch holds the figures of all of them.</summary>
+internal sealed record StoredReport(string ReportType, Dictionary<string, string> Parameters, bool AllBranches, Guid[] Branches);
 
 /// <summary>Files of reports that are too large to be made while the user waits (US-09-19).</summary>
 public sealed class ReportExports(Db db, FileExports exports, IEnumerable<IReport> reports)
@@ -55,10 +55,11 @@ public sealed class ReportExports(Db db, FileExports exports, IEnumerable<IRepor
 
         return await db.TransactAsync(async s =>
         {
-            var export = await exports.RequestAsync(s, actor, ReportFile.KindName, request.BranchId, new StoredReport(report.Info.Path, parameters));
+            var stored = new StoredReport(report.Info.Path, parameters, actor.AllBranches, [.. actor.Branches.Select(b => b.Id)]);
+            var export = await exports.RequestAsync(s, actor, ReportFile.KindName, request.BranchId, stored);
             if (export.IsSuccess)
             {
-                await ReportFile.AuditAsync(s, actor, export.Value!.Id, request.BranchId, new StoredReport(report.Info.Path, parameters), null, export.Value.Status);
+                await ReportFile.AuditAsync(s, actor, export.Value!.Id, request.BranchId, stored, null, export.Value.Status);
             }
 
             return export;
@@ -79,13 +80,28 @@ public sealed class ReportFile(IEnumerable<IReport> reports) : IFileExportKind
     public Error? Check(Actor actor, FileExport export)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        return actor.Can(ReportAccess.Export) && Find(export) is { } report ? report.Info.Check(actor, export.BranchId) : ReportErrors.Denied;
+        if (!actor.Can(ReportAccess.Export) || Find(export) is not { } report)
+        {
+            return ReportErrors.Denied;
+        }
+
+        var stored = export.Read<StoredReport>();
+        var stillInScope = export.BranchId is not null || actor.AllBranches || (!stored.AllBranches && stored.Branches.All(actor.HasBranch));
+        return report.Info.Check(actor, export.BranchId) ?? (stillInScope ? null : ReportErrors.BranchDenied);
     }
 
     public async Task<Result<ExportedFile>> WriteAsync(Actor actor, FileExport export, Stream output, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(export);
-        var parameters = export.Read<StoredReport>().Parameters;
+        var stored = export.Read<StoredReport>();
+        var parameters = stored.Parameters;
+        if (export.BranchId is null && !stored.AllBranches)
+        {
+            // Not more than at the request, when the user got more branches since: Check only knows those.
+            actor = actor with { AllBranches = false, Branches = [.. actor.Branches.Where(b => stored.Branches.Contains(b.Id))] };
+        }
+
         var loaded = await Find(export)!.LoadAsync(new ReportCall(actor, export.BranchId, parameters, ReportMode.Background), cancellationToken);
         if (!loaded.IsSuccess)
         {

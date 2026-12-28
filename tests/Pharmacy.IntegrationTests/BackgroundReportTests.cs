@@ -114,6 +114,37 @@ public sealed class BackgroundReportTests(TestPharmacy pharmacy) : IClassFixture
         (await pharmacy.ScalarAsync<string>("SELECT failure_code FROM platform.file_exports WHERE id = @id", ("id", waiting.Id))).Should().Be("EXPORTS.PERMISSION_REVOKED");
     }
 
+    [Theory] // US-09-19-AC3, BR-09-014: a file of several branches holds what its requester could see then
+    [InlineData("operating-summary")]
+    [InlineData("branch-comparison")]
+    public async Task A_branch_that_was_taken_away_also_closes_the_finished_file(string report)
+    {
+        var owner = await pharmacy.UserAsync(SystemRoles.Owner, allBranches: true);
+        Task ScopeAsync(bool all, Guid branch) => pharmacy.ExecuteAsync("UPDATE identity.users SET all_branches = @all WHERE id = @u; DELETE FROM identity.user_branches WHERE user_id = @u; INSERT INTO identity.user_branches (organization_id, user_id, branch_id, is_default) VALUES (@o, @u, @b, true)",
+            ("all", all), ("b", branch), ("u", owner.Id), ("o", pharmacy.OrganizationId));
+        Task<ApiResponse> AskAsync() => owner.PostAsync(Exports, new { reportType = report, parameters = new { preset = "Today" }, format = "csv" });
+        async Task ClosedAsync(Guid export)
+        {
+            (await owner.GetAsync($"/api/v1/exports/{export}")).Code.Should().Be("IDENTITY.BRANCH_ACCESS_DENIED");
+            (await owner.GetAsync($"/api/v1/exports/{export}/file")).Code.Should().Be("IDENTITY.BRANCH_ACCESS_DENIED");
+            (await owner.GetAsync("/api/v1/exports"))["items"].EnumerateArray().Should().NotContain(e => e.GetProperty("id").GetGuid() == export);
+        }
+
+        var (all, _) = await DownloadAsync(owner, await AskAsync());
+        await ScopeAsync(false, pharmacy.BranchId);
+        await ClosedAsync(all.Id);
+
+        var (own, _) = await DownloadAsync(owner, await AskAsync());
+        await ScopeAsync(false, pharmacy.OtherBranchId);
+        await ClosedAsync(own.Id);
+
+        // More rights than at the request: the file has only the branch that was asked for.
+        var asked = await AskAsync();
+        await ScopeAsync(true, pharmacy.BranchId);
+        var (_, lines) = await DownloadAsync(owner, asked);
+        if (report == "branch-comparison") lines.Should().HaveCount(3, "headers, one branch and the total");
+    }
+
     [Fact] // FR-09-045
     public async Task A_fourth_unfinished_file_is_refused()
     {
