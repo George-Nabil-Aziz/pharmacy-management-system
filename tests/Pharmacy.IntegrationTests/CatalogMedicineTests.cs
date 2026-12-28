@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Catalog.Infrastructure.Medicines;
 using static Pharmacy.IntegrationTests.CatalogData;
@@ -142,6 +143,43 @@ public sealed class CatalogMedicineTests(TestPharmacy pharmacy) : IClassFixture<
         updated.Status.Should().Be(200);
         updated["manufacturerId"].GetGuid().Should().Be(manufacturer);
         (await pharmacy.Owner.DeleteAsync($"{Manufacturers}/{manufacturer}")).Code.Should().Be("CATALOG.REFERENCE_DATA_IN_USE");
+    }
+
+    [Theory] // FR-03-004, VR-03-004: the item is deleted after it was checked and before the medicine is stored
+    [InlineData("categoryId", "medicine_categories", false)]
+    [InlineData("manufacturerId", "manufacturers", false)]
+    [InlineData("manufacturerId", "manufacturers", true)]
+    [InlineData("ingredients[0].activeIngredientId", "active_ingredients", false)]
+    [InlineData("ingredients[0].activeIngredientId", "active_ingredients", true)]
+    public async Task Reference_data_deleted_at_the_moment_of_saving_is_refused(string field, string table, bool update)
+    {
+        var id = table switch
+        {
+            "medicine_categories" => await pharmacy.CategoryAsync(),
+            "active_ingredients" => await pharmacy.IngredientAsync(),
+            _ => (await pharmacy.Owner.PostAsync(CatalogData.Manufacturers, new { nameEn = CatalogData.Unique("Maker") })).Id,
+        };
+        var ingredients = new[] { new { activeIngredientId = id, strengthValue = 5, strengthUnit = "mg" } };
+        object changes = table switch { "medicine_categories" => new { categoryId = id }, "active_ingredients" => new { ingredients }, _ => new { manufacturerId = id } };
+        var medicine = await pharmacy.MedicineAsync();
+        var request = await pharmacy.MedicineRequestAsync(changes);
+        Task<ApiResponse>? saving = null;
+
+        await pharmacy.Factory.Services.GetRequiredService<Db>().TransactAsync(async s =>
+        {
+            await s.ExecuteAsync($"DELETE FROM catalog.{table} WHERE id = @id", ("id", id));
+            saving = !update ? pharmacy.Owner.PostAsync(CatalogData.Medicines, request)
+                : table == "active_ingredients" ? pharmacy.Owner.PutAsync($"{CatalogData.Medicines}/{medicine.Id}/ingredients", ingredients, medicine.ETag)
+                : pharmacy.Owner.PutAsync($"{CatalogData.Medicines}/{medicine.Id}", medicine.UpdateRequest(changes), medicine.ETag);
+            for (var i = 0; i < 1000 && !await pharmacy.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock')"); i++)
+            {
+            }
+
+            return Result.Success();
+        });
+
+        var refused = await saving!;
+        refused.FieldError(field).Should().Be("CATALOG.REFERENCE_DATA_NOT_FOUND", refused.Text);
     }
 
     [Fact] // US-03-04-AC8, US-03-09-AC1, TS-03-028, TS-03-058

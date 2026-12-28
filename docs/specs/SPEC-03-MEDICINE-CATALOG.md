@@ -359,7 +359,7 @@ Field-level failures return 400 `COMMON.VALIDATION_FAILED` with per-field codes 
 | VR-03-001 | Medicine.TradeNameEn | Required after trim; 1–200 characters | `COMMON.REQUIRED`, `COMMON.MAX_LENGTH` |
 | VR-03-002 | Medicine.TradeNameAr, GenericName | ≤ 200 / ≤ 300 characters | `COMMON.MAX_LENGTH` |
 | VR-03-003 | Medicine.Code | 1–20 characters `[A-Z0-9-]` (input upper-cased); unique per organization | `CATALOG.CODE_INVALID`, 409 `CATALOG.CODE_DUPLICATE` |
-| VR-03-004 | CategoryId, ManufacturerId, DosageFormId, TaxCategoryId | Must exist in caller's organization and be active | `CATALOG.REFERENCE_DATA_NOT_FOUND`, `CATALOG.REFERENCE_DATA_INACTIVE` |
+| VR-03-004 | CategoryId, ManufacturerId, DosageFormId, TaxCategoryId | Must exist in caller's organization and be active, also when somebody deletes the item at the same moment | `CATALOG.REFERENCE_DATA_NOT_FOUND`, `CATALOG.REFERENCE_DATA_INACTIVE` |
 | VR-03-005 | Medicine.PackSize | Integer 1–10,000 | `COMMON.OUT_OF_RANGE` |
 | VR-03-006 | Medicine.BaseUnitNameEn / Ar | En required 1–30; Ar ≤ 30 | `COMMON.REQUIRED`, `COMMON.MAX_LENGTH` |
 | VR-03-007 | Medicine.PrescriptionClass, StorageCondition | Member of enum | `COMMON.INVALID_ENUM` |
