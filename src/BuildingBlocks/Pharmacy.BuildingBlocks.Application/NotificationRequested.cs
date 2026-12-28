@@ -34,6 +34,9 @@ public static class NotificationType
 
     /// <summary>Parameters: batchCount, businessDate.</summary>
     public const string ReconciliationDriftDetected = "RECONCILIATION_DRIFT_DETECTED";
+
+    /// <summary>Parameters: supplierCount, businessDate.</summary>
+    public const string PayablesDriftDetected = "PAYABLES_DRIFT_DETECTED";
 }
 
 /// <summary>

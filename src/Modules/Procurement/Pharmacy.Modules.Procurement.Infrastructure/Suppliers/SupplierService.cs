@@ -139,6 +139,9 @@ public sealed class SupplierService(Db db, TimeProvider clock)
         }, ct);
     }
 
+    internal static Task<bool> ExistsAsync(DbSession s, Guid organizationId, Guid supplierId)
+        => s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM procurement.suppliers WHERE organization_id = @o AND id = @id)", ("o", organizationId), ("id", supplierId));
+
     /// <summary>Locks the supplier row until the end of the transaction, so that changes of one supplier run one after the other.</summary>
     internal static Task<SupplierView?> LockAsync(DbSession s, Guid organizationId, Guid supplierId)
         => s.FirstAsync(Columns + " WHERE organization_id = @o AND id = @id FOR NO KEY UPDATE", Map, ("o", organizationId), ("id", supplierId));

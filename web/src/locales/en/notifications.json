@@ -45,6 +45,10 @@
     "title": "Stock balances do not match",
     "body": "Batches whose balance does not match their movements on {{businessDate}}: {{batchCount}}. Check them with the system administrator."
   },
+  "payablesDriftDetected": {
+    "title": "Supplier accounts do not match",
+    "body": "Suppliers whose invoices or payments do not match their account on {{businessDate}}: {{supplierCount}}. Check them with the system administrator."
+  },
   "cashSessionForceClosed": {
     "title": "Your cash session was closed",
     "body": "{{managerName}} closed your session on {{businessDate}}. Check the counted cash and the reason."

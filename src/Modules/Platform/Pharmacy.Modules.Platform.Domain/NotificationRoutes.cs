@@ -23,5 +23,6 @@ public static class NotificationRoutes
         new("RETURN_PENDING_APPROVAL", "returnPendingApproval", "Warning", "sales.returns.approve", ["MANAGER", "OWNER"], ["userName", "invoiceNumber", "amount"]),
         new("RETURN_REJECTED", "returnRejected", "Warning", "sales.returns.create", ["CASHIER", "PHARMACIST", "MANAGER", "OWNER"], ["invoiceNumber", "amount", "reason"]),
         new("RECONCILIATION_DRIFT_DETECTED", "reconciliationDriftDetected", "Critical", "inventory.stock.read", ["OWNER", "MANAGER"], ["batchCount", "businessDate"]),
+        new("PAYABLES_DRIFT_DETECTED", "payablesDriftDetected", "Critical", "procurement.supplier-ledger.read", ["OWNER", "MANAGER", "ACCOUNTANT"], ["supplierCount", "businessDate"]),
     }.ToDictionary(r => r.Type, StringComparer.Ordinal);
 }

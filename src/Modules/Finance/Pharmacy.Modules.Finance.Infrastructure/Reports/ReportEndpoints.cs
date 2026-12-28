@@ -28,6 +28,16 @@ public static class ReportEndpoints
         reports.MapGet("inventory/near-expiry", (Guid branchId, [AsParameters] ReportQuery query, int? days, HttpContext http, NearExpiryReport report, CancellationToken ct)
             => report.RunAsync(http, branchId, query, days, ct)).RequirePermission("reports.inventory.read");
 
+        // One report for two readers: those who pay the suppliers (SPEC-05 §10.1) and those who read the reports (SPEC-09 §10).
+        foreach (var (path, permission) in new[] { ("supplier-aging", "procurement.supplier-ledger.read"), ("reports/supplier-aging", "reports.finance.read") })
+        {
+            app.MapGet($"/api/v1/branches/{{branchId}}/{path}", (Guid branchId, [AsParameters] ReportQuery query, DateOnly? asOf, HttpContext http, SupplierAgingReport report, CancellationToken ct)
+                => report.RunAsync(http, branchId, query with { AsOf = asOf }, ct)).RequirePermission(permission);
+
+            app.MapGet($"/api/v1/{path}", ([AsParameters] ReportQuery query, DateOnly? asOf, HttpContext http, SupplierAgingReport report, CancellationToken ct)
+                => report.RunForAllBranchesAsync(http, permission, query with { AsOf = asOf }, ct)).RequirePermission("reports.organization.read");
+        }
+
         return app;
     }
 }

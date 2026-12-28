@@ -14,7 +14,8 @@ public static class FinanceModule
             .AddSingleton<ProfitReport>()
             .AddSingleton<CashReconciliationReport>()
             .AddSingleton<ValuationReport>()
-            .AddSingleton<NearExpiryReport>();
+            .AddSingleton<NearExpiryReport>()
+            .AddSingleton<SupplierAgingReport>();
 
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app) => app.MapReportEndpoints();
 }
