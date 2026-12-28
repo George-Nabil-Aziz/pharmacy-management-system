@@ -208,7 +208,8 @@ function ReturnForm({ branchId, saleId, sale, unconfirmed, refusal, onGiveUp }: 
   const q = ready ? quote.data : undefined;
   const total = Math.round((q?.refundTotal ?? 0) * 100);
   const suggested = suggestedInput(q?.refunds ?? []);
-  const refunds = refundsOf(total, refund ?? suggested);
+  const cards = q?.refundableCards ?? [];
+  const refunds = refundsOf(total, refund ?? suggested, cards);
   const needsApproval = (q?.approvalReasons.length ?? 0) > 0;
   /** The refund alone does not explain an approval when earlier returns count too. */
   const others = q && q.otherReturnsTotal > 0 && q.approvalReasons.includes('AmountAboveThreshold') ? formatMoney(q.otherReturnsTotal, format) : null;
@@ -365,7 +366,7 @@ function ReturnForm({ branchId, saleId, sale, unconfirmed, refusal, onGiveUp }: 
               </p>
             </Alert>
           ) : (
-            <RefundFields total={total} value={refund ?? suggested} checked={checked} onChange={setRefund} />
+            <RefundFields total={total} cards={cards} value={refund ?? suggested} checked={checked} onChange={setRefund} />
           )}
           <ErrorAlert error={failure} />
           <div className="flex flex-wrap gap-3">

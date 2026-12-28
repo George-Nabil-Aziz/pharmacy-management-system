@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '../../auth/session';
 import { api, openAs, stubApi } from '../../test/app';
-import { refundsOf, type InspectionItem, type Returnable, type ReturnQuote, type SalesReturn } from './returns';
+import { refundsOf, splitOverCards, type InspectionItem, type Returnable, type ReturnQuote, type SalesReturn } from './returns';
 
 stubApi();
 
@@ -32,7 +32,7 @@ let stored: SalesReturn;
 beforeEach(() => {
   localStorage.clear();
   vi.stubGlobal('print', vi.fn());
-  quote = { refundTotal: 50, otherReturnsTotal: 0, refunds: [{ method: 'Cash', amount: 50, cardLast4: null }], approvalReasons: [], requiredOverride: null };
+  quote = { refundTotal: 50, otherReturnsTotal: 0, refunds: [{ method: 'Cash', amount: 50, cardLast4: null }], refundableCards: [], approvalReasons: [], requiredOverride: null };
   stored = done;
   api.on('GET /branches/b1/cash-sessions/current', () => ({ body: { id: 'c1', userId: 'u1', userName: 'منى', status: 'Open', openedAt: '2026-12-24T08:00:00Z', openingBusinessDate: '2026-12-24', openingFloat: 0 } }));
   api.on(`GET ${SALE}/returnable`, () => ({ body: returnable }));
@@ -145,6 +145,25 @@ describe('a new return', () => {
     await userEvent.click(button('Complete the return'));
     expect(await screen.findByText('Enter the reference from the card terminal.')).toBeInTheDocument();
     expect(created()).toHaveLength(0);
+  });
+
+  // FR-06-050, US-06-23-AC3: a terminal gives back at most what the card paid
+  it('is refunded to each card that paid, with a reference for each', async () => {
+    quote = { ...quote, refunds: [{ method: 'Cash', amount: 10, cardLast4: null }, { method: 'Card', amount: 30, cardLast4: '1111' }, { method: 'Card', amount: 10, cardLast4: '2222' }], refundableCards: [{ amount: 30, cardLast4: '1111' }, { amount: 70, cardLast4: '2222' }] };
+    await start();
+    await userEvent.type(screen.getByLabelText('Reason of the return'), 'Changed mind');
+    expect(screen.getByLabelText(/refund of EGP.10\.00 to card 2 \(ends in 2222\)/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/refund of EGP.30\.00 to card 1 \(ends in 1111\)/), 'BACK0001');
+    await waitFor(() => expect(button('Complete the return')).toBeEnabled());
+    await userEvent.click(button('Complete the return'));
+    expect(await screen.findByText('Enter the reference from the card terminal.')).toBeInTheDocument();
+    expect(created()).toHaveLength(0);
+    // Less in cash: the second card has more left.
+    await userEvent.clear(screen.getByLabelText('Refund in cash (EGP)'));
+    await userEvent.type(screen.getByLabelText(/refund of EGP.20\.00 to card 2/), 'BACK0002');
+    await userEvent.click(button('Complete the return'));
+    await screen.findByText('The return is completed.');
+    expect(created()[0]).toMatchObject({ refunds: [{ method: 'Card', amount: '30.00', terminalReference: 'BACK0001' }, { method: 'Card', amount: '20.00', terminalReference: 'BACK0002' }] });
   });
 
   // FR-06-021
@@ -322,10 +341,21 @@ describe('a new return', () => {
   });
 
   it('divides a refund between cash and card', () => {
-    expect(refundsOf(5000, { cash: '20', reference: 'REF1' })).toEqual([{ method: 'Cash', amount: '20.00' }, { method: 'Card', amount: '30.00', terminalReference: 'REF1' }]);
-    expect(refundsOf(5000, { cash: '20', reference: '' })).toBeNull();
-    expect(refundsOf(5000, { cash: '60', reference: '' })).toBeNull();
-    expect(refundsOf(0, { cash: '', reference: '' })).toEqual([]);
+    const card = (amount: number) => ({ amount, cardLast4: null });
+    expect(refundsOf(5000, { cash: '20', references: ['REF1'] }, [card(100)])).toEqual([{ method: 'Cash', amount: '20.00' }, { method: 'Card', amount: '30.00', terminalReference: 'REF1' }]);
+    expect(refundsOf(5000, { cash: '20', references: [] }, [card(100)])).toBeNull();
+    expect(refundsOf(5000, { cash: '60', references: [] }, [card(100)])).toBeNull();
+    expect(refundsOf(0, { cash: '', references: [] }, [])).toEqual([]);
+  });
+
+  it('divides the part on cards by what is left of each', () => {
+    const cards = [0, 10.1, 20].map((amount) => ({ amount, cardLast4: null }));
+    expect(splitOverCards(3010, cards)).toEqual([{ index: 1, amount: 1010, cardLast4: null }, { index: 2, amount: 2000, cardLast4: null }]);
+    expect(splitOverCards(1000, cards)).toEqual([{ index: 1, amount: 1000, cardLast4: null }]);
+    // More than was paid by card needs a manager; it goes to the last card, or to any card of a sale paid in cash.
+    expect(splitOverCards(4000, cards).map((c) => c.amount)).toEqual([1010, 2990]);
+    expect(splitOverCards(500, [])).toEqual([{ index: 0, amount: 500, cardLast4: null }]);
+    expect(splitOverCards(0, cards)).toEqual([]);
   });
 });
 
@@ -367,7 +397,7 @@ describe('a stored return', () => {
 
   // FR-06-050, US-06-23-AC1
   it('proposes to the manager the card that the sale was paid with', async () => {
-    stored = { ...waiting, suggestedRefunds: [{ method: 'Cash', amount: 10, cardLast4: null }, { method: 'Card', amount: 40, cardLast4: '4242' }], otherReturnsTotal: 980 };
+    stored = { ...waiting, suggestedRefunds: [{ method: 'Cash', amount: 10, cardLast4: null }, { method: 'Card', amount: 40, cardLast4: '4242' }], refundableCards: [{ amount: 90, cardLast4: '4242' }], otherReturnsTotal: 980 };
     api.on(`POST ${RETURNS}/r1/approve`, () => ({ body: (stored = done) }));
     openAs('/b/b1/returns/r1', { permissions: manager });
     await userEvent.click(await screen.findByRole('button', { name: 'Approve and refund' }));

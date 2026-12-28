@@ -27,7 +27,7 @@ import { salesKey, salesPage } from '../sales/sales';
 import { InspectButtons, InspectDialog, type Inspection } from './InspectDialog';
 import { RefundFields } from './RefundFields';
 import { ReturnPaper } from './ReturnPaper';
-import { refundsOf, returnsKey, returnsPath, suggestedInput, type RefundInput, type ReturnReceipt, type SalesReturn } from './returns';
+import { refundsOf, returnsKey, returnsPath, suggestedInput, type RefundableCard, type RefundInput, type ReturnReceipt, type SalesReturn } from './returns';
 import { DispositionBadge, ReturnStatus } from './ReturnStatus';
 
 /** One return with its approval, refund, inspection and receipt. */
@@ -158,7 +158,7 @@ function ReturnView({ branchId, data: r }: { branchId: string; data: SalesReturn
           </Section>
         )}
       </div>
-      {open === 'approve' && <ApproveDialog branchId={branchId} total={Math.round(r.refundTotal * 100)} suggested={suggestedInput(r.suggestedRefunds ?? [{ method: 'Cash', amount: r.refundTotal, cardLast4: null }])} onClose={() => setOpen(null)} onApprove={(body) => act('approve', body)} />}
+      {open === 'approve' && <ApproveDialog branchId={branchId} total={Math.round(r.refundTotal * 100)} cards={r.refundableCards ?? []} suggested={suggestedInput(r.suggestedRefunds ?? [{ method: 'Cash', amount: r.refundTotal, cardLast4: null }])} onClose={() => setOpen(null)} onApprove={(body) => act('approve', body)} />}
       {open === 'reject' && <ReasonDialog title={t('reject')} rule={{ min: 10, max: 250, code: 'SALES.REASON_REQUIRED' }} danger onSubmit={(reason) => act('reject', { reason })} onClose={() => setOpen(null)} />}
       {open !== null && typeof open === 'object' && <InspectDialog key={`${open.lineId}${open.disposition}`} branchId={branchId} inspection={open} onClose={() => setOpen(null)} />}
       {printing.paper}
@@ -167,7 +167,7 @@ function ReturnView({ branchId, data: r }: { branchId: string; data: SalesReturn
 }
 
 /** The approver gives the money back as it was paid, the cash out of their own drawer (US-06-22-AC3, FR-06-050). */
-function ApproveDialog({ branchId, total, suggested, onApprove, onClose }: { branchId: string; total: number; suggested: RefundInput; onApprove: (body: unknown) => Promise<void>; onClose: () => void }) {
+function ApproveDialog({ branchId, total, cards, suggested, onApprove, onClose }: { branchId: string; total: number; cards: RefundableCard[]; suggested: RefundInput; onApprove: (body: unknown) => Promise<void>; onClose: () => void }) {
   const { t } = useTranslation('returns');
   const format = useFormatSettings();
   const session = useOwnSession(branchId);
@@ -175,7 +175,7 @@ function ApproveDialog({ branchId, total, suggested, onApprove, onClose }: { bra
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
-  const refunds = refundsOf(total, refund);
+  const refunds = refundsOf(total, refund, cards);
   return (
     <FormDialog
       title={t('approve')}
@@ -209,7 +209,7 @@ function ApproveDialog({ branchId, total, suggested, onApprove, onClose }: { bra
               </p>
         </Alert>
       ) : (
-        <RefundFields total={total} value={refund} checked={checked} onChange={setRefund} />
+        <RefundFields total={total} cards={cards} value={refund} checked={checked} onChange={setRefund} />
       )}
     </FormDialog>
   );

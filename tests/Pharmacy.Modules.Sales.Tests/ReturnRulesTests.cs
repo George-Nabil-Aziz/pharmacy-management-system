@@ -138,6 +138,16 @@ public sealed class ReturnRulesTests
         ReturnRules.Suggest(0, CardAndCash, Refunded()).Should().BeEmpty();
     }
 
+    [Fact] // FR-06-050: a terminal gives back at most what the card paid
+    public void Each_card_keeps_what_earlier_refunds_left_of_it()
+    {
+        PaidWith[] payments = [new("Card", 10, "1111"), new("Cash", 5), new("Card", 40)];
+
+        ReturnRules.CardsLeft(payments, Refunded()).Should().Equal(new RefundableCard(10, "1111"), new RefundableCard(40, null));
+        ReturnRules.CardsLeft(payments, Refunded(cash: 5, card: 15)).Should().Equal(new RefundableCard(0, "1111"), new RefundableCard(35, null));
+        ReturnRules.CardsLeft([new("Cash", 5)], Refunded()).Should().BeEmpty();
+    }
+
     [Fact] // US-06-23-AC4
     public void More_than_was_paid_with_a_method_is_another_method()
     {

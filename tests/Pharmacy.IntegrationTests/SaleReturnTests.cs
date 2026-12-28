@@ -408,8 +408,10 @@ public sealed class SaleReturnTests(TestPharmacy pharmacy) : InventoryTest(pharm
 
         shown["suggestedRefunds"].EnumerateArray().Select(r => (r.GetProperty("method").GetString(), r.GetProperty("amount").GetDecimal(), r.GetProperty("cardLast4").GetString()))
             .Should().Equal(("Cash", 300m, null), ("Card", 900m, "4242"));
+        CardsLeft(shown).Should().Equal((2100m, "4242"));
         (await Pharmacy.Owner.RejectAsync(waiting.Id)).Status.Should().Be(200);
         (await Pharmacy.Owner.GetAsync(Pharmacy.ReturnUrl($"/{waiting.Id}"))).Body.TryGetProperty("suggestedRefunds", out _).Should().BeFalse();
+        (await Pharmacy.Owner.GetAsync(Pharmacy.ReturnUrl($"/{waiting.Id}"))).Body.TryGetProperty("refundableCards", out _).Should().BeFalse();
     }
 
     [Fact] // US-06-22-AC2, AC3, TS-06-131, TS-06-132 (CS-11)
@@ -515,6 +517,21 @@ public sealed class SaleReturnTests(TestPharmacy pharmacy) : InventoryTest(pharm
 
         Completed(await drawer.ReturnAsync(card.Id, [card.Back(5)], [CardRefund(5)]));
         (await drawer.LedgerSumAsync()).Should().Be(4, "a card refund takes no cash");
+    }
+
+    private static (decimal, string?)[] CardsLeft(ApiResponse answer) => [.. answer["refundableCards"].EnumerateArray().Select(c => (c.GetProperty("amount").GetDecimal(), c.GetProperty("cardLast4").GetString()))];
+
+    [Fact] // FR-06-050, US-06-23-AC1, AC3
+    public async Task A_sale_paid_with_two_cards_is_refunded_to_each_of_them()
+    {
+        var drawer = await Pharmacy.DrawerAsync();
+        var sale = await SoldAsync(drawer, 1, 100, [Card(30, "PAID0001", "1111"), Card(70, "PAID0002", "2222")]);
+        CardsLeft(await QuoteAsync(drawer, sale, 5)).Should().Equal((30m, "1111"), (70m, "2222"));
+
+        var done = Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(5)], [CardRefund(30, "BACK0001"), CardRefund(20, "BACK0002")]));
+
+        done["refunds"].EnumerateArray().Select(r => (r.GetProperty("amount").GetDecimal(), r.GetProperty("terminalReference").GetString())).Should().Equal((30m, "BACK0001"), (20m, "BACK0002"));
+        CardsLeft(await QuoteAsync(drawer, sale, 5)).Should().Equal((0m, "1111"), (50m, "2222"));
     }
 
     [Fact] // US-06-23-AC4, TS-06-140

@@ -45,6 +45,8 @@
   "refund": {
     "cash": "Refund in cash (EGP)",
     "reference": "Reference of the card refund",
+    "referenceOf": "Reference of the refund of {{amount}} to card {{number}}",
+    "referenceOfEnding": "Reference of the refund of {{amount}} to card {{number}} (ends in {{last4}})",
     "cardHelp": "Refund {{amount}} on the card terminal first, then enter the reference it prints."
   },
   "statuses": {
