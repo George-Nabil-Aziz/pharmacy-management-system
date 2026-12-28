@@ -10,7 +10,25 @@ public sealed class Db(string connectionString)
 {
     private const int MaxAttempts = 3;
 
-    public string ConnectionString { get; } = connectionString;
+    /// <summary>
+    /// PostgreSQL accepts 100 connections unless it is configured otherwise, and Npgsql would take all of them. In a rush a request then
+    /// waits for a free one instead of failing with "too many clients", and backups and maintenance can still connect.
+    /// </summary>
+    private const int MaxConnections = 80;
+
+    public string ConnectionString { get; } = Limited(connectionString);
+
+    private static string Limited(string connectionString)
+    {
+        var settings = new NpgsqlConnectionStringBuilder(connectionString);
+        if (settings.MaxPoolSize <= MaxConnections)
+        {
+            return connectionString;
+        }
+
+        settings.MaxPoolSize = MaxConnections;
+        return settings.ConnectionString;
+    }
 
     /// <summary>A session without a transaction, for queries.</summary>
     public async Task<DbSession> OpenAsync(CancellationToken cancellationToken = default)

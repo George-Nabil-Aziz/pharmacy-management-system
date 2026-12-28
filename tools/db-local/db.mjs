@@ -188,8 +188,9 @@ if (command === 'start') {
   }
 
   console.log(`Starting PostgreSQL on port ${PORT}...`);
-  // -w waits for readiness; -o passes the port through to the server itself.
-  await startDetached('-l', logFile, '-o', `-p ${PORT}`, '-w', 'start');
+  // -w waits for readiness; -o passes the port through to the server itself. The test classes run at the same time, each
+  // with its own database and up to 50 connections, so the usual limit of 100 is too low.
+  await startDetached('-l', logFile, '-o', `-p ${PORT} -c max_connections=400`, '-w', 'start');
 
   if (!(await waitUntilListening())) {
     console.error(`PostgreSQL did not start. See ${logFile}`);
