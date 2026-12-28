@@ -80,6 +80,7 @@ export function ReceiptsPage() {
                 },
                 { header: t('common:status'), cell: (r) => <ReceiptStatus status={r.status} /> },
                 { header: t('supplier'), cell: (r) => <bdi>{localName(r.supplier, format.language)}</bdi> },
+                { header: t('order.title'), cell: (r) => <bdi dir="ltr">{r.purchaseOrderNumber}</bdi> },
                 { header: t('deliveryNote'), cell: (r) => <bdi dir="ltr">{r.supplierDeliveryNoteNumber}</bdi> },
                 { header: t('postedOn'), cell: (r) => r.businessDate && <bdi>{formatDate(r.businessDate, format)}</bdi> },
                 { header: t('lineCount'), numeric: true, cell: (r) => formatNumber(r.lineCount, format) },

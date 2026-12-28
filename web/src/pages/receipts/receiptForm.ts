@@ -4,7 +4,7 @@ import { asText, decimalText, orNull, wholeText } from '../../lib/fields';
 import { toWesternDigits } from '../../lib/format';
 import { localName } from '../../lib/localName';
 import type { Language } from '../../stores/preferences';
-import { readExpiry, showExpiry, type Receipt, type ReceiptLine } from './receipts';
+import { readExpiry, showExpiry, type Receipt, type ReceiptLine, type ReceivableOrder } from './receipts';
 
 export const MAX_LINES = 500;
 const QUANTITY = 'PROCUREMENT.INVALID_QUANTITY';
@@ -74,6 +74,19 @@ export const receiptValues = (r: Receipt | undefined, today: string, language: L
     manufactureDate: asText(l.manufactureDate),
     shelfLifeOverrideReason: asText(l.shelfLifeOverrideReason),
   })),
+});
+
+/** A new receipt for an order: supplier and what is still to come. Batches and expiry dates are only on the packs. */
+export const orderedValues = (order: ReceivableOrder, language: Language, nameOf: (line: ReceivableOrder['lines'][number]) => string): Pick<ReceiptValues, 'supplier' | 'lines'> => ({
+  supplier: { id: order.supplier.id, label: localName(order.supplier, language) },
+  lines: order.lines
+    .filter((l) => l.outstandingPacks > 0)
+    .map((l) => ({
+      ...newLine(l.medicine.id, nameOf(l)),
+      paidPacks: String(l.outstandingPacks),
+      bonusPacks: amountText(Math.max(l.expectedBonusPacks - l.receivedBonusPacks, 0)),
+      unitCostPerPack: String(l.expectedUnitCostPerPack),
+    })),
 });
 
 export const receiptBody = ({ supplier, lines, ...header }: ReceiptValues) => ({

@@ -22,6 +22,7 @@ export const NAVIGATION: NavigationItem[] = [
   { path: '/b/:branchId/controlled-register', label: 'controlledRegister', permission: 'prescriptions.controlled-register.read' },
   { path: '/catalog/medicines', label: 'medicines', permission: 'catalog.medicines.read' },
   { path: '/patients', label: 'patients', permission: 'patients.profiles.read' },
+  { path: '/b/:branchId/procurement/purchase-orders', label: 'purchaseOrders', permission: 'procurement.purchase-orders.read' },
   { path: '/b/:branchId/procurement/receipts', label: 'goodsReceipts', permission: 'procurement.receipts.read' },
   { path: '/suppliers', label: 'suppliers', permission: 'procurement.suppliers.read' },
   { path: '/notifications', label: 'notifications', permission: 'notifications.read' },

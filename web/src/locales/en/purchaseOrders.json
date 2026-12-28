@@ -1,0 +1,117 @@
+{
+  "title": "Purchase orders",
+  "new": "New purchase order",
+  "order": "Purchase order",
+  "empty": "No matching purchase orders.",
+  "searchNumber": "Search by number",
+  "number": "Number",
+  "supplier": "Supplier",
+  "medicine": "Medicine",
+  "expectedDate": "Expected delivery",
+  "noDate": "Not set",
+  "notes": "Notes",
+  "createdAt": "Created",
+  "submittedAt": "Submitted",
+  "approvedAt": "Approved",
+  "belowThreshold": "Automatically: the total needs no approval",
+  "cancelledAt": "Cancelled",
+  "cancelledReason": "Reason of the cancellation",
+  "closedAt": "Closed",
+  "closedReason": "Reason of the closing",
+  "lineCount": "Lines",
+  "total": "Expected total",
+  "totalBefore": "Expected total when last saved",
+  "withoutTax": "Expected amounts, without tax.",
+  "statuses": {
+    "Draft": "Draft",
+    "Submitted": "Waiting for approval",
+    "Approved": "Approved",
+    "PartiallyReceived": "Partly received",
+    "Received": "Received",
+    "Closed": "Closed",
+    "Cancelled": "Cancelled"
+  },
+  "sentBack": "The order was sent back:",
+  "supplierInactive": "This supplier is inactive, so nothing can be ordered or received from it.",
+  "lines": "Lines",
+  "noLines": "No lines yet. Scan the barcode of the first medicine.",
+  "scan": "Scan a barcode or search a medicine",
+  "scanHint": "After the medicine, Enter moves from field to field and then back here.",
+  "limit": "The order has the most lines it can have: {{count}}.",
+  "line": {
+    "of": "Line {{number}}: {{name}}",
+    "packs": "Packs",
+    "bonus": "Bonus",
+    "cost": "Cost per pack",
+    "amount": "Amount",
+    "received": "Received",
+    "withBonus": "{{packs}} + bonus {{bonus}}",
+    "outstanding": "Still to come",
+    "notSaved": "After saving",
+    "remove": "Remove",
+    "removeOf": "Remove {{name}}"
+  },
+  "wrongLines": "Check these lines: {{lines}}",
+  "save": "Save the draft",
+  "saved": "The draft is saved. Submit it when it is complete.",
+  "close": "Back to the list",
+  "keys": "Save from the keyboard: Ctrl+S",
+  "print": "Print A4",
+  "receive": "Receive the goods",
+  "submit": {
+    "open": "Submit",
+    "title": "Submit the purchase order",
+    "confirm": "Submit the order",
+    "anyway": "Submit although the limit is exceeded",
+    "summary": "Supplier: {{supplier}}. Lines: {{lines}}. Expected total: {{total}}",
+    "help": "The order can no longer be edited. Above the amount set for the branch, another person has to approve it.",
+    "exceeded": "With this order the pharmacy would owe the supplier more than the credit limit. The approver will see that you submitted it anyway."
+  },
+  "credit": {
+    "balance": "Owed now",
+    "openOrders": "Ordered and still to come",
+    "order": "This order",
+    "projected": "Together",
+    "limit": "Credit limit"
+  },
+  "waiting": "This order waits for an approval.",
+  "ownOrder": "You wrote, changed or submitted this order, so another person has to approve it.",
+  "exceedsCredit": "The order exceeds the credit limit of the supplier. This was confirmed when it was submitted.",
+  "done": {
+    "submit": "Submitted. The people who may approve it were notified.",
+    "submitApproved": "Submitted and approved: the total needs no approval.",
+    "approve": "The order is approved. It can be sent to the supplier.",
+    "reject": "The order was sent back as a draft.",
+    "cancel": "The order is cancelled.",
+    "close": "The order is closed."
+  },
+  "steps": {
+    "approve": {
+      "open": "Approve",
+      "confirm": "Approve the order",
+      "help": "The order can then be sent to the supplier, and its goods can be received."
+    },
+    "reject": {
+      "open": "Send back",
+      "confirm": "Send the order back",
+      "help": "The order becomes a draft again, and its writer is told the reason."
+    },
+    "cancel": {
+      "open": "Cancel the order",
+      "confirm": "Cancel this order for good",
+      "help": "Nothing can be received for the order any more. This cannot be undone."
+    },
+    "close": {
+      "open": "Close the order",
+      "confirm": "Close this order for good",
+      "help": "Not everything has arrived. After closing, the missing packs are no longer expected and cannot be received for this order.",
+      "helpComplete": "Everything has arrived. After closing, nothing more can be received for this order."
+    }
+  },
+  "receipts": {
+    "title": "Goods receipts of this order",
+    "empty": "Nothing was received yet.",
+    "draft": "Draft of {{date}}",
+    "postedOn": "Posted on"
+  }
+}

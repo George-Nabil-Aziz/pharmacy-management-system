@@ -29,6 +29,7 @@
   "patients": "Patients",
   "cashSessions": "Cash sessions",
   "prescriptions": "Prescriptions",
+  "purchaseOrders": "Purchase orders",
   "goodsReceipts": "Goods receipts",
   "returns": "Returns",
   "controlledRegister": "Controlled medicines register",

@@ -1,8 +1,8 @@
 {
   "title": "الإشعارات",
   "bell_zero": "الإشعارات",
-  "bell_one": "الإشعارات، واحد غير مقروء",
-  "bell_two": "الإشعارات، اثنان غير مقروءين",
+  "bell_one": "الإشعارات، {{number}} غير مقروء",
+  "bell_two": "الإشعارات، {{number}} غير مقروءين",
   "bell_few": "الإشعارات، {{number}} غير مقروءة",
   "bell_many": "الإشعارات، {{number}} غير مقروء",
   "bell_other": "الإشعارات، {{number}} غير مقروء",
@@ -40,6 +40,26 @@
   "cashVarianceAboveThreshold": {
     "title": "فرق كبير في الخزينة",
     "body": "جلسة {{cashierName}} يوم {{businessDate}}: الفرق {{variance}}."
+  },
+  "orderPendingApproval": {
+    "title": "أمر شراء ينتظر الاعتماد",
+    "body": "{{userName}} يطلب اعتماد أمر الشراء {{orderNumber}} للمورد {{supplierName}} بمبلغ {{amount}}."
+  },
+  "orderApproved": {
+    "title": "اعتُمد أمر الشراء",
+    "body": "اعتُمد أمر الشراء {{orderNumber}} بمبلغ {{amount}}."
+  },
+  "orderRejected": {
+    "title": "أُعيد أمر الشراء",
+    "body": "رُفض أمر الشراء {{orderNumber}} بمبلغ {{amount}} وعاد مسودة: {{reason}}"
+  },
+  "orderCancelled": {
+    "title": "أُلغي أمر الشراء",
+    "body": "أُلغي أمر الشراء {{orderNumber}} بمبلغ {{amount}}: {{reason}}"
+  },
+  "orderClosed": {
+    "title": "أُغلق أمر الشراء",
+    "body": "أُغلق أمر الشراء {{orderNumber}} بمبلغ {{amount}}. لن يُستلم عليه شيء آخر."
   },
   "reconciliationDriftDetected": {
     "title": "فرق في أرصدة المخزون",

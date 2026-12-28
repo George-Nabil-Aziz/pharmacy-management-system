@@ -3,16 +3,18 @@ using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
 using Pharmacy.Modules.Procurement.Domain;
+using Pharmacy.Modules.Procurement.Infrastructure.Orders;
 
 namespace Pharmacy.Modules.Procurement.Infrastructure.Receipts;
 
 /// <summary>The settings a posting depends on.</summary>
-internal sealed record ReceiptRules(bool AllowWithoutPurchaseOrder, int MinimumShelfLifeDays)
+internal sealed record ReceiptRules(bool AllowWithoutPurchaseOrder, int MinimumShelfLifeDays, decimal OverReceiptTolerancePercent)
 {
     /// <summary>Uses its own connection, so call it before opening the transaction.</summary>
     public static async Task<ReceiptRules> LoadAsync(ISettingsReader settings, Actor actor, Guid branchId, CancellationToken ct) => new(
         await settings.GetAsync(PharmacySettings.AllowReceiptWithoutPurchaseOrder, actor.OrganizationId, branchId, ct),
-        await settings.GetAsync(PharmacySettings.MinRemainingShelfLifeDaysOnReceipt, actor.OrganizationId, branchId, ct));
+        await settings.GetAsync(PharmacySettings.MinRemainingShelfLifeDaysOnReceipt, actor.OrganizationId, branchId, ct),
+        await settings.GetAsync(PharmacySettings.OverReceiptTolerancePercent, actor.OrganizationId, branchId, ct));
 }
 
 /// <summary>A line below the minimum shelf life. <paramref name="Line"/> is its position, from 0.</summary>
@@ -24,7 +26,7 @@ internal static class ReceiptChecks
     /// <summary>What no permission can override, or null.</summary>
     public static Error? Blocking(ReceiptView receipt, ReceiptRules rules, DateOnly businessDate)
     {
-        if (!rules.AllowWithoutPurchaseOrder)
+        if (!rules.AllowWithoutPurchaseOrder && receipt.PurchaseOrder is null)
         {
             return ReceiptErrors.PurchaseOrderRequired;
         }
@@ -49,7 +51,7 @@ internal static class ReceiptChecks
             if (expiryDates[BatchOf(line)].Any(d => d != line.ExpiryDate)) problems.Add(($"lines[{i}].expiryDate", ReceiptErrors.ExpiryConflict));
         }
 
-        return ReceiptErrors.Combine(problems);
+        return ReceiptErrors.Combine(problems) ?? OrderReceiving.CheckPosting(receipt, rules.OverReceiptTolerancePercent);
     }
 
     /// <summary>The lines that need an override (FR-05-014).</summary>

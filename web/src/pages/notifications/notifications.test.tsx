@@ -50,7 +50,7 @@ describe('bell (US-10-13-AC1, US-10-13-AC3)', () => {
       return { status: 204 };
     });
     openAs('/', reader, 'ar');
-    await userEvent.click(await screen.findByRole('button', { name: 'الإشعارات، واحد غير مقروء' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'الإشعارات، 1 غير مقروء' }));
     const panel = screen.getByRole('region', { name: 'الإشعارات' });
     expect(await within(panel).findByText(/Panadol Extra.*المتاح للبيع 4، وحد إعادة الطلب 20/)).toBeInTheDocument();
 

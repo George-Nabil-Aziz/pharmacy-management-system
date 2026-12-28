@@ -41,6 +41,26 @@
     "title": "Large cash difference",
     "body": "Session of {{cashierName}} on {{businessDate}}: the difference is {{variance}}."
   },
+  "orderPendingApproval": {
+    "title": "Purchase order waiting for approval",
+    "body": "{{userName}} asks to approve order {{orderNumber}} to {{supplierName}} for {{amount}}."
+  },
+  "orderApproved": {
+    "title": "Purchase order approved",
+    "body": "Order {{orderNumber}} for {{amount}} was approved."
+  },
+  "orderRejected": {
+    "title": "Purchase order sent back",
+    "body": "Order {{orderNumber}} for {{amount}} was rejected and is a draft again: {{reason}}"
+  },
+  "orderCancelled": {
+    "title": "Purchase order cancelled",
+    "body": "Order {{orderNumber}} for {{amount}} was cancelled: {{reason}}"
+  },
+  "orderClosed": {
+    "title": "Purchase order closed",
+    "body": "Order {{orderNumber}} for {{amount}} was closed. Nothing more is received for it."
+  },
   "reconciliationDriftDetected": {
     "title": "Stock balances do not match",
     "body": "Batches whose balance does not match their movements on {{businessDate}}: {{batchCount}}. Check them with the system administrator."

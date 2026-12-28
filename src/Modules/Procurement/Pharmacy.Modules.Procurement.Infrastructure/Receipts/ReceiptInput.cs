@@ -11,8 +11,9 @@ public sealed record ReceiptLineInput(
     Guid? MedicineId, string? BatchNumber, string? ExpiryDate, DateOnly? ManufactureDate, int? PaidPacks, int? BonusPacks, decimal? UnitCostPerPack, decimal? DiscountPercent, string? ShelfLifeOverrideReason);
 
 /// <summary>A draft goods receipt as sent by the client. An update replaces the header and all lines.</summary>
+/// <param name="PurchaseOrderId">The order the goods were ordered with; every medicine must be in it.</param>
 public sealed record ReceiptInput(
-    Guid? SupplierId, string? SupplierDeliveryNoteNumber, string? SupplierInvoiceReference, DateOnly? SupplierDeliveryDate, string? Notes, IReadOnlyList<ReceiptLineInput?>? Lines)
+    Guid? SupplierId, string? SupplierDeliveryNoteNumber, string? SupplierInvoiceReference, DateOnly? SupplierDeliveryDate, string? Notes, IReadOnlyList<ReceiptLineInput?>? Lines, Guid? PurchaseOrderId = null)
 {
     private const int MaxLines = 500;
     private const int MaxPacks = 100_000;
@@ -57,13 +58,13 @@ public sealed record ReceiptInput(
 
         return errors.Count > 0
             ? Result<ReceiptDraft>.Failure(Errors.Validation([.. errors]))
-            : Result<ReceiptDraft>.Success(new ReceiptDraft(SupplierId!.Value, note, reference, SupplierDeliveryDate!.Value, notes, lines));
+            : Result<ReceiptDraft>.Success(new ReceiptDraft(SupplierId!.Value, note, reference, SupplierDeliveryDate!.Value, notes, lines, PurchaseOrderId));
     }
 }
 
 /// <summary>A checked <see cref="ReceiptInput"/>.</summary>
 internal sealed record ReceiptDraft(
-    Guid SupplierId, string? SupplierDeliveryNoteNumber, string? SupplierInvoiceReference, DateOnly SupplierDeliveryDate, string? Notes, IReadOnlyList<DraftLine> Lines);
+    Guid SupplierId, string? SupplierDeliveryNoteNumber, string? SupplierInvoiceReference, DateOnly SupplierDeliveryDate, string? Notes, IReadOnlyList<DraftLine> Lines, Guid? PurchaseOrderId);
 
 internal sealed record DraftLine(
     Guid MedicineId, string BatchNumber, DateOnly ExpiryDate, DateOnly? ManufactureDate, int PaidPacks, int BonusPacks, decimal UnitCostPerPack, decimal DiscountPercent, string? ShelfLifeOverrideReason);

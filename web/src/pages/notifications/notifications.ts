@@ -33,6 +33,11 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   RETURN_PENDING_APPROVAL: 'returnPendingApproval',
   RETURN_REJECTED: 'returnRejected',
   RECONCILIATION_DRIFT_DETECTED: 'reconciliationDriftDetected',
+  PO_PENDING_APPROVAL: 'orderPendingApproval',
+  PO_APPROVED: 'orderApproved',
+  PO_REJECTED: 'orderRejected',
+  PO_CANCELLED: 'orderCancelled',
+  PO_CLOSED: 'orderClosed',
 };
 
 /** Asked every minute and when the window gets the focus again (DEFERRED-SCOPE D-09). */
