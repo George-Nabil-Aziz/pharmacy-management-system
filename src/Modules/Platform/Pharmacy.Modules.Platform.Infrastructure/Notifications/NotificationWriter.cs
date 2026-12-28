@@ -28,9 +28,11 @@ public sealed partial class NotificationWriter(IUserDirectory users, TimeProvide
 
         var s = DbSession.Join(e.Transaction, cancellationToken);
         var now = clock.GetUtcNow();
+        // A time in the future comes from a clock that was wrong then, and must not silence the notification until that moment. Less than an
+        // hour is another request at the same time or a small correction of the clock.
         if (e.DedupKey is not null && await s.ExecuteAsync("""
             INSERT INTO platform.notification_dedup AS d (organization_id, dedup_key, last_created_at) VALUES (@o, @k, @now)
-            ON CONFLICT (organization_id, dedup_key) DO UPDATE SET last_created_at = @now WHERE d.last_created_at <= @now - interval '24 hours'
+            ON CONFLICT (organization_id, dedup_key) DO UPDATE SET last_created_at = @now WHERE d.last_created_at <= @now - interval '24 hours' OR d.last_created_at > @now + interval '1 hour'
             """, ("o", e.OrganizationId), ("k", e.DedupKey), ("now", now)) == 0)
         {
             return;

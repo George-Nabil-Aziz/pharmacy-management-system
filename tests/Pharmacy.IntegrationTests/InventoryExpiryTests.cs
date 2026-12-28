@@ -43,7 +43,7 @@ public sealed class InventoryExpiryTests(TestPharmacy pharmacy) : InventoryTest(
         var expired = await Pharmacy.BatchAsync(medicine, 5, day, 2);
         var emptyExpired = await Pharmacy.BatchAsync(medicine, 0, day.AddDays(-1));
         var quarantined = await Pharmacy.BatchAsync(medicine, 1, day.AddDays(-8), 1, quarantined: true);
-        await Pharmacy.BatchAsync(medicine, 10, day.AddDays(90), 1.5m);
+        var ahead = await Pharmacy.BatchAsync(medicine, 10, day.AddDays(90), 1.5m);
         await Pharmacy.BatchAsync(medicine, 4, day.AddDays(91), 1);
         await Pharmacy.BatchAsync(medicine, 0, day.AddDays(20));
         await Pharmacy.BatchAsync(medicine, 7, day.AddDays(93), 1);
@@ -65,5 +65,12 @@ public sealed class InventoryExpiryTests(TestPharmacy pharmacy) : InventoryTest(
         (await NotificationsAsync(day.AddDays(3))).Should().Be("NEAR_EXPIRY 3 17.00", "only batches that were not reported before, also the one that came too late three days ago");
         await RunAsync(day.AddDays(4), 9);
         (await NotificationsAsync(day.AddDays(4))).Should().BeEmpty();
+
+        // Reported while the clock of the server was a year ahead
+        await Pharmacy.ExecuteAsync("UPDATE inventory.batches SET near_expiry_reported_on = @d WHERE id = @b", ("d", day.AddDays(365)), ("b", ahead));
+        await RunAsync(day.AddDays(5), 9);
+        await RunAsync(day.AddDays(6), 9);
+        (await NotificationsAsync(day.AddDays(5))).Should().Be("NEAR_EXPIRY 1 15.00");
+        (await NotificationsAsync(day.AddDays(6))).Should().BeEmpty("it is reported once");
     }
 }

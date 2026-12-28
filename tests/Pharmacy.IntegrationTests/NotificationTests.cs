@@ -99,6 +99,24 @@ public sealed class NotificationTests(TestPharmacy pharmacy) : IClassFixture<Tes
         (await ListAsync(keeper)).Should().HaveCount(2);
     }
 
+    [Fact] // BR-10-010: the clock of the server was ahead when the last one was sent
+    public async Task A_dedup_key_from_the_future_does_not_silence_a_notification()
+    {
+        var keeper = await pharmacy.UserAsync(SystemRoles.Inventory);
+        var key = Guid.NewGuid().ToString();
+        await RequestAsync(pharmacy.BranchId, key);
+        Task SentAsync(string time) => pharmacy.ExecuteAsync($"UPDATE platform.notification_dedup SET last_created_at = now() + interval '{time}' WHERE dedup_key = @k", ("k", key));
+
+        await SentAsync("50 minutes");
+        await RequestAsync(pharmacy.BranchId, key);
+        (await ListAsync(keeper)).Should().ContainSingle("a small difference is another request at the same time, or a small correction of the clock");
+
+        await SentAsync("90 days");
+        await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => RequestAsync(pharmacy.BranchId, key)));
+        await RequestAsync(pharmacy.BranchId, key);
+        (await ListAsync(keeper)).Should().HaveCount(2, "one more, and not one each time");
+    }
+
     [Fact] // BR-10-009: the parameters of each type are fixed, so patient data cannot slip in
     public async Task Unknown_types_and_parameters_are_programming_errors()
     {

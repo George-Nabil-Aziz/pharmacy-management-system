@@ -466,7 +466,7 @@ Adjustment / write-off: `Draft → PendingApproval → Posted | Rejected`, or `D
 **As built (2026-12-24): reorder levels, expiry, reconciliation, valuation.**
 
 - `inventory.reorder_settings` (min, max, active) and `inventory.low_stock` (one row while a medicine is low, with the time since when) replace the state columns of `ReorderSetting`.
-- `batches.near_expiry_reported_on` and `expired_reported_on` keep the date on which a batch was reported; `inventory.expiry_notices` allows one notification per type, branch and business date, also when two runs overlap.
+- `batches.near_expiry_reported_on` and `expired_reported_on` keep the date on which a batch was reported (a date in the future comes from a wrong server clock and counts as not reported); `inventory.expiry_notices` allows one notification per type, branch and business date, also when two runs overlap.
 - `inventory.reconciliation_runs` has at most one nightly run per business date. `inventory.reconciliation_findings` has one row for as long as a difference lasts (first run, last seen, resolved), not one per run date. A batch without a balance row is reported as a balance of 0.
 - `inventory.valuation_snapshots` has the buckets sellable, near expiry, expired and quarantined. It is not partitioned.
 - The events of §8.5 are not published. Low stock, expiry and new differences publish `NotificationRequested` in the same transaction (D-13).
