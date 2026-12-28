@@ -178,6 +178,34 @@ public sealed class CatalogImportTests(TestPharmacy pharmacy, Xunit.Abstractions
         (await pharmacy.Owner.GetAsync($"/api/v1/catalog/medicines/search?q={first}&includeInactive=true"))["items"][0].GetProperty("tradeNameEn").GetString().Should().Be("After " + first);
     }
 
+    [Fact] // SPEC-03 §8.6, decision R-8: an empty cell changes nothing, so single units would sell at the old price without a word
+    public async Task A_preview_notes_a_unit_price_that_stays_when_only_the_pack_price_changes()
+    {
+        async Task<string> OwnPriceAsync(decimal? unit)
+        {
+            var barcode = Gtin();
+            await pharmacy.MedicineAsync(new { tradeNameEn = "Unit " + barcode, packSize = 24, barcodes = new[] { new { code = barcode, format = "Gtin" } }, price = new { packPrice = 72, baseUnitPrice = unit } });
+            return barcode;
+        }
+
+        var (stays, given, none, same, noSplit) = (await OwnPriceAsync(4.25m), await OwnPriceAsync(4), await OwnPriceAsync(null), await OwnPriceAsync(4), await OwnPriceAsync(4));
+        var csv = $"{Header},baseUnitPrice,allowSplitPack\n{stays},,,,,,80,,\n{given},,,,,,80,4,\n{none},,,,,,80,,\n{same},Renamed {same},,,,,72,,\n{noSplit},,,,,,80,,FALSE\n{Gtin()},Wrong,No category,TABLET,1,tablet,5,,";
+
+        var job = await AcceptedAsync(csv);
+
+        (Counts(job), job["unitPriceStays"].GetInt32()).Should().Be(("0 5 0 1", 1), "a note is no error");
+        static string? Note(JsonElement row) => row.GetProperty("changes").EnumerateArray().Select(c => c.GetProperty("unitPriceStays").GetString()).SingleOrDefault(n => n is not null);
+        (await RowsAsync(job)).Select(Note).Should().Equal("4.25", null, null, null, null, null);
+        var noted = await pharmacy.Owner.GetAsync($"{Imports}/{job.Id}/rows?unitPriceStays=true");
+        (noted["totalCount"].GetInt32(), noted["items"].EnumerateArray().Single().GetProperty("row").GetInt32()).Should().Be((1, 2));
+        (await RowsAsync(job, "&unitPriceStays=true&outcome=Error")).Should().BeEmpty();
+        (await pharmacy.Owner.GetAsync($"{Imports}/{job.Id}")).Text.Should().Be(job.Text);
+        (await pharmacy.Owner.GetAsync($"{Imports}/{job.Id}/report")).Text.Split("\r\n").Where(l => l.Contains("سعر الوحدة")).Should().ContainSingle().Which.Should().StartWith("2,Update,").And.Contain("sellingPrice,72,80,,").And.Contain("(4.25)");
+
+        (await AcceptedAsync(csv, dryRun: false, new { mode = "SkipInvalid" }))["unitPriceStays"].GetInt32().Should().Be(1);
+        (await pharmacy.Owner.GetAsync($"/api/v1/catalog/medicines/by-barcode/{stays}"))["price"].GetProperty("baseUnitPrice").GetDecimal().Should().Be(4.25m);
+    }
+
     [Fact] // US-03-15-AC2, TS-03-083
     public async Task One_wrong_row_stops_everything_unless_wrong_rows_are_left_out()
     {

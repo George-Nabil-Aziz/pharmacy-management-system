@@ -7,7 +7,7 @@ import { apiFetchBlob } from '../../api/files';
 import { formatNumber } from '../../lib/format';
 import { saveFile } from '../../lib/saveFile';
 import { useFormatSettings } from '../../lib/useFormatSettings';
-import { ErrorAlert } from '../../ui/Alert';
+import { Alert, ErrorAlert } from '../../ui/Alert';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { DataTable, Pagination, type Page } from '../../ui/DataTable';
@@ -17,6 +17,9 @@ import { Facts } from '../../ui/Section';
 import { useErrorText } from '../../ui/useErrorText';
 import { IMPORTS, OUTCOMES, ownProblem, rowsKey, type ImportJob, type ImportRow, type Outcome, type RowProblem } from './medicineImport';
 
+/** Beside the outcomes: rows with a note. */
+const UNIT_PRICE = 'unitPriceStays';
+
 const TONES = { Create: 'good', Update: 'warning', Unchanged: 'neutral', Error: 'danger' } as const;
 
 /** What a preview or an import says about every row of the file. */
@@ -24,16 +27,20 @@ export function ImportReport({ job }: { job: ImportJob }) {
   const { t } = useTranslation('medicineImport');
   const errorText = useErrorText();
   const format = useFormatSettings();
-  const [outcome, setOutcome] = useState<Outcome | ''>(job.counts.error > 0 ? 'Error' : '');
+  const [outcome, setOutcome] = useState<Outcome | typeof UNIT_PRICE | ''>(job.counts.error > 0 ? 'Error' : '');
   const [page, setPage] = useState(1);
   const [failure, setFailure] = useState<unknown>(null);
   const rows = useQuery({
     queryKey: [...rowsKey(job.id), outcome, page],
-    queryFn: () => apiFetch<Page<ImportRow>>(withQuery(`${IMPORTS}/${job.id}/rows`, { outcome, page, pageSize: 25 })),
+    queryFn: () => apiFetch<Page<ImportRow>>(withQuery(`${IMPORTS}/${job.id}/rows`, { ...(outcome === UNIT_PRICE ? { unitPriceStays: 'true' } : { outcome }), page, pageSize: 25 })),
     placeholderData: keepPreviousData,
   });
   const number = (value: number) => formatNumber(value, format);
   const count = (o: Outcome) => job.counts[o.toLowerCase() as Lowercase<Outcome>];
+  const show = (value: typeof outcome) => {
+    setOutcome(value);
+    setPage(1);
+  };
   const saved = !job.dryRun && job.status !== 'Failed';
 
   const problem = (e: RowProblem) => {
@@ -74,14 +81,19 @@ export function ImportReport({ job }: { job: ImportJob }) {
           </ul>
         </details>
       )}
+      {job.unitPriceStays > 0 && (
+        <Alert tone="warning">
+          <p>{t('unitPrice.rows', { total: number(job.unitPriceStays) })}</p>
+          <Button variant="secondary" className="mt-3 text-ink" onClick={() => show(UNIT_PRICE)}>
+            {t('unitPrice.show')}
+          </Button>
+        </Alert>
+      )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <SelectField
           label={t('rows.show')}
           value={outcome}
-          onChange={(e) => {
-            setOutcome(e.target.value as Outcome | '');
-            setPage(1);
-          }}
+          onChange={(e) => show(e.target.value as typeof outcome)}
         >
           <option value="">{t('rows.all', { total: number(job.totalRows) })}</option>
           {OUTCOMES.map((o) => (
@@ -89,6 +101,7 @@ export function ImportReport({ job }: { job: ImportJob }) {
               {t(`rows.${o}`, { total: number(count(o)) })}
             </option>
           ))}
+          {job.unitPriceStays > 0 && <option value={UNIT_PRICE}>{t('unitPrice.filter', { total: number(job.unitPriceStays) })}</option>}
         </SelectField>
         <Button variant="secondary" onClick={() => void apiFetchBlob(`${IMPORTS}/${job.id}/report`).then((blob) => saveFile(blob, 'import-report.csv'), setFailure)}>
           {t('rows.download')}
@@ -141,6 +154,7 @@ export function ImportReport({ job }: { job: ImportJob }) {
                             ) : (
                               <bdi>{c.to}</bdi>
                             )}
+                            {c.unitPriceStays && <span className="block text-sm text-warning">{t('unitPrice.stays', { price: c.unitPriceStays })}</span>}
                           </li>
                         ))}
                       </ul>

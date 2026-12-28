@@ -29,6 +29,8 @@ export interface ImportJob {
   status: 'Completed' | 'CompletedWithErrors' | 'Failed';
   totalRows: number;
   counts: Record<'create' | 'update' | 'unchanged' | 'error', number>;
+  /** Rows with a new pack price whose price for one unit stays. */
+  unitPriceStays: number;
   newReferenceData: { kind: 'category' | 'manufacturer' | 'ingredient' | 'dosageForm'; name: string }[];
 }
 
@@ -48,7 +50,7 @@ export interface ImportRow {
   code: string | null;
   name: string | null;
   errors: RowProblem[];
-  changes: { column: string; from: string | null; to: string | null }[];
+  changes: { column: string; from: string | null; to: string | null; unitPriceStays: string | null }[];
 }
 
 export const rowsKey = (jobId: string) => [...CATALOG, 'imports', jobId, 'rows'];

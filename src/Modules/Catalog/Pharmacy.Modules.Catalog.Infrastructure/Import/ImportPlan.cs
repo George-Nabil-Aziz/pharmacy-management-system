@@ -8,7 +8,8 @@ using Pharmacy.Modules.Catalog.Infrastructure.Medicines;
 
 namespace Pharmacy.Modules.Catalog.Infrastructure.Import;
 
-public sealed record FieldChange(string Column, string? From, string? To);
+/// <param name="UnitPriceStays">Only for a new pack price: the medicine's own price for one unit, when the file does not give a new one and it stays (SPEC-03 §8.6).</param>
+public sealed record FieldChange(string Column, string? From, string? To, string? UnitPriceStays = null);
 
 /// <summary>What a valid row does. <see cref="Current"/> is null for a new medicine.</summary>
 internal sealed record PlannedMedicine
@@ -30,6 +31,8 @@ internal sealed record PlannedMedicine
     public required IReadOnlyList<FieldChange> Changes { get; init; }
 
     public string Outcome => Current is null ? "Create" : Changes.Count > 0 ? "Update" : "Unchanged";
+
+    public bool UnitPriceStays => Changes.Any(c => c.UnitPriceStays is not null);
 
     public IEnumerable<Guid> References => new[] { Input.CategoryId, Input.ManufacturerId, Input.DosageFormId }.OfType<Guid>().Concat((Ingredients ?? []).Select(i => i.ActiveIngredientId!.Value));
 }
@@ -382,11 +385,11 @@ internal sealed class ImportPlan
     {
         var (row, before, after) = (medicine.Row, InputOf(current), medicine.Input);
         var changes = Fields.Where(f => !Equals(f.Value(before), f.Value(after))).Select(f => new FieldChange(f.Column, Text(f.Value(before)), Text(f.Value(after)))).ToList();
-        void Add(bool changed, string column, object? from, object? to)
+        void Add(bool changed, string column, object? from, object? to, object? unitPriceStays = null)
         {
             if (changed)
             {
-                changes.Add(new FieldChange(column, Text(from), Text(to)));
+                changes.Add(new FieldChange(column, Text(from), Text(to), Text(unitPriceStays)));
             }
         }
 
@@ -397,7 +400,7 @@ internal sealed class ImportPlan
         Add(medicine.Ingredients is not null, "ingredients", string.Join(';', current.Ingredients.Select(i => $"{i.NameEn}:{Text(i.StrengthValue)}:{i.StrengthUnit}")), row["ingredients"]);
         Add(medicine.PrescriptionClass != current.PrescriptionClass, "prescriptionClass", current.PrescriptionClass, medicine.PrescriptionClass);
         Add(medicine.NewBarcodes.Count > 0, "barcodes", null, string.Join(';', medicine.NewBarcodes.Select(b => b.Code)));
-        Add(medicine.Price.Pack != current.Price.PackPrice, "sellingPrice", current.Price.PackPrice, medicine.Price.Pack);
+        Add(medicine.Price.Pack != current.Price.PackPrice, "sellingPrice", current.Price.PackPrice, medicine.Price.Pack, row["baseUnitPrice"] is null ? medicine.Price.BaseUnit : null);
         Add(medicine.Price.BaseUnit != current.Price.BaseUnitPrice, "baseUnitPrice", current.Price.BaseUnitPrice, medicine.Price.BaseUnit);
         Add(medicine.Status != current.Status, "status", current.Status, medicine.Status);
         return changes;

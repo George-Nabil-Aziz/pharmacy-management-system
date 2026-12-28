@@ -31,7 +31,7 @@ public static class ImportEndpoints
         app.MapGet(Path + "/{jobId:guid}", async (Guid jobId, HttpContext http, ImportReports reports, CancellationToken ct)
             => http.Reply(await reports.GetAsync(http.Actor(), jobId, ct))).RequirePermission(Import);
 
-        app.MapGet(Path + "/{jobId:guid}/rows", async (Guid jobId, string? outcome, int? page, int? pageSize, HttpContext http, ImportReports reports, CancellationToken ct) =>
+        app.MapGet(Path + "/{jobId:guid}/rows", async (Guid jobId, string? outcome, bool? unitPriceStays, int? page, int? pageSize, HttpContext http, ImportReports reports, CancellationToken ct) =>
         {
             var paging = Paging.From(page, pageSize);
             if (!paging.IsSuccess)
@@ -39,7 +39,7 @@ public static class ImportEndpoints
                 return http.Problem(paging.Error!);
             }
 
-            var rows = await reports.RowsAsync(http.Actor(), jobId, outcome, paging.Value!, ct);
+            var rows = await reports.RowsAsync(http.Actor(), jobId, outcome, unitPriceStays == true, paging.Value!, ct);
             return rows.IsSuccess ? rows.Value!.ToResult() : http.Problem(rows.Error!);
         }).RequirePermission(Import);
 
