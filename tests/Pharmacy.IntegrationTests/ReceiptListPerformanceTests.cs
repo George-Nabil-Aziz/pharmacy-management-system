@@ -37,6 +37,7 @@ public sealed class ReceiptListPerformanceTests(TestPharmacy pharmacy, ITestOutp
         string[] urls =
         [
             $"{branch}/goods-receipts", $"{branch}/goods-receipts?status=Posted&supplierId={suppliers[0]}&from=2024-10-01&to=2024-10-31", $"{branch}/goods-receipts?medicineId={medicine}&page=100",
+            $"{branch}/goods-receipts?invoicingStatus=NotInvoiced", $"{branch}/suppliers/{suppliers[0]}/uninvoiced-receipt-lines", // US-05-13
             $"{branch}/goods-receipts?number=002500", $"{branch}/purchase-history?medicineId={medicine}", $"{branch}/purchase-history?supplierId={suppliers[1]}&from=2024-01-01&to=2024-12-31",
         ];
         await pharmacy.Owner.GetAsync(urls[0]); // the first request compiles

@@ -35,6 +35,8 @@ const SupplierPage = lazyPage(() => import('./pages/suppliers/SupplierPage'), 'S
 const ReceiptsPage = lazyPage(() => import('./pages/receipts/ReceiptsPage'), 'ReceiptsPage');
 const ReceiptPage = lazyPage(() => import('./pages/receipts/ReceiptPage'), 'ReceiptPage');
 const PurchaseHistoryPage = lazyPage(() => import('./pages/receipts/PurchaseHistoryPage'), 'PurchaseHistoryPage');
+const InvoicesPage = lazyPage(() => import('./pages/supplier-invoices/InvoicesPage'), 'InvoicesPage');
+const InvoicePage = lazyPage(() => import('./pages/supplier-invoices/InvoicePage'), 'InvoicePage');
 const DocumentsPage = lazyPage(() => import('./pages/stock-documents/DocumentsPage'), 'DocumentsPage');
 const DocumentPage = lazyPage(() => import('./pages/stock-documents/DocumentPage'), 'DocumentPage');
 const ImportPage = lazyPage(() => import('./pages/stock-documents/ImportPage'), 'ImportPage');
@@ -111,6 +113,8 @@ export const routes: RouteObject[] = [
               only('procurement.receipts.read', '/b/:branchId/procurement/receipts', <ReceiptsPage />),
               only('procurement.receipts.read', '/b/:branchId/procurement/receipts/:receiptId', <ReceiptPage />),
               only('procurement.receipts.read', '/b/:branchId/procurement/purchase-history', <PurchaseHistoryPage />),
+              only('procurement.supplier-invoices.read', '/b/:branchId/procurement/supplier-invoices', <InvoicesPage />),
+              only('procurement.supplier-invoices.read', '/b/:branchId/procurement/supplier-invoices/:invoiceId', <InvoicePage />),
               only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances', <DocumentsPage key="openingBalances" kind="openingBalances" />),
               only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances/import', <ImportPage />),
               only('inventory.opening-balances.manage', '/b/:branchId/inventory/opening-balances/:documentId', <DocumentPage key="openingBalances" kind="openingBalances" />),

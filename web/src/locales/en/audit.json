@@ -53,6 +53,7 @@
     "Prescription": "Prescription",
     "Prescriber": "Prescriber",
     "GoodsReceipt": "Goods receipt",
+    "SupplierInvoice": "Supplier invoice",
     "Sale": "Sale",
     "DispensingRecord": "Dispensing",
     "SalesReturn": "Return"

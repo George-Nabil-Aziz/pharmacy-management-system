@@ -9,6 +9,7 @@ internal static class ReceiptErrors
     public static readonly Error MedicineNotFound = new("COMMON.NOT_FOUND", "A medicine was not found.", ErrorKind.NotFound);
     public static readonly Error NotDraft = new("PROCUREMENT.RECEIPT_NOT_DRAFT", "The goods receipt is not a draft any more.", ErrorKind.Conflict);
     public static readonly Error NotPosted = new("PROCUREMENT.RECEIPT_NOT_POSTED", "Only a posted goods receipt can be reversed.", ErrorKind.Conflict);
+    public static readonly Error Invoiced = new("PROCUREMENT.RECEIPT_INVOICED", "A supplier invoice contains this receipt. Cancel the invoice first.", ErrorKind.Unprocessable);
     public static readonly Error SupplierInactive = new("PROCUREMENT.SUPPLIER_INACTIVE", "The supplier is not active.", ErrorKind.Unprocessable);
     public static readonly Error MedicineInactive = new("PROCUREMENT.MEDICINE_INACTIVE", "An inactive medicine cannot be received.", ErrorKind.Unprocessable);
     public static readonly Error PurchaseOrderRequired = new("PROCUREMENT.PURCHASE_ORDER_REQUIRED", "Receiving without a purchase order is switched off.", ErrorKind.Unprocessable);

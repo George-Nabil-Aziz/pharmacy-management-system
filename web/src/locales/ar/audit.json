@@ -53,6 +53,7 @@
     "Prescription": "روشتة",
     "Prescriber": "طبيب",
     "GoodsReceipt": "إذن استلام",
+    "SupplierInvoice": "فاتورة مورد",
     "Sale": "بيع",
     "DispensingRecord": "صرف",
     "SalesReturn": "مرتجع"

@@ -18,17 +18,18 @@ import { QueryView } from '../../ui/QueryView';
 import { useMedicineChoices } from '../catalog/useMedicineChoices';
 import { supplierChoices } from '../suppliers/suppliers';
 import { PeriodFilter } from './PeriodFilter';
-import { receiptsKey, receiptsPage, receiptsPath, STATUSES, type ReceiptListItem } from './receipts';
-import { ReceiptStatus } from './ReceiptStatus';
+import { receiptsKey, receiptsPage, receiptsPath, INVOICING_STATUSES, STATUSES, type ReceiptListItem } from './receipts';
+import { InvoicingBadge, ReceiptStatus } from './ReceiptStatus';
 
-const FILTERS = ['status', 'supplierId', 'number', 'medicineId', 'from', 'to', 'page'];
+const FILTERS = ['status', 'invoicingStatus', 'supplierId', 'number', 'medicineId', 'from', 'to', 'page'];
 
 /** The goods receipts of a branch, drafts first (US-05-08). */
 export function ReceiptsPage() {
-  const { t } = useTranslation('receipts');
+  const { t } = useTranslation(['receipts', 'supplierInvoices']);
   const { branchId } = useParams() as { branchId: string };
   const format = useFormatSettings();
   const canCreate = useCan('procurement.receipts.create');
+  const seesInvoices = useCan('procurement.supplier-invoices.read');
   const message = useHistoryMessage();
   const medicines = useMedicineChoices();
   const { get, set } = useUrlFilters();
@@ -60,6 +61,16 @@ export function ReceiptsPage() {
         </SelectField>
         <FilterCombobox name="supplierId" label={t('supplier')} {...supplierChoices(format.language, '')} />
         <FilterCombobox name="medicineId" label={t('medicine')} {...medicines} />
+        {seesInvoices && (
+          <SelectField label={t('supplierInvoices:invoicing')} value={get('invoicingStatus')} onChange={(e) => set({ invoicingStatus: e.target.value })}>
+            <option value="">{t('common:all')}</option>
+            {INVOICING_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`supplierInvoices:invoicingStatuses.${s}`)}
+              </option>
+            ))}
+          </SelectField>
+        )}
         <PeriodFilter />
       </div>
       <QueryView query={receipts}>
@@ -79,6 +90,7 @@ export function ReceiptsPage() {
                   ),
                 },
                 { header: t('common:status'), cell: (r) => <ReceiptStatus status={r.status} /> },
+                ...(seesInvoices ? [{ header: t('supplierInvoices:invoicing'), cell: (r: ReceiptListItem) => r.invoicingStatus && <InvoicingBadge status={r.invoicingStatus} /> }] : []),
                 { header: t('supplier'), cell: (r) => <bdi>{localName(r.supplier, format.language)}</bdi> },
                 { header: t('deliveryNote'), cell: (r) => <bdi dir="ltr">{r.supplierDeliveryNoteNumber}</bdi> },
                 { header: t('postedOn'), cell: (r) => r.businessDate && <bdi>{formatDate(r.businessDate, format)}</bdi> },
