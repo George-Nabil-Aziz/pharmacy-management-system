@@ -23,7 +23,8 @@ export interface Patient {
   id: string;
   patientCode: string;
   fullName: string;
-  mobilePhone: string;
+  /** Null, like every contact detail, when the patient was anonymized. */
+  mobilePhone: string | null;
   email: string | null;
   addressLine: string | null;
   dateOfBirth: string | null;
@@ -34,6 +35,7 @@ export interface Patient {
   status: 'Active' | 'Inactive' | 'Merged' | 'Anonymized';
   deactivatedAt: string | null;
   deactivationReason: string | null;
+  anonymizedAt?: string | null;
   /** Missing when none is recorded or the pharmacy does not collect it. */
   nationalIdMasked?: string;
 }

@@ -17,7 +17,7 @@ public sealed record PatientView(
     Guid Id,
     string PatientCode,
     string FullName,
-    string MobilePhone,
+    string? MobilePhone,
     string? Email,
     string? AddressLine,
     DateOnly? DateOfBirth,
@@ -30,6 +30,9 @@ public sealed record PatientView(
     string? DeactivationReason,
     [property: JsonIgnore] string ETag)
 {
+    /// <summary>When the identity was removed. Name and all contact details are gone then (US-07-17).</summary>
+    public DateTimeOffset? AnonymizedAt { get; init; }
+
     /// <summary>Only in the answer to a creation, where it is always <c>Unknown</c>; otherwise it is medical data.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? AllergyStatus { get; init; }
@@ -44,7 +47,7 @@ public sealed record NationalIdView(string NationalId);
 /// <summary>Patient profiles (US-07-01) with the optional national ID (US-07-13).</summary>
 public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader settings, NationalIdProtector protector, MedicalAccessLog accessLog)
 {
-    private static readonly Error NationalIdUnavailable = new("PATIENTS.NATIONAL_ID_UNAVAILABLE", "The national ID cannot be stored or read, because the server does not have its key.", ErrorKind.Unavailable);
+    internal static readonly Error NationalIdUnavailable = new("PATIENTS.NATIONAL_ID_UNAVAILABLE", "The national ID cannot be stored or read, because the server does not have its key.", ErrorKind.Unavailable);
 
     private Task<bool> CollectsNationalIdAsync(Actor actor, CancellationToken ct) => settings.GetAsync(PharmacySettings.CollectNationalId, actor.OrganizationId, null, ct);
 
@@ -159,7 +162,7 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
                 return Result<PatientView>.Failure(notSaved);
             }
 
-            var old = new PatientProfile(before.FullName, before.MobilePhone, before.Email, before.AddressLine, BirthDate.FromStored(before.DateOfBirth, before.BirthYear), before.Gender);
+            var old = new PatientProfile(before.FullName, before.MobilePhone!, before.Email, before.AddressLine, BirthDate.FromStored(before.DateOfBirth, before.BirthYear), before.Gender);
             await AuditAsync(s, actor, patientId, AuditDiff.Of(old.Fields(), valid.Value.Fields()).After.Keys.Concat(valid.Value.NationalId is { } n && (n.Value ?? before.NationalIdMasked) is not null ? ["nationalId"] : []));
             return await ReadAsync(s, actor, patientId, collect);
         }, ct);
@@ -229,7 +232,7 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
     {
         var today = Today(actor, clock);
         var patient = await s.FirstAsync("""
-            SELECT id, patient_code, full_name, mobile_phone_e164, email, address_line, date_of_birth, birth_year, gender, status, deactivated_at, deactivation_reason, national_id_last4, xmin::text AS etag
+            SELECT id, patient_code, full_name, mobile_phone_e164, email, address_line, date_of_birth, birth_year, gender, status, deactivated_at, deactivation_reason, national_id_last4, anonymized_at, xmin::text AS etag
             FROM patients.patients WHERE organization_id = @o AND id = @id
             """, r => Map(r, today, collectNationalId), ("o", actor.OrganizationId), ("id", patientId));
         return patient is null ? Result<PatientView>.Failure(PatientRecord.NotFound) : Result<PatientView>.Success(patient);
@@ -238,10 +241,11 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
     private static PatientView Map(NpgsqlDataReader r, DateOnly today, bool collectNationalId)
     {
         var birth = BirthDate.FromStored(r.Get<DateOnly?>("date_of_birth"), r.Get<short?>("birth_year"));
-        return new PatientView(r.Get<Guid>("id"), r.Get<string>("patient_code")!, r.Get<string>("full_name")!, r.Get<string>("mobile_phone_e164")!, r.Get<string>("email"),
+        return new PatientView(r.Get<Guid>("id"), r.Get<string>("patient_code")!, r.Get<string>("full_name")!, r.Get<string>("mobile_phone_e164"), r.Get<string>("email"),
             r.Get<string>("address_line"), birth?.Date, birth?.Year, birth?.Precision, birth?.AgeOn(today), r.Get<string>("gender"), r.Get<string>("status")!,
             r.Get<DateTimeOffset?>("deactivated_at"), r.Get<string>("deactivation_reason"), r.ETag())
         {
+            AnonymizedAt = r.Get<DateTimeOffset?>("anonymized_at"),
             NationalIdMasked = collectNationalId && r.Get<string>("national_id_last4") is { } last ? NationalId.Mask(last) : null,
         };
     }

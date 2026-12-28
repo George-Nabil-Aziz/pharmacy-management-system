@@ -36,10 +36,10 @@ Controls that run today, and where they differ from the design below. Controls t
 | Manager override | One-time, bound to organization, branch, requester, permission and a SHA-256 hash of the operation (for a discount: the cart). Issue, denial and use are audited (`IDENTITY.OVERRIDE_*`, SPEC-10 §8.3) | §3.7 |
 | Files | Type checked by the first bytes, 10 MB limit, stored outside the web root under `Files:RootPath` with an opaque name, served only by an authorized endpoint with `no-store` and `nosniff`. No re-encoding. **No malware scanner:** files are marked `NotScanned` (OD-G-01; decide before go-live) | §7 (D-06) |
 | Medical data | Access log is written before the answer; if that fails, nothing is returned. `Cache-Control: no-store`. The audit log keeps the names of changed medical fields, never their values | §8.2, §13 |
-| Encryption in columns | Not used. National id is not collected; allergy texts and prescription notes are plain text, protected by permissions, access log and disk encryption | §8.3 |
+| Encryption in columns | Only the optional national ID of a patient: AES-256-GCM (`NationalIdProtector`) with one key from the settings file, version byte, random nonce, bound to organization and patient. No envelope key and no blind index. Allergy texts, conditions, notes and prescription notes are plain text, protected by permissions, access log and disk encryption | §8.3 |
 | Audit log | Same transaction as the change; triggers reject update, delete and truncate. IP address, browser and actor type on every row. No hash chain | §13 (D-11) |
 | Browser headers | Every API answer has the headers of §10.1, with the policy `default-src 'none'; frame-ancestors 'none'`, and `Strict-Transport-Security` over HTTPS. The built web application carries its content security policy in the page itself; the web server adds the other headers (DEPLOYMENT-ARCHITECTURE §4.1) | §10.1 |
-| Secrets | `ConnectionStrings:Default`, `Auth:SigningKeyPem`, `Email:SmtpPassword` from configuration or environment, never in the repository (development has throw-away values) | §11 |
+| Secrets | `ConnectionStrings:Default`, `Auth:SigningKeyPem`, `Encryption:NationalIdKey`, `Email:SmtpPassword` from configuration or environment, never in the repository (development has throw-away values) | §11 |
 | Alerts | None automatic; failed sign-ins and denied overrides are visible in the audit log and login history | §14 |
 
 ---

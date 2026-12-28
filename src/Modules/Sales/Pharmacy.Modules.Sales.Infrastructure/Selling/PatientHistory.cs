@@ -33,6 +33,12 @@ public sealed class PatientHistory(Db db, TimeProvider clock, IPatientDirectory 
     private static readonly Error PatientNotFound = new("PATIENTS.NOT_FOUND", "The patient was not found.", ErrorKind.NotFound);
     private static readonly Error NotLogged = new("PATIENTS.ACCESS_LOG_UNAVAILABLE", "Medical data cannot be shown because the access could not be recorded.", ErrorKind.Unavailable);
 
+    /// <summary>What completed returns took back of the sale line <c>l</c>.</summary>
+    internal const string ReturnedQuantity = """
+        (SELECT COALESCE(sum(n.quantity_base_units), 0)::integer FROM sales.sales_return_lines n JOIN sales.sales_returns t ON t.organization_id = n.organization_id AND t.id = n.sales_return_id
+            WHERE n.organization_id = l.organization_id AND n.sale_line_id = l.id AND t.status = 'Completed')
+        """;
+
     private const string Where = """
          WHERE s.organization_id = @o AND s.patient_id = @p AND (@from::date IS NULL OR s.business_date >= @from) AND (@to::date IS NULL OR s.business_date <= @to)
         """;
@@ -57,8 +63,7 @@ public sealed class PatientHistory(Db db, TimeProvider clock, IPatientDirectory 
             rows = await s.QueryAsync($"""
                 SELECT l.id, l.medicine_id, l.medicine_name_en, l.medicine_name_ar, l.quantity_base_units, l.base_unit_name_en, l.base_unit_name_ar, l.prescription_item_id, l.prescription_number,
                     s.business_date, s.completed_at, s.branch_id, s.id AS sale_id, s.invoice_number, s.status,
-                    (SELECT COALESCE(sum(n.quantity_base_units), 0)::integer FROM sales.sales_return_lines n JOIN sales.sales_returns t ON t.organization_id = n.organization_id AND t.id = n.sales_return_id
-                        WHERE n.organization_id = l.organization_id AND n.sale_line_id = l.id AND t.status = 'Completed') AS returned
+                    {ReturnedQuantity} AS returned
                 {from} ORDER BY s.completed_at DESC, s.id, l.line_number LIMIT @limit OFFSET @offset
                 """, r => (new MedicationLine(r.Get<Guid>("id"), r.Get<Guid>("medicine_id"), r.Get<string>("medicine_name_en")!, r.Get<string>("medicine_name_ar"), r.Get<int>("quantity_base_units"), r.Get<int>("returned"),
                     r.Get<string>("base_unit_name_en")!, r.Get<string>("base_unit_name_ar"), r.Get<DateOnly>("business_date"), r.Get<DateTimeOffset>("completed_at"), r.Get<Guid>("branch_id"), null, r.Get<Guid>("sale_id"),

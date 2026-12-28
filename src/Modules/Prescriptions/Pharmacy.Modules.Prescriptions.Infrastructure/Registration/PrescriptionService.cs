@@ -113,7 +113,7 @@ public sealed class PrescriptionService(
     }
 
     private async Task<Error?> CheckPatientAsync(DbSession s, Actor actor, Guid? patientId)
-        => patientId is not { } id || (await patients.FindAsync(actor.OrganizationId, [id], s.Transaction, s.Ct)).GetValueOrDefault(id) is { IsActive: true }
+        => patientId is not { } id || await patients.LockActiveAsync(s.Transaction!, actor.OrganizationId, id, s.Ct)
             ? null
             : PrescriptionErrors.PatientInvalid;
 }

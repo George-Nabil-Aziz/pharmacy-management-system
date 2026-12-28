@@ -26,6 +26,12 @@ internal sealed record PatientRecord(string Status, string AllergyStatus, string
     /// </summary>
     public static Task<Result<PatientRecord>> LockForUseAsync(DbSession s, Guid organizationId, Guid patientId) => LockAsync(s, organizationId, patientId, "FOR SHARE", allowInactive: false);
 
+    /// <summary>
+    /// The strongest lock: it also waits for a document that is being written with a link to the patient, and holds back every new one,
+    /// so that no prescription can appear beside the check for active ones.
+    /// </summary>
+    public static Task<Result<PatientRecord>> LockForAnonymizationAsync(DbSession s, Guid organizationId, Guid patientId) => LockAsync(s, organizationId, patientId, "FOR UPDATE", allowInactive: true);
+
     /// <param name="mode">A constant.</param>
     private static async Task<Result<PatientRecord>> LockAsync(DbSession s, Guid organizationId, Guid patientId, string mode, bool allowInactive)
     {

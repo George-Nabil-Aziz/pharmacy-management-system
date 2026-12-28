@@ -66,6 +66,14 @@ public static class MedicalEndpoints
         patient.MapPost("national-id/reveal", (Guid patientId, HttpContext http, PatientService service, CancellationToken ct)
             => WithAccessAsync(http, async access => http.Reply(await service.RevealNationalIdAsync(access, patientId, ct)))).RequirePermission("patients.profiles.manage");
 
+        // 202: a job makes the file. State and download are the same for all kinds of files (/api/v1/exports).
+        patient.MapPost("exports", (Guid patientId, HttpContext http, PatientDataRequests requests, CancellationToken ct)
+            => WithAccessAsync(http, async access =>
+            {
+                var requested = await requests.RequestAsync(access, patientId, http.IdempotentRequest(), ct);
+                return requested.IsSuccess ? Results.Accepted($"/api/v1/exports/{requested.Value!.Id}", requested.Value) : http.Problem(requested.Error!);
+            })).RequirePermission("patients.data.export").RequireIdempotencyKey();
+
         patient.MapGet("access-logs", async (Guid patientId, string? category, Guid? userId, DateTimeOffset? from, DateTimeOffset? to, string? cursor, int? limit, HttpContext http, MedicalAccessLog log, CancellationToken ct)
             => http.Reply(await log.ListAsync(http.Actor(), patientId, new AccessLogQuery(category, userId, from, to, cursor, limit), ct))).RequirePermission("patients.access-logs.read");
 

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Pharmacy.BuildingBlocks.Infrastructure.Exports;
 using Pharmacy.Modules.Patients.Contracts;
 using Pharmacy.Modules.Patients.Infrastructure.Consents;
 using Pharmacy.Modules.Patients.Infrastructure.Endpoints;
@@ -15,6 +16,7 @@ public static class PatientsModule
         => services
             .AddSingleton<PatientService>()
             .AddSingleton<NationalIdProtector>()
+            .AddSingleton<PatientAnonymization>()
             .AddSingleton<PatientSearch>()
             .AddSingleton<ConsentService>()
             .AddSingleton<IPatientConsents>(sp => sp.GetRequiredService<ConsentService>())
@@ -25,6 +27,8 @@ public static class PatientsModule
             .AddSingleton<AllergyService>()
             .AddSingleton<ConditionService>()
             .AddSingleton<NoteService>()
+            .AddSingleton<IFileExportKind, PatientDataExport>()
+            .AddSingleton<PatientDataRequests>()
             .AddSingleton<ISalePatients, SalePatients>();
 
     public static IEndpointRouteBuilder MapPatientsEndpoints(this IEndpointRouteBuilder app)

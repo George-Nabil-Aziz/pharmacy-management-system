@@ -21,6 +21,7 @@ import { AccessLog } from './AccessLog';
 import { Allergies } from './Allergies';
 import { Conditions } from './Conditions';
 import { Consents } from './Consents';
+import { DataRequests } from './DataRequests';
 import { MedicationHistory } from './MedicationHistory';
 import { NationalId } from './NationalId';
 import { Notes } from './Notes';
@@ -30,13 +31,13 @@ import { PurchaseHistory } from './PurchaseHistory';
 /** One patient: details, consents and, when asked for, medical data and who saw it (US-07-01…05). */
 export function PatientPage() {
   const { patientId } = useParams() as { patientId: string };
-  const { query, saved } = useRecord<Patient>([...PATIENTS, 'detail', patientId], `/patients/${patientId}`);
-  return <QueryView query={query}>{({ data }) => <PatientView key={patientId} patient={data} onSaved={saved} />}</QueryView>;
+  const { query, saved, reload } = useRecord<Patient>([...PATIENTS, 'detail', patientId], `/patients/${patientId}`);
+  return <QueryView query={query}>{({ data }) => <PatientView key={patientId} patient={data} onSaved={saved} onReload={reload} />}</QueryView>;
 }
 
 const TONES = { Active: 'good', Inactive: 'danger', Merged: 'neutral', Anonymized: 'neutral' } as const;
 
-function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (patient: Versioned<Patient>) => void }) {
+function PatientView({ patient: p, onSaved, onReload }: { patient: Patient; onSaved: (patient: Versioned<Patient>) => void; onReload: () => Promise<unknown> }) {
   const { t } = useTranslation('patients');
   const format = useFormatSettings();
   const [canManage, canReadMedical, canReadLog] = [useCan('patients.profiles.manage'), useCan('patients.medical.read'), useCan('patients.access-logs.read')];
@@ -55,7 +56,7 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
 
   return (
     <>
-      <PageHeader title={p.fullName} description={<Badge tone={TONES[p.status]}>{t(`statuses.${p.status}`)}</Badge>}>
+      <PageHeader title={p.status === 'Anonymized' ? t('anonymizedPatient') : p.fullName} description={<Badge tone={TONES[p.status]}>{t(`statuses.${p.status}`)}</Badge>}>
         {editable && (
           <>
             <ButtonLink to={`${path}/edit`} variant="secondary">
@@ -69,6 +70,7 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
       </PageHeader>
       <div className="mb-4 space-y-3 empty:hidden">
         {message && <Alert>{t(`messages.${message}`)}</Alert>}
+        {p.status === 'Anonymized' && <Alert>{t('anonymizedSince', { date: p.anonymizedAt ? formatDateTime(p.anonymizedAt, format) : '' })}</Alert>}
         {p.status === 'Inactive' && (
           <Alert tone="warning">
             {t('inactiveSince', { date: p.deactivatedAt ? formatDateTime(p.deactivatedAt, format) : '' })} <bdi>{p.deactivationReason}</bdi>
@@ -79,7 +81,7 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
         <Facts
           items={[
             { label: t('patientCode'), value: <bdi dir="ltr">{p.patientCode}</bdi> },
-            { label: t('mobilePhone'), value: <bdi dir="ltr">{p.mobilePhone}</bdi> },
+            { label: t('mobilePhone'), value: p.mobilePhone ? <bdi dir="ltr">{p.mobilePhone}</bdi> : t('notRecorded') },
             { label: t('birth'), value: birth ? <bdi>{birth}</bdi> : t('notRecorded') },
             { label: t('age'), value: p.ageYears === null ? t('notRecorded') : formatNumber(p.ageYears, format) },
             { label: t('gender'), value: p.gender ? t(`genders.${p.gender}`) : t('notRecorded') },
@@ -112,6 +114,7 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
           )}
         </>
       )}
+      <DataRequests patient={p} onAnonymized={onReload} />
       {canReadLog && (
         <OnDemand title={t('accessLog.title')} help={t('accessLog.help')} openLabel={t('accessLog.open')}>
           <AccessLog patientId={p.id} />

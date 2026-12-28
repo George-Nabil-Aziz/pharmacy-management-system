@@ -136,3 +136,50 @@ describe('history of a patient', () => {
     expect(screen.queryByRole('button', { name: /past medicines|prescriptions/ })).not.toBeInTheDocument();
   });
 });
+
+describe('requests of a patient about their data', () => {
+  const owner = ['patients.profiles.read', 'patients.data.export', 'patients.data.anonymize'];
+
+  it('are only shown to those who may answer them', async () => {
+    serve();
+    openAs('/patients/p1', { permissions: pharmacist });
+    await screen.findByRole('button', { name: 'Show the notes' });
+    expect(screen.queryByText('Requests of the patient about their data')).not.toBeInTheDocument();
+  });
+
+  it('start the copy in the background', async () => {
+    serve();
+    api.on('POST /patients/p1/exports', () => ({ status: 202, body: { id: 'e1', status: 'Queued' } }));
+    openAs('/patients/p1', { permissions: owner });
+    await userEvent.click(await screen.findByRole('button', { name: 'Copy of the patient data' }));
+    await userEvent.click(dialog().getByRole('button', { name: 'Make the copy' }));
+    expect(await screen.findByRole('link', { name: 'Open my files' })).toHaveAttribute('href', '/exports');
+    expect(api.sent('POST /patients/p1/exports')[0].headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('anonymize only with the code and a reason, and say what is in the way', async () => {
+    serve();
+    let answer: { status?: number; body: unknown } = { status: 409, body: { code: 'PATIENTS.ANONYMIZATION_NOT_PERMITTED', blockingReasons: ['ActivePrescription'] } };
+    api.on('POST /patients/p1/anonymize', () => answer);
+    openAs('/patients/p1', { permissions: owner });
+    await userEvent.click(await screen.findByRole('button', { name: 'Anonymize the patient' }));
+    expect(dialog().getByText(/cannot be undone/)).toBeInTheDocument();
+    const confirm = dialog().getByRole('button', { name: 'Anonymize for good' });
+    await userEvent.click(confirm);
+    expect(await dialog().findByText('This field is required.')).toBeInTheDocument();
+    expect(api.sent('POST /patients/p1/anonymize')).toHaveLength(0);
+    await userEvent.type(dialog().getByLabelText(/Type the patient code/), 'PAT-000001');
+    await userEvent.type(dialog().getByLabelText('Reason'), 'Asked in writing');
+    await userEvent.click(confirm);
+    expect(await dialog().findByText(/prescription that is not finished/)).toBeInTheDocument();
+    answer = { body: { id: 'p1', status: 'Anonymized' } };
+    serve({ status: 'Anonymized', fullName: 'Anonymized patient', mobilePhone: null, gender: null, birthYear: null, ageYears: null, anonymizedAt: '2026-12-28T10:00:00Z' });
+    await userEvent.click(confirm);
+    expect(await screen.findByText(/This patient was anonymized on/)).toBeInTheDocument();
+    expect(screen.queryByText('هالة محمود')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Anonymize the patient' })).not.toBeInTheDocument();
+    const keys = api.sent('POST /patients/p1/anonymize').map((r) => r.headers.get('Idempotency-Key'));
+    expect(keys[0]).toBe(keys[1]); // the same request again
+    expect(api.sent('POST /patients/p1/anonymize')[0].body).toEqual({ confirmationCode: 'PAT-000001', reason: 'Asked in writing' });
+  });
+});

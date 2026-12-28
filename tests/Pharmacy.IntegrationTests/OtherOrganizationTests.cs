@@ -107,6 +107,7 @@ public sealed class TwoPharmacies : IAsyncLifetime
         await Post($"/api/v1/patients/{patient}/allergies", new { substanceText = "Latex", severity = "Unknown", source = "PatientReported" });
         await Post($"/api/v1/patients/{patient}/conditions", new { name = "Hidden condition" });
         await Post($"/api/v1/patients/{patient}/notes", new { text = "Hidden note" });
+        await Post($"/api/v1/patients/{patient}/exports");
         await Post("/api/v1/prescribers", new { fullName = "Hidden Prescriber" });
         var prescription = await Pharmacy.PrescriptionAsync(new { patientId = patient, items = new[] { PrescriptionData.Item(medicine) } });
         var uploaded = await owner.UploadAsync($"{Pharmacy.Prescriptions()}/{prescription.Id}/attachments", [0xFF, 0xD8, 0xFF, 0xE0, .. new byte[100]]);
@@ -193,6 +194,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         ("/", "roleId", "id FROM identity.roles WHERE system_code = 'CASHIER'"),
         ("/imports/", "jobId", "id FROM catalog.import_jobs"),
         ("/logs/", "id", "id FROM platform.audit_logs"),
+        ("/exports/", "id", "id FROM platform.file_exports"),
         ("/notifications/", "id", "id FROM platform.notifications"),
         ("/settings/", "key", "'NearExpiryThresholdDays'"), // the same key for everyone; the branch of the route is what counts
     ];
@@ -209,6 +211,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         _ when path.EndsWith("/write-offs/{id:guid}", StringComparison.Ordinal) => new { type = "Damaged", lines = new[] { new { batchId = two.OutsiderBatch, quantity = 1, note = "Broken during delivery" } } },
         _ when path.EndsWith("/allergy-checks", StringComparison.Ordinal) => new { medicineIds = new[] { two.OutsiderMedicine } },
         _ when path.EndsWith("/alternatives", StringComparison.Ordinal) => new { alternativeMedicineId = two.OutsiderMedicine },
+        _ when path.EndsWith("/anonymize", StringComparison.Ordinal) => new { confirmationCode = "PAT-000001", reason = Reason },
         _ when path.EndsWith("/roles", StringComparison.Ordinal) => new { roleIds = new[] { Guid.NewGuid() } },
         _ when path.EndsWith("/scope", StringComparison.Ordinal) => new { allBranches = true },
         _ when path.EndsWith("/password-reset", StringComparison.Ordinal) => new { mode = "temporaryPassword" },
@@ -275,7 +278,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
        TS-10-057, TS-10-073); the part about another organization of US-04-07-AC5, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7,
        US-06-16-AC5, US-06-17-AC4, US-06-18-AC5 (their other parts are in AuthorizationTests), US-05-09-AC4, US-05-10-AC4, US-05-11-AC4, US-05-12-AC4 (TS-05-044, TS-05-048, TS-05-052, TS-05-056), US-05-16-AC4, US-05-17-AC4 (TS-05-072, TS-05-076), US-05-13-AC4, US-05-14-AC4, US-05-15-AC4 (TS-05-060, TS-05-064, TS-05-068), and US-08-06-AC5; US-03-14-AC4, US-03-15-AC4 (TS-03-081, TS-03-085);
        US-05-18-AC4, US-05-19-AC4, US-05-20-AC4, US-05-21-AC4, US-09-13-AC4 (TS-05-080, TS-05-084, TS-05-088, TS-05-092, TS-09-078);
-       US-07-08-AC7, US-07-09-AC6, US-07-10-AC6, US-07-11-AC4, US-07-13-AC7, US-03-13-AC4 (TS-07-063, TS-07-068, TS-07-074, TS-07-078, TS-07-090) */
+       US-07-08-AC7, US-07-09-AC6, US-07-10-AC6, US-07-11-AC4, US-07-13-AC7, US-03-13-AC4, US-07-17-AC8, US-07-16-AC7, US-03-16-AC4 (TS-07-063, TS-07-068, TS-07-074, TS-07-078, TS-07-090, TS-07-115, TS-07-108, TS-03-089) */
     [Fact]
     public async Task Ids_of_another_pharmacy_answer_like_ids_that_nobody_has()
     {

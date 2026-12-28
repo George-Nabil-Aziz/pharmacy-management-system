@@ -176,6 +176,13 @@ $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Cr
 "Encryption": { "NationalIdKey": "the text from above" }
 ```
 
+## A patient was anonymized
+
+The owner does this on the page of the patient, and it cannot be undone. Two things are outside the application:
+
+- Backups from before still contain the person until they are deleted (35 days).
+- After a restore of such a backup the patient is there again. Keep a list of the codes of anonymized patients with their dates, without names, away from the server, and repeat the anonymization after a restore.
+
 ## Audit log cannot be written
 
 Users see "The change was not saved because it could not be recorded in the audit log" (code `AUDIT.WRITE_FAILED`). This is intended: a change that cannot be recorded is refused and leaves nothing behind. Reading still works, except medical data, whose reading is recorded too.

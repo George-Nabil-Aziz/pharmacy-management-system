@@ -358,7 +358,7 @@ Base: `/api/v1`. Branch-scoped paths prefixed with `/branches/{branchId}`. All m
 | POST | `/branches/{branchId}/prescriptions/{id}/ocr-extractions/{extractionId}/fields/{fieldKey}/decision` | Accept / edit / reject a suggestion | `prescriptions.prescriptions.create` | If-Match |
 | GET | `/branches/{branchId}/controlled-register?from=&to=&medicineId=&cursor=&limit=` | Read register | `prescriptions.controlled-register.read` | n/a |
 | POST | `/branches/{branchId}/controlled-register/exports` | Export: a CSV file, or with `pdf` the entries that the web app prints into a PDF (2026-12-25) | `prescriptions.controlled-register.read` | n/a |
-| GET | `/patients/{patientId}/prescriptions` | Patient's prescriptions across permitted branches | `prescriptions.prescriptions.read` + `patients.profiles.read` | n/a |
+| GET | `/patients/{patientId}/prescriptions` | Patient's prescriptions across permitted branches; every answer is access-logged (US-07-11, 2026-12-28) | `prescriptions.prescriptions.read` + `patients.medical.read` | n/a |
 
 Example — verify request:
 

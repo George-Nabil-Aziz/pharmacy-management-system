@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
+using Pharmacy.Modules.Patients.Contracts;
 using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Attachments;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Dispensing;
@@ -27,6 +28,8 @@ public static class PrescriptionsModule
             .AddSingleton<ControlledRegister>()
             .AddSingleton<IPrescriptionDispensing, PrescriptionDispensing>()
             .AddSingleton<IPrescriptionItems, PrescriptionItems>()
+            .AddSingleton<IPatientDocuments, PatientPrescriptionGuard>()
+            .AddSingleton<IPatientExportSection, PatientExportPrescriptions>()
             .AddSingleton<IDispensablePrescriptions, DispensablePrescriptions>()
             .AddSingleton<IBackgroundJob, ExpiryJob>()
             .AddSingleton<IBackgroundJob, AttachmentScanJob>();

@@ -1,11 +1,6 @@
 using System.Text.Json;
 using FluentAssertions;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.Modules.Identity.Domain;
-using Pharmacy.Modules.Identity.Infrastructure;
 using static Pharmacy.IntegrationTests.SaleData;
 
 namespace Pharmacy.IntegrationTests;
@@ -206,22 +201,10 @@ public sealed class PatientHistoryTests(TestPharmacy pharmacy) : IClassFixture<T
         (denied.Status, denied.Code).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
 
         // No system role reads medical data without prescriptions, so this takes the permission away from the owner.
-        await using var factory = pharmacy.Factory.WithWebHostBuilder(b => b.ConfigureTestServices(services =>
-        {
-            var loader = services.Last(s => s.ServiceType == typeof(IActorLoader));
-            services.AddSingleton<IActorLoader>(sp => new Without("prescriptions.prescriptions.read", (IActorLoader)(loader.ImplementationInstance ?? loader.ImplementationFactory?.Invoke(sp) ?? ActivatorUtilities.CreateInstance(sp, loader.ImplementationType!))));
-        }));
-        using var client = factory.CreateClient();
-        var session = await pharmacy.ScalarAsync<Guid>("SELECT id FROM identity.sessions WHERE user_id = @u AND revoked_at IS NULL LIMIT 1", ("u", pharmacy.OwnerId));
-        client.DefaultRequestHeaders.Authorization = new("Bearer", factory.Services.GetRequiredService<TokenService>().CreateAccessToken(pharmacy.OwnerId, pharmacy.OrganizationId, session));
+        await using var host = pharmacy.Factory.Without("prescriptions.prescriptions.read");
+        using var client = await host.ClientAsync(pharmacy);
         using var answer = await client.GetAsync(new Uri(Url(patient, "prescriptions"), UriKind.Relative));
         (await TestUser.ReadAsync(answer)).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
         (await LogAsync(patient)).Should().BeEmpty();
-    }
-
-    private sealed class Without(string permission, IActorLoader inner) : IActorLoader
-    {
-        public async Task<Actor?> LoadAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken)
-            => await inner.LoadAsync(userId, sessionId, cancellationToken) is { } actor ? actor with { Permissions = actor.Permissions.Where(p => p != permission).ToHashSet() } : null;
     }
 }

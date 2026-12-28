@@ -55,8 +55,10 @@ public static class PatientEndpoints
         patients.MapPost("{patientId:guid}/reactivate", async (Guid patientId, HttpContext http, PatientService service, CancellationToken ct)
             => http.Reply(await service.ReactivateAsync(http.Actor(), patientId, ct), p => p.ETag)).RequirePermission(Manage);
 
-        // Patients are never deleted (BR-07-005); without this route the default-deny answer would be 403 instead of 405.
-        patients.MapDelete("{patientId:guid}", () => Results.StatusCode(StatusCodes.Status405MethodNotAllowed)).RequirePermission(Manage);
+        patients.MapNotAllowed("{patientId:guid}", Manage, "DELETE"); // BR-07-005
+
+        patients.MapPost("{patientId:guid}/anonymize", async (Guid patientId, AnonymizeInput body, HttpContext http, PatientAnonymization anonymization, CancellationToken ct)
+            => http.Reply(await anonymization.AnonymizeAsync(http.Actor(), patientId, body, http.IdempotentRequest(), ct))).RequirePermission("patients.data.anonymize").RequireIdempotencyKey();
 
         patients.MapGet("{patientId:guid}/consents", async (Guid patientId, HttpContext http, ConsentService service, CancellationToken ct)
             => http.Reply(await service.ListAsync(http.Actor(), patientId, ct))).RequirePermission(Read);

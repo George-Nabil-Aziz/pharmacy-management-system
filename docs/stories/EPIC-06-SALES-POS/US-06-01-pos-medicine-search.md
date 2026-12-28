@@ -113,4 +113,4 @@ Search is the entry point of every non-scanned sale; NFR-G-01 latency and accura
 | TS-06-006 | Security | 403 without permission; 403 other branch; other-org data absent / 404 | US-06-01-AC6, US-06-01-AC7 |
 | TS-06-007 | Performance | p95 ≤ 300 ms at 50,000 medicines / 500,000 batches | US-06-01-AC1 |
 
-**Screen as built (2026-12-24).** The search shows price per pack and unit, stock as packs + units, nearest expiry and class. What is out of stock is shown and cannot be added. AC5 (alternatives, P2) is not built.
+**Screen as built (2026-12-24).** The search shows price per pack and unit, stock as packs + units, nearest expiry and class. What is out of stock is shown and cannot be added. AC5 (alternatives, P2) was built with US-03-13 on 2026-12-28: choosing a medicine that is out of stock shows its linked alternatives in stock with a button for each.

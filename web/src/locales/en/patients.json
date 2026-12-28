@@ -59,6 +59,26 @@
     "saved": "Saved."
   },
   "inactiveSince": "This file is inactive since {{date}}. Reason:",
+  "anonymizedPatient": "Anonymized patient",
+  "anonymizedSince": "This patient was anonymized on {{date}}. The data cannot be brought back and the file cannot be changed.",
+  "requests": {
+    "title": "Requests of the patient about their data",
+    "help": "When the patient asks for a copy of their data or to be forgotten.",
+    "export": "Copy of the patient data",
+    "exportConfirm": "Make the copy",
+    "exportHelp": "A file with all data of the patient is made, medical data included. You find it for 7 days on the page \"My files\". Give it only to the patient, then delete it from the computer. The request and the download are recorded.",
+    "anonymize": "Anonymize the patient",
+    "anonymizeConfirm": "Anonymize for good",
+    "anonymizeFinal": "This cannot be undone, not even by whoever maintains the server.",
+    "anonymizeCleared": "Removed: name, phone, e-mail, address, birth, gender and national ID, every text about allergies, conditions and notes, and copies of the data that were made before.",
+    "anonymizeKept": "Kept: the code of the patient, the sales without the name, the prescriptions with their images and texts, the consents and the access log. The image of a prescription may show the name.",
+    "confirmationCode": "Type the patient code {{code}} to confirm",
+    "reasonHint": "The reason stays in the audit log, so do not write the name or number of the patient.",
+    "blocking": {
+      "ActivePrescription": "The patient has a prescription that is not finished. Dispense it completely or cancel it first.",
+      "ControlledRegisterEntry": "The patient is named in the register of controlled medicines, which must be kept."
+    }
+  },
   "deactivate": "Deactivate the file of the patient",
   "deactivateHelp": "The patient no longer appears in a normal search and the medical data cannot be changed. The record is kept.",
   "reactivateHelp": "The patient appears in the search again and the file can be used.",
