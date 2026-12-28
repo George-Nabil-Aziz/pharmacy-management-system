@@ -1,0 +1,141 @@
+{
+  "title": "Stocktakes",
+  "help": "Count the shelves and compare them with the system. The pharmacy keeps selling meanwhile.",
+  "new": "New stocktake",
+  "newHelp": "Choose what will be counted. Counting starts on the next page.",
+  "empty": "There are no stocktakes for this choice.",
+  "number": "Number",
+  "draftOf": "Draft of {{date}}",
+  "type": "Type",
+  "types": {
+    "Full": "Whole branch",
+    "Cycle": "Part of the stock"
+  },
+  "fullHelp": "Every batch that has stock.",
+  "cycleHelp": "Only the categories and medicines that you choose, for example one shelf a week.",
+  "scope": "What is counted",
+  "addCategory": "Add a category",
+  "categoryHint": "With its subcategories",
+  "addMedicine": "Add a medicine",
+  "medicineHint": "Type a part of the name, or scan the barcode",
+  "remove": "Remove",
+  "removeOne": "Remove {{name}}",
+  "note": "Note",
+  "create": "Create",
+  "batches": "Batches",
+  "open": "Not counted yet",
+  "statuses": {
+    "Draft": "Draft",
+    "Counting": "Counting",
+    "PendingApproval": "Waiting for approval",
+    "Posted": "Approved",
+    "Cancelled": "Cancelled"
+  },
+  "draftHelp": "Nothing has started. Press “Start counting” when the people are at the shelves.",
+  "waiting": "The count is finished. A manager compares it with the system and approves it.",
+  "needsAnotherPerson": "You counted or submitted this stocktake, so another person has to approve it.",
+  "withoutCost": "Added batches without a cost: {{count}}. Set their cost before you approve.",
+  "progress": "Progress",
+  "progressOf": "{{done}} of {{total}}, left out: {{excluded}}",
+  "startedAt": "Started",
+  "submittedAt": "Submitted",
+  "approvedAt": "Approved",
+  "cancelledAt": "Cancelled",
+  "differences": "Lines with a difference",
+  "surplus": "Value of the surplus",
+  "shortage": "Value of the shortage",
+  "lines": "Batches to count",
+  "noLines": "No batch matches these choices.",
+  "search": "Medicine, barcode or batch",
+  "show": "Show",
+  "lineStates": {
+    "Open": "Not counted yet",
+    "Counted": "Counted",
+    "Excluded": "Left out",
+    "Returned": "To count again",
+    "Different": "With a difference"
+  },
+  "countedAt": "Time of the count",
+  "countedAtHint": "Only for counts that you copy from paper. Leave it empty while you count at the shelf.",
+  "medicine": "Medicine",
+  "packOf": "Pack of {{size}}",
+  "batch": "Batch",
+  "added": "Added",
+  "returned": "Count again",
+  "sharesLabel": "Another line has the same number and date. Share the packs between the two lines and count none twice.",
+  "expiry": "Expiry",
+  "units": "Units on the shelf",
+  "unitCost": "Cost of one unit",
+  "expected": "Expected",
+  "difference": "Difference",
+  "value": "Value",
+  "actions": "Action",
+  "excluded": "Left out",
+  "countOf": "Units of {{name}}",
+  "saveOf": "Save the count of {{name}}",
+  "exclusions": {
+    "NotAccessible": "Cannot be reached now",
+    "CountedInOtherStocktake": "Counted in another stocktake",
+    "Other": "Another reason"
+  },
+  "exclude": {
+    "open": "Leave out",
+    "title": "Leave out {{name}}",
+    "confirm": "Leave out",
+    "help": "The line is not counted, and its stock stays as it is.",
+    "reason": "Why",
+    "noteHint": "For another reason, write at least 10 characters"
+  },
+  "found": {
+    "open": "Add a batch",
+    "title": "Batch that is not in the list",
+    "confirm": "Add",
+    "help": "For packs that are on the shelf and not in the list. Count them now.",
+    "expiryHint": "As on the pack, for example 09/2027",
+    "costHint": "Leave it empty for the last purchase cost"
+  },
+  "cost": {
+    "set": "Set cost",
+    "change": "Change cost",
+    "title": "Cost of {{name}}",
+    "help": "The system does not know this batch. Its cost gives the value of the stock."
+  },
+  "start": {
+    "open": "Start counting",
+    "confirm": "Start",
+    "help": "The system remembers the stock of this moment. Sales go on and are taken into account."
+  },
+  "submit": {
+    "open": "Finish the count",
+    "confirm": "Submit",
+    "help": "After this the counts cannot be changed, unless the manager returns them."
+  },
+  "approve": {
+    "open": "Approve",
+    "confirm": "Approve and correct the stock",
+    "summary": "Lines with a difference: {{count}}. Surplus {{surplus}}, shortage {{shortage}}.",
+    "help": "The stock is corrected at once. This cannot be undone."
+  },
+  "recount": {
+    "open": "Count again ({{count}})",
+    "title": "Count again",
+    "confirm": "Return to the counters",
+    "help": "Only the chosen lines are opened. Their present count is cleared.",
+    "choose": "Choose",
+    "chooseOne": "Choose {{name}}",
+    "wanted": "Some lines have to be counted again: {{reason}}",
+    "show": "Show these lines"
+  },
+  "cancel": {
+    "open": "Cancel the stocktake",
+    "confirm": "Cancel the stocktake",
+    "help": "The counts are not used and the stock stays as it is."
+  },
+  "messages": {
+    "start": "Counting has started.",
+    "submit": "The count is submitted and waits for approval.",
+    "approve": "The stock is corrected.",
+    "return": "The lines are with the counters again.",
+    "cancel": "The stocktake is cancelled."
+  }
+}

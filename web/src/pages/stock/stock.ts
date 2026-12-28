@@ -2,8 +2,8 @@ import { useCan } from '../../auth/session';
 import { useEntityPath } from '../../lib/useEntityPath';
 import type { TradeNames } from '../../lib/useMedicineNames';
 
-export const MOVEMENT_TYPES = ['Receipt', 'ReceiptReversal', 'Sale', 'SaleVoid', 'SalesReturn', 'AdjustmentIncrease', 'AdjustmentDecrease', 'WriteOffDamaged', 'WriteOffExpired', 'OpeningBalance', 'SupplierReturn'] as const;
-export const DOCUMENT_TYPES = ['GoodsReceipt', 'Sale', 'SalesReturn', 'StockAdjustment', 'WriteOff', 'OpeningBalance', 'SupplierReturn'] as const;
+export const MOVEMENT_TYPES = ['Receipt', 'ReceiptReversal', 'Sale', 'SaleVoid', 'SalesReturn', 'AdjustmentIncrease', 'AdjustmentDecrease', 'WriteOffDamaged', 'WriteOffExpired', 'OpeningBalance', 'SupplierReturn', 'StocktakeVariance'] as const;
+export const DOCUMENT_TYPES = ['GoodsReceipt', 'Sale', 'SalesReturn', 'StockAdjustment', 'WriteOff', 'OpeningBalance', 'SupplierReturn', 'Stocktake'] as const;
 export const BATCH_STATUSES = ['Active', 'Depleted', 'Expired', 'Quarantined'] as const;
 export const CHECKS = ['ON_HAND_SUM', 'BALANCE_AFTER', 'SEQUENCE_GAP', 'RESERVED_SUM', 'STATUS_DERIVATION'] as const;
 

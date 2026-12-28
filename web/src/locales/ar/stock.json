@@ -50,7 +50,8 @@
     "WriteOffDamaged": "إعدام تالف",
     "WriteOffExpired": "إعدام منتهي الصلاحية",
     "OpeningBalance": "رصيد افتتاحي",
-    "SupplierReturn": "مرتجع إلى مورد"
+    "SupplierReturn": "مرتجع إلى مورد",
+    "StocktakeVariance": "فرق جرد"
   },
   "documents": {
     "GoodsReceipt": "إذن استلام",
@@ -59,7 +60,8 @@
     "StockAdjustment": "تسوية مخزنية",
     "WriteOff": "إعدام مخزون",
     "OpeningBalance": "رصيد افتتاحي",
-    "SupplierReturn": "مرتجع إلى مورد"
+    "SupplierReturn": "مرتجع إلى مورد",
+    "Stocktake": "جرد"
   },
   "card": {
     "title": "كارت الصنف",

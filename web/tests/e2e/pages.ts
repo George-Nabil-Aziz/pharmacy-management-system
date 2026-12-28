@@ -38,6 +38,10 @@ export async function pages(): Promise<Record<string, string>> {
   const draftReturn = await api<{ id: string }>(token, 'POST', returns, goingBack, { 'Idempotency-Key': crypto.randomUUID() });
   const postedReturn = await api<{ id: string }>(token, 'POST', returns, goingBack, { 'Idempotency-Key': crypto.randomUUID() });
   await api(token, 'POST', `${returns}/${postedReturn.id}/post`, undefined, { 'Idempotency-Key': crypto.randomUUID() });
+  const stocktakes = `${inventory}/stocktakes`;
+  const draftStocktake = await api<{ id: string }>(token, 'POST', stocktakes, { type: 'Cycle', medicineIds: [medicine.id] });
+  const counting = await api<{ id: string; etag: string }>(token, 'POST', stocktakes, { type: 'Cycle', note: 'Shelf 3', medicineIds: [medicine.id] });
+  await api(token, 'POST', `${stocktakes}/${counting.id}/start`, undefined, { 'If-Match': counting.etag });
   const { userId } = await api<{ userId: string }>(token, 'GET', '/auth/me');
   return {
     home: '/',
@@ -82,6 +86,10 @@ export async function pages(): Promise<Record<string, string>> {
     newOpeningBalance: `/b/${branch}/inventory/opening-balances/new`,
     importOpeningBalance: `/b/${branch}/inventory/opening-balances/import`,
     draftOpeningBalance: `/b/${branch}/inventory/opening-balances/${opening.id}`,
+    stocktakes: `/b/${branch}/inventory/stocktakes`,
+    newStocktake: `/b/${branch}/inventory/stocktakes/new`,
+    draftStocktake: `/b/${branch}/inventory/stocktakes/${draftStocktake.id}`,
+    countingStocktake: `/b/${branch}/inventory/stocktakes/${counting.id}`,
     adjustments: `/b/${branch}/inventory/adjustments`,
     draftAdjustment: `/b/${branch}/inventory/adjustments/${draftAdjustment.id}`,
     pendingAdjustment: `/b/${branch}/inventory/adjustments/${pending.id}`,

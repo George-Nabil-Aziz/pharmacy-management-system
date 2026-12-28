@@ -50,7 +50,8 @@
     "WriteOffDamaged": "Written off, damaged",
     "WriteOffExpired": "Written off, expired",
     "OpeningBalance": "Opening balance",
-    "SupplierReturn": "Returned to supplier"
+    "SupplierReturn": "Returned to supplier",
+    "StocktakeVariance": "Stocktake difference"
   },
   "documents": {
     "GoodsReceipt": "Goods receipt",
@@ -59,7 +60,8 @@
     "StockAdjustment": "Adjustment",
     "WriteOff": "Write-off",
     "OpeningBalance": "Opening balance",
-    "SupplierReturn": "Return to supplier"
+    "SupplierReturn": "Return to supplier",
+    "Stocktake": "Stocktake"
   },
   "card": {
     "title": "Stock card",
