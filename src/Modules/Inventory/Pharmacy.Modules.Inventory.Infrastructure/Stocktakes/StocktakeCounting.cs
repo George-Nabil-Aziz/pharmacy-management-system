@@ -153,8 +153,8 @@ public sealed class StocktakeCounting(Db db, StockContexts contexts, ICatalogQue
                     return Result<StocktakeLineView>.Failure(InventoryErrors.MedicineInactive(medicine.Id));
                 }
 
-                if (await s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM inventory.stocktake_lines WHERE stocktake_id = @id AND medicine_id = @m AND batch_number = @number AND batch_id IS NULL)",
-                    ("id", id), ("m", medicine.Id), ("number", number)))
+                if (await s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM inventory.stocktake_lines WHERE organization_id = @o AND stocktake_id = @id AND medicine_id = @m AND batch_number = @number AND batch_id IS NULL)",
+                    ("o", actor.OrganizationId), ("id", id), ("m", medicine.Id), ("number", number)))
                 {
                     return Result<StocktakeLineView>.Failure(InventoryErrors.StocktakeLineExists);
                 }
@@ -165,7 +165,7 @@ public sealed class StocktakeCounting(Db db, StockContexts contexts, ICatalogQue
                 INSERT INTO inventory.stocktake_lines (id, organization_id, branch_id, stocktake_id, line_no, medicine_id, batch_id, is_found, batch_number, expiry_date, unit_cost, pack_size,
                     snapshot_on_hand, snapshot_sequence, snapshot_at, counted_quantity, counted_at, counted_by, round, edited_by)
                 SELECT @line, @o, @b, @id, COALESCE(max(line_no), 0) + 1, @m, @batch, true, @number, @expiry, @cost, @packSize, @onHand, @sequence, @at, @quantity, @at, @u, @round, ARRAY[@u]
-                FROM inventory.stocktake_lines WHERE stocktake_id = @id
+                FROM inventory.stocktake_lines WHERE organization_id = @o AND stocktake_id = @id
                 """, ("line", lineId), ("o", actor.OrganizationId), ("b", branchId), ("id", id), ("m", medicine.Id), ("batch", match?.BatchId), ("number", number), ("expiry", expiry), ("cost", input.UnitCost ?? medicine.LastPurchaseCost),
                 ("packSize", medicine.PackSize), ("onHand", match?.OnHand ?? 0), ("sequence", match?.Sequence ?? 0L), ("at", now.UtcDateTime), ("quantity", input.CountedQuantity), ("u", actor.UserId), ("round", head!.Round));
             return Result<StocktakeLineView>.Success(await queries.LineAsync(s, actor, branchId, id, lineId));

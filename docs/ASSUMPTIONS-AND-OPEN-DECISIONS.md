@@ -270,6 +270,7 @@ Every open decision has a default that the documentation and stories already fol
 | **2026-12-28** | **One batch is in one open stocktake because of a unique index** (`in_progress`), also when two start at the same moment. While it is counted, its number and expiry date cannot be corrected directly | BR-04-022, FR-04-041, US-04-23-AC3 |
 | **2026-12-28** | **Stocktakes write two new audit codes:** `INVENTORY.STOCKTAKE_STATUS_CHANGED` (start, submission, return, cancellation) and `INVENTORY.STOCKTAKE_COUNT_CHANGED` (a count that is replaced, a cost). Counts of an untouched line are not audited, because the line itself keeps who and when. The event `InventoryDocumentPendingApproval` is not published, as for the other stock documents (D-13); a notification to approvers would come with US-10-10 | SPEC-10 §8.3, US-04-24-AC5 |
 | **2026-12-28** | **A line that has the same number and expiry date as another one** (a second delivery at another cost) is marked, and the counter shares the packs between them. The system cannot know which pack belongs to which delivery | US-04-24, BR-04-004 |
+| **2026-12-29** | **The time limits of a stocktake are measured with analyzed tables.** The volume test runs `ANALYZE` after it writes its batches, as autovacuum does by itself in a real database. The limits stay as they are. Autovacuum must therefore stay on in production; a first full count is best started a few minutes after the opening balances are posted | US-04-23, NFR-04-002 |
 
 ## 3. Global open decisions
 

@@ -746,6 +746,8 @@ public sealed class StocktakeVolumeTests(TestPharmacy pharmacy) : StocktakeTest(
         var medicines = await Pharmacy.MedicinesAsync(1000);
         await FillAsync(medicines, Batches, 40);
         await FillAsync(medicines, 900, 0);
+        // Autovacuum does this in a real database. Without it PostgreSQL thinks the new tables are empty, and the foreign key check of each line reads all batches of the branch.
+        await Pharmacy.ExecuteAsync("ANALYZE inventory.batches, inventory.batch_balances, inventory.stock_movements");
         var draft = Ok(await Keeper.PostAsync(Stocktakes, new { type = "Full" }), 201);
 
         var watch = Stopwatch.StartNew();
@@ -770,9 +772,10 @@ public sealed class StocktakeVolumeTests(TestPharmacy pharmacy) : StocktakeTest(
         (await ApproveAsync(stocktake.Id, key)).Text.Should().Be(posted.Text);
         (await MovementsAsync(stocktake.Id)).Should().Be(Batches);
         (await Pharmacy.ScalarAsync<long>("SELECT sum(on_hand) FROM inventory.batch_balances")).Should().Be(Batches * 40L);
-        started.Should().BeLessThan(TimeSpan.FromSeconds(5));
-        read.Should().BeLessThan(TimeSpan.FromSeconds(3));
-        approved.Should().BeLessThan(TimeSpan.FromSeconds(15));
+        var measured = $"start {started.TotalSeconds:0.0} s, one page {read.TotalSeconds:0.0} s, approval {approved.TotalSeconds:0.0} s";
+        started.Should().BeLessThan(TimeSpan.FromSeconds(5), measured);
+        read.Should().BeLessThan(TimeSpan.FromSeconds(3), measured);
+        approved.Should().BeLessThan(TimeSpan.FromSeconds(15), measured);
     }
 
     private Task FillAsync(IReadOnlyList<Guid> medicines, int count, int onHand) => Pharmacy.ExecuteAsync("""

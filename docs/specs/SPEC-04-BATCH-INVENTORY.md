@@ -445,7 +445,7 @@ stateDiagram-v2
 - The start locks the balances with stock in the order of the batch ids, writes the lines and gives the number. Later steps lock the stocktake; a count locks it only against a change of its status, so several people count at once.
 - Expected and variance are calculated from the ledger when a line is read, and stored by the approval. The approval locks medicines and all balances in one step, reads the movements after that, and posts in one transaction with an idempotency key.
 - A return for a recount begins a new round (`round`); only lines of the present round can be changed. A found batch is linked to a batch of the system when it has one with that number and expiry date, also later at a recount.
-- Measured with 5,000 lines on the development computer: the start, one page of differences and the approval stay within the limits of the test (5 s, 3 s, 15 s; NFR-04-002).
+- Measured with 5,000 lines on the development computer: the start, one page of differences and the approval stay within the limits of the test (5 s, 3 s, 15 s; NFR-04-002). A start with 10,000 batches took less than 1 s. This needs the statistics of PostgreSQL: right after thousands of batches were entered for the first time, and until autovacuum has analyzed the tables, the foreign key checks read far too much and the same start took 12 s.
 
 Adjustment / write-off: `Draft → PendingApproval → Posted | Rejected`, or `Draft → Posted` when below threshold.
 
