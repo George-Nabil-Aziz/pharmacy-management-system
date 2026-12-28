@@ -353,7 +353,7 @@ Future features are started only when their go/no-go criteria in [ADVANCED-FEATU
 3. E2E MVP journeys (E2E-01…E2E-19, E2E-C1, E2E-C2) pass in Arabic and English.
 4. Penetration test has no open Critical/High findings. RLS and the isolation suite are green (amended 2026-12-24: both deferred with D-02 and D-03; the role and branch matrix over all endpoints is green instead).
 5. Opening balances are imported and reconciled for the pilot branch. A physical count matches the system at ≥ 99.5% of lines.
-6. The backup and PITR restore drill is completed (RPO ≤ 15 min, RTO ≤ 4 h).
+6. The restore drill of a backup (or PITR) is completed (RPO ≤ 15 min, RTO ≤ 4 h).
 7. Every *Blocking for go-live* REG item (REG-01, 02, 04, 05, 06, 07, 08, 11) has a recorded professional confirmation, and settings are configured accordingly.
 8. Pharmacist SME UAT sign-off covers dispensing, returns, controlled medicines and Arabic receipts.
 9. Operational runbook, on-call contact, and rollback procedure are rehearsed on staging.

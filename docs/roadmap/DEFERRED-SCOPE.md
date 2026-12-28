@@ -103,6 +103,7 @@ MVP stories stay as written, also where a decision takes one criterion out of th
 | US-01-14-AC4, US-02-01-AC3, US-02-01-AC4, US-02-06-AC8, US-02-10-AC2, US-03-01-AC7, US-03-05-AC8, US-03-06-AC10, US-03-07-AC4, US-03-08-AC4, US-10-04-AC6, US-10-09-AC4, US-10-13-AC4, US-10-17-AC4, US-10-18-AC4, US-10-19-AC4, US-10-20-AC4, US-10-21-AC4, US-10-22-AC4, US-10-23-AC4 | D-03 | They need data of a second organization, and there is one |
 | US-01-02-AC6, US-02-01-AC7, US-10-02-AC6 | D-01 | There are no platform administrators and no support access |
 | US-02-04-AC2, US-02-04-AC4, US-02-04-AC7 | The paragraph "First release" of [US-02-04](../stories/EPIC-02-ORGANIZATION-BRANCHES/US-02-04-provision-organization.md) | The pharmacy is created by a command, not by an endpoint with an invitation and an idempotency key |
+| US-02-01-AC5 | D-02, decided by the owner on 2026-12-28 | The database refuses such a row and rolls everything back (composite foreign keys, `TenancyTests`). Only the log event `COMMON.TENANT_MISMATCH` is missing; it comes with row-level security |
 | US-02-01-AC6 | D-15 (named by the scope note of the story) | Jobs are not enqueued with an organization; they run for the whole server and take it from the rows they read |
 | US-03-19-AC3, US-04-02-AC7 | D-13 and [ASSUMPTIONS-AND-OPEN-DECISIONS.md](../ASSUMPTIONS-AND-OPEN-DECISIONS.md) §2 (2026-12-24) | No outbox, and the events are not published because nothing subscribes to them |
 | US-04-07-AC2, US-04-26-AC2 | D-17 | No stock transfers, so nothing is in transit |

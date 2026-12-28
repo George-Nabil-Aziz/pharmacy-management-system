@@ -243,6 +243,13 @@ Every open decision has a default that the documentation and stories already fol
 | **2026-12-27** | **An import gives no permission that the forms do not give.** Only the owner has `catalog.medicines.import`, and it still needs the permissions for creating, changing, prices, costs, classification, status and lists. A tax category is never added by an import | FR-03-036, BR-03-012 |
 | **2026-12-27** | **60 previews and imports of medicines an hour per user** (`RateLimits:MedicineFilesPerUserPerHour`), not 10 as for stock files: correcting a file takes several tries, only the owner may do it, and one runs at a time | SECURITY-ARCHITECTURE §9.4 |
 | **2026-12-27** | One reader of uploaded CSV files for all imports (`CsvUpload` in BuildingBlocks.Web). It stops after the allowed number of rows, also for opening balances and reorder levels | US-03-14, US-04-10 |
+| **2026-12-28** | **Owner decision: a selling price for found stock needs `catalog.prices.update`,** as changing the price of a batch does | FR-04-042, US-04-11 |
+| **2026-12-28** | **Owner decision: deactivated medicines do not count as low stock,** neither in lists and counts nor in notifications | FR-04-046, BR-03-005, US-04-16 |
+| **2026-12-28** | **Owner decision R-8: a new pack price in an import keeps the unit price of the medicine,** and the preview shows a note on such rows | SPEC-03 §8.6, US-03-14 |
+| **2026-12-28** | **Owner decision: a full backup every 10 minutes is enough for the first release;** the write-ahead log is not archived, so a restore to an exact second is not possible | NFR-G-05, OWNER-QUESTIONS-OPS question 1 |
+| **2026-12-28** | **Owner decision: only the owner imports medicines** | FR-03-036, OWNER-QUESTIONS-OPS P-4 |
+| **2026-12-28** | **Owner decision: US-02-01-AC5 is deferred with D-02** (log event for a row of another pharmacy) | DEFERRED-SCOPE §5 |
+| **2026-12-28** | **The permissions of the owner stay as they are,** also for controlled medicines. The product owner was asked whether the owner of the pharmacy is a pharmacist and saw no need for a block. The legal answer (REG-02, REG-08) can still change this | OD-08-10, SPEC-08 §5.2 |
 
 ## 3. Global open decisions
 

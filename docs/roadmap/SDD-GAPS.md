@@ -10,7 +10,6 @@ Not listed: items that are already deferred ([DEFERRED-SCOPE.md](DEFERRED-SCOPE.
 
 | Id | What is missing | Action |
 |---|---|---|
-| US-02-01-AC5 | No `COMMON.TENANT_MISMATCH` security event. Composite foreign keys refuse a row that points to another organization, but nothing checks the row itself | the owner decides: build, or defer with D-02 |
 | SPEC-10 §8.2 | `CASH_VARIANCE_ABOVE_THRESHOLD` is sent to accountants too, but the role lacks `sales.cash-sessions.manage`, so no accountant receives it | the owner decides about the grant (section 2) |
 
 Two checks are weaker than a reader may expect:
