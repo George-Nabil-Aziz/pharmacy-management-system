@@ -4,7 +4,7 @@ Pharmacy management system for one pharmacy in Egypt: medicine catalog, batch in
 
 **Stack:** ASP.NET Core (.NET 10) modular monolith with Clean Architecture, plain SQL on Npgsql (EF Core only for the organization settings), PostgreSQL, React + TypeScript + Vite, Tailwind, i18next (Arabic RTL / English), Zustand, TanStack Query.
 
-**Status:** the code of the first release is complete; the installation on the real server and the trial are open (see the [go-live checklist](docs/operations/GO-LIVE-CHECKLIST.md)). Scope of the first release: one pharmacy, one branch, no Docker. See [docs/README.md](docs/README.md) and [docs/roadmap/DEFERRED-SCOPE.md](docs/roadmap/DEFERRED-SCOPE.md).
+**Status (2026-12-28):** the code of the first release and of V1.1 (purchase orders, supplier invoices, returns, payments and accounts) is complete. Open: the installation on the real server and the trial ([go-live checklist](docs/operations/GO-LIVE-CHECKLIST.md)), and V1.2 to V1.4 ([what is built and what comes next](docs/MASTER-SDD.md#0-state-of-the-system-2026-12-28)). To continue the work: [docs/CONTINUE-PROMPT.md](docs/CONTINUE-PROMPT.md). Scope of the first release: one pharmacy, one branch, no Docker. See [docs/README.md](docs/README.md) and [docs/roadmap/DEFERRED-SCOPE.md](docs/roadmap/DEFERRED-SCOPE.md).
 
 ## Requirements
 

@@ -285,14 +285,14 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 
 <!-- END:V1 -->
 
-V1 is delivered in four increments so value reaches pilot customers early:
+V1 is delivered in four increments. The list was corrected on 2026-12-28: stories that moved to Future (§6) with the decisions for one pharmacy and one branch are no longer part of an increment. 35 stories are left.
 
 | Increment | Theme | Content |
 |---|---|---|
 | V1.1 | Procurement completion | Purchase orders, receiving against PO (CS-03), supplier invoices and matching, supplier returns, payments, ledger, aging. **Built 2026-12-28** |
-| V1.2 | Multi-branch operations | Transfers (CS-06), branch deactivation, transfer policy, multi-branch visibility, quarantine/recall, stocktakes |
-| V1.3 | SaaS & security | Platform admin auth and organization administration, support grants, self-signup, custom roles, MFA, API action log, audit export |
-| V1.4 | Reporting, privacy & real-time | Remaining finance reports, projections, background exports, dashboards, patient history/timeline/privacy tools, export/anonymize, SignalR real-time, notification rules, catalog export and alternatives |
+| V1.2 | Stock control | Stocktakes, quarantine and recall (US-04-17, US-04-23…25). **Not started; recommended next** |
+| V1.3 | Security | Custom roles, MFA, audit hash chain, audit export, API action log (US-01-09, US-01-18, US-01-19, US-10-03, US-10-05, US-10-06). Not started |
+| V1.4 | Reporting, privacy & real-time | Remaining finance reports, projections, background exports, dashboards, patient history/timeline/privacy tools, export/anonymize, SignalR real-time, notification rules, catalog export and alternatives (US-03-13, US-03-16, US-07-08…11, US-07-13, US-07-16, US-07-17, US-09-02, US-09-04, US-09-06, US-09-09, US-09-11, US-09-12, US-09-14, US-09-15, US-09-17, US-09-19…21, US-10-10…12, US-10-24). Not started |
 
 ## 6. Future scope
 

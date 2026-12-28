@@ -15,7 +15,7 @@ This document describes the structure of the Pharmacy Management System: its sys
 
 ---
 
-## 0. As Built in the First Release (2026-12-24)
+## 0. As Built: First Release and V1.1 (2026-12-28)
 
 This section says what the code does today. Where a later section describes something else, that section is the target design for the deferred scope ([DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md)) unless it says otherwise. Requirements that are not met yet are listed in [SDD-GAPS.md](../roadmap/SDD-GAPS.md).
 
@@ -25,7 +25,7 @@ This section says what the code does today. Where a later section describes some
 |---|---|
 | Projects per module | `Domain`, `Contracts`, `Infrastructure`. Use cases are service classes in `Infrastructure`. There is no separate `Application` layer, no mediator and no validator library: a service checks its input and returns a `Result` with field codes |
 | Data access | Plain SQL through `Db` (opens a connection) and `DbSession` (one connection with an optional transaction) on Npgsql. EF Core is used only in Organization (settings and branches). Every query names `organization_id` itself; there is no global filter for plain SQL |
-| Module references | Only `Contracts` of other modules. Catalog → Organization; Inventory, Patients → Organization, Catalog; Finance → Organization, Catalog, Procurement; Procurement → Organization, Catalog, Inventory; Prescriptions → Organization, Catalog, Patients; Identity → Organization; Sales → Identity, Organization, Catalog, Inventory, Patients, Prescriptions; Platform → all; Organization → none |
+| Module references | Only `Contracts` of other modules. Catalog → Organization; Inventory, Patients → Organization, Catalog; Finance → Organization, Catalog, Inventory, Procurement, Sales; Procurement → Organization, Catalog, Inventory; Prescriptions → Organization, Catalog, Patients; Identity → Organization; Sales → Identity, Organization, Catalog, Inventory, Patients, Prescriptions; Platform → all; Organization → none |
 | One transaction over modules | The caller opens a `DbSession` transaction and passes it to the other module's contract method. Audit rows, notifications, outgoing e-mails and the idempotency record are written in the same transaction |
 | Events | `IDomainEventPublisher` calls the handlers in process, inside the caller's transaction (D-13). There is no outbox, inbox or dispatcher. The event built so far is `NotificationRequested`; the catalog in §5.2 is the target |
 | Registration | One static class per module (`<Name>Module.cs`) with `Add…` for services, a `Map…` for endpoints, its permission list and its migrations. `src/Host/Pharmacy.Host/Modules.cs` calls them in an explicit list |
@@ -69,8 +69,14 @@ A lockout after wrong passwords stops new sign-ins only; it does not end session
 | `SignInCleanupJob` (Identity) | 1 day | Deletes old login attempts, ended refresh tokens (SPEC-01 NFR-01-013) and failure counters that no longer count |
 | `OpenSessionNoticeJob` (Sales) | 1 hour | Tells the managers once a day about cash sessions open for more than 24 hours |
 | `ExpiryJob` (Prescriptions) | 30 minutes | Expires prescriptions whose last valid business day of the branch has passed |
+| `AttachmentScanJob` (Prescriptions) | every tick (30 s) | Scans prescription images for malware, new files first |
+| `ExpiryJob` (Inventory) | 30 minutes | Marks expired batches and tells the branch in the morning about expired and near-expiry batches |
+| `LowStockJob` (Inventory) | 20 seconds, so every tick | Notifies once about medicines below their reorder level |
+| `NightlyStockJob` (Inventory) | 30 minutes, works once a night after 01:30 | Values the stock of the day that ended and compares balances with the ledger |
+| `PayablesCheckJob` (Procurement) | 1 day | Compares supplier invoices and payments with their allocations and the ledger; reports differences and changes nothing |
+| `ImportCleanupJob` (Catalog) | 1 day | Deletes import reports older than 30 days |
 
-The other jobs of §12 come with their modules or are deferred.
+The other jobs of §12 are deferred.
 
 ### 0.4 Tests
 

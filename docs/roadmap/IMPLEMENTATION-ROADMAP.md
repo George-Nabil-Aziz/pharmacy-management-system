@@ -32,7 +32,7 @@ flowchart LR
   P7 --> P9[Phase 9<br/>Hardening & Go-live]
   P8 --> P9
   P9 --> R1((R1 MVP))
-  R1 --> V11[V1.1 Procurement] --> V12[V1.2 Multi-branch] --> V13[V1.3 SaaS & security] --> V14[V1.4 Reporting & privacy] --> R2((R2 V1))
+  R1 --> V11[V1.1 Procurement] --> V12[V1.2 Stock control] --> V13[V1.3 Security] --> V14[V1.4 Reporting & privacy] --> R2((R2 V1))
 ```
 
 | Phase | Indicative weeks (from start) |
@@ -327,12 +327,14 @@ flowchart LR
 
 ## V1 increments (after R1)
 
+Corrected on 2026-12-28 for one pharmacy with one branch, as in [RELEASE-PLAN.md](RELEASE-PLAN.md) §5. V1.1 is built; the others are not started.
+
 | Increment | Stories | Key tests | Completion criteria |
 |---|---|---|---|
-| V1.1 Procurement | US-05-09…21 | CS-03 (TS-05-053), invoice matching tolerances, supplier ledger identities | PO → partial receipts → invoice → payment cycle reconciles supplier balance |
-| V1.2 Multi-branch operations | US-02-11, US-02-12, US-04-17, US-04-19…25, US-04-27 | CS-06 (TS-04-049/148/153/158), stocktake during live sales (TS-04-163) | Transfer and stocktake E2E-21/22 pass; ledger invariants hold |
-| V1.3 SaaS & security | US-01-01, US-01-09, US-01-18…20, US-02-14…16, US-10-05, US-10-06 | Platform/org token separation, support grant expiry, MFA | Second organization onboarded via self-signup with full isolation suite green |
-| V1.4 Reporting, privacy & real-time | US-03-13…16, US-07-08…11, US-07-13, US-07-16, US-07-17, US-09-02, US-09-04, US-09-06, US-09-09, US-09-11…15, US-09-17, US-09-19…21, US-10-10…12, US-10-24 | Projection vs OLTP equality (TS-09-013), SignalR delivery ≤ 2 s, export security | Reports at V1 load meet NFR-G-03; notification p95 ≤ 2 s |
+| V1.1 Procurement (**built 2026-12-28**) | US-05-09…21, US-09-13 | CS-03 (TS-05-053), invoice matching tolerances, supplier ledger identities | PO → partial receipts → invoice → payment cycle reconciles supplier balance |
+| V1.2 Stock control | US-04-17, US-04-23…25 | Stocktake during live sales (TS-04-163) | Stocktake journey passes; ledger invariants hold |
+| V1.3 Security | US-01-09, US-01-18, US-01-19, US-10-03, US-10-05, US-10-06 | MFA, custom roles over the permission matrix, broken hash chain is found | A role made by the owner works on every endpoint; the audit chain is verified |
+| V1.4 Reporting, privacy & real-time | US-03-13, US-03-16, US-07-08…11, US-07-13, US-07-16, US-07-17, US-09-02, US-09-04, US-09-06, US-09-09, US-09-11, US-09-12, US-09-14, US-09-15, US-09-17, US-09-19…21, US-10-10…12, US-10-24 | Projection vs OLTP equality (TS-09-013), SignalR delivery ≤ 2 s, export security | Reports at V1 load meet NFR-G-03; notification p95 ≤ 2 s |
 
 Future features (RELEASE-PLAN §6) are scheduled individually after their go/no-go review.
 

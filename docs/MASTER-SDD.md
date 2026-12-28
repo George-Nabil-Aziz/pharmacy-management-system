@@ -2,16 +2,56 @@
 
 | Field | Value |
 |---|---|
-| Version | 2.0 (consolidated) |
-| Status | Baseline for specification and implementation planning |
-| Date | 2026-11-09 |
+| Version | 2.1 (as built) |
+| Status | First release and V1.1 (purchasing) built; not installed in the pharmacy yet. §0 says what exists, the other sections are the full design |
+| Date | 2026-12-28 (version 2.0: 2026-11-09) |
 | Architecture style | Modular monolith + Clean Architecture per module ([ADR-001](architecture/decisions/ADR-001-ARCHITECTURE-STYLE.md)) |
 | Source | Builds on the product owner's original `docs/2. Master SDD.md` (v1.0, Initial Draft), which remains unchanged as the source input. Its principles, module responsibilities, critical business rules, security, file, localization, NFR, testing, and Definition of Done sections are preserved here and resolved against the canonical conventions and ADRs. The "Architectural Decisions Pending" list of the original is resolved by ADR-001 … ADR-010 (see §15). |
 | Authority | [DOCUMENTATION-CONVENTIONS.md](DOCUMENTATION-CONVENTIONS.md) wins on any conflict. |
 
 ---
 
+## 0. State of the System (2026-12-28)
+
+**Read this section first.** The sections after it describe the complete design, with parts that are deferred or not built. Where they differ from this section, this section says what runs today.
+
+### 0.1 What is built
+
+One pharmacy with one branch, on a server without Docker ([ADR-011](architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)): one ASP.NET Core process, one PostgreSQL database, one folder for files, and a web application in Arabic and English with light and dark theme.
+
+| Module | Built | Not built |
+|---|---|---|
+| 01 Identity | Sign-in, sessions, password rules and reset, invitations, users, six system roles, manager override at the POS | Custom roles, two-step sign-in (V1.3); self-signup, platform administrators |
+| 02 Organization | Profile, branch, settings, document numbers | Second branch, transfer policy, support access |
+| 03 Catalog | Medicines, barcodes, prices, reference data, search, import from CSV | Alternatives, export (V1.4); internal barcodes, shelf labels |
+| 04 Inventory | Batches, ledger, FEFO, opening balances and their import, adjustments, write-offs, expiry, low stock, reconciliation, valuation, reserved stock of supplier returns | Stocktakes, quarantine and recall (V1.2); transfers between branches |
+| 05 Procurement | Suppliers, goods receipts; **V1.1:** purchase orders with approval, receiving against them, supplier invoices compared with order and receipt, supplier returns, payments, supplier account, aging | Purchasing suggestions, supplier performance, price comparison |
+| 06 Sales | POS, cash sessions, discounts, split payments, receipts, voids, returns with inspection, refunds | Loyalty points, e-invoice data |
+| 07 Patients | Profile, consent, allergies and their alert at the POS, access log | Conditions, notes, history, privacy tools (V1.4) |
+| 08 Prescriptions | Registration with images and malware scan, verification, full and partial dispensing, controlled-medicine register | Refills, substitution, labels, OCR, interaction checks |
+| 09 Finance | Daily sales, gross profit, valuation, near-expiry, cash session report, supplier aging, CSV export | Expenses, other reports, dashboards, background exports (V1.4) |
+| 10 Platform | Audit log and search, notifications, preferences, e-mail queue, background jobs | Hash chain, audit export, action log (V1.3); notification rules, real-time delivery, health page (V1.4) |
+
+Of 223 stories, 146 are built: 132 of the first release and 14 of V1.1. 35 stories of V1 and 42 future stories are left. [STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) shows the test of every criterion.
+
+### 0.2 What comes next
+
+| Step | Content | Where |
+|---|---|---|
+| Go-live | Real server, restore of a backup, devices, trial by the pharmacist, legal answers. Needs people, not code | [GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md) |
+| V1.2 | Stocktakes; quarantine and recall of batches. Recommended next | [RELEASE-PLAN.md](roadmap/RELEASE-PLAN.md) §5 |
+| V1.3 | Custom roles, two-step sign-in, stronger audit | same |
+| V1.4 | Expenses, more reports, patient history and privacy tools, notification rules | same |
+
+Small known limits: [OWNER-QUESTIONS-REVIEW.md](roadmap/OWNER-QUESTIONS-REVIEW.md) §2. To continue the work in a new conversation: [CONTINUE-PROMPT.md](CONTINUE-PROMPT.md).
+
+### 0.3 How it is built
+
+[SYSTEM-ARCHITECTURE.md](architecture/SYSTEM-ARCHITECTURE.md) §0 (modules, requests, jobs, tests, web application), [IMPLEMENTATION-CONVENTIONS.md](IMPLEMENTATION-CONVENTIONS.md) (how to write code here), [DEFERRED-SCOPE.md](roadmap/DEFERRED-SCOPE.md) (what was left out and how to add it), [ASSUMPTIONS-AND-OPEN-DECISIONS.md](ASSUMPTIONS-AND-OPEN-DECISIONS.md) §2 (every decision and its reason).
+
 ## 1. System Overview
+
+> **Target design.** Today it serves one pharmacy, without Docker, S3 storage or a platform administrator (§0).
 
 The Pharmacy Management System is a multi-organization, multi-branch platform that manages medicine catalog, batch-level inventory, procurement, point of sale, patients, prescriptions and dispensing, finance and reporting, notifications, audit, and settings for pharmacies in Egypt. It runs as a **single deployable ASP.NET Core host** (.NET 10 LTS) with a **React/TypeScript SPA**, **PostgreSQL 17**, and **S3-compatible object storage**, packaged with Docker.
 
@@ -88,9 +128,14 @@ Original principles retained, with how they are applied:
 | Tests | Vitest, React Testing Library, Playwright (E2E) | §12 |
 
 ### 3.3 Infrastructure
+
+> **As built:** no Docker. The server is set up with the scripts in `scripts/server` ([RUNBOOK.md](operations/RUNBOOK.md)); migrations are SQL files that `Pharmacy.Host migrate` applies; a full backup runs every 10 minutes, without WAL archiving.
+
 Docker images, Docker Compose (app, PostgreSQL 17, MinIO; optional worker host), EF Core migration bundles applied by a deployment step, CI/CD pipeline (build, test, architecture tests, security scans, image publish), PostgreSQL WAL archiving/PITR backups (NFR-G-05), bucket versioning for files. Details: [architecture/DEPLOYMENT-ARCHITECTURE.md](architecture/DEPLOYMENT-ARCHITECTURE.md).
 
 ## 4. High-Level Architecture
+
+> **Target design.** Not built: SignalR (D-09), Hangfire (D-15), row-level security (D-02), S3 storage (D-06) and the outbox (D-13). Jobs run in the API process, and events in the transaction of the change.
 
 ```mermaid
 flowchart TB
@@ -137,6 +182,8 @@ flowchart TB
 Detailed architecture: [architecture/SYSTEM-ARCHITECTURE.md](architecture/SYSTEM-ARCHITECTURE.md).
 
 ## 5. Module Catalog
+
+> **Target design.** §0.1 says which parts are built. The interfaces that exist are in the `Contracts` project of each module; the only event is `NotificationRequested`.
 
 Each module owns its schema, entities (conventions §6), permissions (conventions §5.2), error codes (`MODULE.ERROR_NAME`), and spec/epic. "Published contracts" are public facades (synchronous, in-transaction) and integration events (asynchronous via outbox). Event names are indicative; each spec defines the final list.
 
@@ -367,6 +414,8 @@ flowchart TD
 
 ### 9.3 Branch-to-branch stock transfer
 
+Not built: the pharmacy has one branch (D-17).
+
 ```mermaid
 stateDiagram-v2
     [*] --> Draft
@@ -491,7 +540,7 @@ Behavior that depends on Egyptian legal, tax, or pharmaceutical requirements is 
 | [architecture/SECURITY-ARCHITECTURE.md](architecture/SECURITY-ARCHITECTURE.md) | Authentication, authorization, tenant isolation, threat model |
 | [architecture/INVENTORY-ARCHITECTURE.md](architecture/INVENTORY-ARCHITECTURE.md) | Ledger, allocation, locking, transfers, reconciliation |
 | [architecture/DEPLOYMENT-ARCHITECTURE.md](architecture/DEPLOYMENT-ARCHITECTURE.md) | Environments, Docker, CI/CD, backup and restore |
-| [architecture/decisions/README.md](architecture/decisions/README.md) | ADR index: ADR-001 … ADR-010 |
+| [architecture/decisions/README.md](architecture/decisions/README.md) | ADR index: ADR-001 … ADR-011 |
 | [specs/](specs/) | SPEC-01 Identity & Access · SPEC-02 Organization & Branches · SPEC-03 Medicine Catalog · SPEC-04 Batch & Inventory · SPEC-05 Suppliers & Procurement · SPEC-06 Sales & POS · SPEC-07 Patient Records · SPEC-08 Prescriptions · SPEC-09 Finance & Reporting · SPEC-10 Notifications, Audit & Settings |
 | [stories/](stories/) | `EPIC-01` … `EPIC-10` folders, each with `README.md` and `US-SS-NN-*.md` stories |
 | [test-plans/](test-plans/) | Test strategy, CS coverage, performance and security test plans |

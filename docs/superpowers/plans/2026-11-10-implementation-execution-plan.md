@@ -33,7 +33,7 @@
 
 ## Progress
 
-Updated 2026-12-27. Which acceptance criteria have a test is measured by `node scripts/docs/story-coverage.mjs` ([STORY-COVERAGE.md](../../roadmap/STORY-COVERAGE.md)). R1 is complete only when every criterion of the MVP stories has a test, is deferred in [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md), or has a written manual check.
+Updated 2026-12-28. Which acceptance criteria have a test is measured by `node scripts/docs/story-coverage.mjs` ([STORY-COVERAGE.md](../../roadmap/STORY-COVERAGE.md)). R1 is complete only when every criterion of the MVP stories has a test, is deferred in [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md), or has a written manual check.
 
 | Phase | Merged | Open |
 |---|---|---|
@@ -46,6 +46,8 @@ Updated 2026-12-27. Which acceptance criteria have a test is measured by `node s
 | 6 | T-6.1 to T-6.7 with E2E-11 and E2E-12 | — |
 | 7 | T-7.1 to T-7.5 with their screens and E2E-15 | — |
 | 8 | T-8.1 to T-8.3 with E2E-16 to E2E-19 | — |
+| V1.1 | T-10.1 to T-10.5 with all screens, journeys and guide chapters | — |
+| V1.2 to V1.4 | — | Not started. Write the task breakdown of an increment before it starts |
 | 9 | T-9.1 ([results](../../test-plans/SECURITY-AND-ACCESSIBILITY-RESULTS.md)), T-9.3 without a screen reader, T-9.4 scripts, T-9.5 with generated data, T-9.7 runbooks, checklist and [user guide](../../user-guide/README.md) | T-9.2: every limit met on the development computer; G9 needs a run on the real server ([results](../../test-plans/PERFORMANCE-RESULTS.md)). T-9.4: restore with the real `pg_dump` and on a second machine (G12). T-9.6, UAT, and everything marked OPEN in the [checklist](../../operations/GO-LIVE-CHECKLIST.md) |
 
 ## How to read the task tables
@@ -198,10 +200,10 @@ A task is sized to 1–5 developer-days and ends with an independently testable 
 
 | Increment | Tasks (to be detailed) | Stories |
 |---|---|---|
-| V1.1 Procurement | T-10.1 PO lifecycle; T-10.2 receiving against PO (CS-03); T-10.3 supplier invoices & matching; T-10.4 supplier returns; T-10.5 payments, ledger, aging | US-05-09…21 |
-| V1.2 Multi-branch | T-11.1 transfer workflow (CS-06); T-11.2 quarantine/recall; T-11.3 stocktakes; T-11.4 branch deactivation, transfer policy, multi-branch visibility | US-04-17, US-04-19…25, US-04-27, US-02-11, US-02-12 |
-| V1.3 SaaS & security | T-12.1 platform auth & org administration; T-12.2 support grants; T-12.3 self-signup & custom roles; T-12.4 MFA; T-12.5 API action log & audit export | US-01-01, US-01-09, US-01-18…20, US-02-14…16, US-10-05, US-10-06 |
-| V1.4 Reporting, privacy, real-time | T-13.1 projections & background exports; T-13.2 remaining reports & dashboards; T-13.3 patient history/privacy tools, export/anonymize; T-13.4 SignalR & notification rules; T-13.5 catalog import/export & alternatives; T-13.6 platform health page | US-09-02, US-09-04, US-09-06, US-09-09, US-09-11…15, US-09-17, US-09-19…21; US-07-08…11, US-07-13, US-07-16, US-07-17; US-10-10…12, US-10-24; US-03-13…16 |
+| V1.1 Procurement | T-10.1 PO lifecycle; T-10.2 receiving against PO (CS-03); T-10.3 supplier invoices & matching; T-10.4 supplier returns; T-10.5 payments, ledger, aging | US-05-09…21, US-09-13 (**built**) |
+| V1.2 Stock control | T-11.2 quarantine/recall; T-11.3 stocktakes (T-11.1 transfers and T-11.4 wait for a second branch, D-17) | US-04-17, US-04-23…25 |
+| V1.3 Security | T-12.3 custom roles; T-12.4 MFA; T-12.5 API action log, audit export, audit hash chain (T-12.1, T-12.2 and self-signup are Future) | US-01-09, US-01-18, US-01-19, US-10-03, US-10-05, US-10-06 |
+| V1.4 Reporting, privacy, real-time | T-13.1 projections & background exports; T-13.2 remaining reports & dashboards; T-13.3 patient history/privacy tools, export/anonymize; T-13.4 SignalR & notification rules; T-13.5 catalog export & alternatives; T-13.6 platform health page | US-03-13, US-03-16, US-07-08…11, US-07-13, US-07-16, US-07-17, US-09-02, US-09-04, US-09-06, US-09-09, US-09-11, US-09-12, US-09-14, US-09-15, US-09-17, US-09-19…21, US-10-10…12, US-10-24 |
 
 ## First task to execute
 

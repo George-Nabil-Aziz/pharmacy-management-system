@@ -2,7 +2,7 @@
 
 Software design documents of the Pharmacy Management System (ASP.NET Core .NET 10 modular monolith, React and TypeScript, PostgreSQL 17 or later). Nothing in this folder is application code.
 
-**Status (2026-12-28): the code of the first release is complete.** Every acceptance criterion of the first release is named by a test or deferred by a written decision ([roadmap/STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md)). Before the pharmacy can use it, [operations/GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md) must be done: the real server, restore of a backup, devices, trial by the pharmacist and legal answers. V1.1 (purchase orders, supplier invoices, returns, payments and accounts) is built too; the rest of V1 is not started.
+**Status (2026-12-28): the code of the first release is complete.** Every acceptance criterion of the first release is named by a test or deferred by a written decision ([roadmap/STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md)). Before the pharmacy can use it, [operations/GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md) must be done: the real server, restore of a backup, devices, trial by the pharmacist and legal answers. V1.1 (purchase orders, supplier invoices, returns, payments and accounts) is built too; the rest of V1 is not started. Short overview of what exists and what comes next: [MASTER-SDD.md](MASTER-SDD.md) §0. To continue the work in a new conversation: [CONTINUE-PROMPT.md](CONTINUE-PROMPT.md).
 
 **How to read:** the specifications and stories describe the required behavior, with `(amended 2026-12-24: …)` where a decision changed it. The architecture documents start with an "As built" section; the rest is the target design. Decisions and their reasons are in [ASSUMPTIONS-AND-OPEN-DECISIONS.md](ASSUMPTIONS-AND-OPEN-DECISIONS.md) §2.
 
@@ -43,7 +43,7 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 | Epics | 10 |
 | User stories | 223 (MVP 132 · V1 49 · Future 42) |
 | Functional requirements | 509 |
-| Business rules | 35 global + 248 module |
+| Business rules | 35 global + 249 module |
 | Non-functional requirements | 10 global + 114 module |
 | Acceptance criteria (Given/When/Then) | 1,264 |
 | Test scenarios / detailed test cases | 1,237 (all 13 critical scenarios covered) — catalog in [test-cases/](test-cases/README.md) |
@@ -123,9 +123,14 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 - [x] Identity: sign-in, sessions, passwords, invitations, users, roles, manager override
 - [x] Organization, branches, settings, document numbers
 - [x] Platform: audit search, notifications, preferences, e-mail queue, jobs
-- [x] Catalog; suppliers; patients; prescriptions until expiry; cash sessions; quote and POS search
-- [x] Stock ledger, batches, FEFO; goods receipts; sale completion, receipts and history (server)
-- [ ] Stock documents and jobs; voids and returns; dispensing; reports; screens of receipts and POS
+- [x] Catalog with import; suppliers; patients; prescriptions, dispensing and controlled-medicine register
+- [x] Stock ledger, batches, FEFO, stock documents and jobs; goods receipts
+- [x] POS, cash sessions, receipts, history, voids and returns; reports
+- [x] V1.1: purchase orders, supplier invoices, supplier returns, payments, accounts and aging
+- [ ] V1.2 stocktakes, quarantine and recall
+- [ ] V1.3 custom roles, two-step sign-in, stronger audit
+- [ ] V1.4 expenses, more reports, patient history and privacy tools, notification rules
+- [ ] Go-live: [operations/GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md)
 
 ### Open items
 - [x] PostgreSQL for development and tests: bundled (tools/db-local); no install and no Docker needed
