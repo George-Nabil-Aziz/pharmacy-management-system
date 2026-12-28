@@ -38,6 +38,7 @@
   "entities": {
     "User": "مستخدم",
     "Role": "دور",
+    "FileExport": "ملف",
     "AuditChainVerification": "فحص سجل التدقيق",
     "Session": "جلسة",
     "ManagerOverride": "موافقة مدير",
@@ -77,6 +78,9 @@
     "maxDiscountPercent": "أعلى خصم (%)",
     "clonedFromRoleId": "منسوخ من دور (المعرّف)",
     "recoveryCodesLeft": "رموز الاسترداد المتبقية",
+    "filter": "البحث",
+    "rowCount": "عدد الصفوف",
+    "failureCode": "سبب الفشل",
     "trigger": "طريقة البدء",
     "full": "كل القيود",
     "fromSequence": "من قيد",
@@ -170,6 +174,13 @@
     "supplierDeliveryNoteNumber": "رقم إذن التسليم من المورد",
     "supplierDeliveryDate": "تاريخ التسليم",
     "lines": "الأصناف"
+  },
+  "export": {
+    "title": "حفظ في ملف",
+    "help": "يحتوي الملف كل عمليات البحث الحالي، لا المعروض منها فقط. يُجهَّز في الخلفية.",
+    "format": "نوع الملف",
+    "formats": { "csv": "جدول لبرنامج Excel ‏(CSV)", "jsonl": "لمراجع الحسابات، مع كل ما يثبت الأختام (JSON Lines)" },
+    "start": "تجهيز الملف"
   },
   "seal": "الحماية",
   "seals": {

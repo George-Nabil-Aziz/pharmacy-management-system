@@ -29,6 +29,9 @@ public static class PlatformModule
         services.AddSingleton<NotificationCenter>();
         services.AddSingleton<IDomainEventSubscriber<NotificationRequested>, NotificationWriter>();
         services.AddSingleton<IBackgroundJob, NotificationPurgeJob>();
+        services.AddSingleton(new AuditExportLimit());
+        services.AddSingleton<AuditExport>();
+        services.AddSingleton<IFileExportKind>(sp => sp.GetRequiredService<AuditExport>());
         services.AddSingleton<FileExports>();
         services.AddSingleton<IBackgroundJob, FileExportJob>();
         services.TryAddSingleton<IDomainEventPublisher, InProcessDomainEventPublisher>();

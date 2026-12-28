@@ -599,7 +599,7 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 
 ## 10. API Requirements
 
-Built in the first release: notifications (list, count, read, read-all, dismiss), audit (event types, search, detail, API activity, state and checks of the hash chain), settings, own preferences and `/health/live`. The others come with their stories.
+Built in the first release: notifications (list, count, read, read-all, dismiss), audit (event types, search, detail, API activity, state and checks of the hash chain, export), settings, own preferences and `/health/live`. The others come with their stories.
 
 All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept-Language`). No endpoint in this spec requires `Idempotency-Key` (none is in the mandatory list); state transitions on notifications are naturally idempotent.
 
@@ -626,8 +626,8 @@ All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept
 | GET | `/api/v1/audit/event-types` | Sensitive-operation catalog | `audit.logs.read` | N/A |
 | GET | `/api/v1/audit/logs` | Audit search (cursor) | `audit.logs.read` | N/A |
 | GET | `/api/v1/audit/logs/{id}` | Audit entry detail | `audit.logs.read` | N/A |
-| POST | `/api/v1/audit/exports` | Request audit export (202) | `audit.logs.export` | N/A |
-| GET | `/api/v1/audit/exports/{id}` | Export status + download URL | `audit.logs.export` (requester) | N/A |
+| POST | `/api/v1/audit/exports` | Request audit export (202): `format` (`csv`, `jsonl`) and `filter` as for the search | `audit.logs.export` | N/A |
+| GET | `/api/v1/audit/exports/{id}` (built as `/api/v1/exports/{id}` and `/{id}/file`, 2026-12-28) | Export status and file | `audit.logs.export` (requester) | N/A |
 | GET | `/api/v1/audit/chain` | End of the chain: `lastSequence`, `lastHash`, `lastSealedAt`, `unsealed` | `audit.chain.verify` | N/A |
 | GET | `/api/v1/audit/chain/verifications/{id}` | One check | `audit.chain.verify` | N/A |
 | POST | `/api/v1/audit/chain/verifications` | Start on-demand verification (202); optional body `{ "full": true }` | `audit.chain.verify` | N/A |

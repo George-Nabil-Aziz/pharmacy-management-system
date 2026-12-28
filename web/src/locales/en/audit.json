@@ -38,6 +38,7 @@
   "entities": {
     "User": "User",
     "Role": "Role",
+    "FileExport": "File",
     "AuditChainVerification": "Check of the audit log",
     "Session": "Session",
     "ManagerOverride": "Manager approval",
@@ -77,6 +78,9 @@
     "maxDiscountPercent": "Highest discount (%)",
     "clonedFromRoleId": "Copied from role (ID)",
     "recoveryCodesLeft": "Recovery codes left",
+    "filter": "Search",
+    "rowCount": "Rows",
+    "failureCode": "Reason for the failure",
     "trigger": "Started",
     "full": "All entries",
     "fromSequence": "From entry",
@@ -170,6 +174,13 @@
     "supplierDeliveryNoteNumber": "Supplier's delivery note",
     "supplierDeliveryDate": "Delivery date",
     "lines": "Lines"
+  },
+  "export": {
+    "title": "Save as a file",
+    "help": "The file has every event of the present search, not only those shown. It is made in the background.",
+    "format": "Kind of file",
+    "formats": { "csv": "Table for Excel (CSV)", "jsonl": "For an auditor, with everything that proves the seals (JSON Lines)" },
+    "start": "Make the file"
   },
   "seal": "Protection",
   "seals": {

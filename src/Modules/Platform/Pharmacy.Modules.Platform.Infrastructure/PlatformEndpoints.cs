@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Pharmacy.BuildingBlocks.Infrastructure.Exports;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.Modules.Platform.Domain;
@@ -29,6 +30,11 @@ internal static class PlatformEndpoints
         api.MapGet("/audit/logs/{id}", async (Guid id, HttpContext http, AuditSearch search)
             => http.Reply(await search.GetAsync(http.Actor(), id, http.RequestAborted))).RequirePermission("audit.logs.read");
 
+        api.MapPost("/audit/exports", async (AuditExportRequest request, HttpContext http, AuditExport export, FileExports files) =>
+        {
+            var result = await export.RequestAsync(http.Actor(), files, request, http.RequestAborted);
+            return result.IsSuccess ? Results.Accepted($"/api/v1/exports/{result.Value!.Id}", result.Value) : http.Problem(result.Error!);
+        }).RequirePermission("audit.logs.export");
         api.MapGet("/audit/activity", async ([AsParameters] ActivityFilter filter, HttpContext http, ActivitySearch search) =>
         {
             var result = await search.SearchAsync(http.Actor(), filter, http.RequestAborted);

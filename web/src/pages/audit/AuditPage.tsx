@@ -13,9 +13,11 @@ import { DataTable } from '../../ui/DataTable';
 import { SelectField, TextField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { LoadMore, QueryView } from '../../ui/QueryView';
+import { ExportStarted } from '../exports/ExportStarted';
 import { useUserList } from '../users/users';
 import { AuditEntryDialog } from './AuditEntryDialog';
 import { useAuditNames, type AuditEntry } from './audit';
+import { ExportDialog } from './ExportDialog';
 
 const CATEGORIES = ['Security', 'Configuration', 'Financial', 'Medical'];
 
@@ -27,6 +29,9 @@ export function AuditPage() {
   const branches = useSession((s) => s.me!.branches);
   const users = useUserList();
   const mayVerify = useCan('audit.chain.verify');
+  const mayExport = useCan('audit.logs.export');
+  const [exporting, setExporting] = useState(false);
+  const [exported, setExported] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
   const { get, set } = useUrlFilters();
   const filters = {
@@ -56,7 +61,13 @@ export function AuditPage() {
             {t('chain.title')}
           </ButtonLink>
         )}
+        {mayExport && (
+          <Button variant="secondary" onClick={() => setExporting(true)}>
+            {t('export.title')}
+          </Button>
+        )}
       </PageHeader>
+      <div className="mb-4 empty:hidden">{exported && <ExportStarted />}</div>
       <div role="search" className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <TextField label={t('from')} type="date" value={filters.from} max={filters.to} onChange={(e) => set({ from: e.target.value })} />
         <TextField label={t('to')} type="date" value={filters.to} min={filters.from} onChange={(e) => set({ to: e.target.value })} />
@@ -145,6 +156,7 @@ export function AuditPage() {
         )}
       </QueryView>
       <LoadMore query={entries} />
+      {exporting && <ExportDialog filter={filters} onStarted={() => setExported(true)} onClose={() => setExporting(false)} />}
       {opened && (
         <AuditEntryDialog
           id={opened}

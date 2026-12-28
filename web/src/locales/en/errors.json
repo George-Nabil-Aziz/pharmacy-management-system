@@ -50,6 +50,7 @@
   "IDENTITY.ROLE_PERMISSIONS_REQUIRED": "Choose at least one permission.",
   "IDENTITY.UNKNOWN_PERMISSION": "One of the permissions does not exist. Reload the page.",
   "IDENTITY.ROLE_DISCOUNT_INVALID": "Enter a percentage from 0 to 100 with at most 2 decimals.",
+  "AUDIT.EXPORT_TOO_LARGE": "More than one million events match. Choose a shorter period.",
   "AUDIT.VERIFICATION_ALREADY_RUNNING": "A check is already running. Its result appears here.",
   "IDENTITY.MFA_CODE_INVALID": "The code is wrong or was already used. Wait for the next one and try again.",
   "IDENTITY.MFA_CODE_FORMAT": "Enter the six digits from the application, or a recovery code such as ABCDE-FGHIJ.",
