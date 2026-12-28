@@ -26,6 +26,7 @@ public static class InventoryModule
         .AddSingleton<DocumentNumbers>()
         .AddSingleton<BatchQueries>()
         .AddSingleton<BatchCorrection>()
+        .AddSingleton<BatchQuarantine>()
         .AddSingleton<IBackgroundJob, ExpiryJob>()
         .AddSingleton<ReorderLevels>()
         .AddSingleton<ReorderSettings>()

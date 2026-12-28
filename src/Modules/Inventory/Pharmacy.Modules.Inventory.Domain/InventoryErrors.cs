@@ -33,6 +33,10 @@ public static class InventoryErrors
     public static readonly Error ExpiredBatchNeedsAdjustment = new("INVENTORY.EXPIRED_BATCH_NEEDS_ADJUSTMENT",
         "This batch has expired. Making it sellable again needs approval: use a reclassification in a stock adjustment.", ErrorKind.Conflict);
 
+    /// <summary>422: a number that is blocked gets no new stock, and blocked stock does not become sellable by another way than its release (BR-05-009, BR-04-027).</summary>
+    public static Error BatchQuarantined(IReadOnlyList<object> batches)
+        => new("INVENTORY.BATCH_QUARANTINED", "This batch number is in quarantine.", ErrorKind.Unprocessable, Extensions: new Dictionary<string, object?> { ["batches"] = batches });
+
     public static Error MedicineInactive(Guid medicineId)
         => new("INVENTORY.MEDICINE_INACTIVE", "An inactive medicine cannot get new stock.", ErrorKind.Unprocessable, Extensions: new Dictionary<string, object?> { ["medicineId"] = medicineId });
 

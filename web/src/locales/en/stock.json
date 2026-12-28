@@ -103,6 +103,27 @@
     "packPrice": "Price of a pack",
     "priceHint": "Leave it empty to use the price of the medicine."
   },
+  "quarantine": {
+    "open": "Put in quarantine",
+    "confirm": "Block the batch",
+    "help": "The batch is not sold or dispensed until it is released. The stock itself does not change.",
+    "reserved": "A part of this batch is held by a draft return to the supplier. It stays held, and the return can still be posted.",
+    "reference": "Recall reference",
+    "referenceHint": "Number of the letter or notice, when there is one",
+    "release": "Release from quarantine",
+    "releaseHelp": "The batch can be sold again at once, unless it has expired meanwhile.",
+    "since": "In quarantine since",
+    "recall": "Recall this number",
+    "recallOf": "Recall batch number {{number}}",
+    "recallConfirm": "Block everywhere",
+    "recallHelp": "Every batch of this medicine with this number is blocked, in all branches. New deliveries with this number are refused.",
+    "recalled": "The number is blocked. Take these packs from the shelves.",
+    "recalledBatches": "Blocked batches",
+    "branch": "Branch",
+    "before": "Before the recall",
+    "wasFree": "Not blocked",
+    "wasQuarantined": "Already in quarantine"
+  },
   "low": {
     "title": "Low stock",
     "help": "Medicines whose sellable stock is below the minimum, and how much to order to reach the maximum.",

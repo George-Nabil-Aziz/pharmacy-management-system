@@ -32,6 +32,9 @@ public sealed record BatchView
     /// <summary><c>Quarantined</c>, <c>Expired</c> or <c>DoNotSellWindow</c>; null for a batch that may be sold when it has stock.</summary>
     public string? IneligibleReason { get; init; }
     public string? QuarantineReason { get; init; }
+    public DateTimeOffset? QuarantinedAt { get; init; }
+    public Guid? QuarantinedBy { get; init; }
+    public string? RecallReference { get; init; }
     public required DateTimeOffset CreatedAt { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -50,7 +53,7 @@ public sealed record BatchView
     public required string Etag { get; init; }
 
     internal const string Columns = """
-        b.id, b.medicine_id, b.batch_number, b.expiry_date, b.unit_cost, b.supplier_id, b.selling_price_override, b.quarantined_at, b.quarantine_reason, b.status, b.created_at, b.xmin::text AS etag,
+        b.id, b.medicine_id, b.batch_number, b.expiry_date, b.unit_cost, b.supplier_id, b.selling_price_override, b.quarantined_at, b.quarantined_by, b.quarantine_reason, b.recall_reference, b.status, b.created_at, b.xmin::text AS etag,
         l.on_hand, l.reserved
         """;
 
@@ -75,6 +78,9 @@ public sealed record BatchView
             SaleEligible = reason is null && stock.Available > 0,
             IneligibleReason = reason,
             QuarantineReason = r.Get<string>("quarantine_reason"),
+            QuarantinedAt = r.Get<DateTimeOffset?>("quarantined_at"),
+            QuarantinedBy = r.Get<Guid?>("quarantined_by"),
+            RecallReference = r.Get<string>("recall_reference"),
             CreatedAt = facts.CreatedAt,
             UnitCost = withCosts ? facts.UnitCost : null,
             OnHandValue = withCosts ? BuildingBlocks.Domain.Money.Of(stock.OnHand * facts.UnitCost).RoundToDocument().Amount : null,

@@ -42,7 +42,7 @@ function stubData() {
     occurredAt: '2026-12-24T10:00:00Z', businessDate: '2026-12-24', userId: 'u2', unitCost: 2,
   };
   const batch = {
-    id: 'x1', medicine: m, batchNumber: 'AB1', expiryDate: '2027-08-31', supplierId: null, sellingPriceOverride: null, status: 'Active', onHand: 40, reserved: 0, sellable: 0, ineligibleReason: 'DoNotSellWindow', quarantineReason: null,
+    id: 'x1', medicine: m, batchNumber: 'AB1', expiryDate: '2027-08-31', supplierId: null, sellingPriceOverride: null, status: 'Active', onHand: 40, reserved: 0, sellable: 0, ineligibleReason: 'DoNotSellWindow', quarantinedAt: null, quarantinedBy: null, recallReference: null, quarantineReason: null,
     createdAt: '2026-12-24T10:00:00Z', unitCost: 2, onHandValue: 80, movements: [movement],
   };
   const stock = '/branches/b1/inventory';

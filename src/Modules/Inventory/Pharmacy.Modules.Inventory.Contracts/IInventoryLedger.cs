@@ -48,7 +48,7 @@ public interface IInventoryLedger
     /// <summary>Uses its own connection, so call it before opening the transaction.</summary>
     Task<StockContext> PrepareAsync(Guid organizationId, Guid branchId, Guid userId, string correlationId, CancellationToken cancellationToken);
 
-    /// <summary>Posts a goods receipt.</summary>
+    /// <summary>Posts a goods receipt. A batch number in quarantine is refused with <c>INVENTORY.BATCH_QUARANTINED</c>; <c>batches</c> names all of them.</summary>
     Task<InboundResult> ReceiveAsync(DbTransaction transaction, StockContext context, Guid documentId, IReadOnlyList<InboundLine> lines, CancellationToken cancellationToken);
 
     /// <summary>Takes stock out of known batches. Null when it is done.</summary>

@@ -89,6 +89,7 @@ public class PermissionCatalogTests
     [InlineData("prescriptions.prescribers.manage", "OWNER", "PHARMACIST")]
     [InlineData("prescriptions.controlled-register.read", "OWNER", "PHARMACIST")]
     [InlineData("inventory.batches.override-fefo", "OWNER", "MANAGER", "PHARMACIST")]
+    [InlineData("inventory.batches.quarantine", "OWNER", "MANAGER", "PHARMACIST")]
     [InlineData("inventory.reorder-settings.manage", "OWNER", "MANAGER", "INVENTORY")]
     [InlineData("patients.profiles.manage", "OWNER", "MANAGER", "PHARMACIST", "CASHIER")]
     [InlineData("reports.inventory.read", "OWNER", "MANAGER", "PHARMACIST", "INVENTORY", "ACCOUNTANT")]
