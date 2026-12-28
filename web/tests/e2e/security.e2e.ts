@@ -130,7 +130,7 @@ test('US-10-03, US-10-05 and US-10-06 the owner reads what users did, saves the 
     await expect(page.getByRole('row').filter({ hasText: 'POST /roles' })).toContainText('403', { timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
 
-  await journey.link('audit:title').click();
+  await journey.link('audit:title', page.getByRole('main')).click(); // the menu has one of this name too
   await journey.button('audit:export.title').click();
   await journey.button('audit:export.start', page.getByRole('dialog')).click();
   await journey.link('exports:open').click();

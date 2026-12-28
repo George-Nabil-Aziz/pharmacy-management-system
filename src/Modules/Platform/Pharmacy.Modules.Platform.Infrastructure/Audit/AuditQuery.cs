@@ -25,6 +25,9 @@ internal sealed record AuditQuery(AuditFilter Filter, DateOnly From, DateOnly To
          AND (@correlation::text IS NULL OR correlation_id = @correlation)
         """;
 
+    /// <summary>The rows of the filter, always of one organization.</summary>
+    public const string Rows = "FROM platform.audit_logs" + Where;
+
     public static Result<AuditQuery> Of(Actor actor, AuditFilter filter)
     {
         if (filter.From is not { } from || filter.To is not { } to || from > to || to.DayNumber - from.DayNumber >= 366 || to == DateOnly.MaxValue)

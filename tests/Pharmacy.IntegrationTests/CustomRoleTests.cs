@@ -245,6 +245,32 @@ public sealed class CustomRoleTests(TestPharmacy pharmacy) : IClassFixture<TestP
         }
     }
 
+    [Fact] // BR-01-009, BR-06-009: the limit of a system role is in the settings (20 % for a manager), and counts like that of a custom role
+    public async Task A_copy_of_the_manager_without_discounts_makes_no_manager_with_them()
+    {
+        var permissions = SystemRoles.PermissionsOf(SystemRoles.Manager);
+        var (deputy, _) = await HolderAsync(permissions, 19.99m);
+        var (equal, _) = await HolderAsync(permissions, 20m);
+        var managerRole = await pharmacy.RoleIdAsync(SystemRoles.Manager);
+        object New(string email) => new { email, fullName = "New Manager", roleIds = new[] { managerRole }, branches = new[] { new { branchId = pharmacy.BranchId, isDefault = true } } };
+        var manager = await pharmacy.UserAsync(SystemRoles.Manager);
+        var cashier = await pharmacy.UserAsync(SystemRoles.Accountant);
+        async Task<ApiResponse> AppointAsync(TestUser by) => await by.PutAsync($"/api/v1/users/{cashier.Id}/roles", new { roleIds = new[] { managerRole } }, (await by.GetAsync($"/api/v1/users/{cashier.Id}")).ETag);
+
+        (await deputy.PostAsync("/api/v1/users", New("deputy.made@example.eg"))).Code.Should().Be("IDENTITY.PRIVILEGE_ESCALATION");
+        (await deputy.PostAsync("/api/v1/users/invitations", New("deputy.invited@example.eg"))).Code.Should().Be("IDENTITY.PRIVILEGE_ESCALATION");
+        (await AppointAsync(deputy)).Code.Should().Be("IDENTITY.PRIVILEGE_ESCALATION");
+        (await deputy.PostAsync($"/api/v1/users/{manager.Id}/password-reset", new { mode = "temporaryPassword" })).Code.Should().Be("IDENTITY.PRIVILEGE_ESCALATION");
+        (await deputy.DeleteAsync($"/api/v1/users/{manager.Id}/mfa")).Code.Should().Be("IDENTITY.PRIVILEGE_ESCALATION");
+
+        (await AppointAsync(equal)).Status.Should().Be(200);
+        (await equal.PostAsync($"/api/v1/users/{manager.Id}/password-reset", new { mode = "temporaryPassword" })).Status.Should().Be(200);
+
+        // The same for the limit of a custom role.
+        var (generous, _) = await HolderAsync(["sales.pos.sell"], 50m);
+        (await equal.PostAsync($"/api/v1/users/{generous.Id}/password-reset", new { mode = "temporaryPassword" })).Code.Should().Be("IDENTITY.PRIVILEGE_ESCALATION");
+    }
+
     [Fact] // US-01-09-AC7, TS-01-045
     public async Task A_pharmacist_does_not_manage_roles()
         => (await (await pharmacy.UserAsync(SystemRoles.Pharmacist)).PostAsync(Roles, Body(Unique("Role")))).Code.Should().Be("IDENTITY.PERMISSION_DENIED");

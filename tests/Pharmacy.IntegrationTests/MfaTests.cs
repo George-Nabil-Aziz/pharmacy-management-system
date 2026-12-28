@@ -276,6 +276,46 @@ public sealed class MfaTests : IClassFixture<TestPharmacy>, IDisposable
         }
     }
 
+    [Fact] // BR-01-023, US-01-19-AC1: a new manager, or an owner after reset-owner-password, has both duties. One must not block the other
+    public async Task Whoever_must_change_the_password_and_enroll_does_one_after_the_other()
+    {
+        var manager = await _pharmacy.UserAsync(SystemRoles.Manager);
+        await _pharmacy.ExecuteAsync("UPDATE identity.users SET must_change_password = true WHERE id = @u", ("u", manager.Id));
+        await RequireAsync(true);
+        try
+        {
+            (await manager.GetAsync("/api/v1/auth/me"))["restriction"].GetString().Should().Be("PasswordChangeRequired");
+            (await manager.PostAsync(MfaData.Enroll, new { currentPassword = TestPharmacy.Password })).Code.Should().Be("IDENTITY.PASSWORD_CHANGE_REQUIRED");
+            var changed = await manager.PostAsync("/api/v1/auth/password/change", new { currentPassword = TestPharmacy.Password, newPassword = "Delta-Clinic-77" });
+            changed.Status.Should().Be(204, changed.Text);
+
+            (await manager.GetAsync("/api/v1/auth/me"))["restriction"].GetString().Should().Be("MfaEnrollmentRequired");
+            (await manager.GetAsync("/api/v1/users")).Code.Should().Be("IDENTITY.MFA_ENROLLMENT_REQUIRED");
+            (await manager.PostAsync(MfaData.Enroll, new { currentPassword = "Delta-Clinic-77" })).Status.Should().Be(200);
+        }
+        finally
+        {
+            await RequireAsync(false);
+        }
+    }
+
+    [Fact] // US-01-18-AC1: whoever finds an open session with a started enrollment must not guess the first code and get the recovery codes
+    public async Task The_first_code_cannot_be_guessed()
+    {
+        var user = await _pharmacy.UserAsync(SystemRoles.Cashier);
+        var started = await user.PostAsync(MfaData.Enroll, new { currentPassword = TestPharmacy.Password });
+        var authenticator = new Authenticator(_pharmacy, started["secret"].GetString()!);
+        for (var i = 0; i < 10; i++)
+        {
+            (await user.PostAsync(MfaData.Confirm, new { code = authenticator.WrongCode() })).Status.Should().Be(400);
+        }
+
+        var stopped = await user.PostAsync(MfaData.Confirm, new { code = authenticator.Code() });
+
+        (stopped.Status, stopped.Code).Should().Be((429, "COMMON.RATE_LIMITED"));
+        (await user.GetAsync("/api/v1/auth/mfa"))["enabled"].GetBoolean().Should().BeFalse();
+    }
+
     [Fact] // US-01-19-AC2, TS-01-089
     public async Task New_recovery_codes_replace_the_old_ones_and_the_factor_can_be_turned_off()
     {

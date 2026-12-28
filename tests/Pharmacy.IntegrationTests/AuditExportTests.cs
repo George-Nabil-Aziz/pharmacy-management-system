@@ -125,6 +125,37 @@ public sealed class AuditExportTests(TestPharmacy pharmacy) : IClassFixture<Test
         (await auditor.GetAsync($"/api/v1/exports/{asked.Id}/file")).Status.Should().BeOneOf(403, 404);
     }
 
+    [Fact] // US-10-05-AC4, FR-10-013: a file without a branch filter holds what its requester could see then
+    public async Task A_branch_that_was_taken_away_also_closes_the_finished_file()
+    {
+        await FillAsync("2025-05", 6);
+        var auditor = await pharmacy.CustomUserAsync("audit.logs.read", "audit.logs.export", "notifications.read");
+        Task ScopeAsync(bool all, Guid branch) => pharmacy.ExecuteAsync("UPDATE identity.users SET all_branches = @all WHERE id = @u; UPDATE identity.user_branches SET branch_id = @b WHERE user_id = @u", ("all", all), ("b", branch), ("u", auditor.Id));
+        async Task ClosedAsync(Guid export)
+        {
+            (await auditor.GetAsync($"/api/v1/exports/{export}")).Code.Should().Be("IDENTITY.BRANCH_ACCESS_DENIED");
+            (await auditor.GetAsync($"/api/v1/exports/{export}/file")).Code.Should().Be("IDENTITY.BRANCH_ACCESS_DENIED");
+            (await auditor.GetAsync("/api/v1/exports"))["items"].EnumerateArray().Should().NotContain(e => e.GetProperty("id").GetGuid() == export);
+        }
+
+        await ScopeAsync(true, pharmacy.BranchId);
+        var (all, file) = await ExportAsync(auditor, "csv", new { from = "2025-05-01", to = "2025-05-31" });
+        Rows(file).Should().HaveCount(7);
+        await ScopeAsync(false, pharmacy.BranchId);
+        await ClosedAsync(all.Id);
+
+        var (own, ownFile) = await ExportAsync(auditor, "csv", new { from = "2025-05-01", to = "2025-05-31" });
+        Rows(ownFile).Should().HaveCount(3);
+        await ScopeAsync(false, pharmacy.OtherBranchId);
+        await ClosedAsync(own.Id);
+
+        // More rights than at the request: the file still has what was asked for, so what was checked is what is in it.
+        var asked = await auditor.PostAsync(Exports, new { format = "csv", filter = new { from = "2025-05-01", to = "2025-05-31" } });
+        await ScopeAsync(true, pharmacy.OtherBranchId);
+        await RunJobAsync("platform.file-exports");
+        (await auditor.GetAsync($"/api/v1/exports/{asked.Id}"))["rowCount"].GetInt64().Should().Be(2);
+    }
+
     [Fact] // US-10-05-AC5, TS-10-033, and the validation rules VR-10-005 and VR-10-006
     public async Task Only_the_requester_with_the_permission_gets_the_file()
     {

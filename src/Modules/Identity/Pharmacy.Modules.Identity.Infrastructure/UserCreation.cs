@@ -36,10 +36,10 @@ public sealed class UserCreation(Db db, IBranchDirectory branches, ISettingsRead
     }
 
     /// <summary>For <see cref="InsertAsync"/>; read before the transaction is opened.</summary>
-    internal Task<decimal> CeilingAsync(Actor actor, CancellationToken cancellationToken) => settings.DiscountCeilingAsync(actor, cancellationToken);
+    internal Task<DiscountCeiling> CeilingAsync(Actor actor, CancellationToken cancellationToken) => settings.DiscountCeilingAsync(actor, cancellationToken);
 
     /// <summary>Checks and inserts a user on the caller's transaction; without a password when they are invited.</summary>
-    internal async Task<Result<Account>> InsertAsync(DbSession s, Actor actor, NewUser request, string status, string? temporaryPassword, decimal discountCeiling)
+    internal async Task<Result<Account>> InsertAsync(DbSession s, Actor actor, NewUser request, string status, string? temporaryPassword, DiscountCeiling discounts)
     {
         var email = EmailAddress.Normalize(request.Email ?? "");
         var fullName = request.FullName?.Trim();
@@ -62,7 +62,7 @@ public sealed class UserCreation(Db db, IBranchDirectory branches, ISettingsRead
         var roles = await RoleStore.LockForGrantAsync(s, actor.OrganizationId, roleIds);
         var allBranches = request.AllBranches || roles.Any(r => r.SystemCode == SystemRoles.Owner); // BR-01-010
         var refused = roles.Count != roleIds.Length ? UserAccess.RoleNotFound
-            : UserAccess.CheckGrant(actor, roles, allBranches, discountCeiling)
+            : UserAccess.CheckGrant(actor, roles, allBranches, discounts)
               ?? UserAccess.CheckBranches(actor, await branches.ListAsync(actor.OrganizationId, s.Ct), assignments, required: !allBranches);
         if (refused is not null)
         {

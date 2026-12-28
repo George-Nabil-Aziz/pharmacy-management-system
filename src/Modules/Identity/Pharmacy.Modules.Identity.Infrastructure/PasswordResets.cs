@@ -4,12 +4,13 @@ using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Identity.Domain;
+using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Identity.Infrastructure;
 
 /// <summary>Forgotten passwords (US-01-06) and resets by an administrator (US-01-12).</summary>
 /// <param name="publicUrl">Address of the web application, for the links in e-mails.</param>
-public sealed class PasswordResets(Db db, TimeProvider clock, string publicUrl)
+public sealed class PasswordResets(Db db, ISettingsReader settings, TimeProvider clock, string publicUrl)
 {
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromMinutes(30);
 
@@ -64,15 +65,16 @@ public sealed class PasswordResets(Db db, TimeProvider clock, string publicUrl)
     /// Resets the password of another user. Mode <c>email</c> sends a link and returns no value; mode
     /// <c>temporaryPassword</c> returns a password to hand over. Both end every session of the user.
     /// </summary>
-    public Task<Result<string?>> ResetByAdministratorAsync(Actor actor, Guid userId, string? mode, CancellationToken cancellationToken)
+    public async Task<Result<string?>> ResetByAdministratorAsync(Actor actor, Guid userId, string? mode, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
         if (mode is not ("email" or "temporaryPassword"))
         {
-            return Task.FromResult(Result<string?>.Failure(Errors.Validation(("mode", "IDENTITY.RESET_MODE_INVALID"))));
+            return Result<string?>.Failure(Errors.Validation(("mode", "IDENTITY.RESET_MODE_INVALID")));
         }
 
-        return db.TransactAsync(async s =>
+        var discounts = await settings.DiscountCeilingAsync(actor, cancellationToken);
+        return await db.TransactAsync(async s =>
         {
             var now = clock.GetUtcNow().UtcDateTime;
             var found = await UserAccess.LockManagedAsync(s, actor, userId, now, clearLoginLock: mode == "temporaryPassword");
@@ -81,7 +83,7 @@ public sealed class PasswordResets(Db db, TimeProvider clock, string publicUrl)
                 return Result<string?>.Failure(found.Error ?? UserAccess.InvalidTransition);
             }
 
-            if (mode == "temporaryPassword" && UserAccess.CheckTakeover(actor, found.Value) is { } refused)
+            if (mode == "temporaryPassword" && UserAccess.CheckTakeover(actor, found.Value, discounts) is { } refused)
             {
                 return Result<string?>.Failure(refused);
             }

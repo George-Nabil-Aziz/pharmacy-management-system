@@ -45,6 +45,9 @@ public sealed class AuditExport(Db db, IUserDirectory users, AuditExportLimit li
         string OccurredAtUtc, string EventCode, string? Category, string Outcome, string ActorType, string? ActorName, Guid? ActorUserId, string? BranchName, Guid? BranchId, string EntityType, Guid EntityId,
         JsonElement? Before, JsonElement? After, string? IpAddress, string? UserAgent, string CorrelationId, Guid Id, long? ChainSequence, string? PreviousHash, string? Hash);
 
+    /// <summary>What is stored with the export: also which branches the requester could see, because a file without a branch filter holds entries of all of them.</summary>
+    private sealed record Stored(string Format, AuditFilter Filter, bool AllBranches, Guid[] Branches);
+
     private sealed record Row(SealedContent Content, long? Sequence, string? PreviousHash, string? Hash);
 
     public string Kind => "auditLog";
@@ -53,8 +56,16 @@ public sealed class AuditExport(Db db, IUserDirectory users, AuditExportLimit li
 
     public Error? Check(Actor actor, FileExport export)
     {
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(export);
-        return ExportAccess.Require(actor, export.BranchId, Permission);
+        if (ExportAccess.Require(actor, export.BranchId, Permission) is { } denied)
+        {
+            return denied;
+        }
+
+        var stored = export.Read<Stored>();
+        var stillInScope = export.BranchId is not null || actor.AllBranches || (!stored.AllBranches && stored.Branches.All(actor.HasBranch));
+        return stillInScope ? null : AuditSearch.AccessDenied;
     }
 
     public async Task<Result<FileExportView>> RequestAsync(Actor actor, FileExports exports, AuditExportRequest request, CancellationToken cancellationToken)
@@ -76,10 +87,10 @@ public sealed class AuditExport(Db db, IUserDirectory users, AuditExportLimit li
 
         return await db.TransactAsync(async s =>
         {
-            var rows = await s.ScalarAsync<long>($"SELECT count(*) FROM (SELECT 1 FROM platform.audit_logs {AuditQuery.Where} LIMIT @most) x", query.Value!.Parameters(actor, ("most", limit.MaxRows + 1)));
+            var rows = await s.ScalarAsync<long>($"SELECT count(*) FROM (SELECT 1 {AuditQuery.Rows} LIMIT @most) x", query.Value!.Parameters(actor, ("most", limit.MaxRows + 1)));
             return rows > limit.MaxRows
                 ? Result<FileExportView>.Failure(TooLarge)
-                : await exports.RequestAsync(s, actor, Kind, filter.BranchId, new AuditExportRequest(request.Format, filter));
+                : await exports.RequestAsync(s, actor, Kind, filter.BranchId, new Stored(request.Format, filter, actor.AllBranches, [.. actor.Branches.Select(b => b.Id)]));
         }, cancellationToken);
     }
 
@@ -87,8 +98,14 @@ public sealed class AuditExport(Db db, IUserDirectory users, AuditExportLimit li
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(export);
-        var request = export.Read<AuditExportRequest>();
-        var query = AuditQuery.Of(actor, request.Filter!); // again, because the branches of the user may have changed
+        var request = export.Read<Stored>();
+        if (!request.AllBranches)
+        {
+            // Not more than at the request, when the user got more branches since: Check only knows those.
+            actor = actor with { AllBranches = false, Branches = [.. actor.Branches.Where(b => request.Branches.Contains(b.Id))] };
+        }
+
+        var query = AuditQuery.Of(actor, request.Filter); // again, because a right may have ended
         if (!query.IsSuccess)
         {
             return Result<ExportedFile>.Failure(query.Error!);
@@ -97,7 +114,7 @@ public sealed class AuditExport(Db db, IUserDirectory users, AuditExportLimit li
         var names = (await users.ListAsync(actor.OrganizationId, null, cancellationToken)).ToDictionary(u => u.Id, u => u.FullName);
         var branches = actor.Branches.ToDictionary(b => b.Id, b => b.Name);
         await using var s = await db.OpenAsync(cancellationToken);
-        var rows = s.StreamAsync($"SELECT {AuditSealingJob.ContentColumns}, chain_sequence, previous_hash, hash FROM platform.audit_logs {AuditQuery.Where} ORDER BY occurred_at DESC, id DESC",
+        var rows = s.StreamAsync($"SELECT {AuditSealingJob.ContentColumns}, chain_sequence, previous_hash, hash {AuditQuery.Rows} ORDER BY occurred_at DESC, id DESC",
             r => new Row(AuditSealingJob.Read(r), r.Get<long?>("chain_sequence"), r.Get<string>("previous_hash"), r.Get<string>("hash")), query.Value!.Parameters(actor));
         var count = request.Format == Csv ? await WriteCsvAsync() : await WriteLinesAsync();
         var name = string.Create(CultureInfo.InvariantCulture, $"audit-log-{query.Value.From:yyyy-MM-dd}-{query.Value.To:yyyy-MM-dd}.{request.Format}");
@@ -139,7 +156,7 @@ public sealed class AuditExport(Db db, IUserDirectory users, AuditExportLimit li
     public Task OnFinishedAsync(DbSession s, Actor actor, FileExport export)
     {
         ArgumentNullException.ThrowIfNull(export);
-        var request = export.Read<AuditExportRequest>();
+        var request = export.Read<Stored>();
         return s.AuditAsync(actor, "AUDIT.LOGS_EXPORTED", "FileExport", export.Id, after: new { request.Format, request.Filter, export.Status, export.RowCount, export.FailureCode }, branchId: export.BranchId);
     }
 
