@@ -357,7 +357,7 @@ Every operation: (1) asserts tenant context; (2) is called after the document's 
 | BR-04-021 | Rejected-damaged and short transfer quantities return to the source batch via `TransferReturn` and generate draft follow-up documents in the source branch (Damaged write-off, TransitLoss adjustment) that follow normal approval rules. | BR-G-25, OD-04-10 |
 | BR-04-022 | A batch can be in scope of at most one stocktake in `Counting` or `PendingApproval` at a time. | Owner scope |
 | BR-04-023 | Stocktake variance = Counted − (SnapshotOnHand + Σ deltas with BatchSequence > SnapshotSequence and OccurredAt ≤ CountedAt). Posting applies the variance to the current balance; if current OnHand + variance < Reserved or < 0, the line cannot be posted (`INVENTORY.STOCKTAKE_VARIANCE_CONFLICT`) and must be recounted. | Owner scope |
-| BR-04-024 | Stocktake submit requires every line counted or excluded (excluded lines post no variance). Approver ≠ submitter. Blind count hides SnapshotOnHand and Expected from users without `inventory.stocktakes.approve`. | BR-G-28 |
+| BR-04-024 | Stocktake submit requires every line counted or excluded (excluded lines post no variance). Approver ≠ submitter, and nobody who counted or excluded a line (amended 2026-12-28). Blind count hides SnapshotOnHand and Expected from users without `inventory.stocktakes.approve`. | BR-G-28 |
 | BR-04-025 | Low-stock state is evaluated on branch sellable quantity of the medicine (excluding expired, in-window, quarantined, reserved, and in-transit). Events are emitted only on state transitions. Suggested order quantity (base units) = max(0, MaxQuantity − (sellable + InTransitInbound)); suggested packs = that quantity divided by PackSize, rounded up. | BRQ-11 |
 | BR-04-026 | Near-expiry: `businessDate < ExpiryDate ≤ businessDate + NearExpiryThresholdDays` (default 90). | BR-G-27 |
 | BR-04-027 | Quarantine blocks sale, dispensing, and transfer reservation/dispatch from the batch; it permits write-off (`Damaged`; `Expired` if expired), supplier return, stocktake counting, and `SaleVoid`/`TransferReturn` returns into the batch (a `SalesReturn` restock is forbidden, BR-04-032). Quarantine and release create no stock movement. No other operation makes the stock sellable: a reclassification into a sellable batch is refused, and the number gets no new batch in the branch (amended 2026-12-28). | Conventions §10 |
@@ -400,7 +400,7 @@ New `BranchSettings` fields (owned by SPEC-02, consumed here): `AdjustmentApprov
 - The receipt key of a batch is medicine, batch number, expiry date, unit cost and supplier in one branch (`ux_batches_receipt_key`; an empty supplier counts as a value). There is no `SourceBatchId`, because transfers are a later feature. `quarantined_at`, `quarantined_by`, `quarantine_reason` and `recall_reference` are set by a quarantine or recall and cleared by the release (US-04-17, 2026-12-28).
 - `reserved` is the stock that draft supplier returns hold (V1.1, `ISupplierReturnStock`); `inventory.stock_reservations` says which document holds it, and the reconciliation compares both. Transfers are not built.
 - The ledger is one ordinary table, not partitioned. Triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`.
-- Movement types: `Receipt`, `ReceiptReversal`, `Sale`, `SaleVoid`, `SalesReturn`, `AdjustmentIncrease`, `AdjustmentDecrease`, `WriteOffDamaged`, `WriteOffExpired`, `OpeningBalance`. The type decides the sign and the source document.
+- Movement types: `Receipt`, `ReceiptReversal`, `Sale`, `SaleVoid`, `SalesReturn`, `AdjustmentIncrease`, `AdjustmentDecrease`, `WriteOffDamaged`, `WriteOffExpired`, `OpeningBalance`, `SupplierReturn`, `StocktakeVariance` (both directions). The type decides the sign and the source document.
 - The contracts of §6.2 and §6.4 are `IInventoryAllocation` (`AllocateAsync`, `PreviewAsync`, `GetSellableAsync`) and `IInventoryLedger` (`PrepareAsync`, `ReceiveAsync`, `IssueAsync`, `ReturnAsync`). They join the caller's transaction. No outbox message is written.
 
 ### 8.2 Transfer state machine
@@ -440,6 +440,13 @@ stateDiagram-v2
     Cancelled --> [*]
 ```
 
+**As built (2026-12-28).** Tables `inventory.stocktakes`, `stocktake_scopes` (medicines and categories of a cycle count) and `stocktake_lines`.
+
+- The start locks the balances with stock in the order of the batch ids, writes the lines and gives the number. Later steps lock the stocktake; a count locks it only against a change of its status, so several people count at once.
+- Expected and variance are calculated from the ledger when a line is read, and stored by the approval. The approval locks medicines and all balances in one step, reads the movements after that, and posts in one transaction with an idempotency key.
+- A return for a recount begins a new round (`round`); only lines of the present round can be changed. A found batch is linked to a batch of the system when it has one with that number and expiry date, also later at a recount.
+- Measured with 5,000 lines on the development computer: the start, one page of differences and the approval stay within the limits of the test (5 s, 3 s, 15 s; NFR-04-002).
+
 Adjustment / write-off: `Draft → PendingApproval → Posted | Rejected`, or `Draft → Posted` when below threshold.
 
 ### 8.4 Reason codes
@@ -453,7 +460,7 @@ Adjustment / write-off: `Draft → PendingApproval → Posted | Rejected`, or `D
 
 ### 8.5 Integration events (outbox, `Inventory.*.v1`)
 
-> **As built (2026-12-24):** none of these events exists, because nothing in the first release would consume them (D-13). Jobs read the balances themselves.
+> **As built (2026-12-24, still so with quarantine and stocktakes):** none of these events exists, because nothing would consume them (D-13). Jobs read the balances themselves.
 
 `StockMovementsPosted`, `StockLevelLowDetected`, `StockLevelRestored`, `BatchNearExpiryDetected`, `BatchExpired`, `BatchQuarantined`, `BatchReleased`, `TransferStatusChanged`, `InventoryDocumentPendingApproval`, `ReconciliationDriftDetected`. Payloads carry ids, quantities, and statuses only — never unit costs or values; authorized consumers query costs through the reporting contracts.
 
@@ -551,6 +558,8 @@ Base: `/api/v1`. Branch-scoped routes prefix `/branches/{branchId}`. All mutatin
 | GET/POST | `/branches/{branchId}/inventory/stocktakes` | List / create | `inventory.stocktakes.manage` | – |
 | POST | `/branches/{branchId}/inventory/stocktakes/{id}/start` \| `/submit` \| `/cancel` | Workflow | `inventory.stocktakes.manage` | – (If-Match) |
 | GET/PUT | `/branches/{branchId}/inventory/stocktakes/{id}/lines[/{lineId}]` | Read lines (blind) / record count | `inventory.stocktakes.manage` | – |
+| POST | `/branches/{branchId}/inventory/stocktakes/{id}/lines` | Add a found batch (added 2026-12-28) | `inventory.stocktakes.manage` | – |
+| PUT | `/branches/{branchId}/inventory/stocktakes/{id}/lines/{lineId}/unit-cost` | Cost of a found batch (added 2026-12-28) | `inventory.stocktakes.approve` | – |
 | POST | `/branches/{branchId}/inventory/stocktakes/{id}/return-for-recount` | Recount | `inventory.stocktakes.approve` | – (If-Match) |
 | POST | `/branches/{branchId}/inventory/stocktakes/{id}/approve` | Approve + post variances | `inventory.stocktakes.approve` | Required |
 | GET | `/branches/{branchId}/inventory/valuation?asOf=` | As-of valuation | `reports.inventory.read` | – |
@@ -602,6 +611,8 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`.
 | `INVENTORY.TRANSFER_SAME_BRANCH` | 422 | Source = destination |
 | `INVENTORY.TRANSFER_OVER_RECEIPT` | 422 | Receipt exceeds outstanding |
 | `INVENTORY.STOCKTAKE_SCOPE_OVERLAP` | 409 | Batch already in an active stocktake |
+| `INVENTORY.STOCKTAKE_LINE_EXISTS` | 409 | A found batch is in the list already (added 2026-12-28) |
+| `INVENTORY.STOCKTAKE_COST_MISSING` | 422 | A found batch without a known cost at the approval; extension `lines` (added 2026-12-28) |
 | `INVENTORY.STOCKTAKE_INCOMPLETE` | 422 | Uncounted, non-excluded lines |
 | `INVENTORY.STOCKTAKE_VARIANCE_CONFLICT` | 409 | Variance would breach OnHand ≥ Reserved ≥ 0; extension lists lines |
 | `COMMON.LOCK_TIMEOUT` | 503 | Lock wait > 3 s; `Retry-After: 1` |

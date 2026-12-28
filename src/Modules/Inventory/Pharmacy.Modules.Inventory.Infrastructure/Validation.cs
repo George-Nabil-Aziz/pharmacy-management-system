@@ -26,8 +26,11 @@ internal sealed class FieldErrors
     {
         AddIf(!BatchFormat.IsValidNumber(batchNumber), prefix + "batchNumber", "INVENTORY.BATCH_NUMBER_INVALID");
         AddIf(expiry is null || expiry > context.BusinessDate.AddYears(15) || (!allowExpired && expiry <= context.BusinessDate), prefix + "expiryDate", "INVENTORY.EXPIRY_DATE_INVALID");
-        AddIf(unitCost is null || unitCost < 0 || !IsAmount(unitCost.Value), prefix + "unitCost", "INVENTORY.UNIT_COST_INVALID");
+        UnitCost(prefix + "unitCost", unitCost);
     }
+
+    /// <summary>VR-04-004.</summary>
+    public void UnitCost(string field, decimal? value) => AddIf(value is null || value < 0 || !IsAmount(value.Value), field, "INVENTORY.UNIT_COST_INVALID");
 
     /// <summary>VR-04-013: 10 to 500 characters.</summary>
     public void Reason(string field, string? value) => AddIf(value.Clean() is not { Length: >= 10 and <= 500 }, field, "INVENTORY.REASON_REQUIRED");

@@ -346,7 +346,8 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 23 | `INVENTORY.ADJUSTMENT_SUBMITTED` / `_APPROVED` / `_REJECTED` / `_POSTED`; `INVENTORY.OPENING_BALANCE_POSTED` / `_LOCKED` | SPEC-04 | Stock adjustment lifecycle; opening balances | document id/number, lines (batch, delta, reason), value, approver | FIN |
 | 24 | `INVENTORY.WRITE_OFF_POSTED` (and `_SUBMITTED`/`_APPROVED`/`_REJECTED`) | SPEC-04 | Damaged/expired write-off | document id, lines, value, reason | FIN |
 | 24a | `INVENTORY.DOCUMENT_DRAFT_DISCARDED` (added 2026-12-25) | SPEC-04 | A draft adjustment, write-off or opening balance is deleted | document type and id, note, number of lines, who created it and when | FIN |
-| 25 | `INVENTORY.STOCKTAKE_POSTED` (and `_APPROVED`) | SPEC-04 | Stocktake variances posted | stocktake id, variance lines count, net variance value | FIN |
+| 25 | `INVENTORY.STOCKTAKE_POSTED` (and `_APPROVED`) | SPEC-04 | Stocktake variances posted (one entry, `_APPROVED`) | stocktake id and number, lines with a variance, value of surplus and shortage | FIN |
+| 25a | `INVENTORY.STOCKTAKE_STATUS_CHANGED` / `INVENTORY.STOCKTAKE_COUNT_CHANGED` (added 2026-12-28) | SPEC-04 | Start, submission, return for a recount, cancellation; a count or cost that is replaced | from→to status, reason, returned lines; line id, value before and after | FIN |
 | 26 | `INVENTORY.TRANSFER_STATUS_CHANGED` | SPEC-04 | Each transfer transition (Requested, Approved, Rejected, InTransit, PartiallyReceived, Received, Cancelled) | transfer id/number, from→to status, source/destination branch, quantities | FIN |
 | 27 | `INVENTORY.BATCH_STATUS_CHANGED` | SPEC-04 | Quarantine / release | batch id, from→to status, reason | FIN |
 | 28 | `INVENTORY.BATCH_METADATA_UPDATED` | SPEC-04 | Batch number/expiry corrected | batch id, diff | FIN |

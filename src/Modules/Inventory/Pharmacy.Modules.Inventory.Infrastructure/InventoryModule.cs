@@ -10,6 +10,7 @@ using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
 using Pharmacy.Modules.Inventory.Infrastructure.Reconciling;
 using Pharmacy.Modules.Inventory.Infrastructure.Reordering;
 using Pharmacy.Modules.Inventory.Infrastructure.Stock;
+using Pharmacy.Modules.Inventory.Infrastructure.Stocktakes;
 
 namespace Pharmacy.Modules.Inventory.Infrastructure;
 
@@ -43,7 +44,11 @@ public static class InventoryModule
         .AddSingleton<CorrectionDrafts>()
         .AddSingleton<DocumentPosting>()
         .AddSingleton<DocumentWorkflow>()
-        .AddSingleton<StockCard>();
+        .AddSingleton<StockCard>()
+        .AddSingleton<StocktakeQueries>()
+        .AddSingleton<StocktakeService>()
+        .AddSingleton<StocktakeCounting>()
+        .AddSingleton<StocktakeApproval>();
 
     public static IEndpointRouteBuilder MapInventoryEndpoints(this IEndpointRouteBuilder app) => app
         .MapBatchEndpoints()
@@ -52,5 +57,6 @@ public static class InventoryModule
         .MapReorderEndpoints()
         .MapReconciliationEndpoints()
         .MapOpeningBalanceEndpoints()
-        .MapCorrectionEndpoints();
+        .MapCorrectionEndpoints()
+        .MapStocktakeEndpoints();
 }

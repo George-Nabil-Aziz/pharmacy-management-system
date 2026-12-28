@@ -84,6 +84,8 @@ public sealed class TwoPharmacies : IAsyncLifetime
         await Post($"{branch}/inventory/write-offs", new { type = "Damaged", lines = new[] { new { batchId = batch, quantity = 1, note = "Broken during delivery" } } });
         await Post($"{branch}/inventory/opening-balances", new { note = "Hidden", lines = new[] { new { medicineId = medicine, batchNumber = "OB1", expiry = "05/2031", unitCost = 5, units = 10 } } });
         await Post("/api/v1/inventory/reconciliation-runs");
+        var stocktake = await Post($"{branch}/inventory/stocktakes", new { type = "Cycle", note = "Hidden", medicineIds = new[] { medicine } });
+        (await owner.PostAsync($"{branch}/inventory/stocktakes/{stocktake.Id}/start", ifMatch: stocktake.ETag)).Status.Should().Be(200);
 
         var supplier = (await Post("/api/v1/suppliers", new { nameEn = "Hidden Supplier" })).Id;
         await Post($"/api/v1/suppliers/{supplier}/contacts", new { name = "Hidden Contact" });
@@ -164,6 +166,8 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         ("/adjustments/", "id", "id FROM inventory.stock_documents WHERE type = 'StockAdjustment'"),
         ("/write-offs/", "id", "id FROM inventory.stock_documents WHERE type = 'WriteOff'"),
         ("/opening-balances/", "id", "id FROM inventory.stock_documents WHERE type = 'OpeningBalance'"),
+        ("/stocktakes/", "id", "id FROM inventory.stocktakes"),
+        ("/stocktakes/{id:guid}/lines/", "lineId", "id FROM inventory.stocktake_lines"),
         ("/reconciliation-runs/", "runId", "id FROM inventory.reconciliation_runs"),
         ("/goods-receipts/", "id", "id FROM procurement.goods_receipts"),
         ("/purchase-orders/", "id", "id FROM procurement.purchase_orders"),
@@ -201,6 +205,10 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         _ when path.EndsWith("/opening-balances/{id:guid}", StringComparison.Ordinal) => new { lines = new[] { new { medicineId = two.OutsiderMedicine, batchNumber = "OB2", expiry = "05/2031", unitCost = 5, units = 10 } } },
         _ when path.EndsWith("/adjustments/{id:guid}", StringComparison.Ordinal) => new { lines = new[] { new { batchId = two.OutsiderBatch, direction = "Decrease", quantity = 1, reasonCode = "TheftOrLoss" } } },
         _ when path.EndsWith("/write-offs/{id:guid}", StringComparison.Ordinal) => new { type = "Damaged", lines = new[] { new { batchId = two.OutsiderBatch, quantity = 1, note = "Broken during delivery" } } },
+        _ when path.EndsWith("/stocktakes/{id:guid}/lines", StringComparison.Ordinal) => new { medicineId = two.OutsiderMedicine, batchNumber = "ST1", expiry = "05/2031", countedQuantity = 1 },
+        _ when path.EndsWith("/stocktakes/{id:guid}/lines/{lineId:guid}", StringComparison.Ordinal) => new { countedQuantity = 1 },
+        _ when path.EndsWith("/unit-cost", StringComparison.Ordinal) => new { unitCost = 1 },
+        _ when path.EndsWith("/return-for-recount", StringComparison.Ordinal) => new { lineIds = new[] { Guid.NewGuid() }, reason = Reason },
         _ when path.EndsWith("/allergy-checks", StringComparison.Ordinal) => new { medicineIds = new[] { two.OutsiderMedicine } },
         _ when path.EndsWith("/roles", StringComparison.Ordinal) => new { roleIds = new[] { Guid.NewGuid() } },
         _ when path.EndsWith("/scope", StringComparison.Ordinal) => new { allBranches = true },
@@ -264,7 +272,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
     /* US-02-01-AC3, US-02-06-AC8, US-03-01-AC7, US-03-07-AC4, US-10-04-AC6, US-10-09-AC4, US-10-13-AC4 (TS-02-003, TS-02-036, TS-03-007, TS-03-053, TS-10-025,
        TS-10-057, TS-10-073); the part about another organization of US-04-07-AC5, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7,
        US-06-16-AC5, US-06-17-AC4, US-06-18-AC5 (their other parts are in AuthorizationTests), US-05-09-AC4, US-05-10-AC4, US-05-11-AC4, US-05-12-AC4 (TS-05-044, TS-05-048, TS-05-052, TS-05-056), US-05-16-AC4, US-05-17-AC4 (TS-05-072, TS-05-076), US-05-13-AC4, US-05-14-AC4, US-05-15-AC4 (TS-05-060, TS-05-064, TS-05-068), and US-08-06-AC5; US-03-14-AC4, US-03-15-AC4 (TS-03-081, TS-03-085);
-       US-05-18-AC4, US-05-19-AC4, US-05-20-AC4, US-05-21-AC4, US-09-13-AC4 (TS-05-080, TS-05-084, TS-05-088, TS-05-092, TS-09-078) */
+       US-04-17-AC7, US-04-23-AC6, US-04-24-AC7, US-04-25-AC8 (TS-04-123, TS-04-165, TS-04-172, TS-04-180), US-05-18-AC4, US-05-19-AC4, US-05-20-AC4, US-05-21-AC4, US-09-13-AC4 (TS-05-080, TS-05-084, TS-05-088, TS-05-092, TS-09-078) */
     [Fact]
     public async Task Ids_of_another_pharmacy_answer_like_ids_that_nobody_has()
     {

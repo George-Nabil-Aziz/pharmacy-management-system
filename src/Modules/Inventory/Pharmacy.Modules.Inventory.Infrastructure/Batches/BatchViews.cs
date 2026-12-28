@@ -100,7 +100,8 @@ public sealed record MovementView(
     public string? SourceDocumentNumber { get; init; }
 
     internal const string Select = """
-        SELECT m.*, b.batch_number, (SELECT d.number FROM inventory.stock_documents d WHERE d.organization_id = m.organization_id AND d.id = m.source_document_id) AS document_number
+        SELECT m.*, b.batch_number, COALESCE((SELECT d.number FROM inventory.stock_documents d WHERE d.organization_id = m.organization_id AND d.id = m.source_document_id),
+                (SELECT t.number FROM inventory.stocktakes t WHERE t.organization_id = m.organization_id AND t.id = m.source_document_id)) AS document_number
         FROM inventory.stock_movements m JOIN inventory.batches b ON b.id = m.batch_id
         WHERE m.organization_id = @o AND m.branch_id = @b
         """;

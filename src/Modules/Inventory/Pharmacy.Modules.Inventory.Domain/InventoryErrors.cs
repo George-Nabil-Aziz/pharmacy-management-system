@@ -50,6 +50,34 @@ public static class InventoryErrors
 
     public static readonly Error SelfApprovalNotAllowed = new("INVENTORY.SELF_APPROVAL_NOT_ALLOWED", "Another person has to decide about your document.", ErrorKind.Forbidden);
 
+    /// <summary>Code of a field: the count is not between the start and now (VR-04-018).</summary>
+    public const string CountedAtInvalid = "INVENTORY.COUNTED_AT_INVALID";
+
+    public static readonly Error StocktakeScopeInvalid
+        = new("INVENTORY.STOCKTAKE_SCOPE_INVALID", "A cycle count needs a medicine or category, and a full count has none.", ErrorKind.Unprocessable);
+
+    /// <summary>409 with up to 50 batches that another open stocktake counts, as <c>batches</c>.</summary>
+    public static Error StocktakeScopeOverlap(IReadOnlyList<object> batches)
+        => new("INVENTORY.STOCKTAKE_SCOPE_OVERLAP", "Another stocktake is counting some of these batches.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["batches"] = batches });
+
+    public static readonly Error StocktakeLineExists = new("INVENTORY.STOCKTAKE_LINE_EXISTS", "This batch is already in the list.", ErrorKind.Conflict);
+
+    /// <summary>422 with up to 50 of the lines that nobody counted, as <c>lines</c>.</summary>
+    public static Error StocktakeIncomplete(IReadOnlyList<object> lines, int total)
+        => new("INVENTORY.STOCKTAKE_INCOMPLETE", "Some lines are neither counted nor excluded.", ErrorKind.Unprocessable, Extensions: new Dictionary<string, object?> { ["lines"] = lines, ["totalCount"] = total });
+
+    /// <summary>409 with the lines whose difference no longer fits the stock, as <c>lines</c>. They have to be counted again.</summary>
+    public static Error StocktakeVarianceConflict(IReadOnlyList<object> lines)
+        => new("INVENTORY.STOCKTAKE_VARIANCE_CONFLICT", "The stock of some lines changed too much since the count.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["lines"] = lines });
+
+    /// <summary>422 with the found lines that need a cost before they become stock, as <c>lines</c>.</summary>
+    public static Error StocktakeCostMissing(IReadOnlyList<object> lines)
+        => new("INVENTORY.STOCKTAKE_COST_MISSING", "Found batches need a cost.", ErrorKind.Unprocessable, Extensions: new Dictionary<string, object?> { ["lines"] = lines });
+
+    public static readonly Error DifferencesNotPermitted = new("IDENTITY.PERMISSION_DENIED", "Only approvers may see the differences.", ErrorKind.Forbidden);
+
+    public static readonly Error CostNotPermitted = new("IDENTITY.PERMISSION_DENIED", "Only approvers may set the cost of a found batch.", ErrorKind.Forbidden);
+
     public static readonly Error ReclassificationInvalid
         = new("INVENTORY.RECLASSIFICATION_INVALID", "A reclassification needs another batch number or expiry date of the same medicine.", ErrorKind.Unprocessable);
 

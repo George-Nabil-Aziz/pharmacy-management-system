@@ -44,7 +44,9 @@ public sealed class BatchCorrection(Db db, StockContexts contexts, IMedicineLock
                 return invalid;
             }
 
-            if (stock.LastSequence > 1)
+            // The people who count look for the label that is in their list (FR-04-041).
+            var isCounted = await s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM inventory.stocktake_lines WHERE organization_id = @o AND batch_id = @id AND in_progress)", ("o", actor.OrganizationId), ("id", id));
+            if (stock.LastSequence > 1 || isCounted)
             {
                 return InventoryErrors.BatchMetadataLocked;
             }
