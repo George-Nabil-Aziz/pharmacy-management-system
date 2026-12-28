@@ -72,7 +72,7 @@ public sealed class DocumentSequenceTests(TestPharmacy pharmacy) : InventoryTest
     {
         var view = await Pharmacy.Owner.GetAsync(View(Pharmacy.BranchId));
 
-        view.Body.EnumerateArray().Select(s => s.GetProperty("prefix").GetString()).Should().Contain(["INV", "RET", "RCV", "SRN", "SPY", "TRF", "ADJ"]);
+        view.Body.EnumerateArray().Select(s => s.GetProperty("prefix").GetString()).Should().Contain(["INV", "RET", "RCV", "PO", "SINV", "SRT", "SPY", "TRF", "ADJ"]);
         view.Body.EnumerateArray().Should().OnlyContain(s => s.GetProperty("year").GetInt32() >= 2026);
         foreach (var method in new[] { HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch, HttpMethod.Delete })
         {

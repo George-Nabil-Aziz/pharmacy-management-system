@@ -83,15 +83,15 @@ public static class SystemRoles
             "inventory.reorder-settings.manage",
             "inventory.transfers.create", "inventory.transfers.dispatch", "inventory.transfers.receive",
             "procurement.suppliers.read", "procurement.purchase-orders.read", "procurement.purchase-orders.create",
-            "procurement.receipts.read", "procurement.receipts.create", "procurement.receipts.post", "procurement.supplier-returns.create",
+            "procurement.receipts.read", "procurement.receipts.create", "procurement.receipts.post", "procurement.supplier-returns.read", "procurement.supplier-returns.create",
             "reports.inventory.read", "notifications.read",
         ]),
 
         [Accountant] = Set(
         [
             "catalog.medicines.read", "catalog.costs.read", "inventory.stock.read", "inventory.batches.read", "inventory.movements.read",
-            "procurement.suppliers.read", "procurement.supplier-ledger.read", "procurement.receipts.read",
-            "procurement.purchase-orders.read", "procurement.supplier-invoices.manage", "procurement.supplier-payments.create",
+            "procurement.suppliers.read", "procurement.supplier-ledger.read", "procurement.supplier-ledger.manage", "procurement.receipts.read",
+            "procurement.purchase-orders.read", "procurement.supplier-returns.read", "procurement.supplier-invoices.read", "procurement.supplier-invoices.manage", "procurement.supplier-payments.create",
             "sales.sales.read", "sales.sales.read-cost", "finance.expenses.manage", "finance.cash.manage", "reports.sales.read", "reports.inventory.read",
             "reports.finance.read", "reports.export", "notifications.read", "audit.logs.read",
         ]),

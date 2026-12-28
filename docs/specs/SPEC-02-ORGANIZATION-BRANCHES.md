@@ -250,7 +250,7 @@ In `org.organizations` and `org.branches` the column `name` holds the Arabic nam
 | `SalesInvoice` | `INV` | SPEC-06 |
 | `SalesReturn` | `RET` | SPEC-06 |
 | `GoodsReceipt` | `RCV` | SPEC-05 |
-| `SupplierReturn` | `SRN` | SPEC-05 |
+| `SupplierReturn` | `SRT` | SPEC-05 |
 | `SupplierPayment` | `SPY` | SPEC-05 |
 | `StockTransfer` | `TRF` | SPEC-04 |
 | `StockAdjustment` | `ADJ` | SPEC-04 |

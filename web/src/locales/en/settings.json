@@ -26,6 +26,7 @@
     "sales": "Sales and returns",
     "receipts": "Receipts",
     "stock": "Stock",
+    "purchasing": "Purchasing",
     "prescriptions": "Prescriptions",
     "patients": "Patients",
     "notifications": "Notifications",
@@ -74,6 +75,11 @@
     "DoNotSellWindowDays": "Stop selling before the expiry (days before)",
     "MinRemainingShelfLifeDaysOnReceipt": "Shortest shelf life accepted from suppliers (days)",
     "AllowReceiptWithoutPurchaseOrder": "Receive goods without a purchase order",
+    "PurchaseOrderApprovalThreshold": "A purchase order needs approval above",
+    "OverReceiptTolerancePercent": "Packs accepted above the ordered quantity (%)",
+    "SupplierCreditLimitMode": "When an order goes above the credit limit of the supplier",
+    "InvoicePriceTolerancePercent": "Price difference accepted in supplier invoices (%)",
+    "InvoiceTotalToleranceAmount": "Difference accepted in the total of supplier invoices",
     "AdjustmentApprovalThresholdAmount": "Stock adjustment value that needs approval",
     "TransfersOutEnabled": "Allow transfers to other branches",
     "TransfersInEnabled": "Allow receiving from other branches",
@@ -83,7 +89,8 @@
   "help": {
     "DefaultLanguage": "Shown to users who have not chosen a language.",
     "AllowDirectRestockOnReturn": "With \"No\", every returned item is inspected before it is sold again.",
-    "DoNotSellWindowDays": "It cannot be longer than the near-expiry period."
+    "DoNotSellWindowDays": "It cannot be longer than the near-expiry period.",
+    "PurchaseOrderApprovalThreshold": "With 0, a second person approves every order."
   },
   "options": {
     "Currency": {
@@ -124,6 +131,10 @@
     "AllergyAlertMode": {
       "Warn": "Warn",
       "Block": "Block the sale"
+    },
+    "SupplierCreditLimitMode": {
+      "Warn": "Ask for confirmation",
+      "Block": "Refuse the order"
     }
   }
 }

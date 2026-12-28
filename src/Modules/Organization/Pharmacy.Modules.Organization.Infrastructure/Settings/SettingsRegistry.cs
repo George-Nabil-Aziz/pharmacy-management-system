@@ -38,9 +38,14 @@ public static class SettingsRegistry
         new SettingDefinition("ReceiptFooterAr", SettingScope.Branch, SettingType.Text, J(""), MaxLength: 500),
         new SettingDefinition("ReceiptFooterEn", SettingScope.Branch, SettingType.Text, J(""), MaxLength: 500),
 
-        // SPEC-05: goods receipts
+        // SPEC-05: purchasing
         new SettingDefinition("AllowReceiptWithoutPurchaseOrder", SettingScope.Organization, SettingType.Boolean, J(true)),
         new SettingDefinition("MinRemainingShelfLifeDaysOnReceipt", SettingScope.Branch, SettingType.WholeNumber, J(180), Min: 0, Max: 1095),
+        new SettingDefinition("PurchaseOrderApprovalThreshold", SettingScope.Branch, SettingType.Money, J("0.00"), Min: 0),
+        new SettingDefinition("SupplierCreditLimitMode", SettingScope.Organization, SettingType.Enum, J("Warn"), Values: ["Warn", "Block"]),
+        new SettingDefinition("OverReceiptTolerancePercent", SettingScope.Organization, SettingType.Percent, J("0.00"), Min: 0, Max: 20),
+        new SettingDefinition("InvoicePriceTolerancePercent", SettingScope.Organization, SettingType.Percent, J("2.00"), Min: 0, Max: 20),
+        new SettingDefinition("InvoiceTotalToleranceAmount", SettingScope.Organization, SettingType.Money, J("1.00"), Min: 0, Max: 100),
 
         // SPEC-08: prescriptions
         new SettingDefinition("EnforcePrescriptionForRxOnly", SettingScope.Organization, SettingType.Boolean, J(true)),

@@ -32,6 +32,8 @@ public enum SettingType
     /// <summary>An object with one percentage for each system role.</summary>
     PercentPerRole,
 
+    /// <summary>A percentage, written like an amount: a decimal string with at most two decimals.</summary>
+    Percent,
 }
 
 /// <summary>One entry of the code-defined settings registry (FR-10-037).</summary>
@@ -69,7 +71,7 @@ public sealed partial record SettingDefinition(
     {
         SettingType.Boolean => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
         SettingType.WholeNumber => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var whole) && InRange(whole),
-        SettingType.Money => value.ValueKind == JsonValueKind.String && MoneyPattern().IsMatch(value.GetString()!) && InRange(decimal.Parse(value.GetString()!, CultureInfo.InvariantCulture)),
+        SettingType.Money or SettingType.Percent => value.ValueKind == JsonValueKind.String && MoneyPattern().IsMatch(value.GetString()!) && InRange(decimal.Parse(value.GetString()!, CultureInfo.InvariantCulture)),
         SettingType.Text => value.ValueKind == JsonValueKind.String && value.GetString()!.Length <= MaxLength && !value.GetString()!.Contains('\0', StringComparison.Ordinal),
         SettingType.Enum => value.ValueKind == JsonValueKind.String && Values!.Contains(value.GetString()!, StringComparer.Ordinal),
         SettingType.PercentPerRole => value.ValueKind == JsonValueKind.Object

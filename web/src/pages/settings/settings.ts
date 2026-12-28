@@ -4,7 +4,7 @@ import { formatMoney, formatNumber, toWesternDigits, type FormatSettings } from 
 /** One entry of the settings registry of the server (GET /settings/definitions). */
 export interface Definition {
   key: string;
-  type: 'Boolean' | 'WholeNumber' | 'Money' | 'Text' | 'Enum' | 'PercentPerRole';
+  type: 'Boolean' | 'WholeNumber' | 'Money' | 'Text' | 'Enum' | 'PercentPerRole' | 'Percent';
   min: number | null;
   max: number | null;
   maxLength: number | null;
@@ -22,7 +22,8 @@ export const AREAS: Record<string, string[]> = {
     'CashVarianceTolerance', 'AllowBranchPriceOverride', 'PriceChangeConfirmThresholdPercent',
   ],
   receipts: ['AutoPrintReceipt', 'DefaultReceiptFormat', 'ReceiptLanguage', 'ReceiptFooterAr', 'ReceiptFooterEn'],
-  stock: ['NearExpiryThresholdDays', 'DoNotSellWindowDays', 'MinRemainingShelfLifeDaysOnReceipt', 'AllowReceiptWithoutPurchaseOrder', 'AdjustmentApprovalThresholdAmount', 'TransfersOutEnabled', 'TransfersInEnabled'],
+  stock: ['NearExpiryThresholdDays', 'DoNotSellWindowDays', 'MinRemainingShelfLifeDaysOnReceipt', 'AdjustmentApprovalThresholdAmount', 'TransfersOutEnabled', 'TransfersInEnabled'],
+  purchasing: ['PurchaseOrderApprovalThreshold', 'AllowReceiptWithoutPurchaseOrder', 'OverReceiptTolerancePercent', 'SupplierCreditLimitMode', 'InvoicePriceTolerancePercent', 'InvoiceTotalToleranceAmount'],
   prescriptions: ['EnforcePrescriptionForRxOnly', 'PrescriptionValidityDays', 'RequireAttachmentForVerification', 'PrescriptionAttachmentMaxSizeMb', 'PrescriptionAttachmentMaxCount'],
   patients: ['RequireConsentForMedicalData', 'AllergyAlertMode', 'CollectNationalId'],
   notifications: ['LowStockNotificationsEnabled', 'ExpiryNotificationsEnabled', 'CashVarianceNotificationThreshold'],
@@ -59,6 +60,7 @@ export function parseDraft(d: Definition, draft: Draft): unknown {
       return text === undefined ? undefined : Number(text);
     }
     case 'Money':
+    case 'Percent':
       return inRange(number(draft, /^\d{1,17}(\.\d{1,2})?$/));
     default:
       return draft;
@@ -77,6 +79,8 @@ export function valueText(d: Definition, value: unknown, format: FormatSettings,
       return formatNumber(Number(value), format);
     case 'Money':
       return formatMoney(Number(value), format);
+    case 'Percent':
+      return `${formatNumber(Number(value), format)}%`;
     case 'PercentPerRole':
       return Object.entries(value as Record<string, number>)
         .map(([role, percent]) => `${t(`roles.${role}`)} ${formatNumber(percent, format)}%`)

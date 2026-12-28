@@ -26,6 +26,7 @@
     "sales": "المبيعات والمرتجعات",
     "receipts": "الإيصالات",
     "stock": "المخزون",
+    "purchasing": "المشتريات",
     "prescriptions": "الروشتات",
     "patients": "المرضى",
     "notifications": "الإشعارات",
@@ -74,6 +75,11 @@
     "DoNotSellWindowDays": "إيقاف البيع قبل انتهاء الصلاحية (بالأيام)",
     "MinRemainingShelfLifeDaysOnReceipt": "أقل صلاحية متبقية مقبولة من الموردين (بالأيام)",
     "AllowReceiptWithoutPurchaseOrder": "استلام بضاعة بدون أمر شراء",
+    "PurchaseOrderApprovalThreshold": "أمر الشراء يحتاج إلى اعتماد إذا زاد على",
+    "OverReceiptTolerancePercent": "الزيادة المقبولة على الكمية المطلوبة (%)",
+    "SupplierCreditLimitMode": "عند تجاوز حد الائتمان لدى المورد",
+    "InvoicePriceTolerancePercent": "فرق السعر المقبول في فواتير الموردين (%)",
+    "InvoiceTotalToleranceAmount": "الفرق المقبول في إجمالي فاتورة المورد",
     "AdjustmentApprovalThresholdAmount": "قيمة التسوية المخزنية التي تحتاج موافقة",
     "TransfersOutEnabled": "السماح بالتحويل إلى فروع أخرى",
     "TransfersInEnabled": "السماح بالاستلام من فروع أخرى",
@@ -83,7 +89,8 @@
   "help": {
     "DefaultLanguage": "تظهر لمن لم يختر لغة بنفسه.",
     "AllowDirectRestockOnReturn": "عند اختيار «لا» يُفحص كل مرتجع قبل إعادته للبيع.",
-    "DoNotSellWindowDays": "لا يمكن أن تزيد على مدة «قريب الانتهاء»."
+    "DoNotSellWindowDays": "لا يمكن أن تزيد على مدة «قريب الانتهاء».",
+    "PurchaseOrderApprovalThreshold": "القيمة 0 تعني أن كل أمر شراء يعتمده شخص ثانٍ."
   },
   "options": {
     "Currency": {
@@ -124,6 +131,10 @@
     "AllergyAlertMode": {
       "Warn": "تحذير",
       "Block": "منع البيع"
+    },
+    "SupplierCreditLimitMode": {
+      "Warn": "طلب تأكيد",
+      "Block": "رفض أمر الشراء"
     }
   }
 }
