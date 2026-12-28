@@ -41,7 +41,7 @@ public sealed class InvoiceRulesTests
     [InlineData(100.0001, 100.0000, 0.00, 0.00, true)]
     [InlineData(0.0000, 50.0000, -100.00, 20.00, true)]
     public void The_cost_is_compared_with_the_receipt(decimal invoice, decimal receipt, decimal variance, decimal tolerance, bool flagged)
-        => InvoiceMatching.Line(invoice, receipt, null, tolerance).Should().Be(new LineMatch(variance, flagged));
+        => InvoiceMatching.Line(invoice, 0, receipt, 0, null, tolerance).Should().Be(new LineMatch(variance, flagged ? "Price" : null));
 
     [Theory] // FR-05-039, 3-way: the larger difference is shown, and either of them flags the line
     [InlineData(102.00, 100.00, 102.00, 2.00, false)]
@@ -49,14 +49,36 @@ public sealed class InvoiceRulesTests
     [InlineData(102.00, 102.00, 110.00, -7.27, true)]
     [InlineData(105.00, 100.00, 105.00, 5.00, true)]
     public void The_cost_is_also_compared_with_the_order(decimal invoice, decimal receipt, decimal order, decimal variance, bool flagged)
-        => InvoiceMatching.Line(invoice, receipt, order, 2).Should().Be(new LineMatch(variance, flagged));
+        => InvoiceMatching.Line(invoice, 0, receipt, 0, order, 2).Should().Be(new LineMatch(variance, flagged ? "Price" : null));
+
+    [Theory] // FR-05-039 and the decision of 2026-12-28: the cost after the discount is compared too, with a tolerance of 2%
+    [InlineData(100, 0, 100, 10, 11.11, "Discount")]     // left out: 100 instead of 90
+    [InlineData(100, 5, 100, 10, 5.56, "Discount")]      // smaller: 95 instead of 90
+    [InlineData(100, 15, 100, 10, -5.56, "Discount")]    // larger: 85 instead of 90
+    [InlineData(100, 10, 100, 10, 0.0, null)]
+    [InlineData(102, 10, 100, 10, 2.0, null)]              // the price, exactly at the tolerance, with the same discount
+    [InlineData(102.0001, 10, 100, 10, 2.0, "Price")]
+    [InlineData(100, 49, 100, 50, 2.0, null)]              // 51 instead of 50 is exactly 2%
+    [InlineData(100, 48.99, 100, 50, 2.02, "Discount")]
+    [InlineData(100, 51, 100, 50, -2.0, null)]
+    [InlineData(90, 0, 100, 10, -10.0, "Price")]           // the same net price with another list price
+    [InlineData(105, 0, 100, 10, 16.67, "Both")]         // dearer, and without the discount
+    [InlineData(100, 0, 100, 100, null, "Discount")]     // received for nothing, and charged
+    [InlineData(100, 100, 100, 100, 0.0, null)]
+    [InlineData(100, 100, 100, 0, -100.0, "Discount")]     // charged nothing
+    public void The_cost_after_the_discount_is_compared_with_the_receipt(double invoice, double invoiceDiscount, double receipt, double receiptDiscount, double? variance, string? difference)
+        => InvoiceMatching.Line((decimal)invoice, (decimal)invoiceDiscount, (decimal)receipt, (decimal)receiptDiscount, null, 2).Should().Be(new LineMatch((decimal?)variance, difference));
+
+    [Fact] // an order has no discount, so only the price is compared with it
+    public void The_discount_is_not_compared_with_the_order()
+        => InvoiceMatching.Line(100, 10, 100, 10, 100, 2).Should().Be(new LineMatch(0, null));
 
     [Fact]
     public void A_difference_that_no_percentage_can_express_is_still_flagged()
     {
-        InvoiceMatching.Line(1, 0, null, 2).Should().Be(new LineMatch(null, true));
-        InvoiceMatching.Line(0, 0, null, 2).Should().Be(new LineMatch(0, false));
-        InvoiceMatching.Line(1_000_000, 0.0001m, null, 2).Should().Be(new LineMatch(null, true));
+        InvoiceMatching.Line(1, 0, 0, 0, null, 2).Should().Be(new LineMatch(null, "Price"));
+        InvoiceMatching.Line(0, 0, 0, 0, null, 2).Should().Be(new LineMatch(0, null));
+        InvoiceMatching.Line(1_000_000, 0, 0.0001m, 0, null, 2).Should().Be(new LineMatch(null, "Price"));
     }
 
     [Theory] // US-05-14-AC1

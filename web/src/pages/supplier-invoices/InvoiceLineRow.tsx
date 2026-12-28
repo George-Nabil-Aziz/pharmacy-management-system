@@ -66,7 +66,7 @@ export const InvoiceLineRow = memo(function InvoiceLineRow({ index, source, rema
                   <>
                     <bdi>{formatMoney(amounts.netAmount, format)}</bdi>
                     <span className="block text-sm text-muted">{t('line.taxOf', { rate: formatNumber(amounts.taxRate, format), amount: formatMoney(amounts.taxAmount, format) })}</span>
-                    {amounts.isFlagged && <Variance percent={amounts.priceVariancePercent} flagged />}
+                    {amounts.difference && <Variance percent={amounts.priceVariancePercent} difference={amounts.difference} />}
                   </>
                 ) : (
                   <span className="text-sm text-muted">{t('line.notSaved')}</span>

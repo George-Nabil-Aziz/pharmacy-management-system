@@ -175,8 +175,9 @@ function Lines({ branchId, lines }: { branchId: string; lines: InvoiceLine[] }) 
         { header: t('line.receiptCost'), numeric: true, cell: (l) => cost(l.receiptUnitCostPerPack) },
         // Only for goods that were ordered.
         ...(lines.some((l) => l.poUnitCostPerPack !== null) ? [{ header: t('line.orderCost'), numeric: true, cell: (l: InvoiceLine) => l.poUnitCostPerPack !== null && cost(l.poUnitCostPerPack) }] : []),
-        { header: t('variance.price'), numeric: true, cell: (l) => <Variance percent={l.priceVariancePercent} flagged={l.isFlagged} /> },
+        { header: t('variance.column'), numeric: true, cell: (l) => <Variance percent={l.priceVariancePercent} difference={l.difference} /> },
         { header: t('line.discount'), numeric: true, cell: (l) => number(l.discountPercent) },
+        { header: t('line.receiptDiscount'), numeric: true, cell: (l) => number(l.receiptDiscountPercent) },
         { header: t('line.net'), numeric: true, cell: (l) => <bdi>{formatMoney(l.netAmount, format)}</bdi> },
         { header: t('line.taxRate'), numeric: true, cell: (l) => number(l.taxRate) },
         { header: t('tax'), numeric: true, cell: (l) => <bdi>{formatMoney(l.taxAmount, format)}</bdi> },

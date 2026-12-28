@@ -4,7 +4,7 @@ namespace Pharmacy.Modules.Procurement.Infrastructure.Invoices;
 
 /// <summary>What a posted receipt line says about an invoice line.</summary>
 /// <param name="OrderCostPerPack">Expected cost of the purchase order line; null without one.</param>
-internal sealed record InvoiceSource(Guid ReceiptLineId, Guid MedicineId, int RemainingPacks, decimal ReceiptCostPerPack, decimal? OrderCostPerPack)
+internal sealed record InvoiceSource(Guid ReceiptLineId, Guid MedicineId, int RemainingPacks, decimal ReceiptCostPerPack, decimal ReceiptDiscountPercent, decimal? OrderCostPerPack)
 {
     /// <summary>
     /// The lines that belong to posted receipts of the supplier in the branch. Their receipts stay as they are until the
@@ -26,10 +26,10 @@ internal sealed record InvoiceSource(Guid ReceiptLineId, Guid MedicineId, int Re
 
         // 3-way matching: replace NULL by the expected_unit_cost_per_pack of the purchase order line (LEFT JOIN on l.purchase_order_line_id).
         return (await s.QueryAsync("""
-            SELECT l.id, l.medicine_id, l.paid_packs - l.invoiced_paid_packs AS remaining, l.unit_cost_per_pack, NULL::numeric AS order_cost
+            SELECT l.id, l.medicine_id, l.paid_packs - l.invoiced_paid_packs AS remaining, l.unit_cost_per_pack, l.discount_percent, NULL::numeric AS order_cost
             FROM procurement.goods_receipt_lines l JOIN procurement.goods_receipts r ON r.organization_id = l.organization_id AND r.id = l.goods_receipt_id
             WHERE l.organization_id = @o AND l.id = ANY(@ids) AND r.branch_id = @b AND r.supplier_id = @supplier AND r.status = 'Posted'
-            """, r => new InvoiceSource(r.GetGuid(0), r.GetGuid(1), r.GetInt32(2), r.GetDecimal(3), r.Get<decimal?>("order_cost")), parameters)).ToDictionary(l => l.ReceiptLineId);
+            """, r => new InvoiceSource(r.GetGuid(0), r.GetGuid(1), r.GetInt32(2), r.GetDecimal(3), r.GetDecimal(4), r.Get<decimal?>("order_cost")), parameters)).ToDictionary(l => l.ReceiptLineId);
     }
 
     /// <summary>Adds the packs of the lines of an invoice to what is invoiced, or takes them away (<paramref name="sign"/> -1). The lines must be locked.</summary>

@@ -2,15 +2,16 @@ import { useTranslation } from 'react-i18next';
 import { formatNumber } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { Badge } from '../../ui/Badge';
+import type { Difference } from './invoices';
 
-/** How far the price is from the receipt or the order, in percent; marked when that is more than the settings accept. */
-export function Variance({ percent, flagged }: { percent: number | null; flagged: boolean }) {
+/** How far a line is from the receipt or the order, in percent; with `difference` it says what is beyond the settings: the price, the discount or both. */
+export function Variance({ percent, difference }: { percent: number | null; difference: Difference | null }) {
   const { t } = useTranslation('supplierInvoices');
   const format = useFormatSettings();
   const text = percent === null ? t('variance.unknown') : <bdi dir="ltr">{`${percent > 0 ? '+' : ''}${formatNumber(percent, format)}%`}</bdi>;
-  return flagged ? (
+  return difference ? (
     <Badge tone="warning">
-      {t('variance.price')} {text}
+      {t(`variance.${difference}`)} {text}
     </Badge>
   ) : (
     text

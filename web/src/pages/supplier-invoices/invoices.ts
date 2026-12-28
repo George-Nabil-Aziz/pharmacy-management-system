@@ -2,6 +2,10 @@ import type { ReceiptMedicine, ReceiptSupplier } from '../receipts/receipts';
 
 export const STATUSES = ['Draft', 'Posted', 'PartiallyPaid', 'Paid', 'Cancelled'] as const;
 
+/** What of a flagged line differs too much from the receipt or the order. */
+export const DIFFERENCES = ['Price', 'Discount', 'Both'] as const;
+export type Difference = (typeof DIFFERENCES)[number];
+
 /** A received line that an invoice can contain. */
 export interface SourceLine {
   /** Id of the receipt line. */
@@ -48,6 +52,7 @@ export interface InvoiceLine {
   poUnitCostPerPack: number | null;
   priceVariancePercent: number | null;
   isFlagged: boolean;
+  difference: Difference | null;
 }
 
 export interface Invoice {
@@ -90,7 +95,7 @@ export interface InvoiceMatch {
   isTotalFlagged: boolean;
   priceTolerancePercent: number;
   totalToleranceAmount: number;
-  lines: { lineId: string; receiptUnitCostPerPack: number; poUnitCostPerPack: number | null; priceVariancePercent: number | null; isFlagged: boolean }[];
+  lines: { lineId: string; receiptUnitCostPerPack: number; poUnitCostPerPack: number | null; priceVariancePercent: number | null; isFlagged: boolean; difference: Difference | null }[];
 }
 
 export const invoicesPath = (branchId: string) => `/branches/${branchId}/supplier-invoices`;

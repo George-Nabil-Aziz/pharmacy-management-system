@@ -77,9 +77,10 @@ function Differences({ invoice, match }: { invoice: Invoice; match: InvoiceMatch
           const line = invoice.lines.find((i) => i.id === l.lineId)!;
           return (
             <li key={l.lineId}>
-              <bdi className="font-medium">{names(line.medicine).primary}</bdi> <bdi dir="ltr">{line.batchNumber}</bdi> <Variance percent={l.priceVariancePercent} flagged />
+              <bdi className="font-medium">{names(line.medicine).primary}</bdi> <bdi dir="ltr">{line.batchNumber}</bdi> <Variance percent={l.priceVariancePercent} difference={l.difference} />
               <span className="block text-sm text-muted">
                 {t('post.costs', { invoice: money(line.unitCostPerPack), receipt: money(l.receiptUnitCostPerPack) })}
+                {line.discountPercent !== line.receiptDiscountPercent && ` ${t('post.discounts', { invoice: formatNumber(line.discountPercent, format), receipt: formatNumber(line.receiptDiscountPercent, format) })}`}
                 {l.poUnitCostPerPack !== null && ` ${t('post.ordered', { order: money(l.poUnitCostPerPack) })}`}
               </span>
             </li>

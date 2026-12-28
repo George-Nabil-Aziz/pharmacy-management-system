@@ -9,21 +9,21 @@ public sealed class SupplierInvoiceDraftTests(TestPharmacy pharmacy) : SupplierI
     [Fact] // US-05-13-AC1, TS-05-057
     public async Task A_draft_has_the_amounts_and_only_a_posted_invoice_counts_as_invoiced()
     {
-        var receipt = await ReceivedAsync();
+        var receipt = await ReceivedAsync(discount: 10);
 
         var draft = await DraftInvoiceAsync(342, Of(receipt, 3));
 
         (Amount(draft, "subtotalNet"), Amount(draft, "taxAmount"), Amount(draft, "totalAmount"), Amount(draft, "outstandingAmount")).Should().Be((300m, 42m, 342m, 0m));
-        (draft["status"].GetString(), draft["number"].ValueKind, draft["hasVariance"].GetBoolean()).Should().Be(("Draft", JsonValueKind.Null, false));
+        (draft["status"].GetString(), draft["number"].ValueKind, draft["hasVariance"].GetBoolean()).Should().Be(("Draft", JsonValueKind.Null, true), "the discount of 10% was left out");
         var line = Lines(draft)[0];
         (line.GetProperty("taxRate").GetDecimal(), line.GetProperty("receiptUnitCostPerPack").GetDecimal(), line.GetProperty("receiptDiscountPercent").GetDecimal(), line.GetProperty("remainingPacks").GetInt32(), line.GetProperty("receiptNumber").GetString())
             .Should().Be((14m, 100m, 10m, 5, receipt["number"].GetString()));
         (await InvoicedAsync(receipt)).Should().Be((0, "NotInvoiced"));
         (await LedgerCountAsync(draft.Id)).Should().Be(0);
 
-        Ok(await PostInvoiceAsync(draft.Id));
+        Ok(await PostInvoiceAsync(draft.Id, Manager, Reason));
         (await InvoicedAsync(receipt)).Should().Be((3, "PartiallyInvoiced"));
-        Ok(await PostInvoiceAsync((await DraftInvoiceAsync(228, Of(receipt, 2))).Id));
+        Ok(await PostInvoiceAsync((await DraftInvoiceAsync(205.20m, Of(receipt, 2, discount: 10))).Id));
         (await InvoicedAsync(receipt)).Should().Be((5, "FullyInvoiced"));
     }
 
@@ -168,11 +168,11 @@ public sealed class SupplierInvoiceDraftTests(TestPharmacy pharmacy) : SupplierI
     public async Task What_is_not_invoiced_yet_is_listed_from_the_newest_receipt()
     {
         var url = $"/api/v1/branches/{Pharmacy.BranchId}/suppliers/{Supplier}/uninvoiced-receipt-lines";
-        var first = await ReceivedAsync();
+        var first = await ReceivedAsync(discount: 10);
         var second = await ReceivedLinesAsync(Supplier, Line(Taxed, "U1", paid: 2, bonus: 1), Line(Taxed, "U2", paid: 0, bonus: 4, cost: 0), Line(Taxed, "U3", paid: 1, bonus: 0));
         await ReceivedAsync(supplier: await SupplierAsync());
         await DraftAsync(Line(Taxed, "D2"));
-        Ok(await PostInvoiceAsync((await DraftInvoiceAsync(342, Of(first, 3))).Id));
+        Ok(await PostInvoiceAsync((await DraftInvoiceAsync(307.80m, Of(first, 3, discount: 10))).Id));
 
         var open = Ok(await Accountant.GetAsync(url));
 

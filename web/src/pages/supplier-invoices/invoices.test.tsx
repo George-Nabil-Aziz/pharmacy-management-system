@@ -21,7 +21,7 @@ const supplier = { id: 's1', code: 'SUP-1', nameAr: 'المتحدة للصياد
 const panadol = { id: 'm1', code: 'M1', tradeNameEn: 'Panadol Extra', tradeNameAr: null, strengthText: null };
 const line: InvoiceLine = {
   id: 'n1', goodsReceiptLineId: 'l1', receiptId: 'r1', receiptNumber: 'CAI01-RCV-2026-000001', receiptDate: '2026-12-20', medicine: panadol, batchNumber: 'AB1', paidPacks: 5, remainingPacks: 5, invoicedPacks: 3,
-  unitCostPerPack: 100, discountPercent: 0, netAmount: 300, taxRate: 14, taxAmount: 42, receiptUnitCostPerPack: 100, receiptDiscountPercent: 10, poUnitCostPerPack: null, priceVariancePercent: 0, isFlagged: false,
+  unitCostPerPack: 100, discountPercent: 0, netAmount: 300, taxRate: 14, taxAmount: 42, receiptUnitCostPerPack: 100, receiptDiscountPercent: 10, poUnitCostPerPack: null, priceVariancePercent: 0, isFlagged: false, difference: null,
 };
 const draft: Invoice = {
   id: 'i1', status: 'Draft', number: null, supplier, supplierInvoiceNumber: 'S-77', invoiceDate: '2026-12-20', dueDate: '2027-01-19', notes: null, subtotalNet: 300, headerDiscountAmount: 0, taxAmount: 42, totalAmount: 342,
@@ -30,9 +30,9 @@ const draft: Invoice = {
 };
 const posted: Invoice = { ...draft, status: 'Posted', number: 'CAI01-SINV-2026-000001', outstandingAmount: 342, postedAt: '2026-12-24T08:00:00Z', postedBy: 'u1' };
 const fits: InvoiceMatch = {
-  hasVariance: false, totalDifference: 0, isTotalFlagged: false, priceTolerancePercent: 2, totalToleranceAmount: 1, lines: [{ lineId: 'n1', receiptUnitCostPerPack: 100, poUnitCostPerPack: null, priceVariancePercent: 0, isFlagged: false }],
+  hasVariance: false, totalDifference: 0, isTotalFlagged: false, priceTolerancePercent: 2, totalToleranceAmount: 1, lines: [{ lineId: 'n1', receiptUnitCostPerPack: 100, poUnitCostPerPack: null, priceVariancePercent: 0, isFlagged: false, difference: null }],
 };
-const differs: InvoiceMatch = { ...fits, hasVariance: true, totalDifference: 1.01, isTotalFlagged: true, lines: [{ ...fits.lines[0], priceVariancePercent: 5, isFlagged: true }] };
+const differs: InvoiceMatch = { ...fits, hasVariance: true, totalDifference: 1.01, isTotalFlagged: true, lines: [{ ...fits.lines[0], priceVariancePercent: 11.11, isFlagged: true, difference: 'Discount' }] };
 const first = sourceOf(line);
 const second: SourceLine = { ...first, id: 'l2', receiptId: 'r2', receiptNumber: 'CAI01-RCV-2026-000002', medicine: { ...panadol, id: 'm2', tradeNameEn: 'Augmentin' }, batchNumber: 'C7', paidPacks: 2, remainingPacks: 2, unitCostPerPack: 50.5, discountPercent: 0, supplierInvoiceReference: 'S-88' };
 const item: InvoiceListItem = { ...posted, isOverdue: true, hasVariance: true };
@@ -213,8 +213,9 @@ describe('posting', () => {
     api.on(`POST ${INVOICE}/match`, () => ({ body: differs }));
     await openDraft(manager);
     await userEvent.click(button('Post'));
-    expect(await screen.findByText(/On the invoice: EGP 100.00. On the receipt: EGP 100.00./)).toBeInTheDocument();
-    expect(dialog().getByText('+5%')).toBeInTheDocument();
+    expect(await screen.findByText(/Price on the invoice: EGP 100.00. On the receipt: EGP 100.00. Discount on the invoice: 0%. On the receipt: 10%./)).toBeInTheDocument();
+    expect(dialog().getByText('The discount differs:')).toBeInTheDocument();
+    expect(dialog().getByText('+11.11%')).toBeInTheDocument();
     expect(dialog().getByText(/Difference: EGP 1.01/)).toBeInTheDocument();
     await userEvent.type(dialog().getByLabelText('Reason for accepting the difference'), 'short');
     await userEvent.click(dialog().getByRole('button', { name: 'Post the invoice' }));
@@ -270,6 +271,13 @@ describe('finished invoice', () => {
     expect(screen.getByText('Entered for the wrong delivery')).toBeInTheDocument();
     expect(new Set(api.sent(`POST ${INVOICE}/cancel`).map((r) => r.headers.get('Idempotency-Key'))).size).toBe(1);
     expect(screen.queryByRole('button', { name: 'Cancel the invoice' })).not.toBeInTheDocument();
+  });
+
+  it.each([['Price', 'The price differs:'], ['Discount', 'The discount differs:'], ['Both', 'The price and the discount differ:']] as const)('says what differs: %s', async (difference, text) => {
+    await open({ ...posted, hasVariance: true, varianceReason: 'Agreed by phone', varianceApprovedBy: 'u1', lines: [{ ...line, priceVariancePercent: 11.11, isFlagged: true, difference }] });
+    const table = within(screen.getByRole('table', { name: 'Invoice lines' }));
+    expect(table.getByText(text)).toBeInTheDocument();
+    expect(table.getByText('+11.11%')).toBeInTheDocument();
   });
 
   it('is not cancelled while it has a payment, nor by those who only read', async () => {

@@ -9,10 +9,11 @@ namespace Pharmacy.Modules.Procurement.Infrastructure.Invoices;
 /// <param name="RemainingPacks">Paid packs of the receipt line that no posted invoice contains now.</param>
 /// <param name="TaxRate">Percentage of the tax category when the line was saved.</param>
 /// <param name="PriceVariancePercent">Found when the draft was saved, and again by the posting.</param>
+/// <param name="Difference">Why the line is flagged: <c>Price</c>, <c>Discount</c> or <c>Both</c>.</param>
 public sealed record InvoiceLineView(
     Guid Id, Guid GoodsReceiptLineId, Guid ReceiptId, string ReceiptNumber, DateOnly ReceiptDate, ReceiptMedicine Medicine, string BatchNumber, int PaidPacks, int RemainingPacks, int InvoicedPacks,
     decimal UnitCostPerPack, decimal DiscountPercent, decimal NetAmount, decimal TaxRate, decimal TaxAmount, decimal ReceiptUnitCostPerPack, decimal ReceiptDiscountPercent, decimal? PoUnitCostPerPack,
-    decimal? PriceVariancePercent, bool IsFlagged)
+    decimal? PriceVariancePercent, bool IsFlagged, string? Difference)
 {
     internal const string Select = """
         SELECT i.*, r.id AS receipt_id, r.number AS receipt_number, r.business_date AS receipt_date, l.batch_number, l.paid_packs, l.paid_packs - l.invoiced_paid_packs AS remaining_packs,
@@ -27,7 +28,7 @@ public sealed record InvoiceLineView(
         r.Get<Guid>("id"), r.Get<Guid>("goods_receipt_line_id"), r.Get<Guid>("receipt_id"), r.Get<string>("receipt_number")!, r.Get<DateOnly>("receipt_date"), ReceiptMedicine.Of(medicines[r.Get<Guid>("medicine_id")]),
         r.Get<string>("batch_number")!, r.Get<int>("paid_packs"), r.Get<int>("remaining_packs"), r.Get<int>("invoiced_packs"), r.Get<decimal>("unit_cost_per_pack"), r.Get<decimal>("discount_percent"),
         r.Get<decimal>("net_amount"), r.Get<decimal>("tax_rate"), r.Get<decimal>("tax_amount"), r.Get<decimal>("receipt_unit_cost_per_pack"), r.Get<decimal>("receipt_discount_percent"),
-        r.Get<decimal?>("po_unit_cost_per_pack"), r.Get<decimal?>("price_variance_percent"), r.Get<bool>("is_flagged"));
+        r.Get<decimal?>("po_unit_cost_per_pack"), r.Get<decimal?>("price_variance_percent"), r.Get<bool>("is_flagged"), r.Get<string>("difference"));
 }
 
 /// <summary>A supplier invoice with its lines. <see cref="Etag"/> is part of the body because the answer to a posting is stored and replayed.</summary>

@@ -68,6 +68,26 @@ public sealed class SupplierInvoicePostingTests(TestPharmacy pharmacy) : Supplie
         (await Pharmacy.AuditCountAsync("PROCUREMENT.SUPPLIER_INVOICE_VARIANCE_APPROVED", draft.Id)).Should().Be(1);
     }
 
+    [Theory] // FR-05-039 and the decision of 2026-12-28
+    [InlineData(100, 0, 11.11, "Discount")]
+    [InlineData(90, 0, -10, "Price")] // the same net price
+    [InlineData(105, 0, 16.67, "Both")]
+    public async Task A_line_without_the_discount_of_the_receipt_needs_approval(decimal cost, decimal discount, decimal variance, string difference)
+    {
+        var receipt = await ReceivedAsync(discount: 10);
+        var draft = await DraftInvoiceAsync(cost * 1.14m, Of(receipt, 1, cost, discount)); // the total itself is correct
+        static (decimal, bool, string?) Result(ApiResponse of) => (Lines(of)[0].GetProperty("priceVariancePercent").GetDecimal(), Lines(of)[0].GetProperty("isFlagged").GetBoolean(), Lines(of)[0].GetProperty("difference").GetString());
+
+        Result(draft).Should().Be((variance, true, difference));
+        var match = Ok(await Accountant.PostAsync($"{Invoices}/{draft.Id}/match"));
+        (Result(match), match["hasVariance"].GetBoolean(), match["isTotalFlagged"].GetBoolean()).Should().Be(((variance, true, difference), true, false));
+        (await PostInvoiceAsync(draft.Id, reason: Reason)).Code.Should().Be("PROCUREMENT.VARIANCE_APPROVAL_NOT_PERMITTED");
+        Result(Ok(await PostInvoiceAsync(draft.Id, Manager, Reason))).Should().Be((variance, true, difference));
+
+        var correct = Ok(await PostInvoiceAsync((await DraftInvoiceAsync(102.60m, Of(receipt, 1, 100, 10))).Id));
+        (correct["hasVariance"].GetBoolean(), Lines(correct)[0].GetProperty("difference").ValueKind).Should().Be((false, JsonValueKind.Null));
+    }
+
     [Fact] // FR-05-039: the settings at the time of the posting count
     public async Task The_tolerance_of_the_moment_of_the_posting_counts()
     {

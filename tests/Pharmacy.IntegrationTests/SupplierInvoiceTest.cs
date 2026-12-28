@@ -26,8 +26,8 @@ public abstract class SupplierInvoiceTest(TestPharmacy pharmacy) : ReceiptTest(p
 
     protected async Task<Guid> TaxedAsync(decimal rate) => (await Pharmacy.MedicineAsync(new { packSize = 10, taxCategoryId = await Pharmacy.TaxAsync(rate) })).Id;
 
-    /// <summary>A posted receipt with one line: 5 packs of the taxed medicine at 100.00 with 10% discount, unless said otherwise.</summary>
-    protected Task<ApiResponse> ReceivedAsync(int paid = 5, decimal cost = 100, Guid? supplier = null) => ReceivedLinesAsync(supplier ?? Supplier, Line(Taxed, $"B{Guid.NewGuid():N}"[..12], paid: paid, bonus: 0, cost: cost, discount: 10));
+    /// <summary>A posted receipt with one line: 5 packs of the taxed medicine at 100.00 without a discount, unless said otherwise.</summary>
+    protected Task<ApiResponse> ReceivedAsync(int paid = 5, decimal cost = 100, Guid? supplier = null, decimal discount = 0) => ReceivedLinesAsync(supplier ?? Supplier, Line(Taxed, $"B{Guid.NewGuid():N}"[..12], paid: paid, bonus: 0, cost: cost, discount: discount));
 
     protected async Task<ApiResponse> ReceivedLinesAsync(Guid supplier, params object[] lines)
         => Ok(await Keeper.PostAsync($"{Receipts}/{Ok(await Keeper.PostAsync(Receipts, Receipt(supplier, lines)), 201).Id}/post", key: NewKey()));

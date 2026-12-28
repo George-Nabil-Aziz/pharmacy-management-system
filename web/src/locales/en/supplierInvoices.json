@@ -45,6 +45,7 @@
     "receiptCost": "Price on receipt",
     "orderCost": "Price on order",
     "discount": "Discount %",
+    "receiptDiscount": "Discount on receipt %",
     "net": "Net",
     "taxRate": "Tax %",
     "taxOf": "Tax {{rate}}%: {{amount}}",
@@ -63,7 +64,10 @@
   "matchDiffers": "Differs by more than the settings accept",
   "varianceReason": "Difference accepted because",
   "variance": {
-    "price": "Price difference",
+    "column": "Difference",
+    "Price": "The price differs:",
+    "Discount": "The discount differs:",
+    "Both": "The price and the discount differ:",
     "unknown": "Cannot be calculated"
   },
   "statuses": {
@@ -99,10 +103,11 @@
     "differs": "The invoice differs from the receipt",
     "needsReason": "The invoice differs from the receipt by more than the settings accept. Say why you accept it.",
     "notPermitted": "The invoice differs from the receipt by more than the settings accept, and you may not accept that. The draft is saved: ask the manager to post it, or correct it.",
-    "costs": "On the invoice: {{invoice}}. On the receipt: {{receipt}}.",
+    "costs": "Price on the invoice: {{invoice}}. On the receipt: {{receipt}}.",
+    "discounts": "Discount on the invoice: {{invoice}}%. On the receipt: {{receipt}}%.",
     "ordered": "On the order: {{order}}.",
     "total": "Total on the supplier's invoice: {{stated}}. Calculated: {{total}}. Difference: {{difference}}.",
-    "accepted": "Accepted differences: {{percent}}% of a price, {{amount}} in the total.",
+    "accepted": "Accepted differences: {{percent}}% of a price before or after its discount, {{amount}} in the total.",
     "reason": "Reason for accepting the difference"
   },
   "cancel": {

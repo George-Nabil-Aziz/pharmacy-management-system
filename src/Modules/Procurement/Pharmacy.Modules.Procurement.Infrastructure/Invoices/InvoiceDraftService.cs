@@ -102,7 +102,7 @@ public sealed class InvoiceDraftService(Db db, TimeProvider clock, ISettingsRead
             var source = sources[l.ReceiptLineId];
             var medicine = medicines[source.MedicineId];
             return new PricedLine(l, source, medicine.TaxCategoryId, medicine.TaxRatePercent, InvoiceLineAmounts.Calculate(l.Packs, l.UnitCostPerPack, l.DiscountPercent, medicine.TaxRatePercent),
-                InvoiceMatching.Line(l.UnitCostPerPack, source.ReceiptCostPerPack, source.OrderCostPerPack, tolerances.PricePercent));
+                InvoiceMatching.Line(l.UnitCostPerPack, l.DiscountPercent, source.ReceiptCostPerPack, source.ReceiptDiscountPercent, source.OrderCostPerPack, tolerances.PricePercent));
         })];
         var (net, tax) = (lines.Sum(l => l.Amounts.Net), lines.Sum(l => l.Amounts.Tax));
         if (draft.HeaderDiscountAmount > net)
@@ -133,13 +133,13 @@ public sealed class InvoiceDraftService(Db db, TimeProvider clock, ISettingsRead
         T[] Column<T>(Func<PricedLine, T> value) => [.. lines.Select(value)];
         return s.ExecuteAsync("""
             INSERT INTO procurement.supplier_invoice_lines (id, organization_id, supplier_invoice_id, line_no, goods_receipt_line_id, medicine_id, invoiced_packs, unit_cost_per_pack, discount_percent, net_amount,
-                tax_category_id, tax_rate, tax_amount, receipt_unit_cost_per_pack, po_unit_cost_per_pack, price_variance_percent, is_flagged)
-            SELECT l.id, @o, @invoice, l.no, l.receipt_line, l.medicine, l.packs, l.cost, l.percent, l.net, l.category, l.rate, l.tax, l.receipt_cost, l.order_cost, l.variance, l.flagged
-            FROM unnest(@ids, @receiptLines, @medicines, @packs, @costs, @percents, @nets, @categories, @rates, @taxes, @receiptCosts, @orderCosts, @variances, @flags) WITH ORDINALITY
-                AS l (id, receipt_line, medicine, packs, cost, percent, net, category, rate, tax, receipt_cost, order_cost, variance, flagged, no)
+                tax_category_id, tax_rate, tax_amount, receipt_unit_cost_per_pack, po_unit_cost_per_pack, price_variance_percent, is_flagged, difference)
+            SELECT l.id, @o, @invoice, l.no, l.receipt_line, l.medicine, l.packs, l.cost, l.percent, l.net, l.category, l.rate, l.tax, l.receipt_cost, l.order_cost, l.variance, l.flagged, l.difference
+            FROM unnest(@ids, @receiptLines, @medicines, @packs, @costs, @percents, @nets, @categories, @rates, @taxes, @receiptCosts, @orderCosts, @variances, @flags, @differences) WITH ORDINALITY
+                AS l (id, receipt_line, medicine, packs, cost, percent, net, category, rate, tax, receipt_cost, order_cost, variance, flagged, difference, no)
             """, ("o", actor.OrganizationId), ("invoice", invoiceId), ("ids", Column(_ => Guid.CreateVersion7())), ("receiptLines", Column(l => l.Source.ReceiptLineId)), ("medicines", Column(l => l.Source.MedicineId)),
             ("packs", Column(l => l.Input.Packs)), ("costs", Column(l => l.Input.UnitCostPerPack)), ("percents", Column(l => l.Input.DiscountPercent)), ("nets", Column(l => l.Amounts.Net)),
             ("categories", Column(l => l.TaxCategoryId)), ("rates", Column(l => l.TaxRate)), ("taxes", Column(l => l.Amounts.Tax)), ("receiptCosts", Column(l => l.Source.ReceiptCostPerPack)),
-            ("orderCosts", Column(l => l.Source.OrderCostPerPack)), ("variances", Column(l => l.Match.VariancePercent)), ("flags", Column(l => l.Match.IsFlagged)));
+            ("orderCosts", Column(l => l.Source.OrderCostPerPack)), ("variances", Column(l => l.Match.VariancePercent)), ("flags", Column(l => l.Match.IsFlagged)), ("differences", Column(l => l.Match.Difference)));
     }
 }

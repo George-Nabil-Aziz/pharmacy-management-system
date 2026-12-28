@@ -150,11 +150,11 @@ public sealed class InvoicePostingService(Db db, TimeProvider clock, ISettingsRe
 
     private static Task<int> SaveMatchAsync(DbSession s, Actor actor, InvoiceMatch match)
         => s.ExecuteAsync("""
-            UPDATE procurement.supplier_invoice_lines l SET receipt_unit_cost_per_pack = m.receipt_cost, po_unit_cost_per_pack = m.order_cost, price_variance_percent = m.variance, is_flagged = m.flagged
-            FROM unnest(@ids, @receiptCosts, @orderCosts, @variances, @flags) AS m (id, receipt_cost, order_cost, variance, flagged)
+            UPDATE procurement.supplier_invoice_lines l SET receipt_unit_cost_per_pack = m.receipt_cost, po_unit_cost_per_pack = m.order_cost, price_variance_percent = m.variance, is_flagged = m.flagged, difference = m.difference
+            FROM unnest(@ids, @receiptCosts, @orderCosts, @variances, @flags, @differences) AS m (id, receipt_cost, order_cost, variance, flagged, difference)
             WHERE l.organization_id = @o AND l.id = m.id
             """, ("o", actor.OrganizationId), ("ids", match.Lines.Select(l => l.LineId).ToArray()), ("receiptCosts", match.Lines.Select(l => l.ReceiptUnitCostPerPack).ToArray()),
-            ("orderCosts", match.Lines.Select(l => l.PoUnitCostPerPack).ToArray()), ("variances", match.Lines.Select(l => l.PriceVariancePercent).ToArray()), ("flags", match.Lines.Select(l => l.IsFlagged).ToArray()));
+            ("orderCosts", match.Lines.Select(l => l.PoUnitCostPerPack).ToArray()), ("variances", match.Lines.Select(l => l.PriceVariancePercent).ToArray()), ("flags", match.Lines.Select(l => l.IsFlagged).ToArray()), ("differences", match.Lines.Select(l => l.Difference).ToArray()));
 
     private static object Summary(InvoiceView invoice, string? number)
         => new { number, supplierId = invoice.Supplier.Id, invoice.SupplierInvoiceNumber, lineCount = invoice.Lines.Count, invoice.TotalAmount };
