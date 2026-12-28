@@ -24,7 +24,7 @@ public sealed record FoundBatchInput(Guid? MedicineId, string? BatchNumber, stri
 public sealed record UnitCostInput(decimal? UnitCost);
 
 /// <summary>Records what people count (US-04-24). It touches no balance, so it never delays a sale.</summary>
-public sealed class StocktakeCounting(Db db, StockContexts contexts, ICatalogQueries catalog, StocktakeQueries queries, TimeProvider clock)
+public sealed class StocktakeCounting(Db db, StockContexts contexts, ICatalogQueries catalog, StocktakeQueries queries, TimeProvider clock, IDomainEventPublisher events)
 {
     private const string CountEvent = "INVENTORY.STOCKTAKE_COUNT_CHANGED";
     private const int MaxNamed = 50;
@@ -226,6 +226,8 @@ public sealed class StocktakeCounting(Db db, StockContexts contexts, ICatalogQue
                 ("at", context.At.UtcDateTime), ("u", actor.UserId), ("o", actor.OrganizationId), ("id", id));
             await s.AuditAsync(actor, StocktakeService.StatusEvent, StocktakeService.DocumentType, id, new { status = StocktakeStatus.Counting },
                 new { status = StocktakeStatus.PendingApproval, head!.Number, stocktake.LineCount, stocktake.ExcludedCount }, branchId);
+            var counters = await s.QueryAsync("SELECT DISTINCT unnest(edited_by) FROM inventory.stocktake_lines WHERE organization_id = @o AND stocktake_id = @id", r => r.GetGuid(0), ("o", actor.OrganizationId), ("id", id));
+            await events.PublishAsync(PendingApproval.Notice(s, actor, branchId, StocktakeService.DocumentType, id, head.Number!, $"{id}:{head.Round}", "inventory.stocktakes.approve", [actor.UserId, .. counters]), s.Ct);
             return Result<StocktakeView>.Success((await queries.ReadAsync(s, actor, branchId, id))!);
         }, ct);
     }

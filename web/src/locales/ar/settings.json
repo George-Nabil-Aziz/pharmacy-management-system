@@ -70,7 +70,7 @@
     "RequireConsentForMedicalData": "موافقة المريض شرط لتسجيل بياناته الطبية",
     "AllergyAlertMode": "عند وجود حساسية مسجلة",
     "CollectNationalId": "تسجيل الرقم القومي للمرضى",
-    "CashVarianceNotificationThreshold": "إشعار عند فرق خزينة يتجاوز",
+    "CashVarianceNotificationThreshold": "إشعار المدير عند فرق خزينة يتجاوز (وليس أقل من الفرق المسموح)",
     "LowStockNotificationsEnabled": "إشعارات نقص المخزون",
     "ExpiryNotificationsEnabled": "إشعارات قرب انتهاء الصلاحية",
     "NearExpiryThresholdDays": "يُعد الدواء قريب الانتهاء قبل (بالأيام)",

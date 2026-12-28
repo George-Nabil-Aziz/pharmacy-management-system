@@ -57,7 +57,7 @@ The migration scripts (`Migrations/NNNN_Name.sql` of each module) are the exact 
 | `idempotency_records` | `organization_id`, `user_id`, `key`, `endpoint`, `request_hash`, `response`, `created_at` | Primary key organization, user, key. `response` is the result of the operation. Deleted after 24 hours |
 | `job_runs` | `name`, `last_started_at`, `last_finished_at`, `last_status`, `last_error` | One row per job, not one per run |
 | `file_exports` | `id`, `organization_id`, `branch_id`, `requested_by`, `kind`, `parameters`, `correlation_id`, `status`, `attempts`, `file_id`, `file_name`, `content_type`, `row_count`, `size_bytes`, `failure_code`, `requested_at`, `started_at`, `completed_at`, `expires_at` | Files made in the background (`0006_PlatformFileExports`). `Queued` → `Running` → `Completed` → `Expired`, or `Failed`. The id of the file is stored before it is written, so a file that was cut off is found and deleted. Rows are deleted 30 days after the request |
-| `notifications`, `notification_recipients`, `notification_dedup` | see SPEC-10 §8 | Type texts are in the web application; recipients per type are code-defined, there is no rules table yet |
+| `notifications`, `notification_recipients`, `notification_dedup` | see SPEC-10 §8 | Type texts are in the web application; default recipients per type are in code (`NotificationRoutes`). `notifications.event_key` with the unique constraint `uq_notifications_event` tells an event once (`0004_PlatformNotificationEvents`) |
 | `user_preferences` | `organization_id`, `user_id`, `language`, `theme`, `updated_at` | One row per user |
 
 ---

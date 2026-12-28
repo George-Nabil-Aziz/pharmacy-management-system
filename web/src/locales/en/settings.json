@@ -70,7 +70,7 @@
     "RequireConsentForMedicalData": "Patient consent is needed to record medical data",
     "AllergyAlertMode": "When a recorded allergy matches",
     "CollectNationalId": "Record the national ID of patients",
-    "CashVarianceNotificationThreshold": "Notify about cash differences above",
+    "CashVarianceNotificationThreshold": "Notify managers about cash differences above (never less than the allowed difference)",
     "LowStockNotificationsEnabled": "Low stock notifications",
     "ExpiryNotificationsEnabled": "Expiry notifications",
     "NearExpiryThresholdDays": "A medicine is near its expiry from (days before)",

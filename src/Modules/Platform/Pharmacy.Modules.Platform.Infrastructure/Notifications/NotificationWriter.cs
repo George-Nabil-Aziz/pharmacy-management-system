@@ -26,6 +26,12 @@ public sealed partial class NotificationWriter(IUserDirectory users, TimeProvide
             throw new ArgumentException($"Notification type '{e.Type}' has no parameter '{unexpected}'.", nameof(domainEvent));
         }
 
+        var permission = e.Permission ?? route.Permission;
+        if (!route.Accepts(permission))
+        {
+            throw new ArgumentException($"Notification type '{e.Type}' does not know the permission '{permission}'.", nameof(domainEvent));
+        }
+
         var s = DbSession.Join(e.Transaction, cancellationToken);
         var now = clock.GetUtcNow();
         // A time in the future comes from a clock that was wrong then, and must not silence the notification until that moment. Less than an
@@ -39,15 +45,19 @@ public sealed partial class NotificationWriter(IUserDirectory users, TimeProvide
         }
 
         var id = Guid.CreateVersion7();
-        await s.ExecuteAsync("""
-            INSERT INTO platform.notifications (id, organization_id, branch_id, type, parameters, entity_type, entity_id, created_at)
-            VALUES (@id, @o, @b, @t, @p::jsonb, @et, @ei, @now)
-            """, ("id", id), ("o", e.OrganizationId), ("b", e.BranchId), ("t", e.Type), ("p", JsonSerializer.Serialize(e.Parameters, Json)), ("et", e.EntityType), ("ei", e.EntityId), ("now", now));
+        if (await s.ExecuteAsync("""
+            INSERT INTO platform.notifications (id, organization_id, branch_id, type, parameters, entity_type, entity_id, event_key, created_at)
+            VALUES (@id, @o, @b, @t, @p::jsonb, @et, @ei, @key, @now) ON CONFLICT (organization_id, type, event_key) DO NOTHING
+            """, ("id", id), ("o", e.OrganizationId), ("b", e.BranchId), ("t", e.Type), ("p", JsonSerializer.Serialize(e.Parameters, Json)), ("et", e.EntityType), ("ei", e.EntityId), ("key", e.EventKey), ("now", now)) == 0)
+        {
+            return; // this event was told before (FR-10-027)
+        }
 
         // A custom role has no place in the lists of roles, so its holders get what its permissions are about (US-01-09).
         var recipients = (await users.ListAsync(e.OrganizationId, e.Transaction, cancellationToken))
-            .Where(u => u.IsActive && (e.RecipientUserId is null || u.Id == e.RecipientUserId) && (u.Roles.Overlaps(route.Roles) || u.CustomRolePermissions.Contains(route.Permission)) && u.Permissions.Contains("notifications.read") && u.Permissions.Contains(route.Permission)
-                && (e.BranchId is null || u.HasBranch(e.BranchId.Value)))
+            .Where(u => u.IsActive && u.Permissions.Contains("notifications.read") && u.Permissions.Contains(permission) && (e.BranchId is null || u.HasBranch(e.BranchId.Value))
+                && (route.IsPersonal ? u.Id == e.RecipientUserId : u.Roles.Overlaps(route.Roles) || u.CustomRolePermissions.Contains(permission))
+                && e.ExceptUserIds?.Contains(u.Id) != true)
             .Select(u => u.Id).ToArray();
         if (recipients.Length == 0)
         {

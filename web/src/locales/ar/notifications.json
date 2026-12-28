@@ -101,5 +101,18 @@
   "exportFailed": {
     "title": "تعذّر تجهيز ملفك",
     "body": "{{exportKind}}: افتح ملفاتك لمعرفة السبب."
+  },
+  "orderReceived": {
+    "title": "وصلت بضاعة أمر شراء",
+    "body": "رُحّل إذن الاستلام {{receiptNumber}} على أمر الشراء {{orderNumber}} من المورد {{supplierName}}."
+  },
+  "adjustmentPendingApproval": {
+    "title": "مستند مخزون ينتظر الاعتماد",
+    "body": "{{userName}} يطلب اعتماد {{documentKind}} رقم {{documentNumber}}."
+  },
+  "documentKinds": {
+    "StockAdjustment": "تسوية مخزنية",
+    "WriteOff": "إعدام مخزون",
+    "Stocktake": "جرد"
   }
 }

@@ -89,6 +89,29 @@ public sealed class CashSessionClosingTests(TestPharmacy pharmacy) : IClassFixtu
         parameters.GetProperty("cashierName").GetString().Should().Be("Test CASHIER");
     }
 
+    [Fact] // US-10-10-AC1: the owner may ask to hear of large differences only; the note stays required above the tolerance
+    public async Task The_notification_threshold_can_be_higher_than_the_tolerance()
+    {
+        const string settings = "/api/v1/settings/organization";
+        async Task SetAsync(string value) => (await pharmacy.Owner.PatchAsync(settings, new { values = new Dictionary<string, object> { ["CashVarianceNotificationThreshold"] = value } }, (await pharmacy.Owner.GetAsync(settings)).ETag)).Status.Should().Be(200);
+        var manager = await ManagerAsync();
+        var (quiet, loud) = (await BusyDrawerAsync(manager), await BusyDrawerAsync(manager));
+        await SetAsync("50.00");
+        try
+        {
+            (await quiet.CloseAsync(1800.00m)).Code.Should().Be("SALES.VARIANCE_REASON_REQUIRED");
+            (await quiet.CloseAsync(1776.03m, "Gave wrong change")).Status.Should().Be(200);
+            (await loud.CloseAsync(1776.02m, "Gave wrong change")).Status.Should().Be(200);
+        }
+        finally
+        {
+            await SetAsync("0.00");
+        }
+
+        (await VariancesAsync(manager, quiet)).Should().BeEmpty("50.00 is not above 50.00");
+        (await VariancesAsync(manager, loud)).Should().ContainSingle();
+    }
+
     private Task<long> RefusedCountsAsync(CashDrawer drawer) => pharmacy.AuditCountAsync("SALES.CASH_COUNT_REFUSED", drawer.Id);
 
     [Fact] // US-06-10-AC8, FR-06-024, TS-06-179

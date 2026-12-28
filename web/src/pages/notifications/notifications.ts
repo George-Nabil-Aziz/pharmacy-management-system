@@ -38,6 +38,8 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   PO_REJECTED: 'orderRejected',
   PO_CANCELLED: 'orderCancelled',
   PO_CLOSED: 'orderClosed',
+  PO_RECEIVED: 'orderReceived',
+  ADJUSTMENT_PENDING_APPROVAL: 'adjustmentPendingApproval',
   PAYABLES_DRIFT_DETECTED: 'payablesDriftDetected',
   AUDIT_CHAIN_INTEGRITY_FAILURE: 'auditChainFailure',
   EXPORT_READY: 'exportReady',
@@ -77,6 +79,7 @@ export function useNotificationText() {
     if (DATES.includes(name)) return formatDate(String(value), format);
     if (MONEY.includes(name)) return formatMoney(Number(value), format);
     if (name === 'exportKind') return t(`exports:kinds.${String(value)}`);
+    if (name === 'documentKind') return t(`documentKinds.${String(value)}`);
     if (typeof value === 'number') return formatNumber(value, format);
     const text = name === 'medicineName' ? nameOfMedicine(value as { en: string; ar: string | null }) : String(value);
     return `\u2068${text}\u2069`; // keeps an English medicine name in one piece inside Arabic text

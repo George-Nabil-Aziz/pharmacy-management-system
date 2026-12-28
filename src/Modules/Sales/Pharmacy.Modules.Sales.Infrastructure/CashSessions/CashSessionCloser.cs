@@ -41,6 +41,7 @@ public sealed class CashSessionCloser(Db db, TimeProvider clock, CashLedger ledg
         }
 
         var tolerance = await settings.GetAsync(PharmacySettings.CashVarianceTolerance, actor.OrganizationId, branchId, ct);
+        var notifyAbove = Math.Max(tolerance, await settings.GetAsync(PharmacySettings.CashVarianceNotificationThreshold, actor.OrganizationId, branchId, ct));
         return await db.TransactOnceAsync(request, async s =>
         {
             // Waits for running sales of the session; they are then part of the expected cash.
@@ -74,10 +75,10 @@ public sealed class CashSessionCloser(Db db, TimeProvider clock, CashLedger ledg
                 ("reason", reason), ("o", actor.OrganizationId), ("id", sessionId));
             await s.AuditAsync(actor, forced ? "SALES.CASH_SESSION_FORCE_CLOSED" : "SALES.CASH_SESSION_CLOSED", "CashSession", sessionId,
                 after: new { cashierId = session.UserId, expectedCash = expected, input.CountedCash, variance, varianceNote = note, reason }, branchId: branchId);
-            if (aboveTolerance)
+            if (CashRules.IsAboveTolerance(variance, notifyAbove))
             {
                 await events.PublishAsync(new NotificationRequested(s.Transaction!, actor.OrganizationId, branchId, NotificationType.CashVarianceAboveThreshold,
-                    new Dictionary<string, object?> { ["cashierName"] = session.UserName, ["variance"] = variance, ["businessDate"] = ledger.BusinessDateNow(actor, branchId) }, "CashSession", sessionId), ct);
+                    new Dictionary<string, object?> { ["cashierName"] = session.UserName, ["variance"] = variance, ["businessDate"] = ledger.BusinessDateNow(actor, branchId) }, "CashSession", sessionId, EventKey: sessionId.ToString()), ct);
             }
 
             if (forced)

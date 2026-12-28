@@ -166,6 +166,7 @@ public sealed class PurchaseOrderWorkflow(Db db, TimeProvider clock, ISettingsRe
         }
 
         var parameters = more.Append(("orderNumber", order.Number)).Append(("amount", order.TotalAmount)).ToDictionary(p => p.Item1, p => p.Item2);
-        return events.PublishAsync(new NotificationRequested(s.Transaction!, actor.OrganizationId, branchId, type, parameters, "PurchaseOrder", order.Id, RecipientUserId: recipient), s.Ct);
+        return events.PublishAsync(new NotificationRequested(s.Transaction!, actor.OrganizationId, branchId, type, parameters, "PurchaseOrder", order.Id, RecipientUserId: recipient,
+            EventKey: type == NotificationType.PurchaseOrderApproved ? order.Id.ToString() : null), s.Ct); // the only step that an order takes once and that others wait for
     }
 }

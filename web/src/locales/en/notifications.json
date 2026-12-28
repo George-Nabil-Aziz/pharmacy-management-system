@@ -101,5 +101,18 @@
   "exportFailed": {
     "title": "Your file could not be made",
     "body": "{{exportKind}}: open your files to see the reason."
+  },
+  "orderReceived": {
+    "title": "Goods of a purchase order arrived",
+    "body": "Goods receipt {{receiptNumber}} for order {{orderNumber}} from {{supplierName}} was posted."
+  },
+  "adjustmentPendingApproval": {
+    "title": "Stock document waiting for approval",
+    "body": "{{userName}} asks to approve {{documentKind}} {{documentNumber}}."
+  },
+  "documentKinds": {
+    "StockAdjustment": "the adjustment",
+    "WriteOff": "the write-off",
+    "Stocktake": "the stocktake"
   }
 }

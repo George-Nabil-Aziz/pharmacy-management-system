@@ -62,6 +62,12 @@ describe('server lists have names here', () => {
     }
   });
 
+  it('documents that wait for approval', () => {
+    const kinds = [...all(source('DocumentViews.cs').split('class DocumentStatus')[0], /const string \w+ = "(\w+)"/g).filter((k) => k !== 'OpeningBalance'), ...all(source('StocktakeService.cs'), /DocumentType = "(\w+)"/g)];
+    expect(kinds).toHaveLength(3);
+    expect(kinds.filter((k) => !i18n.exists(`notifications:documentKinds.${k}`))).toEqual([]);
+  });
+
   it('kinds and states of background files', () => {
     const kinds = all(Object.entries(files).filter(([, text]) => /IFileExportKind\b/.test(text)).map(([, text]) => text).join('\n'), /string Kind => "(\w+)"/g);
     expect(kinds.filter((k) => !(EXPORT_KINDS as readonly string[]).includes(k))).toEqual([]);
