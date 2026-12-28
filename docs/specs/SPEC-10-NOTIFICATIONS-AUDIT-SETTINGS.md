@@ -65,6 +65,8 @@ Egyptian community pharmacies and pharmacy chains operate with mixed-skill staff
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -77,7 +79,6 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | D-03 | Cross-organization isolation checks (CS-08, 404) | — (rules, data or notes only) | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
 | D-06 | MinIO / S3 object storage | FR-10-014 | files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06. |
 | D-09 | SignalR real-time delivery | FR-10-029, FR-10-032 | no real-time channel in the first release; the client refreshes on page load and by polling (D-09). |
-| D-11 | Audit hash chain and verification | FR-10-004, FR-10-009, FR-10-012 | the first release keeps an append-only audit log without the hash chain, sealer and verification endpoint (D-11). |
 | D-12 | Signing-key rotation schedule | FR-10-003 | one signing key held in configuration, rotated manually (D-12). |
 | D-13 | Transactional outbox / asynchronous integration events | — (rules, data or notes only) | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
 | D-15 | Hangfire job server | FR-10-052 | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. A job runs at an interval instead of at a fixed time of day; it stays idempotent. |
@@ -144,7 +145,7 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | FR-10-009 | The system shall seal committed audit entries into a hash chain per chain key (organization id, or `platform` for platform-level events) by assigning a gapless `ChainSequence` starting at 1, `PreviousHash` (64 zeros for sequence 1), and `Hash` = SHA-256 of the canonical serialization (§8.5) concatenated with `PreviousHash`; p95 sealing lag shall be ≤ 60 s after commit. | P0 | BRQ-12 | US-10-03 |
 | FR-10-010 | The system shall verify each organization's chain nightly (02:30 `Africa/Cairo`) from the last verified checkpoint and on demand via `POST /api/v1/audit/chain/verifications` (permission `audit.chain.verify`, at most one running verification per organization), recording each run in `AuditChainVerification` with range verified, entries checked, result, and first failing sequence. | P0 | BRQ-12 | US-10-03 |
 | FR-10-011 | When verification detects a mismatch, gap, or unsealed entry older than 15 minutes, the system shall record `AUDIT.CHAIN_VERIFICATION_FAILED` (platform chain and organization chain), create an `AUDIT_CHAIN_INTEGRITY_FAILURE` notification for all active Owners of the organization, and raise a platform operations alert within 5 minutes of detection. | P0 | BRQ-12, BRQ-14 | US-10-03 |
-| FR-10-012 | The system shall provide audit search `GET /api/v1/audit/logs` with filters: date range (required, maximum 366 whole days in the time zone of the filtered or default branch), event codes, category, actor user, actor type, branch, entity type + entity id, correlation id, outcome; cursor pagination (`limit` default 50, max 200) ordered newest first; and an entry detail endpoint returning the diff, metadata, and seal status (`Unsealed`, `Sealed`, `Verified`; always `Unsealed` while the hash chain is deferred, D-11). | P0 | BRQ-12 | US-10-04 |
+| FR-10-012 | The system shall provide audit search `GET /api/v1/audit/logs` with filters: date range (required, maximum 366 whole days in the time zone of the filtered or default branch), event codes, category, actor user, actor type, branch, entity type + entity id, correlation id, outcome; cursor pagination (`limit` default 50, max 200) ordered newest first; and an entry detail endpoint returning the diff, metadata, and seal status (`Unsealed`, `Sealed`, `Verified`; `Verified` when a good check has passed the entry). | P0 | BRQ-12 | US-10-04 |
 | FR-10-013 | The system shall restrict audit search results to entries of the caller's organization; callers without organization-wide scope shall see only entries whose `BranchId` is in their assigned branches and shall not see entries with a null `BranchId`. | P0 | BRQ-12, BRQ-02 | US-10-04 |
 | FR-10-014 | The system shall export audit search results asynchronously as CSV (UTF-8 with BOM) or JSON Lines, up to 1,000,000 entries per export, store the file as a `FileObject` downloadable via a pre-signed URL valid for 24 h, record `AUDIT.LOGS_EXPORTED` with the filter used, and notify the requester with an `EXPORT_READY` notification. | P1 | BRQ-12 | US-10-05 |
 | FR-10-015 | The system shall record an `ApiActionLog` entry for every authenticated `POST`, `PUT`, `PATCH`, and `DELETE` API request capturing timestamp, organization, branch (from route), user, HTTP method, route template, response status, duration in ms, correlation id, IP, and user agent, excluding request/response bodies and query string values; entries are written asynchronously in batches with at most 5 s of entries at risk on process crash. | P1 | BRQ-01, BRQ-12 | US-10-06 |
@@ -247,11 +248,14 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 
 | Table | Columns that differ from the entity |
 |---|---|
-| `platform.audit_logs` | `id`, `organization_id`, `branch_id`, `actor_user_id`, `action` (the event code), `entity_type`, `entity_id`, `before_json`, `after_json` (of an update only the changed fields), `correlation_id`, `occurred_at`, `actor_type` (`User`, or `System` for jobs, which have no `actor_user_id`), `ip_address`, `user_agent`. Category and outcome are properties of the event code in the code catalog `AuditEvents`, not columns. No partitions, no seal columns (D-11). Address and browser are taken from the request by the audit writer itself (`RequestSource`), so no module can forget them. There is no free `Metadata` column; the detail endpoint returns `ipAddress` and `userAgent`. If the entry cannot be written, the change is rolled back and the answer is 500 `AUDIT.WRITE_FAILED`. Triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`, also for the table owner |
+| `platform.audit_logs` | `id`, `organization_id`, `branch_id`, `actor_user_id`, `action` (the event code), `entity_type`, `entity_id`, `before_json`, `after_json` (of an update only the changed fields), `correlation_id`, `occurred_at`, `actor_type` (`User`, or `System` for jobs, which have no `actor_user_id`), `ip_address`, `user_agent`. Category and outcome are properties of the event code in the code catalog `AuditEvents`, not columns. Seal columns `chain_sequence`, `previous_hash`, `hash`, `sealed_at` (US-10-03). No partitions. Address and browser are taken from the request by the audit writer itself (`RequestSource`), so no module can forget them. There is no free `Metadata` column; the detail endpoint returns `ipAddress` and `userAgent`. If the entry cannot be written, the change is rolled back and the answer is 500 `AUDIT.WRITE_FAILED`. Triggers refuse `DELETE`, `TRUNCATE` and every `UPDATE` except setting the seal columns once, also for the table owner |
+| `platform.audit_chain_heads` | One row per organization (`organization_id` is the chain key). A trigger lets it only move forward |
+| `platform.audit_chain_verifications` | As designed, plus `is_full` and `to_hash` (where the next check starts). A unique index allows one `Running` check per organization |
 | `platform.notifications` | Type, parameters, branch, linked entity, `created_at`. Severity and text keys come from `NotificationRoutes`; no rendered text and no source event id |
 | `platform.notification_recipients` | As designed, plus a copy of `created_at` for the index of the list |
 | `platform.notification_dedup` | `organization_id`, `dedup_key`, `last_created_at` |
 | `platform.user_preferences` | No row means: language of the organization, theme of the device |
+| `platform.api_action_logs` | As designed, with monthly partitions by UTC month. Not an audit record: no foreign keys, written in batches a moment after the request |
 | `platform.job_runs` | One row per job with its last run (`BackgroundJobRun` keeps a history; D-15) |
 | `platform.emails` | Outgoing e-mails, §8.8 |
 | `platform.idempotency_records` | Results of operations with an `Idempotency-Key` (API-DESIGN §9) |
@@ -348,7 +352,8 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 23 | `INVENTORY.ADJUSTMENT_SUBMITTED` / `_APPROVED` / `_REJECTED` / `_POSTED`; `INVENTORY.OPENING_BALANCE_POSTED` / `_LOCKED` | SPEC-04 | Stock adjustment lifecycle; opening balances | document id/number, lines (batch, delta, reason), value, approver | FIN |
 | 24 | `INVENTORY.WRITE_OFF_POSTED` (and `_SUBMITTED`/`_APPROVED`/`_REJECTED`) | SPEC-04 | Damaged/expired write-off | document id, lines, value, reason | FIN |
 | 24a | `INVENTORY.DOCUMENT_DRAFT_DISCARDED` (added 2026-12-25) | SPEC-04 | A draft adjustment, write-off or opening balance is deleted | document type and id, note, number of lines, who created it and when | FIN |
-| 25 | `INVENTORY.STOCKTAKE_POSTED` (and `_APPROVED`) | SPEC-04 | Stocktake variances posted | stocktake id, variance lines count, net variance value | FIN |
+| 25 | `INVENTORY.STOCKTAKE_POSTED` (and `_APPROVED`) | SPEC-04 | Stocktake variances posted (one entry, `_APPROVED`) | stocktake id and number, lines with a variance, value of surplus and shortage | FIN |
+| 25a | `INVENTORY.STOCKTAKE_STATUS_CHANGED` / `INVENTORY.STOCKTAKE_COUNT_CHANGED` (added 2026-12-28) | SPEC-04 | Start, submission, return for a recount, cancellation; a count or cost that is replaced | from→to status, reason, returned lines; line id, value before and after | FIN |
 | 26 | `INVENTORY.TRANSFER_STATUS_CHANGED` | SPEC-04 | Each transfer transition (Requested, Approved, Rejected, InTransit, PartiallyReceived, Received, Cancelled) | transfer id/number, from→to status, source/destination branch, quantities | FIN |
 | 27 | `INVENTORY.BATCH_STATUS_CHANGED` | SPEC-04 | Quarantine / release | batch id, from→to status, reason | FIN |
 | 28 | `INVENTORY.BATCH_METADATA_UPDATED` | SPEC-04 | Batch number/expiry corrected | batch id, diff | FIN |
@@ -483,7 +488,7 @@ Scope: `Organization` (organization only), `Branch` (branch only; default from r
 | `ExpiryNotificationsEnabled` | Branch | bool | `true` | — | SPEC-10 | `settings.branch.manage` |
 | `SupportedCurrencies` | Platform | ISO code list | `[EGP]` | — | SPEC-10 | deployment config |
 | `NotificationRetentionDays` | Platform | int | `90` | fixed in v1 (OD-10-10) | SPEC-10 | deployment config |
-| `ApiActionLogRetentionDays` | Platform | int | `180` | 30–730 | SPEC-10 | deployment config |
+| `ApiActionLogRetentionDays` (a constant, not a setting: 2026-12-28) | Platform | int | `180` | – | SPEC-10 | – |
 
 Other specs may register additional keys in this registry following the same columns; the owner spec defines meaning, default, and constraints; this spec provides storage, validation, resolution, and audit.
 
@@ -505,7 +510,7 @@ Example change: `PATCH /api/v1/branches/{branchId}/settings` with `If-Match` and
 
 ### 8.5 Audit hash canonical serialization
 
-UTF-8 JSON, keys sorted lexicographically, no insignificant whitespace, timestamps ISO-8601 UTC with 6 fractional digits, nulls included, of: `Id, ChainKey, ChainSequence, OrganizationId, BranchId, EventCode, Category, Outcome, ActorUserId, ActorType, SupportGrantId, EntityType, EntityId, Changes, Metadata, IpAddress, UserAgent, CorrelationId, OccurredAt`. `Hash = hex(SHA-256(canonical || PreviousHash))`. A sealer worker runs every 10 s, seals committed unsealed rows per chain in (`OccurredAt`, `Id`) order of visibility, and updates `AuditChainHead` in the same transaction.
+UTF-8 JSON, keys sorted lexicographically, no insignificant whitespace, timestamps ISO-8601 UTC with 6 fractional digits, nulls included, of (as built, 2026-12-28): `actorType, actorUserId, after, before, branchId, chainKey, chainSequence, correlationId, entityId, entityType, eventCode, id, ipAddress, occurredAt, organizationId, userAgent`. `before` and `after` are the stored changes with their keys sorted too, and numbers as PostgreSQL writes them (`10.50` stays `10.50`). `ipAddress` is the text of the `inet` value with its mask (`10.0.0.1/32`); ids are lower case with dashes. In texts only `"`, `\` and characters below U+0020 (as `\u000a`) are escaped. `Hash = hex(SHA-256(canonical || PreviousHash))` in lower case. An independent calculation is in `AuditChainTests`. The sealing job runs at every tick of the scheduler (30 s), seals committed unsealed rows per chain in (`OccurredAt`, `Id`) order of visibility, and updates `AuditChainHead` in the same transaction.
 
 ### 8.6 i18next namespaces
 
@@ -552,6 +557,9 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 | `platform.send-emails` | every check | E-mail queue |
 | `platform.idempotency-cleanup` | 1 hour | Deletes idempotency records older than 24 hours |
 | `platform.notification-purge` | 24 hours | FR-10-024 |
+| `platform.audit-sealing` | every check | FR-10-009 |
+| `platform.audit-verification` | every check | FR-10-010: makes requested checks, and by itself one a night after 02:30 and a full one on Sundays after 03:30 (Cairo) |
+| `platform.action-log-maintenance` | 24 hours | FR-10-016: creates the partition of the next month, drops months older than 180 days |
 | `prescriptions.expiry` | 30 minutes | SPEC-08 FR-08-027 |
 | `identity.sign-in-cleanup` | 24 hours | SPEC-01 NFR-01-013 |
 | `sales.open-session-notice` | 1 hour | SPEC-06 §13 case 24 |
@@ -593,7 +601,7 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 
 ## 10. API Requirements
 
-Built in the first release: notifications (list, count, read, read-all, dismiss), audit (event types, search, detail), settings, own preferences and `/health/live`. The others come with their stories.
+Built in the first release: notifications (list, count, read, read-all, dismiss), audit (event types, search, detail, API activity, state and checks of the hash chain, export), settings, own preferences and `/health/live`. The others come with their stories.
 
 All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept-Language`). No endpoint in this spec requires `Idempotency-Key` (none is in the mandatory list); state transitions on notifications are naturally idempotent.
 
@@ -620,9 +628,11 @@ All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept
 | GET | `/api/v1/audit/event-types` | Sensitive-operation catalog | `audit.logs.read` | N/A |
 | GET | `/api/v1/audit/logs` | Audit search (cursor) | `audit.logs.read` | N/A |
 | GET | `/api/v1/audit/logs/{id}` | Audit entry detail | `audit.logs.read` | N/A |
-| POST | `/api/v1/audit/exports` | Request audit export (202) | `audit.logs.export` | N/A |
-| GET | `/api/v1/audit/exports/{id}` | Export status + download URL | `audit.logs.export` (requester) | N/A |
-| POST | `/api/v1/audit/chain/verifications` | Start on-demand verification (202) | `audit.chain.verify` | N/A |
+| POST | `/api/v1/audit/exports` | Request audit export (202): `format` (`csv`, `jsonl`) and `filter` as for the search | `audit.logs.export` | N/A |
+| GET | `/api/v1/audit/exports/{id}` (built as `/api/v1/exports/{id}` and `/{id}/file`, 2026-12-28) | Export status and file | `audit.logs.export` (requester) | N/A |
+| GET | `/api/v1/audit/chain` | End of the chain: `lastSequence`, `lastHash`, `lastSealedAt`, `unsealed` | `audit.chain.verify` | N/A |
+| GET | `/api/v1/audit/chain/verifications/{id}` | One check | `audit.chain.verify` | N/A |
+| POST | `/api/v1/audit/chain/verifications` | Start on-demand verification (202); optional body `{ "full": true }` | `audit.chain.verify` | N/A |
 | GET | `/api/v1/audit/chain/verifications` | Verification history | `audit.chain.verify` | N/A |
 | GET | `/api/v1/audit/activity` | API action log search | `audit.logs.read` | N/A |
 | GET | `/api/v1/audit/reports/suspicious-activity` | Suspicious activity report (P2) | `audit.reports.read` | N/A |
@@ -805,7 +815,7 @@ Integration event names above are proposals; the owning specs are authoritative 
 | OD-10-10 | Notification retention configurable per organization | Fixed 90 days (chosen) vs 30–365 configurable | Fixed |
 | OD-10-11 | Medicine names in refill reminder messages | Excluded by default (chosen) vs included | Excluded pending REG-04 |
 | OD-10-12 | Whether per-organization export serves data portability obligations | Pending REG-04 | Operational feature only |
-| OD-10-13 | Audit hash chain, real-time delivery, and per-organization export in the first release | Deferred (chosen for single-pharmacy scope) vs included | **Deferred 2026-11-11:** plain append-only audit log, polling notifications, no per-organization export (DEFERRED-SCOPE D-11, D-09, D-01; ADR-011) |
+| OD-10-13 (hash chain added 2026-12-28) | Audit hash chain, real-time delivery, and per-organization export in the first release | Deferred (chosen for single-pharmacy scope) vs included | **Deferred 2026-11-11:** plain append-only audit log, polling notifications, no per-organization export (DEFERRED-SCOPE D-11, D-09, D-01; ADR-011) |
 
 ## 20. Regulatory Review Items
 

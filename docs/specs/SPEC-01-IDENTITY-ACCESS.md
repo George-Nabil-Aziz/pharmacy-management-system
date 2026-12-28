@@ -71,6 +71,8 @@ A pharmacy organization in Egypt typically runs one to several branches staffed 
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -81,8 +83,6 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | D-01 | Multiple organizations / platform administration | FR-01-020, FR-01-045 | only one organization exists in the first release (created by the bootstrap command); platform administration, support grants, self-signup and per-organization export are added back with D-01. |
 | D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
 | D-03 | Cross-organization isolation checks (CS-08, 404) | FR-01-024 | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
-| D-10 | Multi-factor authentication | FR-01-003, FR-01-040, FR-01-041, FR-01-042, FR-01-043, FR-01-044 | MFA is added before the system is exposed outside the pharmacy network (D-10). |
-| D-11 | Audit hash chain and verification | — (rules, data or notes only) | the first release keeps an append-only audit log without the hash chain, sealer and verification endpoint (D-11). |
 | D-12 | Signing-key rotation schedule | — (rules, data or notes only) | one signing key held in configuration, rotated manually (D-12). |
 <!-- scope-note:end -->
 
@@ -125,13 +125,13 @@ Every authenticated user may, without any permission: call `/auth/me`, read and 
 
 System roles are seeded per organization at provisioning and are read-only (BR-01-012). The matrix below is what the system grants. The product owner decided its disputed points on 2026-12-24, 2026-12-25 and 2026-12-28 (OD-01-10). `OWNER` always holds every organization permission of the catalog, including permissions added in later releases; the platform-only permissions (`org.platform-organizations.*`) are never granted to an organization role.
 
-The matrix is code (`SystemRoles`), not data: a release changes the permissions of a system role for every organization at once. There is no `role_permissions` table until custom roles are built (US-01-09). Where another specification lists default grants and differs, this matrix is what applies; grants that a specification asks for and this matrix lacks are listed for the owner in [SDD-GAPS.md](../roadmap/SDD-GAPS.md).
+The matrix is code (`SystemRoles`), not data: a release changes the permissions of a system role for every organization at once. Only custom roles have rows in `identity.role_permissions` (US-01-09). Where another specification lists default grants and differs, this matrix is what applies; grants that a specification asks for and this matrix lacks are listed for the owner in [SDD-GAPS.md](../roadmap/SDD-GAPS.md).
 
 | Role | Default permissions |
 |---|---|
 | `OWNER` | All permissions |
 | `MANAGER` | `identity.users.read\|create\|update\|deactivate\|reset-password`, `identity.roles.read`, `identity.sessions.read\|revoke`, `org.organization.read`, `org.branches.read`, `org.branch-assignments.manage`, `catalog.medicines.read\|create\|update\|deactivate\|export`, `catalog.prices.update`, `catalog.costs.read`, `catalog.reference-data.manage`, all `inventory.*`, all `procurement.*`, all `sales.*`, `patients.profiles.read\|manage`, `patients.medical.read`, `prescriptions.prescriptions.read`, `finance.expenses.manage`, `finance.cash.manage`, `reports.sales.read`, `reports.inventory.read`, `reports.finance.read`, `reports.export`, `notifications.read`, `notifications.rules.manage`, `audit.logs.read`, `settings.branch.manage` |
-| `PHARMACIST` | `catalog.medicines.read\|create\|update\|classify`, `catalog.reference-data.manage`, `inventory.stock.read`, `inventory.batches.read\|override-fefo`, `inventory.movements.read`, `sales.pos.sell`, `sales.sales.read`, `sales.discounts.apply`, `sales.returns.create\|inspect`, `sales.cash-sessions.open-close`, `patients.profiles.read\|manage`, `patients.medical.read\|manage`, `patients.allergy-alerts.acknowledge`, `prescriptions.prescriptions.read\|create\|verify\|cancel`, `prescriptions.dispense`, `prescriptions.controlled.dispense`, `prescriptions.prescribers.manage`, `prescriptions.controlled-register.read`, `reports.inventory.read`, `notifications.read` |
+| `PHARMACIST` | `catalog.medicines.read\|create\|update\|classify`, `catalog.reference-data.manage`, `inventory.stock.read`, `inventory.batches.read\|override-fefo\|quarantine`, `inventory.movements.read`, `sales.pos.sell`, `sales.sales.read`, `sales.discounts.apply`, `sales.returns.create\|inspect`, `sales.cash-sessions.open-close`, `patients.profiles.read\|manage`, `patients.medical.read\|manage`, `patients.allergy-alerts.acknowledge`, `prescriptions.prescriptions.read\|create\|verify\|cancel`, `prescriptions.dispense`, `prescriptions.controlled.dispense`, `prescriptions.prescribers.manage`, `prescriptions.controlled-register.read`, `reports.inventory.read`, `notifications.read` |
 | `CASHIER` | `catalog.medicines.read`, `inventory.stock.read`, `sales.pos.sell`, `sales.sales.read`, `sales.discounts.apply`, `sales.returns.create`, `sales.cash-sessions.open-close`, `patients.profiles.read\|manage`, `prescriptions.prescriptions.read\|create`, `notifications.read` |
 | `INVENTORY` | `catalog.medicines.read\|create\|update`, `catalog.costs.read`, `inventory.stock.read`, `inventory.batches.read\|update-metadata`, `inventory.movements.read`, `inventory.adjustments.create`, `inventory.write-offs.create`, `inventory.stocktakes.manage`, `inventory.reorder-settings.manage`, `inventory.transfers.create\|dispatch\|receive`, `procurement.suppliers.read`, `procurement.purchase-orders.read\|create`, `procurement.receipts.read\|create\|post`, `procurement.supplier-returns.read\|create`, `reports.inventory.read`, `notifications.read` |
 | `ACCOUNTANT` | `catalog.medicines.read`, `catalog.costs.read`, `inventory.stock.read`, `inventory.batches.read`, `inventory.movements.read`, `procurement.suppliers.read`, `procurement.supplier-ledger.read\|manage`, `procurement.receipts.read`, `procurement.purchase-orders.read`, `procurement.supplier-returns.read`, `procurement.supplier-invoices.read\|manage`, `procurement.supplier-payments.create`, `sales.sales.read\|read-cost`, `finance.expenses.manage`, `finance.cash.manage`, `reports.sales.read`, `reports.inventory.read`, `reports.finance.read`, `reports.export`, `notifications.read`, `audit.logs.read` |
@@ -212,7 +212,7 @@ The matrix is code (`SystemRoles`), not data: a release changes the permissions 
 | BR-01-006 | Access token lifetime is 15 minutes; refresh token lifetime is 14 days sliding and 30 days absolute per family. | ADR-005 |
 | BR-01-007 | Every organization has at least one `Active` user holding `OWNER`. | Analysis |
 | BR-01-008 | A user cannot change their own roles, branch assignments, organization-wide scope, or status. | Analysis |
-| BR-01-009 | An actor can only grant permissions (through role definition or role assignment) that the actor already holds. Exception (owner decision 2026-12-24): `MANAGER` may assign `PHARMACIST` and `CASHIER`, although they hold permissions that `MANAGER` lacks. When roles are replaced, only the added roles are checked. | Analysis |
+| BR-01-009 | An actor can only grant permissions (through role definition or role assignment) that the actor already holds. Exception (owner decision 2026-12-24): `MANAGER` may assign `PHARMACIST` and `CASHIER`, although they hold permissions that `MANAGER` lacks. When roles are replaced, only the added roles are checked. A custom role is changed, copied or deleted only by somebody who holds everything in it, before and after the change, and a temporary password is set, or a second factor removed, only for somebody whose roles the actor could give (US-01-09, 2026-12-28). The discount limit of a role, custom or system, counts like a permission (2026-12-29); a `MANAGER` who appoints a system role is not limited by it. | Analysis |
 | BR-01-010 | Only an Owner can assign the `OWNER` role or the organization-wide scope flag; holders of `OWNER` always have organization-wide scope. | §5.1 |
 | BR-01-011 | A user without organization-wide scope has ≥1 branch assignment and exactly one default branch among them. | §5.3 |
 | BR-01-012 | System roles are read-only; customization is done by cloning into a custom role. | §5.1 |
@@ -226,7 +226,7 @@ The matrix is code (`SystemRoles`), not data: a release changes the permissions 
 | BR-01-020 | Authorization is enforced on the backend for every request; UI hiding is never the control. | BR-G-17 |
 | BR-01-021 | Refresh, reset, invitation, verification, and MFA tokens are ≥256-bit random values, stored only as SHA-256 hashes, and are single-use. The id of a manager override is not a secret: only the requesting user can use it, in the same branch and for the same permission and context. | Analysis |
 | BR-01-022 | Anonymous account flows (login failure, forgot password) do not reveal whether an email is registered. | Analysis |
-| BR-01-023 | A user holding `MustChangePassword` or an unmet MFA enrollment obligation can only use the endpoints listed for that restriction until the obligation is met. | Analysis |
+| BR-01-023 | A user holding `MustChangePassword` or an unmet MFA enrollment obligation can only use the endpoints listed for that restriction until the obligation is met. With both obligations the password comes first (2026-12-29). | Analysis |
 
 ## 8. Data Requirements
 
@@ -258,15 +258,18 @@ Conventions of DOCUMENTATION-CONVENTIONS §6 apply (UUIDv7 `Id`, `OrganizationId
 
 | Table | Stores | Differences from the entity |
 |---|---|---|
-| `identity.users` | `User` | One `email` column, already normalized (unique on the platform). `status`, `locked_until`, `must_change_password`, `security_stamp`, `all_branches` (organization-wide scope), `phone_number`, `preferred_language`, `deactivated_at/by`, `deactivation_reason`, `last_login_at`. ETag: a hash of the row without `last_login_at` and `password_hash` (amended 2026-12-28, before: `xmin`), so a sign-in of the edited user is no conflict; every change of the user, the roles, the branches and the status is one. No `EmailVerifiedAt`, `MfaEnabled` |
+| `identity.users` | `User` | One `email` column, already normalized (unique on the platform). `status`, `locked_until`, `must_change_password`, `security_stamp`, `all_branches` (organization-wide scope), `phone_number`, `preferred_language`, `deactivated_at/by`, `deactivation_reason`, `last_login_at`. ETag: a hash of the row without `last_login_at` and `password_hash` (amended 2026-12-28, before: `xmin`), so a sign-in of the edited user is no conflict; every change of the user, the roles, the branches and the status is one. No `EmailVerifiedAt` and no `MfaEnabled`: a confirmed row in `user_mfa_factors` says it |
 | `identity.password_history` | `UserPasswordHistory` | Replaced password hashes; the last 5 passwords are the current one and the 4 newest rows |
 | `identity.login_locks` | Failed-attempt counter and `locked_until` | Keyed by the SHA-256 of the e-mail, so an unknown e-mail locks exactly like a real account. `SignInCleanupJob` deletes a row whose lock is over when it counts no failure, or when all attempts of the address are older than `Identity:LoginAttemptRetentionDays` |
-| `identity.roles`, `identity.user_roles` | `Role`, `UserRole` | System roles only (`system_code`); permissions come from code |
+| `identity.roles`, `identity.user_roles`, `identity.role_permissions` | `Role`, `UserRole`, `RolePermission` | The permissions of system roles (`system_code`) come from code; only custom roles have rows in `role_permissions`. Custom roles also have `description`, `cloned_from_role_id` and `max_discount_percent` (US-01-09). ETag: `xmin` |
 | `identity.user_branches` | `UserBranchAssignment` | Partial unique index: one default branch per user |
-| `identity.sessions` | `UserSession` | The session is the token family. The device label is derived from the user agent when read; the restriction is derived from `must_change_password` |
+| `identity.sessions` | `UserSession` | The session is the token family. The device label is derived from the user agent when read; the restriction is derived from `must_change_password`, from the rule for two-step sign-in and from the factor. No `AuthMethods`: all sessions of a user with a factor went through it |
 | `identity.refresh_tokens` | `RefreshToken` | `token_hash`, `issued_at`, `rotated_at`; expiry is computed from `issued_at` (14 days) and the start of the session (30 days) |
 | `identity.user_tokens` | `PasswordResetToken` and `UserInvitation` | `kind` = `PasswordReset` or `Invitation`; at most one usable token per user and kind |
-| `identity.login_attempts` | `LoginAttempt` | Outcomes `Succeeded`, `Failed`, `Locked`, `RateLimited` |
+| `identity.login_attempts` | `LoginAttempt` | Outcomes `Succeeded`, `Failed`, `Locked`, `RateLimited`, `MfaRequired`, `MfaFailed` |
+| `identity.user_mfa_factors` | `UserMfaFactor` | One row per user; turning it off deletes the row, so no secret stays (no `DisabledAt`). `encrypted_secret` is AES-256-GCM with `Auth:MfaKey`, bound to the user; `last_used_step` |
+| `identity.mfa_recovery_codes` | `MfaRecoveryCode` | HMAC-SHA-256 with a key derived from `Auth:MfaKey` |
+| `identity.mfa_challenges` | MFA token of FR-01-042 | SHA-256 of the token, five minutes, counter of wrong codes, `security_stamp` of the user (a changed password ends it). `SignInCleanupJob` deletes them a day later |
 | `identity.manager_overrides` | `ManagerOverride` | No `Scope` and no `ApprovedMaxDiscountPercent`: the percentage is part of the hashed context and Sales checks the approver's limit |
 
 The permission catalog is code (`PermissionCatalog`), as are the system-role grants (`SystemRoles`).
@@ -276,6 +279,7 @@ The permission catalog is code (`PermissionCatalog`), as are the system-role gra
 | Setting | Level | Default | Notes |
 |---|---|---|---|
 | `Auth:SigningKeyPem` | Server configuration | none; outside Development the API does not start without it | Private ES256 key of the access tokens (ADR-005, D-12) |
+| `Auth:MfaKey` | Server configuration | none; without it two-step sign-in is off | 32 random bytes in base64: encrypts the TOTP secrets and keys the hashes of the recovery codes (US-01-18). `install.ps1` creates it, `add-mfa-key.ps1` and `update.ps1` add it to an older server |
 | `App:PublicUrl` | Server configuration | none; required when `Email:SmtpHost` is set | Address of the web application, start of the links in reset and invitation e-mails |
 | `ManagerOverrideTtlSeconds` | Organization setting (SPEC-10 registry, defined by SPEC-06) | `120` (30–600) | FR-01-037 |
 | Lockout: 5 failed attempts, 15 minutes | Constants in code in the first release | 5 / 15 | FR-01-016 |
@@ -283,7 +287,7 @@ The permission catalog is code (`PermissionCatalog`), as are the system-role gra
 | `Identity:LoginAttemptRetentionDays` | Server configuration | `180` | NFR-01-013 |
 | `RateLimits:RequestsPerUserPerMinute` | Server configuration | `300` | API-DESIGN §10 |
 | Blocked passwords | File in the application, not a setting (2026-12-24) | 12,000 entries | FR-01-012 |
-| `RequireMfaForOwnerAndManager` | Organization setting, added with MFA (D-10) | `false` | FR-01-043, P2 |
+| `RequireMfaForOwnerAndManager` | Organization setting | `false` | FR-01-043, P2 |
 
 ### 8.3 Identity audit events (catalog owned by SPEC-10 §8.3)
 
@@ -306,9 +310,15 @@ The SPEC-10 codes are used; the names `identity.*` proposed in earlier versions 
 | `IDENTITY.SESSION_REVOKED` | A session ended by the user or an administrator, or all sessions (reason and count) |
 | `IDENTITY.REFRESH_TOKEN_REUSE_DETECTED` | CS-12 |
 | `IDENTITY.OVERRIDE_GRANTED`, `IDENTITY.OVERRIDE_DENIED`, `IDENTITY.OVERRIDE_CONSUMED` | Manager override; the denial holds the reason that the caller does not see |
-| `IDENTITY.ROLE_PERMISSIONS_CHANGED` | Custom role created, changed or deleted (with US-01-09) |
+| `IDENTITY.ROLE_PERMISSIONS_CHANGED` | Custom role created, changed or deleted: names, discount limit and permissions before and after (US-01-09) |
 
-The events of MFA and of organization sign-up get their codes with US-01-18, US-01-19 and US-01-01.
+| `IDENTITY.MFA_ENABLED` | Two-step sign-in turned on, with the number of other sessions that ended |
+| `IDENTITY.MFA_DISABLED` | Turned off by the user |
+| `IDENTITY.MFA_RESET` | Removed by an administrator, or for an owner by the operator of the server (`by`) |
+| `IDENTITY.MFA_RECOVERY_CODES_REPLACED` | New recovery codes |
+| `IDENTITY.MFA_RECOVERY_CODE_USED` | A recovery code was used, with the number that is left |
+
+The events of organization sign-up get their codes with US-01-01.
 
 Successful and failed logins are recorded in `LoginAttempt` (FR-01-017), not in `AuditLog`, except the transition to `Locked` (`IDENTITY.ACCOUNT_LOCKED`). A normal logout writes no audit event; the session row keeps the reason `Logout`.
 
@@ -328,7 +338,7 @@ Successful and failed logins are recorded in `LoginAttempt` (FR-01-017), not in 
 }
 ```
 
-Issuer and audience are both `pharmacy` in the first release; the audiences `org` and `platform` come with platform administration (D-01), `kid` with key rotation (D-12), `amr` with MFA (D-10). Permissions, branch assignments and the password-change restriction are **not** embedded in the token; the server reads them from the database on every request (FR-01-025).
+Issuer and audience are both `pharmacy` in the first release; the audiences `org` and `platform` come with platform administration (D-01), `kid` with key rotation (D-12). There is no `amr`: a user with a second factor has no session without it. Permissions, branch assignments and the restrictions (password change, two-step sign-in) are **not** embedded in the token; the server reads them from the database on every request (FR-01-025).
 
 ## 9. Validation Rules
 
@@ -346,6 +356,7 @@ Issuer and audience are both `pharmacy` in the first release; the audiences `org
 | VR-01-010 | `preferredLanguage` | `ar` or `en` | `IDENTITY.LANGUAGE_INVALID` |
 | VR-01-011 | Role `nameEn`, `nameAr` | Required; 2–60 characters; unique per organization (case-insensitive for `nameEn`) | `IDENTITY.ROLE_NAME_INVALID`, `IDENTITY.ROLE_NAME_EXISTS` (409) |
 | VR-01-012 | Role `permissions` | ≥1 entry; every code exists in the catalog; no duplicates | `IDENTITY.ROLE_PERMISSIONS_REQUIRED`, `IDENTITY.UNKNOWN_PERMISSION` |
+| VR-01-012a | Role `maxDiscountPercent` | 0–100, at most 2 decimals; missing means 0 | `IDENTITY.ROLE_DISCOUNT_INVALID` |
 | VR-01-013 | User `roleIds` | ≥1 entry; every role exists in the caller's organization | `IDENTITY.ROLES_REQUIRED`, `IDENTITY.ROLE_NOT_FOUND` (404) |
 | VR-01-014 | User `branches` | When not organization-wide: ≥1 entry; each branch known, `Active` and listed once; exactly one `isDefault = true` | `IDENTITY.BRANCH_ASSIGNMENT_REQUIRED`, `ORG.BRANCH_NOT_FOUND` (404, unknown branch), `IDENTITY.BRANCH_INVALID` (inactive or repeated), `IDENTITY.DEFAULT_BRANCH_INVALID` |
 | VR-01-015 | Deactivation `reason` | Required; 3–500 characters | `IDENTITY.REASON_REQUIRED` |
@@ -367,7 +378,7 @@ All validation failures return 400 Problem Details with `code = COMMON.VALIDATIO
 
 Base path `/api/v1`. Anonymous endpoints are marked "Anonymous". "Authenticated" means any authenticated organization user without a specific permission.
 
-Not built in the first release: `/auth/signup*` and `/platform/auth/*` (D-01), `/auth/login/mfa`, `/auth/mfa/*` and `/users/{userId}/mfa` (D-10), and `POST /roles`, `POST /roles/{roleId}/clone` (US-01-09, V1). `PUT` and `DELETE /roles/{roleId}` exist and refuse every system role with 409. The optional `Idempotency-Key` of the user endpoints is not read: the unique e-mail prevents a second user.
+Not built in the first release: `/auth/signup*` and `/platform/auth/*` (D-01). The body of a role is `nameEn`, `nameAr`, `description`, `permissions` and `maxDiscountPercent`; a copy takes the last two from its source. `PUT` and `DELETE /roles/{roleId}` need `If-Match` and refuse every system role with 409. The optional `Idempotency-Key` of the user endpoints is not read: the unique e-mail prevents a second user.
 
 | Method | Path | Purpose | Permission | Idempotency |
 |---|---|---|---|---|
@@ -386,10 +397,11 @@ Not built in the first release: `/auth/signup*` and `/platform/auth/*` (D-01), `
 | POST | `/auth/invitations/accept` | Accept invitation and set password | Anonymous | Natural |
 | GET | `/auth/sessions` | List own sessions | Authenticated | n/a |
 | DELETE | `/auth/sessions/{sessionId}` | Revoke own session | Authenticated | Natural |
-| POST | `/auth/mfa/totp/enroll` | Start TOTP enrollment (P2) | Authenticated | No |
+| GET | `/auth/mfa` | State: `available`, `enabled`, `enabledAt`, `recoveryCodesLeft`, `requiredByPolicy` | Authenticated | No |
+| POST | `/auth/mfa/totp/enroll` | Start TOTP enrollment with `currentPassword`: `secret`, `otpauthUri` | Authenticated | No |
 | POST | `/auth/mfa/totp/confirm` | Confirm enrollment, get recovery codes (P2) | Authenticated | No |
-| DELETE | `/auth/mfa/totp` | Disable own TOTP (P2) | Authenticated | Natural |
-| POST | `/auth/mfa/recovery-codes` | Regenerate recovery codes (P2) | Authenticated | No |
+| DELETE | `/auth/mfa/totp` | Disable own TOTP with `currentPassword` and `code` in the body | Authenticated | Natural |
+| POST | `/auth/mfa/recovery-codes` | Regenerate recovery codes with `currentPassword` and `code` | Authenticated | No |
 | POST | `/branches/{branchId}/auth/override` | Manager override re-authentication | `sales.pos.sell` (caller) + override-eligible permission (overrider) | No |
 | GET | `/permissions` | Permission catalog | `identity.roles.read` | n/a |
 | GET | `/roles` | List roles | `identity.roles.read` | n/a |
@@ -435,7 +447,7 @@ POST /api/v1/auth/login
   "restriction": null, "mfaRequired": false }
 ```
 
-`GET /auth/me` returns `userId`, `organizationId`, `organizationName`, `email`, `fullName`, `status`, `mustChangePassword`, `mfaEnabled` (always `false` until D-10), `restriction`, `roles`, `permissions`, `allBranches` and `branches` (`id`, `code`, `name`, `timeZone`, `isDefault`; active branches only).
+`GET /auth/me` returns `userId`, `organizationId`, `organizationName`, `email`, `fullName`, `status`, `mustChangePassword`, `mfaEnabled`, `restriction`, `roles`, `permissions`, `allBranches` and `branches` (`id`, `code`, `name`, `timeZone`, `isDefault`; active branches only).
 
 Example — manager override:
 
@@ -471,7 +483,8 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 | 400 | `COMMON.VALIDATION_FAILED` (+ field codes of §9) | Invalid input |
 | 400 | `IDENTITY.TOKEN_INVALID_OR_EXPIRED` | Reset/invitation/verification token unknown, expired, consumed, revoked |
 | 400 | `IDENTITY.CURRENT_PASSWORD_INVALID` | Wrong current password on change |
-| 400 | `IDENTITY.MFA_CODE_INVALID` | Wrong/expired TOTP or recovery code (P2) |
+| 400 / 401 | `IDENTITY.MFA_CODE_INVALID` | Wrong or used TOTP or recovery code; 401 when the MFA token is over and the sign-in starts again |
+| 409 / 503 | `IDENTITY.MFA_NOT_ENABLED`, `IDENTITY.MFA_NOT_AVAILABLE` | No factor to change; the server has no key, or another one than the secret was encrypted with |
 | 401 | `IDENTITY.UNAUTHENTICATED` | Missing/invalid/expired access token |
 | 401 | `IDENTITY.INVALID_CREDENTIALS` | Login failure (generic) |
 | 401 | `IDENTITY.REFRESH_TOKEN_INVALID` | Refresh token unknown/expired/session revoked/user not Active |
@@ -591,7 +604,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, `errors`, and a 
 | OD-01-01 | Grace window for concurrent refresh with the same token (multi-tab race) | No server grace; frontend single-flight refresh with cross-tab lock |
 | OD-01-02 | Login identifier for staff without email (username or Egyptian mobile number) and email change flow | v1: email required; email change = deactivate + re-invite |
 | OD-01-03 | One person working for several organizations with the same email | v1: not supported (BR-01-001) |
-| OD-01-04 | Storage of per-role discount limit for BR-G-32 | **Resolved 2026-11-10:** organization setting `RoleDiscountLimits` (role code → max discount %) defined by SPEC-06 and stored in the SPEC-10 settings registry; no column on `Role`. |
+| OD-01-04 | Storage of per-role discount limit for BR-G-32 | **Resolved 2026-11-10:** organization setting `RoleDiscountLimits` (role code → max discount %) defined by SPEC-06 and stored in the SPEC-10 settings registry; no column on `Role`. **Amended 2026-12-28 (US-01-09):** custom roles have their own limit in `max_discount_percent`, default 0. |
 | OD-01-05 | Final override-eligible permission set; PIN-based quick override as alternative to password | `sales.discounts.override`, `sales.sales.void`, `sales.returns.approve`, `patients.allergy-alerts.acknowledge` (BR-07-011); password only |
 | OD-01-06 | NFR-G-07 anonymous endpoint list must be extended with `/auth/signup`, `/auth/signup/verify`, `/auth/login/mfa`, `/auth/invitations/validate\|accept`, `/platform/auth/login\|refresh` | **Resolved 2026-12-24:** NFR-G-07 amended with `/auth/logout` and `/auth/invitations/validate\|accept`; the others are added with their feature. |
 | OD-01-07 | Email-existence disclosure via 409 on invite/signup versus an enumeration-safe asynchronous flow | v1: 409 with rate limiting |

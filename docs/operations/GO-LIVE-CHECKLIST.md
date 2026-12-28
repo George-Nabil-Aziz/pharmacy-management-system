@@ -11,12 +11,13 @@
 | 1.1 | A computer for the server: Windows, 4 cores, 8 GB of memory when the malware scanner runs on it, a disk for the pharmacy and **another physical disk** for the backups | Owner | OPEN |
 | 1.2 | Uninterruptible power supply, automatic start after a power failure, a room that is locked | Owner | OPEN |
 | 1.3 | Disk encryption (BitLocker) for both disks, recovery keys kept outside the pharmacy | Technician | OPEN |
-| 1.4 | Fixed address in the pharmacy network and a name that every computer finds. Not reachable from the internet (risk R-26: no external penetration test, no second factor) | Technician | OPEN |
+| 1.4 | Fixed address in the pharmacy network and a name that every computer finds. Not reachable from the internet (risk R-26: no external penetration test) | Technician | OPEN |
 | 1.5 | PostgreSQL 17 or later installed; it listens only on the server itself | Technician | OPEN |
 | 1.6 | `install.ps1 -DryRun`, then `install.ps1`. Services, access rights, firewall, tasks and event log were only read and dry-run so far, never executed | Technician | OPEN |
 | 1.7 | Restart the server: everything starts by itself, `status.ps1` says "Everything is in order" | Technician | OPEN |
 | 1.8 | Web server Caddy: certificate of `caddy\pki\authorities\local\root.crt` installed on every computer; check MC-05. The Caddyfile was never run so far: also check that `logs\web.log` shows `/api/v1/patients?...` after a search for a patient, without the name | Technician | OPEN |
 | 1.9 | The definition file with the temporary password of the owner is deleted, and the owner has changed the password | Technician | OPEN |
+| 1.9a | The value of `Auth:MfaKey` is written down and kept outside the server (RUNBOOK, "Two-step sign-in: the key"). The owner decided whether two-step sign-in is required for owners and managers; **required before the system can be reached from outside** | Technician and owner | OPEN |
 | 1.10 | Windows updates and the restart they need are planned outside the opening hours | Technician | OPEN |
 
 ## 2. Backup and restore

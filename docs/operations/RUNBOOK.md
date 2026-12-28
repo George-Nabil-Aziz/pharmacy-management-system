@@ -18,7 +18,9 @@ cd C:\Pharmacy\scripts
 | Nobody can open the application | [Start](#start) |
 | "The change was not saved because it could not be recorded in the audit log" | [Audit log cannot be written](#audit-log-cannot-be-written) |
 | Pictures of prescriptions stay "Being checked" | [Malware scanner is down](#malware-scanner-is-down) |
-| The owner cannot sign in | [Forgotten owner password](#forgotten-owner-password) |
+| The owner cannot sign in, or lost the telephone of two-step sign-in | [Forgotten owner password](#forgotten-owner-password) |
+| "The audit log failed its check" | [Audit log failed its check](#audit-log-failed-its-check) |
+| "Two-step sign-in does not work on this server at the moment" | [Lost key of two-step sign-in](#lost-key-of-two-step-sign-in) |
 | `status.ps1` shows a problem | [Daily check](#daily-check) |
 | Data is lost or damaged | [Restore](#restore) |
 
@@ -42,6 +44,7 @@ cd C:\Pharmacy\scripts
 | … e-mail(s) have waited for more than an hour | Check the internet connection and the mail settings |
 | … error(s) in the log | Look again after an hour. More errors: ask for help, with the file and line named in the message |
 | The audit log cannot be written | [Audit log cannot be written](#audit-log-cannot-be-written) |
+| The audit log failed its last check | [Audit log failed its check](#audit-log-failed-its-check) |
 
 ## Start
 
@@ -156,7 +159,8 @@ You need the backup disk, the last release package with its `.sha256` file, `cad
 2. Restore the newest backup with `-GoLive` as above.
 3. Everybody signs in again. Enter the mail settings again in `C:\Pharmacy\config\appsettings.Production.json`: settings are not part of a backup, because they hold passwords.
    When the pharmacy collects national IDs, also put the old `Encryption:NationalIdKey` into this file and restart the service (next section). Without it the numbers cannot be read any more.
-4. Install the certificate of the web server on every computer again.
+4. Put the old value of `Auth:MfaKey` back into the same file before anybody signs in, and restart `PharmacyApi`. Without it: [Lost key of two-step sign-in](#lost-key-of-two-step-sign-in).
+5. Install the certificate of the web server on every computer again.
 
 Until this was done once on a second computer, count it as not proved ([RESTORE-PROOF.md](RESTORE-PROOF.md)).
 
@@ -194,6 +198,17 @@ Users see "The change was not saved because it could not be recorded in the audi
 
 Never delete audit entries or remove the protection of the table to "make it work".
 
+## Audit log failed its check
+
+The program seals every entry of the audit log together with the one before it, and checks the seals every night. A failed check means that somebody changed the table outside the program, or that a restore or a disk damaged it. The owner sees the same under "Audit log", "Check of the audit log".
+
+1. Reason `UnsealedBacklog`: nobody changed anything; the job that seals does not run. `Restart-Service PharmacyApi`, wait two minutes, and let the owner press "Check now".
+2. Any other reason: **change nothing.** Write down the time, the reason and the number of the entry. Make a backup now (`.\backup.ps1`) and keep it together with the newest backup from before the failure; do not let them be deleted (copy both folders to another place).
+3. Tell the owner who has administrator rights on the server and on PostgreSQL. Ask for help: the entry can be compared with the older backup.
+4. The check fails again every night, because a changed entry cannot be repaired. New entries are sealed and protected all the same.
+
+Every good check writes a line "The audit log of … is unchanged up to entry … with hash …" into `C:\Pharmacy\logs\api-….log`. These lines prove what the log looked like, also against somebody who can change the whole database. Copy the newest one to another place from time to time, or let the owner write down the seal from the page.
+
 ## Malware scanner is down
 
 Only when a scanner is set up. New pictures of prescriptions stay "Being checked" and cannot be opened. After 10 minutes they become "Check failed". Prescriptions with controlled medicines cannot be verified meanwhile. Everything else works.
@@ -217,6 +232,26 @@ First choice: "Forgot password" on the sign-in page, when e-mail is set up. Anot
 ```
 
 3. The temporary password is shown once. Hand it over in person; do not send it and do not write it into a file.
-4. The owner signs in and must choose a new password. All other sessions of the owner have ended.
+4. The owner signs in and must choose a new password. All other sessions of the owner have ended, and two-step sign-in is off for this owner. Turn it on again under "My account".
 
 The audit log records the reset as an action of the system, by the operator. "There is no active owner with this e-mail address": check the spelling. A deactivated owner is not changed.
+
+## Two-step sign-in: the key
+
+`C:\Pharmacy\config\appsettings.Production.json` holds `Auth:MfaKey`. It encrypts what the telephones of the users share with the server. It is not part of a backup. Copy its value once, on paper or into a password safe, away from the server.
+
+A server that was installed before 28 December 2026 has no key; the log says "Two-step sign-in is OFF" at every start. Add one, once:
+
+```powershell
+.\add-mfa-key.ps1
+```
+
+The application restarts for a moment. The script never replaces an existing key.
+
+### Lost key of two-step sign-in
+
+After a restore on another server, or when somebody changed the setting, everybody with two-step sign-in is refused with "Two-step sign-in does not work on this server at the moment". Nobody is let in with the password alone; that is intended.
+
+1. Do you have the old key? Put it into `Auth:MfaKey` in `C:\Pharmacy\config\appsettings.Production.json` and in the same file in the folder of the running version below `C:\Pharmacy\releases`, then `Restart-Service PharmacyApi`. Everything works again.
+2. No old key: be sure that there is a new one (`.\add-mfa-key.ps1`), then let the owner in with `.\reset-owner-password.ps1` ([Forgotten owner password](#forgotten-owner-password)).
+3. The owner opens "Users", then every user with "Two-step sign-in: Yes", and presses "Remove two-step sign-in". Each of them signs in with the password and turns it on again.

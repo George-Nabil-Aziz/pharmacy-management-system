@@ -11,6 +11,9 @@ namespace Pharmacy.Modules.Identity.Infrastructure.Endpoints;
 
 public sealed record LoginRequest(string? Email, string? Password);
 
+/// <param name="Code">Of the authenticator, or a recovery code.</param>
+public sealed record LoginMfaRequest(string? MfaToken, string? Code);
+
 /// <summary>/api/v1/auth endpoints (SPEC-01 §10, ADR-005). The refresh token travels only in an HttpOnly cookie.</summary>
 public static class AuthEndpoints
 {
@@ -45,9 +48,26 @@ public static class AuthEndpoints
                 return ProblemDetailsMapping.ToHttpResult(result.Error!, http);
             }
 
-            var login = result.Value!;
-            SetRefreshCookie(http, login.RefreshToken);
-            return Results.Ok(new { accessToken = login.AccessToken, expiresIn = login.ExpiresInSeconds, sessionId = login.SessionId, restriction = login.MustChangePassword ? "PasswordChangeRequired" : null, mfaRequired = false });
+            // With a second factor there is no session, no token and no cookie before the second step.
+            return result.Value!.Session is { } session
+                ? SignedIn(http, session)
+                : Results.Ok(new { mfaRequired = true, mfaToken = result.Value.MfaToken, expiresIn = (int)AuthService.MfaTokenLifetime.TotalSeconds });
+        }).AllowAnonymous();
+
+        auth.MapPost("/login/mfa", async (LoginMfaRequest request, HttpContext http, AuthService authService, AttemptLimiter limiter, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Code))
+            {
+                return http.Problem(Errors.Validation(("code", "COMMON.REQUIRED")));
+            }
+
+            if (limiter.LoginCode(http.ClientIp()) is { } wait)
+            {
+                return http.RateLimited(wait);
+            }
+
+            var result = await authService.CompleteMfaAsync(request.MfaToken ?? "", request.Code, http.ClientIp(), http.Request.Headers.UserAgent.ToString(), http.TraceIdentifier, ct);
+            return result.IsSuccess ? SignedIn(http, result.Value!) : http.Problem(result.Error!);
         }).AllowAnonymous();
 
         auth.MapPost("/refresh", async (HttpContext http, AuthService authService, AttemptLimiter limiter, RequestOrigins origins, CancellationToken ct) =>
@@ -118,16 +138,17 @@ public static class AuthEndpoints
                 fullName = profile.FullName,
                 status = profile.Status,
                 mustChangePassword = profile.MustChangePassword,
-                mfaEnabled = false, // D-10
-                restriction = profile.MustChangePassword ? "PasswordChangeRequired" : null,
+                mfaEnabled = actor.MfaEnabled,
+                restriction = profile.MustChangePassword ? "PasswordChangeRequired" : actor.MfaEnrollmentRequired ? "MfaEnrollmentRequired" : null,
                 roles = actor.Roles.Order(StringComparer.Ordinal),
                 permissions = actor.Permissions.Order(StringComparer.Ordinal),
                 allBranches = actor.AllBranches,
                 branches = actor.Branches,
             });
-        }).RequireSignedIn(allowedWhilePasswordChangeIsRequired: true);
+        }).RequireSignedIn(allowedWhilePasswordChangeIsRequired: true, allowedWhileMfaEnrollmentIsRequired: true);
 
         app.MapPasswordEndpoints();
+        app.MapMfaEndpoints();
         app.MapRoleEndpoints();
         app.MapUserEndpoints();
         app.MapInvitationEndpoints();
@@ -135,6 +156,12 @@ public static class AuthEndpoints
         app.MapOverrideEndpoints();
 
         return app;
+    }
+
+    private static IResult SignedIn(HttpContext http, LoginResult login)
+    {
+        SetRefreshCookie(http, login.RefreshToken);
+        return Results.Ok(new { accessToken = login.AccessToken, expiresIn = login.ExpiresInSeconds, sessionId = login.SessionId, restriction = login.MustChangePassword ? "PasswordChangeRequired" : null, mfaRequired = false });
     }
 
     private static void SetRefreshCookie(HttpContext http, string token)

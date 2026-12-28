@@ -5,6 +5,7 @@ using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Inventory.Domain;
+using Pharmacy.Modules.Inventory.Infrastructure.Batches;
 using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
 
 namespace Pharmacy.Modules.Inventory.Infrastructure.Documents;
@@ -41,6 +42,7 @@ public sealed class OpeningBalanceImport(Db db, StockDocuments documents, StockC
         for (var row = 0; row < file.Rows.Count; row++)
         {
             lines.Add(ReadLine(file, row, context, ids.TryGetValue(file.Text(row, Medicine), out var id) ? medicines[id] : null));
+            file.AddIf(lines[row].SellingPriceOverride is not null && !actor.Can(BatchCorrection.PricePermission), row, "sellingPriceOverride", InventoryErrors.PriceNotPermitted.Code);
         }
 
         // Only complete rows can be compared with each other and with the batches in stock.

@@ -42,7 +42,7 @@ public sealed class DocumentWorkflow(Db db, StockContexts contexts, ISettingsRea
             var value = Approval.ValueOf(lines.SelectMany(l => Enumerable.Repeat((l.Quantity, l.UnitCost!.Value), l.Direction == Direction.Reclassify ? 2 : 1))); // out of one batch and into another
             var pending = Approval.IsRequired(value, threshold, medicines.Values.Any(m => m.IsControlled))
                 || lines.Any(l => l.BatchId is null && Approval.IsDoubtfulCost(l.UnitCost!.Value, medicines[l.MedicineId].LastPurchaseCost))
-                || await MakesExpiredStockSellableAsync(s, context, lines);
+                || await MakesBlockedStockSellableAsync(s, context, lines);
             if ((pending ? await CheckOnlyAsync(s, context, document!, lines) : await posting.PostAsync(s, context, document!, lines)) is { } error)
             {
                 return Result<StockDocumentView>.Failure(error);
@@ -115,16 +115,17 @@ public sealed class DocumentWorkflow(Db db, StockContexts contexts, ISettingsRea
     }
 
     /// <summary>
-    /// Whether a medicine leaves an expired batch and enters one that has not expired: with a reclassification, or with a decrease
-    /// and an increase, which has the same effect (BR-04-035).
+    /// Whether a medicine leaves an expired or quarantined batch and enters one that is neither: with a reclassification, or with a
+    /// decrease and an increase, which has the same effect (BR-04-035). Out of quarantine, the posting refuses a reclassification.
     /// </summary>
-    private static async Task<bool> MakesExpiredStockSellableAsync(DbSession s, StockContext context, IReadOnlyList<DocumentLine> lines)
+    private static async Task<bool> MakesBlockedStockSellableAsync(DbSession s, StockContext context, IReadOnlyList<DocumentLine> lines)
     {
         // The lines of a reclassification show the date of the batch that gets the stock.
-        var expired = (await s.QueryAsync("SELECT id FROM inventory.batches WHERE organization_id = @o AND id = ANY(@ids) AND expiry_date <= @today", r => r.GetGuid(0),
+        var blocked = (await s.QueryAsync("SELECT id FROM inventory.batches WHERE organization_id = @o AND id = ANY(@ids) AND (expiry_date <= @today OR quarantined_at IS NOT NULL)", r => r.GetGuid(0),
             ("o", context.OrganizationId), ("ids", lines.Select(l => l.BatchId).OfType<Guid>().ToArray()), ("today", context.BusinessDate))).ToHashSet();
-        var leaving = lines.Where(l => l.Direction != Direction.Increase && expired.Contains(l.BatchId!.Value)).Select(l => l.MedicineId).ToHashSet();
-        return lines.Any(l => l.Direction != Direction.Decrease && l.ExpiryDate > context.BusinessDate && leaving.Contains(l.MedicineId));
+        var leaving = lines.Where(l => l.Direction != Direction.Increase && blocked.Contains(l.BatchId!.Value)).Select(l => l.MedicineId).ToHashSet();
+        return lines.Any(l => l.Direction != Direction.Decrease && l.ExpiryDate > context.BusinessDate && leaving.Contains(l.MedicineId)
+            && !(l.Direction == Direction.Increase && l.BatchId is { } id && blocked.Contains(id)));
     }
 
     private static Error? CheckDecision(Actor actor, StockDocumentView? document)

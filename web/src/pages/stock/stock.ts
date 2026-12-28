@@ -2,8 +2,8 @@ import { useCan } from '../../auth/session';
 import { useEntityPath } from '../../lib/useEntityPath';
 import type { TradeNames } from '../../lib/useMedicineNames';
 
-export const MOVEMENT_TYPES = ['Receipt', 'ReceiptReversal', 'Sale', 'SaleVoid', 'SalesReturn', 'AdjustmentIncrease', 'AdjustmentDecrease', 'WriteOffDamaged', 'WriteOffExpired', 'OpeningBalance', 'SupplierReturn'] as const;
-export const DOCUMENT_TYPES = ['GoodsReceipt', 'Sale', 'SalesReturn', 'StockAdjustment', 'WriteOff', 'OpeningBalance', 'SupplierReturn'] as const;
+export const MOVEMENT_TYPES = ['Receipt', 'ReceiptReversal', 'Sale', 'SaleVoid', 'SalesReturn', 'AdjustmentIncrease', 'AdjustmentDecrease', 'WriteOffDamaged', 'WriteOffExpired', 'OpeningBalance', 'SupplierReturn', 'StocktakeVariance'] as const;
+export const DOCUMENT_TYPES = ['GoodsReceipt', 'Sale', 'SalesReturn', 'StockAdjustment', 'WriteOff', 'OpeningBalance', 'SupplierReturn', 'Stocktake'] as const;
 export const BATCH_STATUSES = ['Active', 'Depleted', 'Expired', 'Quarantined'] as const;
 export const CHECKS = ['ON_HAND_SUM', 'BALANCE_AFTER', 'SEQUENCE_GAP', 'RESERVED_SUM', 'STATUS_DERIVATION'] as const;
 
@@ -64,6 +64,9 @@ export interface Batch {
   sellable: number;
   ineligibleReason: 'Quarantined' | 'Expired' | 'DoNotSellWindow' | null;
   quarantineReason: string | null;
+  quarantinedAt: string | null;
+  quarantinedBy: string | null;
+  recallReference: string | null;
   createdAt: string;
   /** These two are missing for those who may not see costs. */
   unitCost?: number;
@@ -72,6 +75,13 @@ export interface Batch {
   movements?: Movement[];
   /** Which documents hold the reserved stock; only in the answer for one batch. */
   reservations?: { documentType: (typeof DOCUMENT_TYPES)[number]; documentId: string; quantity: number }[];
+}
+
+/** What a recall blocked, in all branches. */
+export interface Recall {
+  medicineId: string;
+  batchNumber: string;
+  batches: { branchId: string; branchName: string; batchId: string; expiryDate: string; onHand: number; reserved: number; wasQuarantined: boolean }[];
 }
 
 export interface ReorderSetting {

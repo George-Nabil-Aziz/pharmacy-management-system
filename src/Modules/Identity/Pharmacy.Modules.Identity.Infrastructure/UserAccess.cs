@@ -11,12 +11,22 @@ namespace Pharmacy.Modules.Identity.Infrastructure;
 
 public readonly record struct BranchAssignment(Guid BranchId, bool IsDefault);
 
-public sealed record UserRole(Guid Id, string? SystemCode, string NameEn, string NameAr);
+public sealed record UserRole(Guid Id, string? SystemCode, string NameEn, string NameAr)
+{
+    [JsonIgnore]
+    public IReadOnlySet<string> Permissions { get; init; } = new HashSet<string>();
+
+    /// <summary>Of a custom role.</summary>
+    [JsonIgnore]
+    public decimal MaxDiscountPercent { get; init; }
+}
 
 /// <summary>A user as administrators see them.</summary>
 public sealed record UserDetails(Guid Id, string Email, string FullName, string? PhoneNumber, string PreferredLanguage, string Status, DateTime? LockedUntil,
     bool MustChangePassword, bool AllBranches, IReadOnlyList<UserRole> Roles, IReadOnlyList<BranchAssignment> Branches, DateTime CreatedAt)
 {
+    public bool MfaEnabled { get; init; }
+
     [JsonIgnore]
     public string ETag { get; init; } = "";
 
@@ -52,7 +62,8 @@ internal static class UserAccess
                u.all_branches, u.created_at, {ETag} AS etag,
                ARRAY(SELECT ur.role_id FROM identity.user_roles ur WHERE ur.user_id = u.id) AS role_ids,
                ARRAY(SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id ORDER BY b.is_default DESC, b.branch_id) AS branch_ids,
-               (SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id AND b.is_default) AS default_branch
+               (SELECT b.branch_id FROM identity.user_branches b WHERE b.user_id = u.id AND b.is_default) AS default_branch,
+               EXISTS (SELECT 1 FROM identity.user_mfa_factors f WHERE f.user_id = u.id AND f.confirmed_at IS NOT NULL) AS mfa_enabled
         FROM identity.users u
         """;
 
@@ -62,10 +73,11 @@ internal static class UserAccess
         var defaultBranch = r.Get<Guid?>("default_branch");
         return new UserDetails(r.Get<Guid>("id"), r.Get<string>("email")!, r.Get<string>("full_name")!, r.Get<string>("phone_number"), r.Get<string>("preferred_language")!,
             r.Get<string>("status")!, r.Get<DateTime?>("locked_until"), r.Get<bool>("must_change_password"), r.Get<bool>("all_branches"),
-            [.. roles.Where(x => roleIds.Contains(x.Id)).Select(x => new UserRole(x.Id, x.SystemCode, x.NameEn, x.NameAr))],
+            [.. roles.Where(x => roleIds.Contains(x.Id)).Select(x => new UserRole(x.Id, x.SystemCode, x.NameEn, x.NameAr) { Permissions = x.Permissions, MaxDiscountPercent = x.MaxDiscountPercent })],
             [.. r.Get<Guid[]>("branch_ids")!.Select(b => new BranchAssignment(b, b == defaultBranch))], r.Get<DateTime>("created_at"))
         {
             ETag = r.ETag(),
+            MfaEnabled = r.Get<bool>("mfa_enabled"),
         };
     }
 
@@ -113,9 +125,24 @@ internal static class UserAccess
         return inScope ? Result<UserDetails>.Success(user) : Result<UserDetails>.Failure(OutsideScope);
     }
 
-    /// <summary>Which roles an actor may give is in <see cref="SystemRoles.CanGrant"/>; only an Owner gives all branches.</summary>
-    public static Error? CheckGrant(Actor actor, IEnumerable<RoleRow> roles, bool allBranches)
-        => (allBranches && !actor.IsOwner) || roles.Any(r => !SystemRoles.CanGrant(actor.Roles, actor.Permissions, r.SystemCode, r.Permissions)) ? Escalation : null;
+    /// <summary>Which roles an actor may give is in <see cref="CanGive"/>; only an Owner gives all branches.</summary>
+    public static Error? CheckGrant(Actor actor, IEnumerable<RoleRow> roles, bool allBranches, DiscountCeiling discounts)
+        => (allBranches && !actor.IsOwner) || roles.Any(r => !CanGive(actor, r.SystemCode, r.Permissions, r.MaxDiscountPercent, discounts)) ? Escalation : null;
+
+    /// <summary>
+    /// For what would let the actor sign in as this user: only when they could give the user's roles themselves. Otherwise a custom role
+    /// that may reset passwords would be as strong as the strongest account (BR-01-009).
+    /// </summary>
+    public static Error? CheckTakeover(Actor actor, UserDetails user, DiscountCeiling discounts)
+        => user.Roles.All(r => CanGive(actor, r.SystemCode, r.Permissions, r.MaxDiscountPercent, discounts)) ? null : Escalation;
+
+    /// <summary>
+    /// The permissions (<see cref="SystemRoles.CanGrant"/>) and the discount limit: otherwise a copy of the manager role without discounts
+    /// could make a real manager. Managers appoint every system role but the owner, whatever limits the settings give to them.
+    /// </summary>
+    private static bool CanGive(Actor actor, string? systemCode, IReadOnlySet<string> permissions, decimal customLimit, DiscountCeiling discounts)
+        => SystemRoles.CanGrant(actor.Roles, actor.Permissions, systemCode, permissions)
+           && (discounts.LimitOf(systemCode, customLimit) <= discounts.Own || (systemCode is not null && actor.Roles.Contains(SystemRoles.Manager)));
 
     /// <summary>Checks a set of assignments: known, active and in the actor's scope, with exactly one default (VR-01-014).</summary>
     public static Error? CheckBranches(Actor actor, IReadOnlyList<BranchInfo> all, IReadOnlyList<BranchAssignment> branches, bool required)

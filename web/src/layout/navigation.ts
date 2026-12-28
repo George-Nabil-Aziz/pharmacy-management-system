@@ -35,6 +35,7 @@ export const NAVIGATION: NavigationItem[] = [
   { path: '/b/:branchId/stock/reorder-settings', label: 'reorderLevels', permission: 'inventory.reorder-settings.manage', group: 'stock' },
   { path: '/b/:branchId/inventory/adjustments', label: 'stockAdjustments', permission: 'inventory.movements.read', group: 'stock' },
   { path: '/b/:branchId/inventory/write-offs', label: 'writeOffs', permission: 'inventory.write-offs.create', group: 'stock' },
+  { path: '/b/:branchId/inventory/stocktakes', label: 'stocktakes', permission: 'inventory.stocktakes.manage', group: 'stock' },
   { path: '/b/:branchId/inventory/opening-balances', label: 'openingBalances', permission: 'inventory.opening-balances.manage', group: 'stock' },
   { path: '/stock/reconciliation', label: 'reconciliation', permission: 'inventory.reconciliation.read', group: 'stock' },
   { path: '/b/:branchId/reports/sales', label: 'dailySales', permission: 'reports.sales.read', group: 'reports' },

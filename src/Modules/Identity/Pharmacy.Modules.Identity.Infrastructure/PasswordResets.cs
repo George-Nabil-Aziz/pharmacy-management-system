@@ -4,12 +4,13 @@ using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Identity.Domain;
+using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Identity.Infrastructure;
 
 /// <summary>Forgotten passwords (US-01-06) and resets by an administrator (US-01-12).</summary>
 /// <param name="publicUrl">Address of the web application, for the links in e-mails.</param>
-public sealed class PasswordResets(Db db, TimeProvider clock, string publicUrl)
+public sealed class PasswordResets(Db db, ISettingsReader settings, TimeProvider clock, string publicUrl)
 {
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromMinutes(30);
 
@@ -64,21 +65,27 @@ public sealed class PasswordResets(Db db, TimeProvider clock, string publicUrl)
     /// Resets the password of another user. Mode <c>email</c> sends a link and returns no value; mode
     /// <c>temporaryPassword</c> returns a password to hand over. Both end every session of the user.
     /// </summary>
-    public Task<Result<string?>> ResetByAdministratorAsync(Actor actor, Guid userId, string? mode, CancellationToken cancellationToken)
+    public async Task<Result<string?>> ResetByAdministratorAsync(Actor actor, Guid userId, string? mode, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
         if (mode is not ("email" or "temporaryPassword"))
         {
-            return Task.FromResult(Result<string?>.Failure(Errors.Validation(("mode", "IDENTITY.RESET_MODE_INVALID"))));
+            return Result<string?>.Failure(Errors.Validation(("mode", "IDENTITY.RESET_MODE_INVALID")));
         }
 
-        return db.TransactAsync(async s =>
+        var discounts = await settings.DiscountCeilingAsync(actor, cancellationToken);
+        return await db.TransactAsync(async s =>
         {
             var now = clock.GetUtcNow().UtcDateTime;
             var found = await UserAccess.LockManagedAsync(s, actor, userId, now, clearLoginLock: mode == "temporaryPassword");
             if (!found.IsSuccess || found.Value!.Status is not ("Active" or "Locked"))
             {
                 return Result<string?>.Failure(found.Error ?? UserAccess.InvalidTransition);
+            }
+
+            if (mode == "temporaryPassword" && UserAccess.CheckTakeover(actor, found.Value, discounts) is { } refused)
+            {
+                return Result<string?>.Failure(refused);
             }
 
             var account = (await Credentials.FindForUpdateAsync(s, found.Value.Email))!;
@@ -102,7 +109,7 @@ public sealed class PasswordResets(Db db, TimeProvider clock, string publicUrl)
     }
 
     /// <summary>
-    /// The way back in when the only Owner forgot the password and no e-mail can be sent: a command on the server, not an endpoint
+    /// The way back in when the only Owner forgot the password or lost the authenticator, and no e-mail can be sent: a command on the server, not an endpoint
     /// (`reset-owner-password`). It only works for an Owner; everybody else is helped by the Owner. Returns the temporary password.
     /// </summary>
     public Task<Result<string>> ResetOwnerByOperatorAsync(string email, CancellationToken cancellationToken)
@@ -122,10 +129,18 @@ public sealed class PasswordResets(Db db, TimeProvider clock, string publicUrl)
             await UserTokens.InvalidateAsync(s, account.Id, UserTokens.PasswordReset, now);
             await Credentials.SetLockedUntilAsync(s, account.Id, null, now);
             await Sessions.RevokeAllAsync(s, account.Id, "PasswordReset", now);
+            var mfaRemoved = await SecondFactor.RemoveAsync(s, account.Id); // the telephone may be lost, or the key of the server
 
             // Nobody is signed in here, so the entry belongs to the system.
             await AuditWriter.WriteAsync(s.Connection, s.Transaction!, new AuditEntry(account.OrganizationId, null, null, "IDENTITY.PASSWORD_RESET_COMPLETED", "User", account.Id,
                 null, """{"by":"operator","mode":"temporaryPassword"}""", Guid.NewGuid().ToString("N")), s.Ct);
+            if (mfaRemoved)
+            {
+                await AuditWriter.WriteAsync(s.Connection, s.Transaction!, new AuditEntry(account.OrganizationId, null, null, "IDENTITY.MFA_RESET", "User", account.Id,
+                    null, """{"by":"operator"}""", Guid.NewGuid().ToString("N")), s.Ct);
+                await IdentityEmails.QueueMfaRemovedAsync(s, account, now);
+            }
+
             await IdentityEmails.QueuePasswordChangedAsync(s, account, now);
             return Result<string>.Success(password);
         }, cancellationToken);

@@ -21,6 +21,9 @@ export interface AuditDetail {
   changes: Record<string, { before: unknown; after: unknown }>;
   ipAddress: string | null;
   userAgent: string | null;
+  /** Unsealed for some seconds, then Sealed, and Verified after the next good check of the chain. */
+  sealStatus: 'Unsealed' | 'Sealed' | 'Verified';
+  chainSequence: number | null;
 }
 
 /** Translated names of events, records and fields. What has no translation yet is shown as the server calls it. */

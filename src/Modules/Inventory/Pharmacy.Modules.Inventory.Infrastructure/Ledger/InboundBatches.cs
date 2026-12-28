@@ -28,6 +28,11 @@ internal static class InboundBatches
         }
 
         var created = wanted.Where(k => !batches.ContainsKey(k)).ToList();
+        if (await CheckQuarantineAsync(s, context, created) is { } blocked)
+        {
+            return Result<IReadOnlyDictionary<BatchKey, Guid>>.Failure(blocked);
+        }
+
         if (created.Count > 0)
         {
             var ids = created.Select(_ => Guid.CreateVersion7()).ToArray();
@@ -47,6 +52,20 @@ internal static class InboundBatches
         }
 
         return Result<IReadOnlyDictionary<BatchKey, Guid>>.Success(batches);
+    }
+
+    /// <summary>
+    /// Refuses numbers of which the branch has a batch in quarantine, whatever its cost and supplier: a new batch with the same
+    /// printed number would be the same goods, and sellable (BR-05-009).
+    /// </summary>
+    public static async Task<Error?> CheckQuarantineAsync(DbSession s, StockContext context, IReadOnlyCollection<BatchKey> keys)
+    {
+        var blocked = keys.Count == 0 ? [] : await s.QueryAsync("""
+            SELECT DISTINCT b.medicine_id, b.batch_number FROM inventory.batches b JOIN unnest(@medicines, @numbers) AS n (medicine, number) ON b.medicine_id = n.medicine AND b.batch_number = n.number
+            WHERE b.organization_id = @o AND b.branch_id = @b AND b.quarantined_at IS NOT NULL
+            """, r => (object)new { medicineId = r.GetGuid(0), batchNumber = r.GetString(1) }, ("o", context.OrganizationId), ("b", context.BranchId),
+            ("medicines", keys.Select(k => k.MedicineId).ToArray()), ("numbers", keys.Select(k => k.BatchNumber).ToArray()));
+        return blocked.Count == 0 ? null : InventoryErrors.BatchQuarantined(blocked);
     }
 
     /// <summary>The keys of batches in stock that are sold at another price than the wanted one. Their price is changed there (US-04-14).</summary>

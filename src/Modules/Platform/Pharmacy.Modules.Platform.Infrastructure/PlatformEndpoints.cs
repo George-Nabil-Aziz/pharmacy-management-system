@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Pharmacy.BuildingBlocks.Infrastructure.Exports;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.Modules.Platform.Domain;
@@ -28,6 +29,32 @@ internal static class PlatformEndpoints
         }).RequirePermission("audit.logs.read");
         api.MapGet("/audit/logs/{id}", async (Guid id, HttpContext http, AuditSearch search)
             => http.Reply(await search.GetAsync(http.Actor(), id, http.RequestAborted))).RequirePermission("audit.logs.read");
+
+        api.MapPost("/audit/exports", async (AuditExportRequest request, HttpContext http, AuditExport export, FileExports files) =>
+        {
+            var result = await export.RequestAsync(http.Actor(), files, request, http.RequestAborted);
+            return result.IsSuccess ? Results.Accepted($"/api/v1/exports/{result.Value!.Id}", result.Value) : http.Problem(result.Error!);
+        }).RequirePermission("audit.logs.export");
+        api.MapGet("/audit/activity", async ([AsParameters] ActivityFilter filter, HttpContext http, ActivitySearch search) =>
+        {
+            var result = await search.SearchAsync(http.Actor(), filter, http.RequestAborted);
+            return result.IsSuccess ? result.Value!.ToResult() : http.Problem(result.Error!);
+        }).RequirePermission("audit.logs.read");
+
+        api.MapGet("/audit/chain", async (HttpContext http, AuditVerification verification)
+            => Results.Ok(await verification.StateAsync(http.Actor(), http.RequestAborted))).RequirePermission("audit.chain.verify");
+        api.MapGet("/audit/chain/verifications", async (int? page, int? pageSize, HttpContext http, AuditVerification verification) =>
+        {
+            var result = await verification.ListAsync(http.Actor(), page, pageSize, http.RequestAborted);
+            return result.IsSuccess ? result.Value!.ToResult() : http.Problem(result.Error!);
+        }).RequirePermission("audit.chain.verify");
+        api.MapGet("/audit/chain/verifications/{id:guid}", async (Guid id, HttpContext http, AuditVerification verification)
+            => http.Reply(await verification.GetAsync(http.Actor(), id, http.RequestAborted))).RequirePermission("audit.chain.verify");
+        api.MapPost("/audit/chain/verifications", async (VerificationRequest? request, HttpContext http, AuditVerification verification) =>
+        {
+            var result = await verification.RequestAsync(http.Actor(), request?.Full ?? false, http.RequestAborted);
+            return result.IsSuccess ? Results.Accepted($"/api/v1/audit/chain/verifications/{result.Value!.Id}", result.Value) : http.Problem(result.Error!);
+        }).RequirePermission("audit.chain.verify");
 
         // Readable while a password change is required, so that page also has the right language.
         api.MapGet("/me/preferences", async (HttpContext http, UserPreferences preferences)

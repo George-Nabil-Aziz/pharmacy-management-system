@@ -24,6 +24,9 @@ public static partial class UserFields
 
     public static bool IsFullName(string? name) => name is not null && NamePattern().IsMatch(name) && name.Any(char.IsLetter);
 
+    /// <summary>2 to 60 characters without control characters (VR-01-011).</summary>
+    public static bool IsRoleName(string? name) => name?.Trim() is { Length: >= 2 and <= 60 } text && !text.Any(char.IsControl);
+
     public static bool IsLanguage(string? language) => language is "ar" or "en";
 
     /// <summary>E.164 form of an international number or an Egyptian mobile number; null when it is neither.</summary>

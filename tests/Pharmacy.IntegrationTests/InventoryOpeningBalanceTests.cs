@@ -63,6 +63,24 @@ public sealed class InventoryOpeningBalanceTests(TestPharmacy pharmacy, Xunit.Ab
         (await Pharmacy.Owner.GetAsync($"{Path}?status=Posted&pageSize=100"))["items"].EnumerateArray().Select(d => d.GetProperty("id").GetGuid()).Should().Contain(draft.Id);
     }
 
+    [Fact] // BR-04-036 as for found stock: a custom role can have the opening balances without the prices (US-01-09)
+    public async Task A_selling_price_needs_the_permission_for_prices()
+    {
+        var keeper = await Pharmacy.CustomUserAsync("inventory.opening-balances.manage", "catalog.costs.read");
+        var medicine = (await Pharmacy.MedicineAsync()).Id;
+        var code = await CodeAsync(medicine);
+
+        var refused = await keeper.PostAsync(Path, new { lines = new[] { Line(medicine), Line(medicine, "A2", price: 90) } });
+        (refused.Status, refused.Code).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
+        refused["errors"].EnumerateObject().Select(e => e.Name).Should().Equal("lines[1].sellingPriceOverride");
+        (await ImportAsync($"medicineCode;batchNumber;expiry;unitCost;quantity;sellingPriceOverride\r\n{code};A2;03/2031;4;5;90\r\n", keeper)).Status.Should().Be(422);
+        (await ImportAsync($"medicineCode;batchNumber;expiry;unitCost;quantity;sellingPriceOverride\r\n{code};A2;03/2031;4;5;\r\n", keeper)).Status.Should().Be(201);
+
+        // A price that somebody else entered stays when the draft is saved again.
+        var draft = await DraftAsync(Line(medicine, "A3", price: 90));
+        (await keeper.PutAsync($"{Path}/{draft.Id}", new { lines = new[] { Line(medicine, "A3", units: 7, price: 90) } }, draft.ETag)).Status.Should().Be(200);
+    }
+
     [Fact] // US-04-09-AC3, TS-04-062, E-15, E-16
     public async Task Expired_stock_is_accepted_and_lines_of_one_batch_are_merged()
     {

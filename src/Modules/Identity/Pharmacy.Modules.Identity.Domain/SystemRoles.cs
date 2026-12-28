@@ -56,7 +56,7 @@ public static class SystemRoles
         [
             "catalog.medicines.read", "catalog.medicines.create", "catalog.medicines.update", "catalog.medicines.classify",
             "catalog.reference-data.manage",
-            "inventory.stock.read", "inventory.batches.read", "inventory.batches.override-fefo", "inventory.movements.read",
+            "inventory.stock.read", "inventory.batches.read", "inventory.batches.override-fefo", "inventory.batches.quarantine", "inventory.movements.read",
             "sales.pos.sell", "sales.sales.read", "sales.discounts.apply", "sales.returns.create", "sales.returns.inspect",
             "sales.cash-sessions.open-close",
             "patients.profiles.read", "patients.profiles.manage", "patients.medical.read", "patients.medical.manage",

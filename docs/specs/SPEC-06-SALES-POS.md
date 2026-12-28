@@ -209,7 +209,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | BR-06-006 | The server-computed total is authoritative; any difference from the client's `expectedTotal` rejects the sale. | BR-G-19 |
 | BR-06-007 | All amounts use decimal arithmetic; unit prices/costs 4 dp, amounts 2 dp; rounding `AwayFromZero` at line level; document totals are sums of rounded line values. | BR-G-18 |
 | BR-06-008 | Invoice discount allocation: share_i = round(D × netBeforeInvoice_i ÷ Σ netBeforeInvoice, 2); the rounding remainder (D − Σ share) is added to the line with the largest netBeforeInvoice (ties: lowest line number); when the remainder is negative, equal largest lines give back from the last one. What that line cannot take without a negative share or net goes to the next largest line. No share exceeds its line's netBeforeInvoice. | BR-G-18 |
-| BR-06-009 | Discount limit = max(`RoleDiscountLimits[role]`) over the user's roles (custom roles default 0%). Line discount % = line discount ÷ line gross; sale effective % = (Σ line discounts + invoice discount) ÷ Σ gross. Exceeding requires a `DiscountAboveLimit` override whose approved % ≥ the highest applied %; approver ≠ requester; approved % ≤ approver's own limit. The limit is compared with the discount before it is rounded to piasters (5% of 171.10 is 8.56, or 5.003%, and is within a limit of 5%); an amount counts exactly as typed; the percentage to approve is rounded up to 2 decimals. | BR-G-32 |
+| BR-06-009 | Discount limit = max(`RoleDiscountLimits[role]`) over the user's roles (a custom role has its own limit, default 0%; US-01-09). Line discount % = line discount ÷ line gross; sale effective % = (Σ line discounts + invoice discount) ÷ Σ gross. Exceeding requires a `DiscountAboveLimit` override whose approved % ≥ the highest applied %; approver ≠ requester; approved % ≤ approver's own limit. The limit is compared with the discount before it is rounded to piasters (5% of 171.10 is 8.56, or 5.003%, and is within a limit of 5%); an amount counts exactly as typed; the percentage to approve is rounded up to 2 decimals. | BR-G-32 |
 | BR-06-010 | Tax rate and category are snapshotted on each line; `PricesIncludeTax` is snapshotted on the sale. Rates are organization configuration pending REG-06; the product ships no authoritative rate. | BR-G-20, REG-06 |
 | BR-06-011 | Payments must fully cover the total; non-cash payments ≤ total; change is produced only from cash. | BR-G-35 |
 | BR-06-012 | Card payments are processed on an external terminal; the system records method, amount, and terminal reference only and never captures card numbers. The cashier must obtain terminal approval before submitting the sale. | Owner scope, OD-06-04 |
@@ -386,7 +386,7 @@ Organization legal name, branch name, branch address and phone, organization tax
 | Setting | Level | Type / default |
 |---|---|---|
 | `PricesIncludeTax` | Organization | bool, `true` |
-| `RoleDiscountLimits` | Organization | map role code → percent (0–100): OWNER 100, MANAGER 20, PHARMACIST 10, CASHIER 5, ACCOUNTANT 0, INVENTORY 0; custom roles 0 |
+| `RoleDiscountLimits` | Organization | map role code → percent (0–100): OWNER 100, MANAGER 20, PHARMACIST 10, CASHIER 5, ACCOUNTANT 0, INVENTORY 0. A custom role has its own limit (`maxDiscountPercent`, default 0) |
 | `ManagerOverrideTtlSeconds` | Organization | int 30–600, `120` |
 | `ReturnWindowDays` | Organization | int 0–365, `14` |
 | `AllowDirectRestockOnReturn` | Organization | bool, `false` (canonical, §10 note) |

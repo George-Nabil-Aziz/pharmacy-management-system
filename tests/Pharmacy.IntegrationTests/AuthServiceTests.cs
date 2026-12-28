@@ -24,7 +24,7 @@ public sealed class AuthServiceTests(PostgreSqlFixture db) : IClassFixture<Postg
     private readonly Guid _org = Guid.CreateVersion7();
     private readonly MutableClock _clock = new(new DateTimeOffset(2026, 11, 11, 8, 0, 0, TimeSpan.Zero));
 
-    private AuthService Auth => new(db.ConnectionString, new TokenService(SigningKey, "pharmacy", _clock), _clock);
+    private AuthService Auth => new(db.ConnectionString, new TokenService(SigningKey, "pharmacy", _clock), MfaKey.CreateRandom(), _clock);
 
     private UserStore Users => new(db.ConnectionString, _clock);
 
@@ -65,7 +65,7 @@ public sealed class AuthServiceTests(PostgreSqlFixture db) : IClassFixture<Postg
         var result = await Auth.LoginAsync($"  {email.ToUpperInvariant()} ", Password, "10.0.0.1", "test");
 
         result.IsSuccess.Should().BeTrue();
-        var login = result.Value!;
+        var login = result.Value!.Session!;
         login.ExpiresInSeconds.Should().Be(900);
         login.RefreshToken.Should().NotBeNullOrWhiteSpace();
         (await SessionAsync(login.SessionId)).RevokedAt.Should().BeNull();
@@ -147,7 +147,7 @@ public sealed class AuthServiceTests(PostgreSqlFixture db) : IClassFixture<Postg
         for (var i = 0; i < 10; i++)
         {
             _clock.Now = _clock.Now.AddMinutes(1);
-            sessions.Add((await Auth.LoginAsync(email, Password, null, null)).Value!.SessionId);
+            sessions.Add((await Auth.LoginAsync(email, Password, null, null)).Value!.Session!.SessionId);
         }
 
         _clock.Now = _clock.Now.AddMinutes(1);
@@ -161,7 +161,7 @@ public sealed class AuthServiceTests(PostgreSqlFixture db) : IClassFixture<Postg
     public async Task Refresh_rotates_and_reuse_of_an_old_token_revokes_the_session()
     {
         var (_, email) = await ActiveUserAsync();
-        var login = (await Auth.LoginAsync(email, Password, null, null)).Value!;
+        var login = (await Auth.LoginAsync(email, Password, null, null)).Value!.Session!;
 
         var second = (await Auth.RefreshAsync(login.RefreshToken)).Value!;
         var third = (await Auth.RefreshAsync(second.RefreshToken)).Value!;
@@ -177,7 +177,7 @@ public sealed class AuthServiceTests(PostgreSqlFixture db) : IClassFixture<Postg
     public async Task A_family_older_than_thirty_days_is_refused()
     {
         var (_, email) = await ActiveUserAsync();
-        var login = (await Auth.LoginAsync(email, Password, null, null)).Value!;
+        var login = (await Auth.LoginAsync(email, Password, null, null)).Value!.Session!;
         var token = login.RefreshToken;
         for (var day = 0; day < 30; day++)
         {
@@ -200,7 +200,7 @@ public sealed class AuthServiceTests(PostgreSqlFixture db) : IClassFixture<Postg
     public async Task A_token_unused_for_more_than_fourteen_days_is_refused()
     {
         var (_, email) = await ActiveUserAsync();
-        var login = (await Auth.LoginAsync(email, Password, null, null)).Value!;
+        var login = (await Auth.LoginAsync(email, Password, null, null)).Value!.Session!;
 
         _clock.Now = _clock.Now.AddDays(14).AddSeconds(1);
 
@@ -211,7 +211,7 @@ public sealed class AuthServiceTests(PostgreSqlFixture db) : IClassFixture<Postg
     public async Task Refresh_is_refused_for_a_deactivated_user()
     {
         var (userId, email) = await ActiveUserAsync();
-        var login = (await Auth.LoginAsync(email, Password, null, null)).Value!;
+        var login = (await Auth.LoginAsync(email, Password, null, null)).Value!.Session!;
         await Users.SetStatusAsync(userId, "Deactivated");
 
         (await Auth.RefreshAsync(login.RefreshToken)).Error!.Code.Should().Be("IDENTITY.REFRESH_TOKEN_INVALID");
@@ -223,7 +223,7 @@ public sealed class AuthServiceTests(PostgreSqlFixture db) : IClassFixture<Postg
         for (var run = 0; run < 20; run++)
         {
             var (_, email) = await ActiveUserAsync();
-            var login = (await Auth.LoginAsync(email, Password, null, null)).Value!;
+            var login = (await Auth.LoginAsync(email, Password, null, null)).Value!.Session!;
 
             var results = await Task.WhenAll(Auth.RefreshAsync(login.RefreshToken), Auth.RefreshAsync(login.RefreshToken));
 
@@ -236,7 +236,7 @@ public sealed class AuthServiceTests(PostgreSqlFixture db) : IClassFixture<Postg
     public async Task Logout_revokes_the_session_and_its_refresh_token()
     {
         var (_, email) = await ActiveUserAsync();
-        var login = (await Auth.LoginAsync(email, Password, null, null)).Value!;
+        var login = (await Auth.LoginAsync(email, Password, null, null)).Value!.Session!;
 
         await Auth.LogoutAsync(login.SessionId);
 

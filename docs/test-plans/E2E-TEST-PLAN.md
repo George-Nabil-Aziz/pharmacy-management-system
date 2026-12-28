@@ -54,10 +54,11 @@
 |---|---|---|---|
 | E2E-20 | Purchase order → approval → partial receipt (60/100) → remaining receipt → supplier invoice match | US-05-09, US-05-10, US-05-12, US-05-13, US-05-14 | CS-03 |
 | E2E-21 | Transfer A1 → A2: request, approve (reservation), dispatch, short receipt, in-transit view | US-04-19 … US-04-22 | CS-06 |
-| E2E-22 | Stocktake with blind count during live sales; variance approval | US-04-23 … US-04-25 | — |
+| E2E-22 | Stocktake with blind count by scanner and keyboard, a found batch, a recount, a sale meanwhile; approval by another person (built 2026-12-28) | US-04-23 … US-04-25 | — |
 | E2E-23 | Supplier return from a specific supplier's batch and payment allocation | US-05-16 … US-05-19 | — |
 | E2E-24 | Real-time notification arrives without refresh; reconnect catch-up | US-10-12 | — |
 | E2E-25 | MFA enrollment and login for Owner | US-01-18, US-01-19 | — |
+| E2E-28 | A pharmacist quarantines a batch and releases it; the owner recalls the number, and a delivery with it is refused (added 2026-12-28) | US-04-17, US-05-06 | — |
 
 ### 2.3 Concurrency journey (UI level, release candidate)
 
@@ -113,7 +114,7 @@ On Windows use Node 24.24 or later. Node 24.15 sometimes ends without a message 
 | Docker Compose stack, demo dataset seeded every night (header, §3) | Local servers and an empty, provisioned pharmacy for every run; each journey prepares its own data | D-05, D-08 |
 | WebKit and Firefox on the release candidate (§1) | Chromium | D-16 |
 | Test-only endpoint that moves the clock (§3) | Not built: tests put no hooks into the application (decision of 2026-12-24 about injected failures). In E2E-11 another pharmacist dispenses the second half on the same day. The integration tests cover the second visit (US-08-12-AC3) and, with their own clock, the business dates | ASSUMPTIONS-AND-OPEN-DECISIONS §2 |
-| E2E-07: stock that may not be sold | Only expired stock. Nothing can quarantine a batch before US-04-17 (V1), and the do-not-sell window is a setting of the whole branch; the integration tests cover both | US-04-17, D-17 |
+| E2E-07: stock that may not be sold | Only expired stock. Quarantine has its own journey (E2E-28), and the do-not-sell window is a setting of the whole branch; the integration tests cover both | US-04-17, D-17 |
 | E2E-12: controlled medicine by a cashier, also while `EnforcePrescriptionForRxOnly` is off (US-06-26-AC4) | Only while it is on: the setting belongs to the whole organization, and the journeys run side by side. The integration tests cover the other case | D-01 |
 | E2E-15: totals of the seeded data | The figures of the reference period in SPEC-09 §6.3, with everything on one day. Profit, stock value and expiring stock are read for a category of the journey; of the daily sales, what was there before is taken off | D-05 |
 | E2E-16: "after nightly job" | The journey removes the records "already looked" and "already told today" from its own database, so that the expiry job tells again at once. Before 06:00 in Cairo it is skipped, because nothing is told then | FR-10-026 |

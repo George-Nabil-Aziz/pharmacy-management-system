@@ -329,7 +329,6 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-10-01-AC8 |
-| Deferred scope | D-11 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-10-001, FR-10-002, FR-10-003, FR-10-004, FR-10-005 |
 
 **Story preconditions**
@@ -545,7 +544,7 @@
 | Priority | T1 (story P0) |
 | Release | V1 |
 | Covers | US-10-03-AC1 |
-| Deferred scope | D-01, D-11 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
+| Deferred scope | D-01 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-10-004, FR-10-009, FR-10-010, FR-10-011 |
 
 **Story preconditions**
@@ -577,7 +576,6 @@
 | Priority | T1 (story P0) |
 | Release | V1 |
 | Covers | US-10-03-AC2 |
-| Deferred scope | D-11 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-10-004, FR-10-009, FR-10-010, FR-10-011 |
 
 **Story preconditions**
@@ -606,7 +604,6 @@
 | Priority | T1 (story P0) |
 | Release | V1 |
 | Covers | US-10-03-AC3 |
-| Deferred scope | D-11 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-10-004, FR-10-009, FR-10-010, FR-10-011 |
 
 **Story preconditions**
@@ -691,7 +688,6 @@
 | Priority | T1 (story P0) |
 | Release | V1 |
 | Covers | US-10-03-AC6 |
-| Deferred scope | D-11 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-10-004, FR-10-009, FR-10-010, FR-10-011 |
 
 **Story preconditions**
@@ -817,7 +813,6 @@
 | Priority | T1 (story P0) |
 | Release | MVP |
 | Covers | US-10-04-AC3 |
-| Deferred scope | D-11 (single-pharmacy decision 2026-11-11; "?" = open question) — see [DEFERRED-SCOPE](../roadmap/DEFERRED-SCOPE.md) |
 | Requirements | FR-10-012, FR-10-013 |
 
 **Story preconditions**

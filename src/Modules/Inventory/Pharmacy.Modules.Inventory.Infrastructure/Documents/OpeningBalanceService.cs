@@ -6,6 +6,7 @@ using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Inventory.Domain;
+using Pharmacy.Modules.Inventory.Infrastructure.Batches;
 using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
 using Pharmacy.Modules.Organization.Contracts;
 
@@ -71,7 +72,8 @@ public sealed class OpeningBalanceService(Db db, StockDocuments documents, Stock
             return Result<StockDocumentView>.Failure(conflict);
         }
 
-        return await documents.SaveDraftAsync(actor, branchId, DocumentType.OpeningBalance, id, ifMatch, input.Note.Clean(), null, Merge(lines), context, ct);
+        return await documents.SaveDraftAsync(actor, branchId, DocumentType.OpeningBalance, id, ifMatch, input.Note.Clean(), null, Merge(lines), context, ct,
+            actor.Can(BatchCorrection.PricePermission) ? null : s => CorrectionDrafts.CheckPricesAsync(s, actor, id, lines, "sellingPriceOverride"));
     }
 
     /// <summary>Checks one line of new stock and builds it. Expired stock is accepted: it has to be written off (E-16).</summary>

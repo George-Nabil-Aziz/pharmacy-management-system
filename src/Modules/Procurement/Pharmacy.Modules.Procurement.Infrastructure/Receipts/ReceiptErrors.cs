@@ -15,6 +15,7 @@ internal static class ReceiptErrors
     public static readonly Error PurchaseOrderRequired = new("PROCUREMENT.PURCHASE_ORDER_REQUIRED", "Receiving without a purchase order is switched off.", ErrorKind.Unprocessable);
     public static readonly Error NoLines = new("PROCUREMENT.RECEIPT_NO_LINES", "The goods receipt has no lines.", ErrorKind.Unprocessable);
     public static readonly Error BatchExpired = new("PROCUREMENT.BATCH_EXPIRED", "Expired stock cannot be received.", ErrorKind.Unprocessable);
+    public static readonly Error BatchQuarantined = new("PROCUREMENT.BATCH_QUARANTINED", "This batch number is in quarantine and cannot be received.", ErrorKind.Unprocessable);
     public static readonly Error ExpiryConflict = new("PROCUREMENT.BATCH_EXPIRY_CONFLICT", "One batch number has two expiry dates.", ErrorKind.Unprocessable);
 
     public static readonly Error ShelfLifeOverrideNotPermitted = new("PROCUREMENT.SHELF_LIFE_OVERRIDE_NOT_PERMITTED", "You may not accept stock with a short shelf life.", ErrorKind.Forbidden);

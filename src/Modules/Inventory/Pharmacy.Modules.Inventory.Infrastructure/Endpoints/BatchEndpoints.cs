@@ -7,10 +7,11 @@ using Pharmacy.Modules.Inventory.Infrastructure.Batches;
 
 namespace Pharmacy.Modules.Inventory.Infrastructure.Endpoints;
 
-/// <summary>Batches of a branch and their corrections (US-04-01, US-04-14).</summary>
+/// <summary>Batches of a branch, their corrections and their quarantine (US-04-01, US-04-14, US-04-17).</summary>
 public static class BatchEndpoints
 {
     internal const string BranchPath = "/api/v1/branches/{branchId}/inventory";
+    private const string Quarantine = "inventory.batches.quarantine";
 
     public static IEndpointRouteBuilder MapBatchEndpoints(this IEndpointRouteBuilder app)
     {
@@ -37,6 +38,15 @@ public static class BatchEndpoints
 
         app.MapPut(BranchPath + "/batches/{id:guid}/selling-price-override", async (Guid branchId, Guid id, BatchPriceInput input, HttpContext http, BatchCorrection correction, CancellationToken ct)
             => http.Reply(await correction.SetPriceAsync(http.Actor(), branchId, id, input, http.IfMatch(), ct), b => b.Etag)).RequirePermission("inventory.batches.update-metadata");
+
+        app.MapPost(BranchPath + "/batches/{id:guid}/quarantine", async (Guid branchId, Guid id, QuarantineInput input, HttpContext http, BatchQuarantine quarantine, CancellationToken ct)
+            => http.Reply(await quarantine.QuarantineAsync(http.Actor(), branchId, id, input, ct), b => b.Etag)).RequirePermission(Quarantine);
+
+        app.MapPost(BranchPath + "/batches/{id:guid}/release", async (Guid branchId, Guid id, ReleaseInput input, HttpContext http, BatchQuarantine quarantine, CancellationToken ct)
+            => http.Reply(await quarantine.ReleaseAsync(http.Actor(), branchId, id, input, ct), b => b.Etag)).RequirePermission(Quarantine);
+
+        app.MapPost("/api/v1/inventory/recalls", async (RecallInput input, HttpContext http, BatchQuarantine quarantine, CancellationToken ct)
+            => http.Reply(await quarantine.RecallAsync(http.Actor(), input, http.IdempotentRequest(), ct))).RequirePermission(Quarantine).RequireIdempotencyKey();
         return app;
     }
 }
