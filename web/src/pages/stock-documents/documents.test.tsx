@@ -349,6 +349,53 @@ describe('adjustments', () => {
     expect(screen.getByText('A1 · 07/2028')).toBeInTheDocument();
   });
 
+  // BR-04-036
+  it('offer a price of its own for found stock only to those who may change prices', async () => {
+    server.document = { ...draft, lines: [{ ...line, direction: 'Increase', batchId: null, reasonCode: 'FoundStock', sellingPriceOverride: 95 }] };
+    const { unmount } = await open(ADJUSTMENTS, [...keeper, 'catalog.prices.update']);
+    expect(lineOf(1).getByLabelText('Own pack price')).toHaveValue('95');
+    unmount();
+
+    await open(ADJUSTMENTS, keeper);
+    expect(lineOf(1).queryByLabelText('Own pack price')).not.toBeInTheDocument();
+    expect(lineOf(1).getByText(/EGP\s95/)).toBeInTheDocument(); // a manager entered it, and it is not lost silently
+    api.on(`PUT ${API}/${ADJUSTMENTS}/d1`, () => ({ status: 403, body: { code: 'IDENTITY.PERMISSION_DENIED', errors: { 'lines[0].newBatch.sellingPriceOverride': ['IDENTITY.PERMISSION_DENIED'] } } }));
+    await userEvent.type(lineOf(1).getByLabelText('Batch'), 'X');
+    await userEvent.click(button('Save the draft'));
+    expect(await lineOf(1).findByRole('alert')).toHaveTextContent(/may not set the price of another batch/);
+    expect(lastBody(`PUT ${API}/${ADJUSTMENTS}/d1`).lines[0].newBatch).toMatchObject({ batchNumber: 'A1X', sellingPriceOverride: '95' });
+
+    await scan();
+    await userEvent.click(await screen.findByRole('button', { name: 'Batch not in the list' }));
+    expect(lineOf(2).queryByText('Own pack price')).not.toBeInTheDocument();
+  });
+
+  // FR-04-038, BR-04-012
+  it('say before saving that a batch in stock has another price than the one that is corrected', async () => {
+    const target = `GET ${API}/batches/x1/reclassification-target`;
+    api.on(target, ({ url }) => ({ body: url.searchParams.get('batchNumber') === 'A2' ? { exists: true, currentPrice: null, targetPrice: 95 } : { exists: false, currentPrice: null, targetPrice: null } }));
+    server.document = { ...draft, lines: [{ ...line, direction: 'Reclassify', reasonCode: 'Reclassification', batchNumber: 'A3', expiryDate: '2028-05-31' }] };
+    const { unmount } = await open(ADJUSTMENTS, keeper);
+    await waitFor(() => expect(Object.fromEntries(api.sent(target).at(-1)!.url.searchParams)).toEqual({ batchNumber: 'A3', expiry: '05/2028' }));
+    expect(screen.queryByText(/already in stock/)).not.toBeInTheDocument(); // a new batch keeps the price
+    await userEvent.clear(lineOf(1).getByLabelText('Right batch number'));
+    await userEvent.type(lineOf(1).getByLabelText('Right batch number'), 'A2');
+    expect(await lineOf(1).findByText(/already in stock with its own pack price: EGP\s95.*sold at this price/)).toBeInTheDocument();
+    unmount();
+
+    api.on(target, () => ({ body: { exists: true, currentPrice: 80, targetPrice: null } }));
+    const { unmount: close } = await open(ADJUSTMENTS, keeper);
+    expect(await lineOf(1).findByText(/without a price of its own.*usual price, not at EGP\s80/)).toBeInTheDocument();
+    close();
+
+    api.on(target, () => ({ body: { exists: true, currentPrice: 95, targetPrice: 95 } }));
+    const before = api.sent(target).length;
+    await open(ADJUSTMENTS, keeper);
+    await waitFor(() => expect(api.sent(target).length).toBeGreaterThan(before));
+    await act(async () => {});
+    expect(screen.queryByText(/already in stock/)).not.toBeInTheDocument();
+  });
+
   it('keep what was typed when somebody else saved the draft, also before submitting', async () => {
     await open(ADJUSTMENTS, keeper);
     server.etag = 5;

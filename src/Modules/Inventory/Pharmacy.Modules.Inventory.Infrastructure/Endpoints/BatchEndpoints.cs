@@ -23,6 +23,9 @@ public static class BatchEndpoints
         app.MapGet(BranchPath + "/batches/{id:guid}", async (Guid branchId, Guid id, HttpContext http, BatchQueries batches, CancellationToken ct)
             => http.Reply(await batches.GetAsync(http.Actor(), branchId, id, ct), b => b.Etag)).RequirePermission("inventory.batches.read");
 
+        app.MapGet(BranchPath + "/batches/{id:guid}/reclassification-target", async (Guid branchId, Guid id, string? batchNumber, string? expiry, HttpContext http, BatchQueries batches, CancellationToken ct)
+            => http.Reply(await batches.ReclassificationTargetAsync(http.Actor(), branchId, id, batchNumber, expiry, ct))).RequirePermission("inventory.batches.read");
+
         app.MapGet(BranchPath + "/near-expiry", async (Guid branchId, Guid? medicineId, int? page, int? pageSize, HttpContext http, BatchQueries batches, CancellationToken ct) =>
         {
             var list = await batches.NearExpiryAsync(http.Actor(), branchId, medicineId, page, pageSize, ct);

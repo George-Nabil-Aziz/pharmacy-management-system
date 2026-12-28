@@ -207,6 +207,7 @@
   "INVENTORY.UNIT_COST_INVALID": "Enter a valid cost.",
   "INVENTORY.SELLING_PRICE_INVALID": "Enter a price above zero.",
   "INVENTORY.BATCH_PRICE_CONFLICT": "This batch has another selling price, in stock or in another line. Enter the same price, or change it on the batch.",
+  "INVENTORY.PRICE_NOT_PERMITTED": "You may not set the price of another batch. Enter the batch and expiry as they were, or remove the line and add it again without a price.",
   "INVENTORY.FEFO_OVERRIDE_NOT_PERMITTED": "You may not choose another batch than the first to expire.",
   "INVENTORY.BATCH_METADATA_LOCKED": "This batch already has movements. Correct it with a reclassification adjustment.",
   "INVENTORY.EXPIRED_BATCH_NEEDS_ADJUSTMENT": "This batch has expired, and a date that makes it sellable again needs approval. Enter it as a stock adjustment, with the correction “Correct the batch number or expiry”.",

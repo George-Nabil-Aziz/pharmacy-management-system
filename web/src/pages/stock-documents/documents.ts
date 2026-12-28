@@ -21,6 +21,9 @@ export const KINDS: Record<Kind, { path: string; read: string; create: string; a
 /** Whoever may see what stock costs. */
 export const COSTS = 'reports.inventory.read';
 
+/** Whoever may give a batch a price of its own (BR-04-036). */
+export const PRICES = 'catalog.prices.update';
+
 /** Notes and reasons, as the server checks them. */
 export const REASON = { min: 10, max: 500, code: 'INVENTORY.REASON_REQUIRED' };
 
@@ -82,6 +85,14 @@ export interface Batch {
   onHand: number;
   reserved: number;
   ineligibleReason: string | null;
+}
+
+/** The batch that gets the stock of a reclassification. The prices are own prices of a pack, or null. */
+export interface ReclassificationTarget {
+  /** False when the correction creates the batch, which then keeps the price. */
+  exists: boolean;
+  currentPrice: number | null;
+  targetPrice: number | null;
 }
 
 export interface OpeningLock {

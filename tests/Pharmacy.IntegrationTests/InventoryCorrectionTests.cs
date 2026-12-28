@@ -443,6 +443,72 @@ public sealed class InventoryCorrectionTests(TestPharmacy pharmacy) : InventoryT
         (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM inventory.batches WHERE medicine_id = @m", ("m", medicine))).Should().Be(0);
     }
 
+    [Fact] // BR-04-036: a price of its own needs the same permission here as on the page of the batch
+    public async Task Only_somebody_who_may_change_prices_gives_found_stock_a_price()
+    {
+        var medicine = await MedicineAsync();
+        var (keeper, manager) = (await Pharmacy.UserAsync("INVENTORY"), await Pharmacy.UserAsync("MANAGER"));
+
+        var refused = await keeper.PostAsync(Adjustments, new { lines = new[] { Found(medicine, "P1"), Found(medicine, "P2", 90) } });
+
+        Answer(refused).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
+        refused["errors"].EnumerateObject().Select(e => (e.Name, e.Value[0].GetString())).Should().Equal(("lines[1].newBatch.sellingPriceOverride", "IDENTITY.PERMISSION_DENIED"));
+        var draft = await DraftAsync(Adjustments, new { lines = new[] { Found(medicine, "P1") } }, keeper);
+        Answer(await keeper.PutAsync($"{Adjustments}/{draft.Id}", new { lines = new[] { Found(medicine, "P1", 90) } }, draft.ETag)).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
+        Answer(await keeper.PutAsync($"{Adjustments}/{draft.Id}", new { lines = new[] { Found(medicine, "P1", 90) } }, "\"1\"")).Should().Be((412, "COMMON.CONCURRENCY_CONFLICT"));
+        (await manager.PutAsync($"{Adjustments}/{draft.Id}", new { lines = new[] { Found(medicine, "P1", 90) } }, draft.ETag)).Status.Should().Be(200);
+    }
+
+    [Fact] // BR-04-036: the price was allowed when it was entered, and only for that batch
+    public async Task A_price_that_a_manager_entered_stays_when_somebody_else_edits_and_submits_the_draft()
+    {
+        var (medicine, other) = (await MedicineAsync(), await MedicineAsync());
+        var keeper = await Pharmacy.UserAsync("INVENTORY");
+        var draft = await DraftAsync(Adjustments, new { lines = new[] { Found(medicine, "P1", 90) } }, await Pharmacy.UserAsync("MANAGER"));
+        var url = $"{Adjustments}/{draft.Id}";
+        foreach (var changed in new[] { Found(medicine, "P1", 91), Found(medicine, "P2", 90), Found(medicine, "P1", 90, expiry: "11/2031"), Found(other, "P1", 90) })
+        {
+            Answer(await keeper.PutAsync(url, new { lines = new[] { changed } }, draft.ETag)).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
+        }
+
+        var edited = await keeper.PutAsync(url, new { note = "Counted again", lines = new[] { Found(other, "N1"), Found(medicine, "p1", 90, cost: 2) } }, draft.ETag);
+
+        edited.Status.Should().Be(200, edited.Text);
+        (await SubmitAsync(Adjustments, draft.Id, user: keeper))["status"].GetString().Should().Be("Posted");
+        (await Pharmacy.ScalarAsync<decimal>("SELECT selling_price_override FROM inventory.batches WHERE medicine_id = @m", ("m", medicine))).Should().Be(90);
+        var without = await DraftAsync(Adjustments, new { lines = new[] { Found(medicine, "P3", 90) } });
+        (await keeper.PutAsync($"{Adjustments}/{without.Id}", new { lines = new[] { Found(medicine, "P3") } }, without.ETag)).Status.Should().Be(200, "nobody needs a permission to leave the price out");
+    }
+
+    [Fact] // FR-04-038, BR-04-012: the form says it before the draft is submitted
+    public async Task The_price_after_a_reclassification_is_known_before_it()
+    {
+        var medicine = await MedicineAsync();
+        var expiry = new DateOnly(2031, 10, 31);
+        var source = await Pharmacy.BatchAsync(medicine, 10, expiry, number: "R1");
+        await Pharmacy.BatchAsync(medicine, 10, expiry, number: "R2", price: 95);
+        await Pharmacy.BatchAsync(medicine, 10, expiry, cost: 99, number: "R3", price: 95);
+        async Task<(bool, decimal?, decimal?)> Target(string query, Guid? batch = null)
+        {
+            var target = await Pharmacy.Owner.GetAsync($"{Url}/batches/{batch ?? source}/reclassification-target?{query}");
+            target.Status.Should().Be(200, target.Text);
+            decimal? Price(string name) => target[name].ValueKind == System.Text.Json.JsonValueKind.Null ? null : target[name].GetDecimal();
+            return (target["exists"].GetBoolean(), Price("currentPrice"), Price("targetPrice"));
+        }
+
+        (await Target("batchNumber=r2")).Should().Be((true, null, 95m));
+        (await Target("batchNumber=R2&expiry=10/2031")).Should().Be((true, null, 95m));
+        (await Target("batchNumber=R2&expiry=11/2031")).Should().Be((false, null, null));
+        (await Target("batchNumber=R3")).Should().Be((false, null, null), "another cost makes another batch");
+        (await Target("batchNumber=R1")).Should().Be((false, null, null), "it is the batch itself");
+        (await Pharmacy.Owner.GetAsync($"{Url}/batches/{source}/reclassification-target?expiry=13/2031")).FieldError("expiry").Should().Be("INVENTORY.EXPIRY_DATE_INVALID");
+        (await Pharmacy.Owner.GetAsync($"{Url}/batches/{Guid.NewGuid()}/reclassification-target?batchNumber=R2")).Code.Should().Be("COMMON.NOT_FOUND");
+        (await (await Pharmacy.UserAsync("CASHIER")).GetAsync($"{Url}/batches/{source}/reclassification-target?batchNumber=R2")).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
+
+        await SubmitAsync(Adjustments, (await AdjustAsync(new { batchId = source, quantity = 3, reasonCode = "Reclassification", newBatch = new { batchNumber = "R2" } })).Id);
+        (await Pharmacy.ScalarAsync<int>("SELECT l.on_hand FROM inventory.batch_balances l JOIN inventory.batches b ON b.id = l.batch_id WHERE b.medicine_id = @m AND b.batch_number = 'R2'", ("m", medicine))).Should().Be(13);
+    }
+
     [Theory] // US-04-11-AC4: a submitted document cannot be edited, so the approver could only reject one that is impossible
     [InlineData("expiry", "INVENTORY.BATCH_EXPIRY_MISMATCH")]
     [InlineData("price", "COMMON.VALIDATION_FAILED")]

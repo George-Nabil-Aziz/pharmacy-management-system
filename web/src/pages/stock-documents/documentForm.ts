@@ -131,17 +131,20 @@ export function documentBody(kind: Kind, { type, note, lines }: DocumentValues) 
 }
 
 const FIELDS: Record<string, keyof LineValues> = { quantity: 'units', reasonCode: 'reason', direction: 'action', sellingPriceOverride: 'price', newBatch: 'batchNumber' };
+const PRICE_REFUSALS: Record<string, string> = { 'INVENTORY.SELLING_PRICE_INVALID': 'INVENTORY.BATCH_PRICE_CONFLICT', 'IDENTITY.PERMISSION_DENIED': 'INVENTORY.PRICE_NOT_PERMITTED' };
 
 /**
  * The refusal with the lines and fields of the form. Some refusals name a field of the request, others only the medicine or the
- * batch. A price was already checked here, so the server can only mean that the batch has another one.
+ * batch. A price was already checked here, so the server can only mean that the batch has another one, or that the user may not
+ * set it.
  */
+
 export function withLines(error: unknown, lines: LineValues[]): unknown {
   if (!(error instanceof ApiError)) return error;
   const fields: Record<string, string[]> = {};
   for (const [name, codes] of Object.entries(error.fieldErrors)) {
     const [, line, field] = /^(lines\[\d+\]\.)(?:newBatch\.)?(\w+)$/.exec(name) ?? [];
-    fields[line ? line + (FIELDS[field] ?? field) : name] = codes.map((c) => (c === 'INVENTORY.SELLING_PRICE_INVALID' ? 'INVENTORY.BATCH_PRICE_CONFLICT' : c));
+    fields[line ? line + (FIELDS[field] ?? field) : name] = codes.map((c) => PRICE_REFUSALS[c] ?? c);
   }
   const mark = (field: keyof LineValues, matches: (l: LineValues) => boolean) =>
     lines.forEach((l, i) => {

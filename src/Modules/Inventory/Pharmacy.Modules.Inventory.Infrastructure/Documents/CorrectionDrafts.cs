@@ -4,6 +4,7 @@ using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Inventory.Domain;
+using Pharmacy.Modules.Inventory.Infrastructure.Batches;
 using Pharmacy.Modules.Inventory.Infrastructure.Ledger;
 
 namespace Pharmacy.Modules.Inventory.Infrastructure.Documents;
@@ -67,7 +68,21 @@ public sealed class CorrectionDrafts(Db db, StockDocuments documents, StockConte
             return Result<StockDocumentView>.Failure(invalid);
         }
 
-        return await documents.SaveDraftAsync(actor, branchId, DocumentType.Adjustment, id, ifMatch, input.Note.Clean(), null, lines, context, ct);
+        return await documents.SaveDraftAsync(actor, branchId, DocumentType.Adjustment, id, ifMatch, input.Note.Clean(), null, lines, context, ct,
+            actor.Can(BatchCorrection.PricePermission) ? null : s => CheckPricesAsync(s, actor, id, lines));
+    }
+
+    /// <summary>
+    /// For a user who may not change prices (BR-04-036). A price that the draft already has for the same batch was entered by
+    /// somebody who may, so it stays; that is also why submitting the draft does not ask again.
+    /// </summary>
+    private static async Task<Error?> CheckPricesAsync(DbSession s, Actor actor, Guid? id, List<DocumentLine> lines)
+    {
+        static (Guid, string?, DateOnly?, decimal?) PriceOf(DocumentLine l) => (l.MedicineId, l.BatchNumber, l.ExpiryDate, l.SellingPriceOverride);
+        var entered = id is null ? [] : (await StockDocuments.LinesAsync(s, actor.OrganizationId, id.Value)).Where(l => l.BatchId is null).Select(PriceOf).ToHashSet();
+        var denied = InventoryErrors.PriceNotPermitted;
+        var wrong = lines.Index().Where(l => l.Item.SellingPriceOverride is not null && !entered.Contains(PriceOf(l.Item))).ToDictionary(l => $"lines[{l.Index}].newBatch.sellingPriceOverride", _ => new[] { denied.Code });
+        return wrong.Count == 0 ? null : denied with { FieldErrors = wrong };
     }
 
     public async Task<Result<StockDocumentView>> SaveWriteOffAsync(Actor actor, Guid branchId, Guid? id, WriteOffInput input, string? ifMatch, CancellationToken ct)

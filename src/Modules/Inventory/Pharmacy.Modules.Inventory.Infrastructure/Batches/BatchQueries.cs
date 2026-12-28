@@ -14,6 +14,12 @@ namespace Pharmacy.Modules.Inventory.Infrastructure.Batches;
 /// <param name="BatchNumber">Start of the batch number.</param>
 public sealed record BatchFilter(Guid? MedicineId, string? Status, DateOnly? ExpiryFrom, DateOnly? ExpiryTo, string? BatchNumber, Guid? SupplierId, bool? OnlyWithStock, int? Page, int? PageSize);
 
+/// <summary>Where stock of a batch goes when its label is corrected, and at which price it is sold there.</summary>
+/// <param name="Exists">False when the correction creates the batch, which then keeps the price.</param>
+/// <param name="CurrentPrice">The own pack price of the batch that is corrected, or null.</param>
+/// <param name="TargetPrice">The own pack price of the batch that exists, or null.</param>
+public sealed record ReclassificationTarget(bool Exists, decimal? CurrentPrice, decimal? TargetPrice);
+
 /// <summary>Batch list and detail of a branch (US-04-01).</summary>
 public sealed class BatchQueries(Db db, StockContexts contexts, ISettingsReader settings, ICatalogQueries catalog, DocumentNumbers numbers)
 {
@@ -85,6 +91,29 @@ public sealed class BatchQueries(Db db, StockContexts contexts, ISettingsReader 
         return medicineId is null
             ? Result<BatchView>.Failure(InventoryErrors.NotFound)
             : Result<BatchView>.Success((await ReadAsync(actor, context, [id], [medicineId.Value], ct)).Single() with { Movements = await numbers.AddAsync(actor.OrganizationId, movements, ct) });
+    }
+
+    /// <summary>
+    /// The batch that gets the stock when this one is reclassified, so the user learns before the submission that it is sold at
+    /// another price there (FR-04-038). What is left out stays as it is. The same batch as the posting finds: also cost and supplier are equal.
+    /// </summary>
+    public async Task<Result<ReclassificationTarget>> ReclassificationTargetAsync(Actor actor, Guid branchId, Guid id, string? batchNumber, string? expiry, CancellationToken ct)
+    {
+        var expiryDate = BatchFormat.ParseExpiry(expiry);
+        if (expiry.Clean() is not null && expiryDate is null)
+        {
+            return Result<ReclassificationTarget>.Failure(Errors.Validation(("expiry", "INVENTORY.EXPIRY_DATE_INVALID")));
+        }
+
+        await using var s = await db.OpenAsync(ct);
+        var target = await s.FirstAsync("""
+            SELECT t.id, b.selling_price_override AS current_price, t.selling_price_override AS target_price
+            FROM inventory.batches b LEFT JOIN inventory.batches t ON t.organization_id = b.organization_id AND t.branch_id = b.branch_id AND t.medicine_id = b.medicine_id AND t.id <> b.id
+                AND t.batch_number = COALESCE(@number, b.batch_number) AND t.expiry_date = COALESCE(@expiry, b.expiry_date) AND t.unit_cost = b.unit_cost AND t.supplier_id IS NOT DISTINCT FROM b.supplier_id
+            WHERE b.organization_id = @o AND b.branch_id = @b AND b.id = @id
+            """, r => new ReclassificationTarget(r.Get<Guid?>("id") is not null, r.Get<decimal?>("current_price"), r.Get<decimal?>("target_price")),
+            ("number", batchNumber.Clean() is { } typed ? BatchFormat.NormalizeNumber(typed) : null), ("expiry", expiryDate), ("o", actor.OrganizationId), ("b", branchId), ("id", id));
+        return target is null ? Result<ReclassificationTarget>.Failure(InventoryErrors.NotFound) : Result<ReclassificationTarget>.Success(target);
     }
 
     private async Task<List<BatchView>> ReadAsync(Actor actor, StockContext context, Guid[] ids, Guid[] medicineIds, CancellationToken ct)
