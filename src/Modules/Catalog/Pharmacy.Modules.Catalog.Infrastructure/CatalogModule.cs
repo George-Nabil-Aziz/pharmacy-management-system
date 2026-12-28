@@ -21,6 +21,8 @@ public static class CatalogModule
         .AddSingleton<MedicineService>()
         .AddSingleton<BarcodeService>()
         .AddSingleton<PriceService>()
+        .AddSingleton<MedicineAlternatives>()
+        .AddSingleton<IMedicineAlternatives>(services => services.GetRequiredService<MedicineAlternatives>())
         .AddSingleton<MedicineImport>()
         .AddSingleton<ImportReports>()
         .AddSingleton<IBackgroundJob, ImportCleanupJob>()
@@ -37,5 +39,6 @@ public static class CatalogModule
         .MapMedicineEndpoints()
         .MapBarcodeEndpoints()
         .MapPriceEndpoints()
+        .MapAlternativeEndpoints()
         .MapImportEndpoints();
 }

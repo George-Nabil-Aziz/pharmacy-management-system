@@ -17,6 +17,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { Facts, Section } from '../../ui/Section';
+import { Alternatives } from './Alternatives';
 import { Barcodes } from './Barcodes';
 import { categoryPaths, MEDICINES, useCategories, type Medicine } from './catalog';
 import { ClassificationDialog, CompositionDialog, DeactivateMedicineDialog } from './MedicineDialogs';
@@ -156,6 +157,7 @@ function MedicineView({ medicine, version, onReload, onSaved }: MedicineEditing)
         )}
       </Section>
 
+      <Alternatives medicineId={m.id} active={active} canUpdate={canUpdate} />
       <Prices {...edit} />
       <Barcodes {...edit} canUpdate={canUpdate} />
 

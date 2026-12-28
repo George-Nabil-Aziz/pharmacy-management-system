@@ -29,6 +29,7 @@ function serve(m: Medicine = medicine, settings: { key: string; value: unknown }
   api.on('GET /catalog/medicines', () => ({ body: page }));
   api.on('GET /catalog/medicines/search', () => ({ body: { items: page.items } }));
   api.on('GET /catalog/medicines/m1', () => ({ body: m, etag: '1' }));
+  api.on('GET /catalog/medicines/m1/alternatives', () => ({ body: { items: [], disclaimer: '' } }));
   api.on('GET /catalog/medicines/m1/price-history', () => ({ body: { items: [], page: 1, pageSize: 10, totalCount: 0 } }));
   api.on('GET /catalog/categories/tree', () => ({ body: tree }));
   api.on('GET /catalog/dosage-forms', () => ({ body: { items: [{ id: 'f1', nameEn: 'Tablet', nameAr: 'قرص', isActive: true, etag: 'x' }], page: 1, pageSize: 100, totalCount: 1 } }));
@@ -212,6 +213,44 @@ describe('medicine page', () => {
     await userEvent.click(button('Save'));
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
     expect(api.sent('PUT /catalog/medicines/m1').at(-1)?.body).toMatchObject({ manufacturerId: null, taxCategoryId: 't1', packSize: 20, defaultMinStock: 40 });
+  });
+});
+
+describe('alternatives of a medicine', () => {
+  const other = { ...medicine, id: 'm2', tradeNameEn: 'Adol Extra', tradeNameAr: null, primaryBarcode: null };
+  const list = 'GET /catalog/medicines/m1/alternatives';
+
+  it('are linked from a suggestion, both ways, and unlinked', async () => {
+    serve();
+    let linked: unknown[] = [];
+    api.on(list, () => ({ body: { items: linked, disclaimer: '' } }));
+    api.on('GET /catalog/medicines/m1/alternative-suggestions', () => ({ body: { items: linked.length > 0 ? [] : [other], disclaimer: '' } }));
+    api.on('POST /catalog/medicines/m1/alternatives', () => {
+      linked = [{ medicine: other, note: 'Same company', isMutual: true }];
+      return { status: 201, body: { items: linked, disclaimer: '' } };
+    });
+    api.on('DELETE /catalog/medicines/m1/alternatives/m2', () => ({ status: 204 }));
+    openAs('/catalog/medicines/m1', { permissions: pharmacist });
+    expect(await screen.findByText('No alternatives are linked.')).toBeInTheDocument();
+    expect(screen.getByText(/the pharmacist decides/)).toBeInTheDocument();
+    expect(api.sent('GET /catalog/medicines/m1/alternative-suggestions')).toHaveLength(0);
+    await userEvent.click(button('Show medicines with the same composition'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Link Adol Extra' }));
+    await userEvent.type(dialog().getByLabelText('Note'), 'Same company');
+    await userEvent.click(dialog().getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.sent('POST /catalog/medicines/m1/alternatives')[0].body).toEqual({ alternativeMedicineId: 'm2', bidirectional: true, note: 'Same company' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Unlink Adol Extra' }));
+    expect(dialog().getByText(/both directions/)).toBeInTheDocument();
+    await userEvent.click(dialog().getByRole('button', { name: 'Unlink' }));
+    await waitFor(() => expect(api.sent('DELETE /catalog/medicines/m1/alternatives/m2')[0].url.searchParams.get('bidirectional')).toBe('true'));
+  });
+
+  it('can only be read without the permission', async () => {
+    serve();
+    api.on(list, () => ({ body: { items: [{ medicine: other, note: null, isMutual: false }], disclaimer: '' } }));
+    openAs('/catalog/medicines/m1', { permissions: read }, 'ar');
+    expect(await screen.findByRole('link', { name: 'Adol Extra' })).toHaveAttribute('href', '/catalog/medicines/m2');
+    expect(screen.queryByRole('button', { name: /ربط/ })).not.toBeInTheDocument();
   });
 });
 

@@ -27,6 +27,9 @@ public static class PosEndpoints
         pos.MapGet("medicines/by-barcode/{code}", async (Guid branchId, string code, HttpContext http, PosMedicines medicines, CancellationToken ct)
             => http.Reply(await medicines.FindByBarcodeAsync(http.Actor(), branchId, code, ct))).RequirePermission(Sell);
 
+        pos.MapGet("medicines/{medicineId:guid}/alternatives", async (Guid branchId, Guid medicineId, HttpContext http, PosMedicines medicines, CancellationToken ct)
+            => http.Reply(await medicines.AlternativesAsync(http.Actor(), branchId, medicineId, ct))).RequirePermission(Sell);
+
         pos.MapPost("quote", async (Guid branchId, QuoteInput body, HttpContext http, QuoteService quotes, CancellationToken ct)
             => http.Reply(await quotes.QuoteAsync(http.Actor(), branchId, body, ct))).RequirePermission(Sell);
 

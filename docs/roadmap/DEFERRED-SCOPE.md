@@ -107,7 +107,7 @@ MVP stories stay as written, also where a decision takes one criterion out of th
 | US-02-01-AC6 | D-15 (named by the scope note of the story) | Jobs are not enqueued with an organization; they run for the whole server and take it from the rows they read |
 | US-03-19-AC3, US-04-02-AC7 | D-13 and [ASSUMPTIONS-AND-OPEN-DECISIONS.md](../ASSUMPTIONS-AND-OPEN-DECISIONS.md) §2 (2026-12-24) | No outbox, and the events are not published because nothing subscribes to them |
 | US-04-07-AC2, US-04-26-AC2 | D-17 | No stock transfers, so nothing is in transit |
-| US-06-01-AC5, US-06-02-AC4 | [RELEASE-PLAN.md](RELEASE-PLAN.md) §2: P2 is Future; both criteria are marked P2 | No alternatives at the point of sale, and barcodes are read without the batch of GS1 data |
+| US-06-02-AC4 | [RELEASE-PLAN.md](RELEASE-PLAN.md) §2: P2 is Future; the criterion is marked P2 | Barcodes are read without the batch of GS1 data |
 | US-08-06-AC2 | D-06 (named by the amended criterion) | There is no link that could expire: every download needs a valid access token |
 
 <!-- END:CRITERIA -->
