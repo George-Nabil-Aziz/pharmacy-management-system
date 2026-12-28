@@ -76,6 +76,8 @@ A lockout after wrong passwords stops new sign-ins only; it does not end session
 | `PayablesCheckJob` (Procurement) | 1 day | Compares supplier invoices and payments with their allocations and the ledger; reports differences and changes nothing |
 | `ImportCleanupJob` (Catalog) | 1 day | Deletes import reports older than 30 days |
 
+| `AuditSealingJob` (Platform) | every tick (30 s) | Seals new audit entries into the hash chain (US-10-03) |
+| `AuditVerificationJob` (Platform) | every tick, works when somebody asked, once a night after 02:30 and on Sundays after 03:30 | Checks the hash chain; tells the owners about a failure |
 | `ActionLogMaintenanceJob` | 1 day | Creates the partition of the next month and drops months of the action log older than 180 days |
 
 Beside the jobs, `ActionLogWriter` stores the action log every two seconds.

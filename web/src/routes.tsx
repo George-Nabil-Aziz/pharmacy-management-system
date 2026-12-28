@@ -61,6 +61,7 @@ const VerifyPrescriptionPage = lazyPage(() => import('./pages/prescriptions/Veri
 const RegisterPage = lazyPage(() => import('./pages/prescriptions/RegisterPage'), 'RegisterPage');
 const PrescribersPage = lazyPage(() => import('./pages/prescriptions/PrescribersPage'), 'PrescribersPage');
 const ActivityPage = lazyPage(() => import('./pages/audit/ActivityPage'), 'ActivityPage');
+const ChainPage = lazyPage(() => import('./pages/audit/ChainPage'), 'ChainPage');
 const PosPage = lazyPage(() => import('./pages/pos/PosPage'), 'PosPage');
 const SalesPage = lazyPage(() => import('./pages/sales/SalesPage'), 'SalesPage');
 const SalePage = lazyPage(() => import('./pages/sales/SalePage'), 'SalePage');
@@ -190,6 +191,7 @@ export const routes: RouteObject[] = [
               only('notifications.read', '/notifications', <NotificationsPage />),
               only('audit.logs.read', '/audit', <AuditPage />),
               only('audit.logs.read', '/audit/activity', <ActivityPage />),
+              only('audit.chain.verify', '/audit/chain', <ChainPage />),
             ],
           },
         ],

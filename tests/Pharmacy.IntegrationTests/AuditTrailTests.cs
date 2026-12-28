@@ -68,8 +68,7 @@ public sealed partial class AuditTrailTests(TestPharmacy pharmacy) : ReceiptTest
         var today = DateTime.UtcNow;
         var url = $"{Logs}?from={today.AddDays(-1):yyyy-MM-dd}&to={today.AddDays(1):yyyy-MM-dd}&limit=200&actorType=";
 
-        var system = (await Pharmacy.Owner.GetAsync(url + "System"))["items"].EnumerateArray().Single();
-        system.GetProperty("entityId").GetGuid().Should().Be(entity);
+        var system = (await Pharmacy.Owner.GetAsync(url + "System"))["items"].EnumerateArray().Single(i => i.GetProperty("entityId").GetGuid() == entity); // other tests here run the jobs
         system.GetProperty("actorUserId").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
         (await Pharmacy.Owner.GetAsync($"{Logs}/{system.GetProperty("id").GetGuid()}"))["ipAddress"].ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
         (await Pharmacy.Owner.GetAsync(url + "User"))["items"].EnumerateArray().Should().NotBeEmpty().And.OnlyContain(i => i.GetProperty("actorType").GetString() == "User");
@@ -165,12 +164,13 @@ public sealed partial class AuditTrailTests(TestPharmacy pharmacy) : ReceiptTest
     public async Task No_route_and_no_job_changes_the_audit_log()
     {
         AuditChange().IsMatch("DELETE FROM platform.audit_logs WHERE 1 = 1").Should().BeTrue();
-        Sources("src").Where(f => AuditChange().IsMatch(f.Text)).Select(f => f.Name).Should().BeEmpty();
+        Sources("src").Where(f => AuditChange().IsMatch(f.Text)).Select(f => f.Name).Should().Equal(["AuditSealingJob.cs"], "it sets the seal, and the database allows it nothing else (AuditChainTests)");
 
         using var client = Pharmacy.Client();
         var routes = Pharmacy.Factory.Services.GetServices<Microsoft.AspNetCore.Routing.EndpointDataSource>().SelectMany(s => s.Endpoints).OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>()
             .Where(e => e.RoutePattern.RawText!.Contains("/audit/", StringComparison.Ordinal)).ToList();
-        routes.Should().HaveCount(4).And.OnlyContain(e => e.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IHttpMethodMetadata>()!.HttpMethods.Single() == "GET");
+        routes.Should().HaveCountGreaterThan(3);
+        routes.Where(e => e.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IHttpMethodMetadata>()!.HttpMethods.Single() != "GET").Select(e => e.RoutePattern.RawText).Should().BeEquivalentTo("/api/v1/audit/chain/verifications");
         (await Pharmacy.Owner.DeleteAsync($"{Logs}/{Guid.NewGuid()}")).Status.Should().Be(405);
 
         const string Count = "SELECT count(*) FROM platform.audit_logs WHERE occurred_at < now() - interval '9 years'";

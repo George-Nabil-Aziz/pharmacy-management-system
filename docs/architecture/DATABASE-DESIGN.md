@@ -46,7 +46,7 @@ The migration scripts (`Migrations/NNNN_Name.sql` of each module) are the exact 
 | `patients` | `patients`, `patient_counters`, `patient_consents`, `patient_allergies`, `patient_access_logs`, `allergy_alert_acknowledgements` | No national id and no encrypted columns: substance text and reaction are plain text (§3.7). Conditions, notes, merge and export come with their stories |
 | `prescriptions` | `prescribers`, `prescriptions`, `prescription_items`, `prescription_attachments`, `prescription_status_history`, `dispensing_records`, `controlled_medicine_register_entries` | `notes` is plain text. `remaining_quantity_base_units` is a generated column; `rounding_excess_base_units` is what pack rounding gave above it, and a check keeps the rest of what was dispensed within the prescribed quantity. Dispensing records and register entries copy batch, medicine and names, and have no foreign keys to the later Sales tables. Attachments carry `file_id`, type, size and scan status themselves; there is no `file_objects` table |
 | `sales` | `cash_sessions`, `refused_cash_counts`, `cash_movements`, `sales`, `sale_lines`, `sale_line_allocations`, `payments`, `sale_print_records` | Names of users, medicines, tax rates, costs and the seller are copies made at that moment. Closed sessions and completed sales are final by trigger, except the columns that a void or return changes (SPEC-06 §8.5) |
-| `platform` | `audit_logs`, `api_action_logs` (monthly partitions), `notifications`, `notification_recipients`, `notification_dedup`, `user_preferences`, `emails`, `idempotency_records`, `job_runs` | See §0.3 |
+| `platform` | `audit_logs`, `audit_chain_heads`, `audit_chain_verifications`, `api_action_logs` (monthly partitions), `notifications`, `notification_recipients`, `notification_dedup`, `user_preferences`, `emails`, `idempotency_records`, `job_runs` | See §0.3 |
 
 ### 0.3 Platform tables as built
 
@@ -847,6 +847,8 @@ The application DB role has only `INSERT, SELECT` grants on ledger tables. Parti
 Triggers on `sales.sales`/`sale_lines` reject changes to amounts and lines after insert (BR-G-11); `sales.cash_sessions` rejects any update once `Closed` (BR-G-26); posted inventory/procurement documents reject changes except allowed status transitions (`Posted → Reversed` for receipts).
 
 ### 10.3 Audit hash chain
+
+> **As built (2026-12-28, US-10-03):** chain key is `organization_id`; no `platform` chain, no `AuditChainAnchor`, no role `pms_audit_sealer`. Triggers do what the privileges below would do (`0008_PlatformAuditChain.sql`).
 
 Asynchronous sealer per SPEC-10 FR-10-009 and ADR-008 (amended 2026-11-10): every 10 s, per chain key, committed unsealed rows are sealed in visibility order with a gapless `chain_sequence`, `previous_hash` and `hash = hex(SHA-256(canonical ‖ previous_hash))`, and `audit_chain_heads` is updated in the same transaction. A daily signed head digest per chain is written to `audit_chain_anchors` and exported to WORM object storage (V1 hardening). Canonical serialization: SPEC-10 §8.5. Security view: SECURITY-ARCHITECTURE §13.
 

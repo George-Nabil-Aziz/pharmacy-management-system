@@ -35,6 +35,21 @@ internal static class PlatformEndpoints
             return result.IsSuccess ? result.Value!.ToResult() : http.Problem(result.Error!);
         }).RequirePermission("audit.logs.read");
 
+        api.MapGet("/audit/chain", async (HttpContext http, AuditVerification verification)
+            => Results.Ok(await verification.StateAsync(http.Actor(), http.RequestAborted))).RequirePermission("audit.chain.verify");
+        api.MapGet("/audit/chain/verifications", async (int? page, int? pageSize, HttpContext http, AuditVerification verification) =>
+        {
+            var result = await verification.ListAsync(http.Actor(), page, pageSize, http.RequestAborted);
+            return result.IsSuccess ? result.Value!.ToResult() : http.Problem(result.Error!);
+        }).RequirePermission("audit.chain.verify");
+        api.MapGet("/audit/chain/verifications/{id:guid}", async (Guid id, HttpContext http, AuditVerification verification)
+            => http.Reply(await verification.GetAsync(http.Actor(), id, http.RequestAborted))).RequirePermission("audit.chain.verify");
+        api.MapPost("/audit/chain/verifications", async (VerificationRequest? request, HttpContext http, AuditVerification verification) =>
+        {
+            var result = await verification.RequestAsync(http.Actor(), request?.Full ?? false, http.RequestAborted);
+            return result.IsSuccess ? Results.Accepted($"/api/v1/audit/chain/verifications/{result.Value!.Id}", result.Value) : http.Problem(result.Error!);
+        }).RequirePermission("audit.chain.verify");
+
         // Readable while a password change is required, so that page also has the right language.
         api.MapGet("/me/preferences", async (HttpContext http, UserPreferences preferences)
             => Results.Ok(await preferences.GetAsync(http.Actor(), http.RequestAborted))).RequireSignedIn(allowedWhilePasswordChangeIsRequired: true);

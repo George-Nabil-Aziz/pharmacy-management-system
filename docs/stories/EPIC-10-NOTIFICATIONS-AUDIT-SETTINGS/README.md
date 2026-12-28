@@ -14,7 +14,7 @@ Audit write/search/export and verification, operational notifications, notificat
 |---|---|---|---|---|---|
 | US-10-01 | Audit Log Write Pipeline | P0 | L | FR-10-001–005 | Yes |
 | US-10-02 | Sensitive Operation Catalog Registry | P0 | M | FR-10-006–008 | Yes |
-| US-10-03 | Per-Organization Audit Hash Chain and Verification | P0 | L | FR-10-004, FR-10-009–011 | No (Deferred D-11) |
+| US-10-03 | Per-Organization Audit Hash Chain and Verification | P0 | L | FR-10-004, FR-10-009–011 | No (built 2026-12-28) |
 | US-10-04 | Audit Log Search and Filter | P0 | M | FR-10-012–013 | Yes |
 | US-10-05 | Audit Log Export | P1 | M | FR-10-014 | No |
 | US-10-06 | API Action Log | P1 | M | FR-10-015–016 | No |

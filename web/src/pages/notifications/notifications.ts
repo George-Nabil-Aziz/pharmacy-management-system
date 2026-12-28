@@ -39,6 +39,7 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   PO_CANCELLED: 'orderCancelled',
   PO_CLOSED: 'orderClosed',
   PAYABLES_DRIFT_DETECTED: 'payablesDriftDetected',
+  AUDIT_CHAIN_INTEGRITY_FAILURE: 'auditChainFailure',
 };
 
 /** Asked every minute and when the window gets the focus again (DEFERRED-SCOPE D-09). */

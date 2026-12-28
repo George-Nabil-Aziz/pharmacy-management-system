@@ -29,5 +29,6 @@ public static class NotificationRoutes
         new("PO_CANCELLED", "orderCancelled", "Warning", "procurement.purchase-orders.read", ["INVENTORY", "MANAGER", "OWNER"], ["orderNumber", "amount", "reason"]),
         new("PO_CLOSED", "orderClosed", "Information", "procurement.purchase-orders.read", ["INVENTORY", "MANAGER", "OWNER"], ["orderNumber", "amount"]),
         new("PAYABLES_DRIFT_DETECTED", "payablesDriftDetected", "Critical", "procurement.supplier-ledger.read", ["OWNER", "MANAGER", "ACCOUNTANT"], ["supplierCount", "businessDate"]),
+        new("AUDIT_CHAIN_INTEGRITY_FAILURE", "auditChainFailure", "Critical", "audit.chain.verify", ["OWNER"], ["sequence"]),
     }.ToDictionary(r => r.Type, StringComparer.Ordinal);
 }

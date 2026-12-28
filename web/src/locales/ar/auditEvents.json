@@ -26,6 +26,8 @@
   "IDENTITY.LOGIN_SUCCEEDED": "تسجيل دخول",
   "IDENTITY.OVERRIDE_CONSUMED": "استخدام موافقة مدير",
   "IDENTITY.OVERRIDE_DENIED": "رفض طلب موافقة مدير",
+  "AUDIT.CHAIN_VERIFIED": "فحص سجل التدقيق: لم يتغيّر",
+  "AUDIT.CHAIN_VERIFICATION_FAILED": "فحص سجل التدقيق وجد مشكلة",
   "IDENTITY.MFA_ENABLED": "تشغيل التحقق بخطوتين",
   "IDENTITY.MFA_DISABLED": "إيقاف التحقق بخطوتين",
   "IDENTITY.MFA_RESET": "إلغاء التحقق بخطوتين لمستخدم",

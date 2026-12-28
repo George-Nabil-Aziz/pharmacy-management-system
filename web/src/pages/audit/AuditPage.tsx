@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../api/client';
-import { useSession } from '../../auth/session';
+import { useCan, useSession } from '../../auth/session';
 import { dayIn, formatDateTime } from '../../lib/format';
 import { useCursorList } from '../../lib/useCursorList';
 import { useFormatSettings } from '../../lib/useFormatSettings';
@@ -26,6 +26,7 @@ export function AuditPage() {
   const format = useFormatSettings();
   const branches = useSession((s) => s.me!.branches);
   const users = useUserList();
+  const mayVerify = useCan('audit.chain.verify');
   const [opened, setOpened] = useState<string | null>(null);
   const { get, set } = useUrlFilters();
   const filters = {
@@ -50,6 +51,11 @@ export function AuditPage() {
         <ButtonLink to="/audit/activity" variant="secondary">
           {t('activity.title')}
         </ButtonLink>
+        {mayVerify && (
+          <ButtonLink to="/audit/chain" variant="secondary">
+            {t('chain.title')}
+          </ButtonLink>
+        )}
       </PageHeader>
       <div role="search" className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <TextField label={t('from')} type="date" value={filters.from} max={filters.to} onChange={(e) => set({ from: e.target.value })} />

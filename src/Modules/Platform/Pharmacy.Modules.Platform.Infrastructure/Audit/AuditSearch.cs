@@ -26,8 +26,11 @@ public sealed record AuditChange(JsonElement? Before, JsonElement? After);
 
 /// <param name="Changes">The changed fields only.</param>
 /// <param name="IpAddress">Where the request came from; null for jobs and for entries before this was recorded.</param>
-/// <param name="SealStatus">Always "Unsealed": the hash chain is deferred (DEFERRED-SCOPE D-11).</param>
-public sealed record AuditDetail(AuditItem Entry, IReadOnlyDictionary<string, AuditChange> Changes, string? IpAddress, string? UserAgent, string SealStatus = "Unsealed");
+/// <param name="SealStatus">Unsealed for some seconds, then Sealed, and Verified after the next good check of the chain (US-10-03).</param>
+/// <param name="ChainSequence">Its number in the chain of the organization.</param>
+public sealed record AuditDetail(AuditItem Entry, IReadOnlyDictionary<string, AuditChange> Changes, string? IpAddress, string? UserAgent, string SealStatus, long? ChainSequence, string? Hash);
+
+internal sealed record AuditSeal(string Status, long? Sequence, string? Hash);
 
 /// <summary>Search in the audit log (US-10-04). Users without organization-wide scope see only entries of their own branches (FR-10-013).</summary>
 public sealed class AuditSearch(Db db, IUserDirectory users)
@@ -114,7 +117,10 @@ public sealed class AuditSearch(Db db, IUserDirectory users)
             return Result<AuditDetail>.Failure(AccessDenied);
         }
 
-        return Result<AuditDetail>.Success(new AuditDetail(Item(row, await NamesAsync(actor.OrganizationId, cancellationToken)), Diff(row.Before, row.After), row.IpAddress, row.UserAgent));
+        var seal = (await s.FirstAsync("""
+            SELECT chain_sequence, hash, chain_sequence <= (SELECT max(to_sequence) FROM platform.audit_chain_verifications WHERE organization_id = @o AND result = 'Passed') FROM platform.audit_logs WHERE organization_id = @o AND id = @id
+            """, r => r.IsDBNull(0) ? new AuditSeal("Unsealed", null, null) : new AuditSeal(!r.IsDBNull(2) && r.GetBoolean(2) ? "Verified" : "Sealed", r.GetInt64(0), r.GetString(1)), ("o", actor.OrganizationId), ("id", id)))!;
+        return Result<AuditDetail>.Success(new AuditDetail(Item(row, await NamesAsync(actor.OrganizationId, cancellationToken)), Diff(row.Before, row.After), row.IpAddress, row.UserAgent, seal.Status, seal.Sequence, seal.Hash));
     }
 
     /// <summary>The days of a filter are days of this branch, or of the user's own one.</summary>

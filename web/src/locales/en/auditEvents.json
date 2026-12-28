@@ -26,6 +26,8 @@
   "IDENTITY.LOGIN_SUCCEEDED": "Signed in",
   "IDENTITY.OVERRIDE_CONSUMED": "Manager approval used",
   "IDENTITY.OVERRIDE_DENIED": "Manager approval refused",
+  "AUDIT.CHAIN_VERIFIED": "Audit log checked, unchanged",
+  "AUDIT.CHAIN_VERIFICATION_FAILED": "Check of the audit log found a problem",
   "IDENTITY.MFA_ENABLED": "Two-step sign-in turned on",
   "IDENTITY.MFA_DISABLED": "Two-step sign-in turned off",
   "IDENTITY.MFA_RESET": "Two-step sign-in removed for a user",

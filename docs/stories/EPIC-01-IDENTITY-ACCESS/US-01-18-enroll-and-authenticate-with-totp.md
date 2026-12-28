@@ -15,11 +15,9 @@
 >
 > - **D-02 PostgreSQL row-level security (RLS)** — affects preconditions, rules or notes: RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded.
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects preconditions, rules or notes: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
-> - **D-10 Multi-factor authentication** — affects acceptance criteria AC1, AC2, AC3; test scenarios TS-01-085: MFA is added before the system is exposed outside the pharmacy network (D-10).
 <!-- scope-note:end -->
 
 
-> **Status: Deferred (single-pharmacy scope, 2026-11-11)** — Multi-factor authentication is added before exposing the system outside the pharmacy network. See [DEFERRED-SCOPE.md](../../roadmap/DEFERRED-SCOPE.md) D-10. The story content below is unchanged and will be implemented when the item is added back.
 
 
 

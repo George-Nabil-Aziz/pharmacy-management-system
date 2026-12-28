@@ -38,6 +38,7 @@
   "entities": {
     "User": "مستخدم",
     "Role": "دور",
+    "AuditChainVerification": "فحص سجل التدقيق",
     "Session": "جلسة",
     "ManagerOverride": "موافقة مدير",
     "Organization": "المنشأة",
@@ -76,6 +77,13 @@
     "maxDiscountPercent": "أعلى خصم (%)",
     "clonedFromRoleId": "منسوخ من دور (المعرّف)",
     "recoveryCodesLeft": "رموز الاسترداد المتبقية",
+    "trigger": "طريقة البدء",
+    "full": "كل القيود",
+    "fromSequence": "من قيد",
+    "toSequence": "إلى قيد",
+    "entriesChecked": "عدد القيود المفحوصة",
+    "firstFailingSequence": "أول قيد متأثر",
+    "failureReason": "السبب",
     "reason": "السبب",
     "method": "الطريقة",
     "mode": "الطريقة",
@@ -162,6 +170,39 @@
     "supplierDeliveryNoteNumber": "رقم إذن التسليم من المورد",
     "supplierDeliveryDate": "تاريخ التسليم",
     "lines": "الأصناف"
+  },
+  "seal": "الحماية",
+  "seals": {
+    "Unsealed": "ينتظر الختم (خلال دقيقة)",
+    "Sealed": "مختوم برقم {{sequence}}",
+    "Verified": "مختوم برقم {{sequence}}، وفُحص بعد ذلك"
+  },
+  "chain": {
+    "title": "فحص سجل التدقيق",
+    "help": "كل قيد مختوم مع القيد الذي قبله، فيظهر أي تعديل من خارج البرنامج. يفحص البرنامج القيود الجديدة كل ليلة، والسجل كله كل يوم أحد.",
+    "start": "فحص الآن",
+    "running": "الفحص في الطريق. ستظهر النتيجة هنا خلال دقيقة تقريبًا، وأكثر إذا كان السجل طويلًا.",
+    "state": "السجل الآن",
+    "entries": "القيود المختومة",
+    "unsealed": "تنتظر الختم",
+    "lastSealedAt": "آخر ختم",
+    "hash": "ختم آخر قيد",
+    "hashHelp": "اكتبه مع عدد القيود واحتفظ به خارج السيرفر. يثبت لاحقًا أن شيئًا قبله لم يتغيّر.",
+    "checks": "الفحوص",
+    "empty": "لا يوجد فحص بعد.",
+    "by": "بدأه",
+    "range": "القيود",
+    "full": "كلها",
+    "sinceLast": "الجديدة منذ آخر فحص سليم",
+    "checked": "عدد ما فُحص",
+    "results": { "Running": "يعمل الآن", "Passed": "لم يتغيّر", "Failed": "وُجدت مشكلة" },
+    "reasons": {
+      "HashMismatch": "القيد رقم {{sequence}} عُدّل بعد كتابته.",
+      "BrokenLink": "القيود السابقة للقيد {{sequence}} ليست التي خُتم معها.",
+      "SequenceGap": "القيد رقم {{sequence}} حُذف.",
+      "HeadMismatch": "القيود بدءًا من {{sequence}} لا تخص نهاية السجل.",
+      "UnsealedBacklog": "قيود تنتظر الختم منذ أكثر من 15 دقيقة. أعد تشغيل البرنامج على السيرفر ثم أعد الفحص."
+    }
   },
   "activity": {
     "title": "أفعال المستخدمين",

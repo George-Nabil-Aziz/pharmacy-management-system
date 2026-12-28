@@ -20,6 +20,9 @@ public static class PlatformModule
         services.AddHostedService<ActionLogWriter>();
         services.AddSingleton<IBackgroundJob, ActionLogMaintenanceJob>();
         services.AddSingleton<ActivitySearch>();
+        services.AddSingleton<IBackgroundJob, AuditSealingJob>(); // before the verification, which otherwise finds entries that wait since the last stop
+        services.AddSingleton<AuditVerification>();
+        services.AddSingleton<IBackgroundJob, AuditVerificationJob>();
         services.AddSingleton<AuditSearch>();
         services.AddSingleton<UserPreferences>();
         services.AddSingleton<NotificationCenter>();

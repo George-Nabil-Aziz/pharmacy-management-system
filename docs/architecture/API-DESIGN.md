@@ -305,7 +305,7 @@ All paths start with `/api/v1`. Details and permissions are in the owning specif
 | Patients | `/patients` with consents, allergies, allergy status and access log; `GET /patients/{patientId}/prescriptions`: SPEC-07 §9, SPEC-08 §9 |
 | Prescriptions | `/branches/{branchId}/prescriptions` with items, resolve, submit, verify, cancel, history and attachments; `/prescribers`: SPEC-08 §9 |
 | POS and cash | `GET /branches/{branchId}/pos/medicines/search`, `GET …/pos/medicines/by-barcode/{code}`, `POST …/pos/quote`, `/branches/{branchId}/cash-sessions` with `current`, movements, close, force-close and report: SPEC-06 §9 |
-| Platform | `/notifications` with `unread-count`, `read-all`, read and dismiss; `GET /audit/{event-types,logs,activity}`, `GET /audit/logs/{id}`, `GET, PUT /me/preferences`, `GET /health/live` |
+| Platform | `/notifications` with `unread-count`, `read-all`, read and dismiss; `GET /audit/{event-types,logs,activity}`, `GET /audit/logs/{id}`, `GET /audit/chain`, `GET, POST /audit/chain/verifications`, `GET /audit/chain/verifications/{id}`, `GET, PUT /me/preferences`, `GET /health/live` |
 
 There is no `/settings/patients` or `/settings/prescriptions`: those settings are rows of the settings registry (SPEC-10 §8.3).
 

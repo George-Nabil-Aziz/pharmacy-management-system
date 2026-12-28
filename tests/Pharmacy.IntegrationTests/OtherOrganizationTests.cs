@@ -114,6 +114,7 @@ public sealed class TwoPharmacies : IAsyncLifetime
         Completed(await drawer.ReturnAsync(sale.Id, [sale.Back(10)]));
 
         await Pharmacy.UserAsync("CASHIER");
+        await Post("/api/v1/audit/chain/verifications");
         await Pharmacy.ExecuteAsync("""
             INSERT INTO platform.notifications (id, organization_id, type, parameters, created_at) SELECT @id, @o, 'LOW_STOCK', '{}', now();
             INSERT INTO platform.notification_recipients (organization_id, notification_id, user_id, status, created_at) VALUES (@o, @id, @u, 'Unread', now())
@@ -189,6 +190,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         ("/", "roleId", "id FROM identity.roles WHERE system_code = 'CASHIER'"),
         ("/imports/", "jobId", "id FROM catalog.import_jobs"),
         ("/logs/", "id", "id FROM platform.audit_logs"),
+        ("/chain/verifications/", "id", "id FROM platform.audit_chain_verifications"),
         ("/notifications/", "id", "id FROM platform.notifications"),
         ("/settings/", "key", "'NearExpiryThresholdDays'"), // the same key for everyone; the branch of the route is what counts
     ];

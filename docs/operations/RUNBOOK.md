@@ -19,6 +19,7 @@ cd C:\Pharmacy\scripts
 | "The change was not saved because it could not be recorded in the audit log" | [Audit log cannot be written](#audit-log-cannot-be-written) |
 | Pictures of prescriptions stay "Being checked" | [Malware scanner is down](#malware-scanner-is-down) |
 | The owner cannot sign in, or lost the telephone of two-step sign-in | [Forgotten owner password](#forgotten-owner-password) |
+| "The audit log failed its check" | [Audit log failed its check](#audit-log-failed-its-check) |
 | "Two-step sign-in does not work on this server at the moment" | [Lost key of two-step sign-in](#lost-key-of-two-step-sign-in) |
 | `status.ps1` shows a problem | [Daily check](#daily-check) |
 | Data is lost or damaged | [Restore](#restore) |
@@ -43,6 +44,7 @@ cd C:\Pharmacy\scripts
 | … e-mail(s) have waited for more than an hour | Check the internet connection and the mail settings |
 | … error(s) in the log | Look again after an hour. More errors: ask for help, with the file and line named in the message |
 | The audit log cannot be written | [Audit log cannot be written](#audit-log-cannot-be-written) |
+| The audit log failed its last check | [Audit log failed its check](#audit-log-failed-its-check) |
 
 ## Start
 
@@ -171,6 +173,17 @@ Users see "The change was not saved because it could not be recorded in the audi
 4. Still refused: look for "The audit log cannot be written" in the newest `C:\Pharmacy\logs\api-….log`. The same line holds the reason that PostgreSQL gave. Ask for help with this line.
 
 Never delete audit entries or remove the protection of the table to "make it work".
+
+## Audit log failed its check
+
+The program seals every entry of the audit log together with the one before it, and checks the seals every night. A failed check means that somebody changed the table outside the program, or that a restore or a disk damaged it. The owner sees the same under "Audit log", "Check of the audit log".
+
+1. Reason `UnsealedBacklog`: nobody changed anything; the job that seals does not run. `Restart-Service PharmacyApi`, wait two minutes, and let the owner press "Check now".
+2. Any other reason: **change nothing.** Write down the time, the reason and the number of the entry. Make a backup now (`.\backup.ps1`) and keep it together with the newest backup from before the failure; do not let them be deleted (copy both folders to another place).
+3. Tell the owner who has administrator rights on the server and on PostgreSQL. Ask for help: the entry can be compared with the older backup.
+4. The check fails again every night, because a changed entry cannot be repaired. New entries are sealed and protected all the same.
+
+Every good check writes a line "The audit log of … is unchanged up to entry … with hash …" into `C:\Pharmacy\logs\api-….log`. These lines prove what the log looked like, also against somebody who can change the whole database. Copy the newest one to another place from time to time, or let the owner write down the seal from the page.
 
 ## Malware scanner is down
 
