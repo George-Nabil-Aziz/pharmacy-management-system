@@ -8,10 +8,10 @@ export function MedicineName({ medicine, to }: { medicine: TradeNames; to?: stri
     <>
       {to ? (
         <Link to={to} className="text-accent underline">
-          <bdi>{primary}</bdi>
+          <bdi data-name>{primary}</bdi>
         </Link>
       ) : (
-        <bdi>{primary}</bdi>
+        <bdi data-name>{primary}</bdi>
       )}
       {secondary && (
         <span className="block text-sm text-muted">

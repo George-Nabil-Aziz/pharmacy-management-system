@@ -26,3 +26,15 @@ it('shows the checks with the reason of a failed one, and starts a check (US-10-
   expect(await screen.findByText(/The result appears here in about a minute/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Check now' })).toBeDisabled();
 });
+
+it('knows the name of everybody, also in a pharmacy with more than 100 users', async () => {
+  const people = Array.from({ length: 230 }, (_, i) => ({ id: `u${i}`, fullName: `Person ${i}` }));
+  api.on('GET /users', ({ url }) => {
+    const number = Number(url.searchParams.get('page') ?? 1);
+    return { body: { items: people.slice((number - 1) * 100, number * 100), page: number, pageSize: 100, totalCount: people.length } };
+  });
+  api.on('GET /audit/chain', () => ({ body: { lastSequence: 1, lastHash: null, lastSealedAt: null, unsealed: 0 } }));
+  api.on('GET /audit/chain/verifications', () => page([{ ...check, trigger: 'OnDemand', requestedBy: 'u229' }]));
+  openAs('/audit/chain', { permissions: ['audit.logs.read', 'audit.chain.verify', 'identity.users.read'] });
+  expect(await screen.findByText('Person 229')).toBeInTheDocument();
+});

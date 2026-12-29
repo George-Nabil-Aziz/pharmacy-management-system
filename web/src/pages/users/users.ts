@@ -68,10 +68,19 @@ const roleName = z.string().trim().min(2, 'IDENTITY.ROLE_NAME_INVALID').max(60, 
 
 export const roleNames = { nameAr: roleName, nameEn: roleName };
 
+/** All pages: people who left stay in the list, because documents name them, so there can be more than one page (100 is the most). */
+async function everybody(): Promise<User[]> {
+  const read = (page: number) => apiFetch<Page<User>>(`/users?pageSize=100&page=${page}`);
+  const first = await read(1);
+  const pages = Math.ceil(first.totalCount / 100);
+  const others = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => read(i + 2)));
+  return [first, ...others].flatMap((p) => p.items);
+}
+
 /** The users to choose from in a filter; undefined for someone who may not see users. */
 export function useUserList(): User[] | undefined {
   const enabled = useCan('identity.users.read');
-  return useQuery({ queryKey: [...USERS, 'names'], queryFn: () => apiFetch<Page<User>>('/users?pageSize=100'), enabled }).data?.items;
+  return useQuery({ queryKey: [...USERS, 'names'], queryFn: everybody, enabled }).data;
 }
 
 /** The name of a user by id; null for someone who may not see users. */

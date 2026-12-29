@@ -43,7 +43,7 @@ function scrollWithKeyboard(box: HTMLDivElement | null): (() => void) | undefine
 
 export function DataTable<T extends { id: string }>({ caption, columns, rows, empty, totalLabel, sort = '', onSort }: Props<T>) {
   if (rows.length === 0) return <p className="rounded-md border border-line bg-surface p-6 text-center text-muted">{empty}</p>;
-  // The first column names the row. With many columns it would be squeezed to one word a line; the table scrolls instead.
+  // With many columns the name of a medicine would be squeezed to one word a line; the table scrolls instead.
   const wide = columns.length > 5;
   return (
     <div ref={scrollWithKeyboard} className="overflow-x-auto rounded-md border border-line bg-surface">
@@ -73,8 +73,8 @@ export function DataTable<T extends { id: string }>({ caption, columns, rows, em
         <tbody>
           {rows.map((row) => (
             <tr key={row.id} className="border-b border-line last:border-b-0">
-              {columns.map((c, i) => (
-                <td key={c.header} className={`px-4 py-3 align-top ${wide && i === 0 ? 'min-w-44 ' : ''}${c.numeric ? 'text-end tabular-nums' : 'text-start'}`}>
+              {columns.map((c) => (
+                <td key={c.header} className={`px-4 py-3 align-top ${wide ? 'has-[[data-name]]:min-w-44 ' : ''}${c.numeric ? 'text-end tabular-nums' : 'text-start'}`}>
                   {c.cell(row)}
                 </td>
               ))}
