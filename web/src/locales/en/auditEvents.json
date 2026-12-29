@@ -138,6 +138,8 @@
   "SETTINGS.ORGANIZATION_SETTING_CHANGED": "Organization setting changed",
   "PRESCRIPTIONS.CONTROLLED_REGISTER_EXPORTED": "Controlled medicines register exported",
   "SALES.RX_ONLY_SOLD_WITHOUT_PRESCRIPTION": "Prescription-only medicine sold without a prescription",
+  "CATALOG.ALTERNATIVE_LINKED": "Alternative medicine linked",
+  "CATALOG.ALTERNATIVE_UNLINKED": "Alternative medicine unlinked",
   "NOTIFICATIONS.RULE_CHANGED": "Recipients of a notification changed",
   "SETTINGS.JOB_RETRY_REQUESTED": "Automatic job started again",
   "SETTINGS.RESTORE_DRILL_RECORDED": "Restore drill recorded"

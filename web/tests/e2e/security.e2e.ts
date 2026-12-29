@@ -125,6 +125,7 @@ test('US-10-03, US-10-05 and US-10-06 the owner reads what users did, saves the 
   await journey.menu('audit').click();
   await journey.link('audit:activity.title').click();
   await journey.field('audit:actor').selectOption({ label: cashier.fullName });
+  await expect(page).toHaveURL(/[?&]userId=/); // the filter is in the address before the page is loaded again
   await expect(async () => {
     await page.reload(); // the log is written a moment later
     await expect(page.getByRole('row').filter({ hasText: 'POST /roles' })).toContainText('403', { timeout: 2_000 });

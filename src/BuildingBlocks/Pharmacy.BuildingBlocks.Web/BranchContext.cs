@@ -2,10 +2,10 @@ using Microsoft.AspNetCore.Http;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 
-namespace Pharmacy.Modules.Patients.Infrastructure.Endpoints;
+namespace Pharmacy.BuildingBlocks.Web;
 
 /// <summary>The branch a user works in, for records of organization-level endpoints (SPEC-07 §10, §11).</summary>
-internal static class BranchContext
+public static class BranchContext
 {
     private static readonly Error NotFound = new("ORG.BRANCH_NOT_FOUND", "The branch was not found.", ErrorKind.NotFound);
     private static readonly Error Denied = new("IDENTITY.BRANCH_ACCESS_DENIED", "You do not have access to this branch.", ErrorKind.Forbidden);
@@ -16,6 +16,7 @@ internal static class BranchContext
     /// </summary>
     public static Result<Guid?> Resolve(HttpContext http)
     {
+        ArgumentNullException.ThrowIfNull(http);
         var actor = http.Actor();
         var header = http.Request.Headers["X-Branch-Id"].ToString();
         if (header.Length == 0)

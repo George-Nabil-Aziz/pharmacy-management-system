@@ -44,7 +44,7 @@ Shared code in `src/BuildingBlocks`:
 | `Domain` | `Money`, `Result`, `Error`, `ErrorKind`, `SearchText` (Arabic and Latin normalization), `EmailFormat` |
 | `Application` | `Actor` and `IActorLoader`, `ITenantContext`, `IBusinessCalendar`, `IDomainEventPublisher`, `IdempotentRequest`, `NotificationRequested` |
 | `Infrastructure` | `Db`, `DbSession`, `SqlMigrator`, idempotency (`TransactOnceAsync`), audit writer and field diff, outgoing e-mail queue and `EmailJob`, `LocalFileStorage`, `FileValidator`, `JobScheduler`, `JobHostedService` |
-| `Web` | `RequirePermission`, `RequireSignedIn`, `AuthorizationMiddleware`, Problem Details mapping, translated messages (`ServerTexts`), ETag and paging helpers, cursors, correlation id, request source, security headers, log redaction |
+| `Web` | `RequirePermission`, `RequireSignedIn`, `AuthorizationMiddleware`, Problem Details mapping, translated messages (`ServerTexts`), ETag and paging helpers, cursors, the branch of organization-level requests (`BranchContext`), 405 for what a specification rules out (`MapNotAllowed`), correlation id, request source, security headers, log redaction |
 
 ### 0.2 Request pipeline
 

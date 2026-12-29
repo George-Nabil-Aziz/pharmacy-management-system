@@ -5,11 +5,11 @@ import { useNavigate, useParams } from 'react-router';
 import { apiFetch } from '../../api/client';
 import { dayIn } from '../../lib/format';
 import { useApiForm } from '../../lib/useApiForm';
-import { useFormatSettings } from '../../lib/useFormatSettings';
+import { useFormatSettings, useOrganizationSetting } from '../../lib/useFormatSettings';
 import { useRecord, type Versioned } from '../../lib/useRecord';
 import { ErrorAlert } from '../../ui/Alert';
 import { Button, ButtonLink } from '../../ui/Button';
-import { SelectField, TextField } from '../../ui/Field';
+import { CheckboxField, SelectField, TextField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { UnsavedWarning } from '../../ui/UnsavedWarning';
@@ -41,6 +41,8 @@ export function EditPatientPage() {
 function PatientForm({ record, onReload }: { record?: Versioned<Patient>; onReload?: () => unknown }) {
   const { t } = useTranslation('patients');
   const { timeZone } = useFormatSettings();
+  const collectsNationalId = useOrganizationSetting('CollectNationalId', false);
+  const recorded = record?.data.nationalIdMasked;
   const navigate = useNavigate();
   const unsaved = useRef(false);
   const { field, onSubmit, failure, busy, form } = useApiForm(patientSchema, patientValues(record?.data), async (values) => {
@@ -53,6 +55,7 @@ function PatientForm({ record, onReload }: { record?: Versioned<Patient>; onRelo
     unsaved.current = isDirty;
   }, [isDirty]);
   const birthKind = useWatch({ control: form.control, name: 'birthKind' });
+  const removeNationalId = useWatch({ control: form.control, name: 'removeNationalId' });
   // A wrong value in a field that is no longer shown could not be corrected.
   useEffect(() => {
     if (birthKind !== 'date') form.resetField('dateOfBirth');
@@ -84,6 +87,21 @@ function PatientForm({ record, onReload }: { record?: Versioned<Patient>; onRelo
         </SelectField>
         <TextField label={t('email')} type="email" dir="ltr" autoComplete="off" maxLength={254} {...field('email')} />
         <TextField label={t('addressLine')} autoComplete="off" maxLength={250} {...field('addressLine')} />
+        {collectsNationalId && (
+          <div className="space-y-2">
+            {!removeNationalId && (
+              <TextField
+                label={t('nationalId')}
+                hint={recorded ? t('nationalIdKeep', { number: `\u2066${recorded}\u2069` }) : t('nationalIdHint')}
+                dir="ltr"
+                inputMode="numeric"
+                autoComplete="off"
+                {...field('nationalId')}
+              />
+            )}
+            {recorded && <CheckboxField label={t('nationalIdRemove')} {...form.register('removeNationalId')} />}
+          </div>
+        )}
       </div>
       <div className="flex flex-wrap gap-3">
         <Button type="submit" busy={busy}>

@@ -19,23 +19,29 @@ import { Facts, Section } from '../../ui/Section';
 import { PatientPrescriptions } from '../prescriptions/PatientPrescriptions';
 import { AccessLog } from './AccessLog';
 import { Allergies } from './Allergies';
+import { Conditions } from './Conditions';
 import { Consents } from './Consents';
+import { DataRequests } from './DataRequests';
+import { MedicationHistory } from './MedicationHistory';
+import { NationalId } from './NationalId';
+import { Notes } from './Notes';
 import { PATIENTS, REASON, type Patient } from './patients';
+import { PurchaseHistory } from './PurchaseHistory';
 
 /** One patient: details, consents and, when asked for, medical data and who saw it (US-07-01…05). */
 export function PatientPage() {
   const { patientId } = useParams() as { patientId: string };
-  const { query, saved } = useRecord<Patient>([...PATIENTS, 'detail', patientId], `/patients/${patientId}`);
-  return <QueryView query={query}>{({ data }) => <PatientView key={patientId} patient={data} onSaved={saved} />}</QueryView>;
+  const { query, saved, reload } = useRecord<Patient>([...PATIENTS, 'detail', patientId], `/patients/${patientId}`);
+  return <QueryView query={query}>{({ data }) => <PatientView key={patientId} patient={data} onSaved={saved} onReload={reload} />}</QueryView>;
 }
 
 const TONES = { Active: 'good', Inactive: 'danger', Merged: 'neutral', Anonymized: 'neutral' } as const;
 
-function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (patient: Versioned<Patient>) => void }) {
+function PatientView({ patient: p, onSaved, onReload }: { patient: Patient; onSaved: (patient: Versioned<Patient>) => void; onReload: () => Promise<unknown> }) {
   const { t } = useTranslation('patients');
   const format = useFormatSettings();
   const [canManage, canReadMedical, canReadLog] = [useCan('patients.profiles.manage'), useCan('patients.medical.read'), useCan('patients.access-logs.read')];
-  const canReadPrescriptions = useCan('prescriptions.prescriptions.read');
+  const [canReadPrescriptions, canReadSales] = [useCan('prescriptions.prescriptions.read'), useCan('sales.sales.read')];
   const [open, setOpen] = useState<'deactivate' | 'reactivate' | null>(null);
   const [message, setMessage] = useState(useHistoryMessage());
   const active = p.status === 'Active';
@@ -50,7 +56,7 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
 
   return (
     <>
-      <PageHeader title={p.fullName} description={<Badge tone={TONES[p.status]}>{t(`statuses.${p.status}`)}</Badge>}>
+      <PageHeader title={p.status === 'Anonymized' ? t('anonymizedPatient') : p.fullName} description={<Badge tone={TONES[p.status]}>{t(`statuses.${p.status}`)}</Badge>}>
         {editable && (
           <>
             <ButtonLink to={`${path}/edit`} variant="secondary">
@@ -64,6 +70,7 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
       </PageHeader>
       <div className="mb-4 space-y-3 empty:hidden">
         {message && <Alert>{t(`messages.${message}`)}</Alert>}
+        {p.status === 'Anonymized' && <Alert>{t('anonymizedSince', { date: p.anonymizedAt ? formatDateTime(p.anonymizedAt, format) : '' })}</Alert>}
         {p.status === 'Inactive' && (
           <Alert tone="warning">
             {t('inactiveSince', { date: p.deactivatedAt ? formatDateTime(p.deactivatedAt, format) : '' })} <bdi>{p.deactivationReason}</bdi>
@@ -74,22 +81,40 @@ function PatientView({ patient: p, onSaved }: { patient: Patient; onSaved: (pati
         <Facts
           items={[
             { label: t('patientCode'), value: <bdi dir="ltr">{p.patientCode}</bdi> },
-            { label: t('mobilePhone'), value: <bdi dir="ltr">{p.mobilePhone}</bdi> },
+            { label: t('mobilePhone'), value: p.mobilePhone ? <bdi dir="ltr">{p.mobilePhone}</bdi> : t('notRecorded') },
             { label: t('birth'), value: birth ? <bdi>{birth}</bdi> : t('notRecorded') },
             { label: t('age'), value: p.ageYears === null ? t('notRecorded') : formatNumber(p.ageYears, format) },
             { label: t('gender'), value: p.gender ? t(`genders.${p.gender}`) : t('notRecorded') },
             { label: t('email'), value: p.email ? <bdi dir="ltr">{p.email}</bdi> : t('notRecorded') },
             { label: t('addressLine'), value: p.addressLine ? <bdi>{p.addressLine}</bdi> : t('notRecorded') },
+            ...(p.nationalIdMasked ? [{ label: t('nationalId'), value: <NationalId patientId={p.id} masked={p.nationalIdMasked} /> }] : []),
           ]}
         />
       </Section>
       <Consents patientId={p.id} canRecord={canManage && active} />
-      {canReadPrescriptions && <PatientPrescriptions patientId={p.id} />}
+      {canReadSales && <PurchaseHistory patientId={p.id} />}
       {canReadMedical && (
-        <OnDemand title={t('allergies.title')} help={t('allergies.logged')} openLabel={t('allergies.open')}>
-          <Allergies patientId={p.id} active={active} />
-        </OnDemand>
+        <>
+          <OnDemand title={t('allergies.title')} help={t('logged')} openLabel={t('allergies.open')}>
+            <Allergies patientId={p.id} active={active} />
+          </OnDemand>
+          <OnDemand title={t('conditions.title')} help={t('logged')} openLabel={t('conditions.open')}>
+            <Conditions patientId={p.id} active={active} />
+          </OnDemand>
+          <OnDemand title={t('notes.title')} help={t('logged')} openLabel={t('notes.open')}>
+            <Notes patientId={p.id} active={active} />
+          </OnDemand>
+          <OnDemand title={t('history.medications')} help={t('logged')} openLabel={t('history.openMedications')}>
+            <MedicationHistory patientId={p.id} />
+          </OnDemand>
+          {canReadPrescriptions && (
+            <OnDemand title={t('history.prescriptions')} help={t('logged')} openLabel={t('history.openPrescriptions')}>
+              <PatientPrescriptions patientId={p.id} />
+            </OnDemand>
+          )}
+        </>
       )}
+      <DataRequests patient={p} onAnonymized={onReload} />
       {canReadLog && (
         <OnDemand title={t('accessLog.title')} help={t('accessLog.help')} openLabel={t('accessLog.open')}>
           <AccessLog patientId={p.id} />

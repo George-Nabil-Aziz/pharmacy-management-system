@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { toWesternDigits } from './format';
 
-/** Zod fields shared by the forms. Numbers stay text until they are sent, so no amount ever becomes a floating point number. */
-const digits = z.string().transform((v) => toWesternDigits(v).trim());
+/** Zod fields shared by the forms. Numbers stay text until they are sent, so no amount ever becomes a floating point number. `digits` accepts Arabic-Indic ones. */
+export const digits = z.string().transform((v) => toWesternDigits(v).trim());
 
 export const requiredText = z.string().trim().min(1, 'COMMON.REQUIRED');
 

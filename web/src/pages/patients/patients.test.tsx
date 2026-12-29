@@ -220,3 +220,60 @@ describe('patient page', () => {
     expect(await screen.findByText('حالة الحساسية، الحساسية')).toBeInTheDocument();
   });
 });
+
+describe('national ID', () => {
+  const collect = (value: boolean) => api.on('GET /settings/organization', () => ({ body: { items: [{ key: 'CollectNationalId', value }] } }));
+
+  it('is asked for only when the pharmacy collects it', async () => {
+    serve();
+    collect(false);
+    openAs('/patients/new', { permissions: pharmacist });
+    await screen.findByLabelText('Full name');
+    expect(screen.queryByLabelText('National ID')).not.toBeInTheDocument();
+  });
+
+  it('is sent with a new patient, in any digits, and checked before', async () => {
+    serve();
+    collect(true);
+    api.on('POST /patients', () => ({ status: 201, body: patient }));
+    openAs('/patients/new', { permissions: pharmacist });
+    await userEvent.type(await screen.findByLabelText('National ID'), '٢٩٠٠١٠١١٢٣');
+    await userEvent.type(screen.getByLabelText('Full name'), 'Hala Mahmoud');
+    await userEvent.type(screen.getByLabelText('Mobile number'), '01012345678');
+    await userEvent.click(screen.getByRole('button', { name: 'Add the patient' }));
+    expect(await screen.findByText('The national ID has 14 digits.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('National ID'), '٤٥٦٧');
+    await userEvent.click(screen.getByRole('button', { name: 'Add the patient' }));
+    await waitFor(() => expect(api.sent('POST /patients')[0].body).toMatchObject({ nationalId: '29001011234567' }));
+  });
+
+  it('stays when nothing was typed, and can be removed', async () => {
+    serve({ ...patient, nationalIdMasked: '••••••••••4567' });
+    collect(true);
+    api.on('PUT /patients/p1', () => ({ body: patient, etag: '2' }));
+    openAs('/patients/p1/edit', { permissions: pharmacist });
+    expect(await screen.findByText(/Recorded: .*••••••••••4567/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Address'), 'Giza');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.sent('PUT /patients/p1')).toHaveLength(1));
+    expect(api.sent('PUT /patients/p1')[0].body).not.toHaveProperty('nationalId');
+    await userEvent.click(await screen.findByRole('link', { name: 'Edit details' }));
+    await userEvent.click(await screen.findByLabelText('Remove the recorded national ID'));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.sent('PUT /patients/p1')[1].body).toMatchObject({ nationalId: '' }));
+  });
+
+  it('is shown whole only on request, and to those who may ask', async () => {
+    serve({ ...patient, nationalIdMasked: '••••••••••4567' });
+    api.on('POST /patients/p1/national-id/reveal', () => ({ body: { nationalId: '29001011234567' } }));
+    const { unmount } = openAs('/patients/p1', { permissions: pharmacist }, 'ar');
+    await userEvent.click(await screen.findByRole('button', { name: 'عرض الرقم كاملًا' }));
+    expect(await screen.findByText('29001011234567')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'إخفاء الرقم' }));
+    expect(screen.queryByText('29001011234567')).not.toBeInTheDocument();
+    unmount();
+    openAs('/patients/p1', { permissions: cashier });
+    expect(await screen.findByText('••••••••••4567')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show the whole number' })).not.toBeInTheDocument();
+  });
+});

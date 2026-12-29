@@ -59,10 +59,10 @@ export function PrescriptionDialog({ branchId, cart, initial, onAdd, onClose }: 
 function Find({ branchId, cart, onChoose, onClose }: { branchId: string; cart: Cart; onChoose: (id: string) => void; onClose: () => void }) {
   const { t } = useTranslation('pos');
   const format = useFormatSettings();
-  const mayList = useCan('prescriptions.prescriptions.read');
+  const [mayList, mayReadMedical] = [useCan('prescriptions.prescriptions.read'), useCan('patients.medical.read')];
   const [typed, setTyped] = useState('');
   const [number, setNumber] = useState('');
-  const filter = number ? { number } : cart.patient ? { patientId: cart.patient.id } : null;
+  const filter = number ? { number } : cart.patient && mayReadMedical ? { patientId: cart.patient.id } : null;
   const found = useQuery({
     queryKey: [...prescriptionsKey(branchId), 'dispensable', filter],
     queryFn: () => apiFetch<Page<PrescriptionListItem>>(withQuery(prescriptionsPath(branchId), { ...filter, hasRemaining: 'true', pageSize: 50 })),

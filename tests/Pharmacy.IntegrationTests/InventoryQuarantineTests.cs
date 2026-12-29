@@ -86,7 +86,8 @@ public sealed class InventoryQuarantineTests(TestPharmacy pharmacy) : SupplierRe
         {
             var stock = await StockLedger.LockAsync(s, context, [batch]);
             blocking = BlockAsync(batch);
-            (await Task.WhenAny(blocking, Task.Delay(700))).Should().NotBe(blocking, "the sale holds the batch");
+            await Task.Delay(700);
+            blocking.IsCompleted.Should().BeFalse("the sale holds the batch");
             (await StockLedger.PostAsync(s, context, stock, Guid.NewGuid(), [new Posting(batch, Modules.Inventory.Domain.MovementType.Sale, 3, null)])).Should().BeNull();
             return Result.Success();
         });

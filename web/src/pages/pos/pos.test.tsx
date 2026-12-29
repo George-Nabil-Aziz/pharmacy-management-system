@@ -231,6 +231,21 @@ describe('selling', () => {
     expect(search()).toHaveFocus();
   });
 
+  // US-06-01-AC5: shown, never chosen for the user
+  it('shows linked alternatives in stock when a medicine is out of stock', async () => {
+    await openPos();
+    api.on('GET /branches/b1/pos/medicines/m2/alternatives', () => ({ body: { items: [panadol], disclaimer: '' } }));
+    await userEvent.type(search(), 'pana');
+    await within(await screen.findByRole('listbox')).findAllByRole('option');
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(await screen.findByText('Alternatives in stock')).toBeInTheDocument();
+    expect(screen.getByText(/The pharmacist decides/)).toBeInTheDocument();
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add Panadol 500mg to the sale' }));
+    expect(await screen.findByRole('group', { name: /Panadol 500mg/ })).toBeInTheDocument();
+    expect(screen.queryByText('Alternatives in stock')).not.toBeInTheDocument();
+  });
+
   // US-06-03-AC1, AC2, AC3
   it('changes unit and quantity within what is possible', async () => {
     await openPos();

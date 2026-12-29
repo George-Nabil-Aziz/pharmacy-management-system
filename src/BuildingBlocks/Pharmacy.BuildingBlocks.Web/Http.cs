@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Pharmacy.BuildingBlocks.Domain;
 
 namespace Pharmacy.BuildingBlocks.Web;
@@ -35,6 +36,13 @@ public static class Errors
 
 public static class HttpResults
 {
+    /// <summary>Method and route pattern, for the access log of medical data: it holds no ids.</summary>
+    public static string EndpointName(this HttpContext http)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        return $"{http.Request.Method} {(http.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText}";
+    }
+
     /// <summary>The <c>If-Match</c> value, or null when the header is missing (answer with <see cref="Errors.PreconditionRequired"/>).</summary>
     public static string? IfMatch(this HttpContext http)
     {

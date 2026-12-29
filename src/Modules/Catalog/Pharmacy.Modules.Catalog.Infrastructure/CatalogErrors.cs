@@ -27,6 +27,10 @@ public static class CatalogErrors
     public static readonly Error SearchQueryTooShort = new("CATALOG.SEARCH_QUERY_TOO_SHORT", "Type at least two characters.", ErrorKind.Unprocessable);
     public static readonly Error MedicineHasStock = new("CATALOG.MEDICINE_HAS_STOCK", "The medicine is in stock. Confirm that you want to deactivate it.", ErrorKind.Conflict);
     public static readonly Error MedicineInUse = new("CATALOG.MEDICINE_IN_USE", "The medicine is used in stock or documents. Deactivate it instead.", ErrorKind.Conflict);
+    public static readonly Error MedicineInactive = new("CATALOG.MEDICINE_INACTIVE", "An inactive medicine cannot be linked.", ErrorKind.Unprocessable);
+    public static readonly Error AlternativeSelfReference = new("CATALOG.ALTERNATIVE_SELF_REFERENCE", "A medicine is not an alternative to itself.", ErrorKind.Unprocessable);
+    public static readonly Error AlternativeDuplicate = new("CATALOG.ALTERNATIVE_DUPLICATE", "This alternative is already linked.", ErrorKind.Conflict);
+    public static readonly Error AlternativeLimitExceeded = new("CATALOG.ALTERNATIVE_LIMIT_EXCEEDED", "A medicine can have at most 20 alternatives.", ErrorKind.Unprocessable);
     public static readonly Error ImportJobNotFound = new("CATALOG.IMPORT_JOB_NOT_FOUND", "The import was not found, or its report is older than 30 days.", ErrorKind.NotFound);
     public static readonly Error ImportInProgress = new("CATALOG.IMPORT_IN_PROGRESS", "Another import is running. Wait until it has ended.", ErrorKind.Conflict);
     public static readonly Error ImportHasErrors = new("CATALOG.IMPORT_HAS_ERRORS", "Some rows are wrong. Nothing was imported.", ErrorKind.Unprocessable);

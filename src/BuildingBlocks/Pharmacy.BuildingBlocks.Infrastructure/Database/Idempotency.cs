@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 
@@ -68,6 +69,25 @@ public static class Idempotency
 
             return result;
         }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Changes stored results that contain an id, for data that must not be sent again. The keys stay, so a repeated request still does
+    /// nothing. Results are kept for one day only.
+    /// </summary>
+    public static async Task EditResponsesAsync(DbSession s, Guid organizationId, Guid containedId, Action<JsonNode> edit)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        ArgumentNullException.ThrowIfNull(edit);
+        var records = await s.QueryAsync("SELECT user_id, key, response::text FROM platform.idempotency_records WHERE organization_id = @o AND response::text LIKE '%' || @id || '%' FOR UPDATE",
+            r => (User: r.GetGuid(0), Key: r.GetGuid(1), Response: r.GetString(2)), ("o", organizationId), ("id", containedId.ToString()));
+        foreach (var (user, key, response) in records)
+        {
+            var node = JsonNode.Parse(response)!;
+            edit(node);
+            await s.ExecuteAsync("UPDATE platform.idempotency_records SET response = @r::jsonb WHERE organization_id = @o AND user_id = @u AND key = @k",
+                ("r", node.ToJsonString()), ("o", organizationId), ("u", user), ("k", key));
+        }
     }
 
     private sealed record Record(byte[] Hash, string? Response);

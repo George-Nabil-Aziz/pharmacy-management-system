@@ -4,7 +4,8 @@ using Pharmacy.BuildingBlocks.Infrastructure.Database;
 namespace Pharmacy.Modules.Patients.Infrastructure;
 
 /// <summary>The state of a patient that decides whether the record may be changed.</summary>
-internal sealed record PatientRecord(string Status, string AllergyStatus, string FullName)
+/// <param name="BirthYear">Null when it is not known.</param>
+internal sealed record PatientRecord(string Status, string AllergyStatus, string FullName, int? BirthYear)
 {
     public static readonly Error NotFound = new("PATIENTS.NOT_FOUND", "The patient was not found.", ErrorKind.NotFound);
     public static readonly Error StatusUnchanged = new("PATIENTS.STATUS_UNCHANGED", "The record already has this status.", ErrorKind.Conflict);
@@ -25,11 +26,17 @@ internal sealed record PatientRecord(string Status, string AllergyStatus, string
     /// </summary>
     public static Task<Result<PatientRecord>> LockForUseAsync(DbSession s, Guid organizationId, Guid patientId) => LockAsync(s, organizationId, patientId, "FOR SHARE", allowInactive: false);
 
+    /// <summary>
+    /// The strongest lock: it also waits for a document that is being written with a link to the patient, and holds back every new one,
+    /// so that no prescription can appear beside the check for active ones.
+    /// </summary>
+    public static Task<Result<PatientRecord>> LockForAnonymizationAsync(DbSession s, Guid organizationId, Guid patientId) => LockAsync(s, organizationId, patientId, "FOR UPDATE", allowInactive: true);
+
     /// <param name="mode">A constant.</param>
     private static async Task<Result<PatientRecord>> LockAsync(DbSession s, Guid organizationId, Guid patientId, string mode, bool allowInactive)
     {
-        var patient = await s.FirstAsync("SELECT status, allergy_status, full_name FROM patients.patients WHERE organization_id = @o AND id = @id " + mode,
-            r => new PatientRecord(r.GetString(0), r.GetString(1), r.GetString(2)), ("o", organizationId), ("id", patientId));
+        var patient = await s.FirstAsync("SELECT status, allergy_status, full_name, COALESCE(extract(year FROM date_of_birth)::integer, birth_year) FROM patients.patients WHERE organization_id = @o AND id = @id " + mode,
+            r => new PatientRecord(r.GetString(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetInt32(3)), ("o", organizationId), ("id", patientId));
         var error = patient?.Status switch
         {
             null => NotFound,

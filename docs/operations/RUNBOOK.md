@@ -170,10 +170,34 @@ You need the backup disk, the last release package with its `.sha256` file, `cad
 1. Install as at the beginning, with `install.ps1`. The definition file may hold any name and a new owner password; the restore replaces them.
 2. Restore the newest backup with `-GoLive` as above.
 3. Everybody signs in again. Enter the mail settings again in `C:\Pharmacy\config\appsettings.Production.json`: settings are not part of a backup, because they hold passwords.
+   When the pharmacy collects national IDs, also put the old `Encryption:NationalIdKey` into this file and restart the service (next section). Without it the numbers cannot be read any more.
 4. Put the old value of `Auth:MfaKey` back into the same file before anybody signs in, and restart `PharmacyApi`. Without it: [Lost key of two-step sign-in](#lost-key-of-two-step-sign-in).
 5. Install the certificate of the web server on every computer again.
 
 Until this was done once on a second computer, count it as not proved ([RESTORE-PROOF.md](RESTORE-PROOF.md)).
+
+## The key for national IDs
+
+`Encryption:NationalIdKey` in `C:\Pharmacy\config\appsettings.Production.json` encrypts the national IDs of patients. `install.ps1` creates it. It matters only while the setting "Record the national ID of patients" is or was on.
+
+- **Before the setting is switched on:** copy the value on paper or into a password manager, away from the server and from the backup disk. Neither the database nor a backup contains it.
+- **Never change it** while national IDs are stored: they become unreadable, and every try is answered with `PATIENTS.NATIONAL_ID_UNAVAILABLE`. Put the old key back, and they are readable again.
+- **A server that was installed before this setting existed** has no key. Create one and add it to the file, then restart the service:
+
+```powershell
+$bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); [Convert]::ToBase64String($bytes)
+```
+
+```json
+"Encryption": { "NationalIdKey": "the text from above" }
+```
+
+## A patient was anonymized
+
+The owner does this on the page of the patient, and it cannot be undone. Two things are outside the application:
+
+- Backups from before still contain the person until they are deleted (35 days).
+- After a restore of such a backup the patient is there again. Keep a list of the codes of anonymized patients with their dates, without names, away from the server, and repeat the anonymization after a restore.
 
 ## Audit log cannot be written
 
