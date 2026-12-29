@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCan } from '../../auth/session';
 import { formatNumber } from '../../lib/format';
-import { useFormatSettings } from '../../lib/useFormatSettings';
+import { useFormatSettings, useOrganizationSetting } from '../../lib/useFormatSettings';
 import type { Versioned } from '../../lib/useRecord';
 import { Button } from '../../ui/Button';
 import { DataTable } from '../../ui/DataTable';
@@ -9,7 +10,8 @@ import { Section } from '../../ui/Section';
 import { ItemDialog, RemoveItemDialog } from './EditDialogs';
 import { ItemDose, ItemMedicine, ItemQuantity } from './ItemDetails';
 import { MAX_ITEMS } from './prescriptionForm';
-import type { Prescription, PrescriptionItem } from './prescriptions';
+import { canDispense, type Prescription, type PrescriptionItem } from './prescriptions';
+import { ActiveSubstitution, SubstituteDialog } from './SubstituteDialog';
 import { useItemName } from './useItemName';
 
 interface Props {
@@ -27,8 +29,10 @@ export function Items({ path, record, version, editable, onChanged, onReload }: 
   const { t } = useTranslation('prescriptions');
   const format = useFormatSettings();
   const name = useItemName();
-  const [open, setOpen] = useState<{ action: 'edit' | 'remove'; id: string } | 'new' | null>(null);
-  const { items, removedItems } = record.data;
+  const [open, setOpen] = useState<{ action: 'edit' | 'remove' | 'substitute'; id: string } | 'new' | null>(null);
+  const { items, removedItems, status } = record.data;
+  const [substitutes, canVerify] = [useOrganizationSetting('AllowGenericSubstitution', false), useCan('prescriptions.prescriptions.verify')];
+  const mayReplace = substitutes && canVerify && canDispense(status);
   const chosen = open && open !== 'new' ? items.find((i) => i.id === open.id) : undefined;
   const dialog = {
     path,
@@ -56,11 +60,32 @@ export function Items({ path, record, version, editable, onChanged, onReload }: 
         rows={items}
         empty={t('noItems')}
         columns={[
-          { header: t('item.medicineColumn'), cell: (i) => <ItemMedicine item={i} /> },
+          {
+            header: t('item.medicineColumn'),
+            cell: (i) => (
+              <>
+                <ItemMedicine item={i} />
+                <ActiveSubstitution item={i} />
+              </>
+            ),
+          },
           { header: t('item.dose'), cell: (i) => <ItemDose item={i} /> },
           { header: t('item.prescribed'), cell: (i) => <ItemQuantity item={i} /> },
           { header: t('item.dispensed'), numeric: true, cell: (i) => formatNumber(i.dispensedQuantityBaseUnits, format) },
           { header: t('item.remaining'), numeric: true, cell: (i) => (i.remainingQuantityBaseUnits === null ? '—' : formatNumber(i.remainingQuantityBaseUnits, format)) },
+          ...(mayReplace
+            ? [
+                {
+                  header: t('substitution.title'),
+                  cell: (i: PrescriptionItem) =>
+                    i.availableQuantityBaseUnits !== 0 && (
+                      <Button variant="quiet" aria-label={t('substitution.recordOf', { name: name(i) })} onClick={() => setOpen({ action: 'substitute', id: i.id })}>
+                        {t('substitution.record')}
+                      </Button>
+                    ),
+                },
+              ]
+            : []),
           ...(editable
             ? [
                 {
@@ -93,6 +118,7 @@ export function Items({ path, record, version, editable, onChanged, onReload }: 
         </details>
       )}
       {(open === 'new' || (open?.action === 'edit' && chosen)) && <ItemDialog key={version} {...dialog} item={chosen} />}
+      {open !== 'new' && open?.action === 'substitute' && chosen && <SubstituteDialog key={version} {...dialog} item={chosen} />}
       {open !== 'new' && open?.action === 'remove' && chosen && <RemoveItemDialog {...dialog} item={chosen} />}
     </Section>
   );

@@ -26,6 +26,7 @@ public static class PrescriptionsModule
             .AddSingleton<AllergyAlerts>()
             .AddSingleton<IAcknowledgedAlerts>(s => s.GetRequiredService<AllergyAlerts>())
             .AddSingleton<PrescriptionWorkflow>()
+            .AddSingleton<SubstitutionService>()
             .AddSingleton<PrescriptionSearch>()
             .AddSingleton<ControlledRegister>()
             .AddSingleton<IPrescriptionDispensing, PrescriptionDispensing>()

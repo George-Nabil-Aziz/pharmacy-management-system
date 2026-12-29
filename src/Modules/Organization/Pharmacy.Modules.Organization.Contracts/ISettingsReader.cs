@@ -65,6 +65,8 @@ public static class PharmacySettings
     public static readonly Setting<int> PrescriptionAttachmentMaxSizeMb = new("PrescriptionAttachmentMaxSizeMb");
     public static readonly Setting<int> PrescriptionAttachmentMaxCount = new("PrescriptionAttachmentMaxCount");
     public static readonly Setting<bool> RequireAttachmentForVerification = new("RequireAttachmentForVerification");
+    public static readonly Setting<bool> AllowGenericSubstitution = new("AllowGenericSubstitution");
+    public static readonly Setting<bool> RequireConsentForSubstitution = new("RequireConsentForSubstitution");
     public static readonly Setting<bool> AllowPrescriptionRefills = new("AllowPrescriptionRefills");
 
     // Patients (SPEC-07)

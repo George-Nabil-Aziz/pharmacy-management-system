@@ -68,6 +68,11 @@ internal static class WorkflowEndpoints
                 ? http.Reply(await workflow.StartRefillAsync(BranchAccess.Of(http, branchId), prescriptionId, etag, ct), p => p.ETag)
                 : http.Problem(Errors.PreconditionRequired)).RequirePermission(Verify);
 
+        prescriptions.MapPost("{prescriptionId:guid}/items/{itemId:guid}/substitutions", async (Guid branchId, Guid prescriptionId, Guid itemId, SubstitutionInput body, HttpContext http, SubstitutionService service, CancellationToken ct)
+            => http.IfMatch() is { } etag
+                ? http.ReplyCreated(await service.RecordAsync(BranchAccess.Of(http, branchId), prescriptionId, itemId, body, etag, ct), _ => $"/api/v1/branches/{branchId}/prescriptions/{prescriptionId}", u => u.ETag)
+                : http.Problem(Errors.PreconditionRequired)).RequirePermission(Verify);
+
         prescriptions.MapPost("{prescriptionId:guid}/items/{itemId:guid}/resolve", async (Guid branchId, Guid prescriptionId, Guid itemId, ResolveRequest body, HttpContext http, PrescriptionItemService service, CancellationToken ct)
             => http.IfMatch() is { } etag
                 ? http.Reply(await service.ResolveAsync(BranchAccess.Of(http, branchId), prescriptionId, itemId, body.MedicineId, etag, ct), i => i.ETag)

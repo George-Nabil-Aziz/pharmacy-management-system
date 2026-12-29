@@ -51,9 +51,15 @@ public sealed class DispensablePrescriptions(Db db, IMedicalAccessLog accessLog,
             patient = (await patients.FindAsync(query.OrganizationId, [patientId], s.Transaction, s.Ct)).GetValueOrDefault(patientId);
         }
 
+        var ids = await s.QueryAsync("SELECT id FROM prescriptions.prescription_items WHERE organization_id = @o AND prescription_id = @id AND NOT is_removed", r => r.GetGuid(0), ("o", query.OrganizationId), ("id", id));
+        var balances = await ItemBalances.ReadAsync(s, query.OrganizationId, ids);
         var items = await s.QueryAsync("SELECT * FROM prescriptions.prescription_items WHERE organization_id = @o AND prescription_id = @id AND NOT is_removed ORDER BY line_no",
-            r => new DispensableItem(r.Get<Guid>("id"), r.Get<int>("line_no"), r.Get<Guid>("medicine_id"), r.Get<string>("dosage"), r.Get<string>("frequency"), r.Get<string>("instructions"),
-                r.Get<int>("prescribed_quantity_base_units"), r.Get<int>("dispensed_quantity_base_units"), r.Get<int>("remaining_quantity_base_units")), ("o", query.OrganizationId), ("id", id));
-        return Result<DispensablePrescription>.Success(found with { PatientName = patient?.FullName, Items = items });
+            r => (Item: new DispensableItem(r.Get<Guid>("id"), r.Get<int>("line_no"), r.Get<Guid>("medicine_id"), r.Get<string>("dosage"), r.Get<string>("frequency"), r.Get<string>("instructions"),
+                r.Get<int>("prescribed_quantity_base_units"), r.Get<int>("dispensed_quantity_base_units"), r.Get<int>("remaining_quantity_base_units"), 0, null), Balance: balances[r.Get<Guid>("id")]), ("o", query.OrganizationId), ("id", id));
+        return Result<DispensablePrescription>.Success(found with { PatientName = patient?.FullName, Items = [.. items.Select(i => i.Item with
+        {
+            AvailableQuantityBaseUnits = i.Balance.Free,
+            Substitute = i.Balance.Active is { } active && i.Balance.SubstituteUnits > 0 ? new DispensableSubstitute(active.Id, active.MedicineId, i.Balance.SubstituteUnits) : null,
+        })] });
     }
 }

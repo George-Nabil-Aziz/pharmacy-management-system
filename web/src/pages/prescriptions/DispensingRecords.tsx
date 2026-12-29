@@ -3,11 +3,12 @@ import { Link } from 'react-router';
 import { formatDateTime, formatNumber } from '../../lib/format';
 import { useEntityPath } from '../../lib/useEntityPath';
 import { useFormatSettings } from '../../lib/useFormatSettings';
+import { useMedicineNames } from '../../lib/useMedicineNames';
 import { DataTable } from '../../ui/DataTable';
 import { Section } from '../../ui/Section';
 import { showExpiry } from '../receipts/receipts';
 import type { DispensingRecord, Prescription } from './prescriptions';
-import { useItemName } from './useItemName';
+import { medicineText, useItemName } from './useItemName';
 
 /** What was dispensed at each visit, and taken back by voided sales (US-08-09-AC2, US-08-14). */
 export function DispensingRecords({ prescription: p }: { prescription: Prescription }) {
@@ -15,6 +16,7 @@ export function DispensingRecords({ prescription: p }: { prescription: Prescript
   const format = useFormatSettings();
   const entityPath = useEntityPath();
   const name = useItemName();
+  const names = useMedicineNames();
   if (p.dispensingRecords.length === 0) return null;
   return (
     <Section title={t('dispensing.title')}>
@@ -31,7 +33,17 @@ export function DispensingRecords({ prescription: p }: { prescription: Prescript
             header: t('item.medicineColumn'),
             cell: (r) => {
               const item = p.items.find((i) => i.id === r.prescriptionItemId);
-              return item && <bdi>{name(item)}</bdi>;
+              const substitute = item?.substitutions.find((s) => s.id === r.substitutionId);
+              if (!item) return null;
+              if (!substitute) return <bdi>{name(item)}</bdi>;
+              return (
+                <>
+                  <bdi>{medicineText(substitute, names)}</bdi>
+                  <p className="text-sm text-muted">
+                    {t('substitution.insteadOf')} <bdi>{name(item)}</bdi>
+                  </p>
+                </>
+              );
             },
           },
           {

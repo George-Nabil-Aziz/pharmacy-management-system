@@ -147,5 +147,6 @@
   "SETTINGS.RESTORE_DRILL_RECORDED": "Restore drill recorded",
   "PRESCRIPTIONS.ALERT_OVERRIDDEN": "Allergy warning of a prescription acknowledged",
   "PRESCRIPTIONS.ALLERGY_CHECK_UNAVAILABLE": "Prescription verified without an allergy check",
-  "PRESCRIPTIONS.REFILL_STARTED": "Refill of a prescription started"
+  "PRESCRIPTIONS.REFILL_STARTED": "Refill of a prescription started",
+  "PRESCRIPTIONS.SUBSTITUTED": "Substitute for a prescribed medicine approved"
 }

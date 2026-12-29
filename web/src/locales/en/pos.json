@@ -190,7 +190,10 @@
     "rounding_two": "Give the whole pack: {{number}} units more than remain",
     "rounding_few": "Give the whole pack: {{number}} units more than remain",
     "rounding_many": "Give the whole pack: {{number}} units more than remain",
-    "rounding_other": "Give the whole pack: {{number}} units more than remain"
+    "rounding_other": "Give the whole pack: {{number}} units more than remain",
+    "substitute": "Approved substitute",
+    "substituteStock": "To give: {{units}} units. In stock: {{stock}}",
+    "givePrescribed": "Give the prescribed medicine instead"
   },
   "alternatives": {
     "title": "Alternatives in stock",

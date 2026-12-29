@@ -11,13 +11,15 @@ import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
 import { DataTable, type Page } from '../../ui/DataTable';
 import { Dialog, DialogActions } from '../../ui/Dialog';
-import { TextField } from '../../ui/Field';
+import { CheckboxField, TextField } from '../../ui/Field';
 import { MedicineName } from '../../ui/MedicineName';
 import { QueryView } from '../../ui/QueryView';
 import type { PrescriptionAlert, PrescriptionAlerts } from '../prescriptions/alerts';
 import { AlertText } from '../prescriptions/AlertText';
 import { prescriptionsKey, prescriptionsPath, type PrescriptionListItem } from '../prescriptions/prescriptions';
 import { useStockText } from './pos';
+
+type Suggestion = { unit: Unit; quantity: number; needsRounding: boolean };
 
 /** What remains of a prescription, with what is needed to sell it (US-08-12-AC1). */
 export interface DispensingContext {
@@ -36,11 +38,17 @@ export interface DispensingContext {
     frequency: string | null;
     instructions: string | null;
     remainingQuantityBaseUnits: number;
+    /** What can be given of the prescribed medicine; it can be less than what remains once a substitute was given in part. */
+    availableQuantityBaseUnits: number;
     /** Null when the medicine is no longer sold. */
     medicine: PosMedicine | null;
-    suggested: { unit: Unit; quantity: number; needsRounding: boolean } | null;
+    suggested: Suggestion | null;
+    /** The other medicine that a pharmacist approved for the rest (US-08-16); at most one. */
+    approvedSubstitutes: { substitutionId: string; medicineId: string; availableQuantityBaseUnits: number; medicine: PosMedicine | null; suggested: Suggestion | null }[];
   }[];
 }
+
+type Item = DispensingContext['items'][number];
 
 interface Props {
   branchId: string;
@@ -130,8 +138,10 @@ function Find({ branchId, cart, onChoose, onClose }: { branchId: string; cart: C
 function Context({ branchId, id, cart, onAdd, onBack }: { branchId: string; id: string; cart: Cart; onAdd: Props['onAdd']; onBack: () => void }) {
   const { t } = useTranslation(['pos', 'prescriptions']);
   const medicineName = useMedicineNames();
+  /** Items that are given as prescribed although a substitute was approved. */
+  const [prescribed, setPrescribed] = useState<string[]>([]);
   const nameIn = (p: DispensingContext, a: PrescriptionAlert) => {
-    const medicine = p.items.find((i) => i.itemId === a.itemId)?.medicine;
+    const medicine = p.items.flatMap((i) => [i.medicine, ...i.approvedSubstitutes.map((s) => s.medicine)]).find((m) => m?.id === a.medicineId);
     return medicine ? medicineName(medicine).primary : '';
   };
   const format = useFormatSettings();
@@ -141,11 +151,15 @@ function Context({ branchId, id, cart, onAdd, onBack }: { branchId: string; id: 
     <>
       <QueryView query={context}>
         {(p) => {
-          const lines = p.items.flatMap((i) =>
-            i.medicine && i.suggested
-              ? [{ medicine: i.medicine, unit: i.suggested.unit, quantity: i.suggested.quantity, prescription: { itemId: i.itemId, number: p.number, patientId: p.patientId, remaining: i.remainingQuantityBaseUnits, rounding: false } }]
-              : [],
-          );
+          /** The approved substitute, unless the user wants the prescribed medicine or there is no substitute to give. */
+          const given = (i: Item) => {
+            const [substitute] = i.approvedSubstitutes;
+            return substitute?.suggested && !(prescribed.includes(i.itemId) && i.suggested) ? substitute : i;
+          };
+          const lines = p.items.flatMap((i) => {
+            const { medicine, suggested, availableQuantityBaseUnits: remaining } = given(i);
+            return medicine && suggested ? [{ medicine, unit: suggested.unit, quantity: suggested.quantity, prescription: { itemId: i.itemId, number: p.number, patientId: p.patientId, remaining, rounding: false } }] : [];
+          });
           const otherPatient = p.patientId !== null && cart.patient !== null && cart.patient.id !== p.patientId;
           return (
             <div className="space-y-4">
@@ -181,6 +195,20 @@ function Context({ branchId, id, cart, onAdd, onBack }: { branchId: string; id: 
                     cell: (i) => (
                       <>
                         {i.medicine ? <MedicineName medicine={i.medicine} /> : t('prescription.notSold')}
+                        {i.approvedSubstitutes.map((s) => (
+                          <div key={s.substitutionId} className="my-1 border-s-2 border-accent ps-2">
+                            <p className="text-sm text-muted">{t('prescription.substitute')}</p>
+                            {s.medicine ? <MedicineName medicine={s.medicine} /> : t('prescription.notSold')}
+                            {s.medicine && <p className="text-sm">{t('prescription.substituteStock', { units: formatNumber(s.availableQuantityBaseUnits, format), stock: stockText(s.medicine) })}</p>}
+                          </div>
+                        ))}
+                        {i.approvedSubstitutes.some((s) => s.suggested) && i.suggested && (
+                          <CheckboxField
+                            label={t('prescription.givePrescribed')}
+                            checked={prescribed.includes(i.itemId)}
+                            onChange={(e) => setPrescribed(e.target.checked ? [...prescribed, i.itemId] : prescribed.filter((id) => id !== i.itemId))}
+                          />
+                        )}
                         <p className="text-sm text-muted">
                           <bdi>{[i.dosage, i.frequency, i.instructions].filter(Boolean).join(' · ')}</bdi>
                         </p>

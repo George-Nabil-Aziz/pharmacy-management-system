@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dayIn } from '../../lib/format';
 import { api, openAs, stubApi } from '../../test/app';
-import type { Attachment, Prescription, PrescriptionItem, PrescriptionListItem, Status } from './prescriptions';
+import type { Attachment, Prescription, PrescriptionItem, PrescriptionListItem, Status, Substitution } from './prescriptions';
 import type { PrescriptionAlerts } from './alerts';
 import type { Prescriber } from './prescribers';
 
@@ -22,11 +22,11 @@ const PAGE = '/b/b1/prescriptions/rx1';
 const amoxil: PrescriptionItem = {
   id: 'i1', lineNo: 1, medicineId: 'm1', medicineNameEn: 'Amoxil', medicineNameAr: null, strengthText: '500 mg', prescriptionClass: 'PrescriptionOnly', freeTextMedicineName: null, isResolved: true,
   dosage: '1 capsule', frequency: 'every 8 hours', durationDays: 7, route: 'Oral', instructions: null, prescribedQuantity: 2, prescribedUnit: 'Pack', prescribedQuantityBaseUnits: 40,
-  dispensedQuantityBaseUnits: 0, remainingQuantityBaseUnits: 40,
+  dispensedQuantityBaseUnits: 0, remainingQuantityBaseUnits: 40, availableQuantityBaseUnits: 40, substitutions: [],
 };
 const augmentin: PrescriptionItem = {
   ...amoxil, id: 'i2', lineNo: 2, medicineId: null, medicineNameEn: null, strengthText: null, prescriptionClass: null, freeTextMedicineName: 'Augmentin 1g', isResolved: false, prescribedQuantity: 1,
-  prescribedQuantityBaseUnits: null, remainingQuantityBaseUnits: null,
+  prescribedQuantityBaseUnits: null, remainingQuantityBaseUnits: null, availableQuantityBaseUnits: null,
 };
 const photo: Attachment = { attachmentId: 'a1', contentType: 'image/jpeg', sizeBytes: 3 * 1024 * 1024, scanStatus: 'NotScanned', uploadedAt: '2026-12-24T08:00:00Z', isDuplicate: false };
 const draft: Prescription = {
@@ -328,10 +328,71 @@ describe('prescription page', () => {
   });
 });
 
+describe('substitution', () => {
+  const substitute: Substitution = {
+    id: 'u1', substituteMedicineId: 'm2', medicineNameEn: 'Augmentin', medicineNameAr: null, strengthText: '1 g', prescriptionClass: 'PrescriptionOnly', itemQuantityBaseUnits: 40, substituteQuantityBaseUnits: 20, dispensedQuantityBaseUnits: 5,
+    reason: 'OutOfStock', reasonText: null, isCatalogAlternative: false, approvedByName: 'سارة عادل', approvedAt: '2026-12-24T09:30:00Z', isActive: true,
+  };
+  const allow = () => {
+    api.on('GET /settings/organization', () => ({ body: { items: [{ key: 'AllowGenericSubstitution', value: true, isDefault: false }] } }));
+    api.on('GET /catalog/medicines/m1/alternatives', () => ({ body: { items: [{ medicine: { id: 'm9' } }] } }));
+  };
+
+  // US-08-16-AC1, US-08-16-AC3, US-08-16-AC4, US-08-16-AC7, TS-08-097
+  it('warns about a medicine the catalog does not list, and needs quantity, reason and consent', async () => {
+    allow();
+    open(verified, pharmacist);
+    await userEvent.click(await screen.findByRole('button', { name: 'Give another medicine instead of Amoxil · 500 mg' }));
+    await userEvent.click(dialog().getByRole('button', { name: 'Approve the substitute' }));
+    expect(await dialog().findByText('Confirm that the patient agreed to the other medicine.')).toBeInTheDocument();
+    expect(dialog().getByRole('combobox', { name: 'Other medicine' })).toHaveAccessibleDescription('This field is required.');
+    await pick(dialog(), 'Other medicine', 'aug', /Augmentin/);
+    expect(await dialog().findByText('Not a catalog-listed alternative — pharmacist decision.')).toBeInTheDocument();
+    await userEvent.type(dialog().getByLabelText('Units of the other medicine'), '20');
+    await userEvent.selectOptions(dialog().getByLabelText('Reason'), 'Other reason');
+    await userEvent.click(dialog().getByLabelText('The patient agreed to the other medicine'));
+    await userEvent.click(dialog().getByRole('button', { name: 'Approve the substitute' }));
+    expect(dialog().getByLabelText('Explanation')).toHaveAccessibleDescription('Explain the reason in 5 to 500 characters.');
+    expect(api.sent(`POST ${RX}/items/i1/substitutions`)).toHaveLength(0);
+
+    await userEvent.type(dialog().getByLabelText('Explanation'), 'Doctor agreed by phone');
+    api.on(`POST ${RX}/items/i1/substitutions`, () => {
+      server = { rx: { ...verified, items: [{ ...amoxil, substitutions: [substitute] }] }, etag: '2' };
+      return { status: 201, body: substitute, etag: '2' };
+    });
+    await userEvent.click(dialog().getByRole('button', { name: 'Approve the substitute' }));
+    expect(await screen.findByText('5 of 20 units given')).toBeInTheDocument();
+    const [sent] = api.sent(`POST ${RX}/items/i1/substitutions`);
+    expect(sent.headers.get('If-Match')).toBe('1');
+    expect(sent.body).toEqual({ substituteMedicineId: 'm2', substituteQuantityBaseUnits: 20, reason: 'Other', reasonText: 'Doctor agreed by phone', patientConsentObtained: true });
+  });
+
+  // US-08-16-AC5, US-08-16-AC6
+  it('is offered only when it is allowed, to who verifies, while something remains', async () => {
+    const cases: [boolean, Prescription, string[]][] = [[false, verified, pharmacist], [true, verified, cashier], [true, draft, pharmacist], [true, { ...verified, items: [{ ...amoxil, availableQuantityBaseUnits: 0 }] }, pharmacist]];
+    for (const [on, rx, permissions] of cases) {
+      api.on('GET /settings/organization', () => ({ body: { items: [{ key: 'AllowGenericSubstitution', value: on, isDefault: false }] } }));
+      const { unmount } = open(rx, permissions);
+      await screen.findByRole('heading', { name: draft.number });
+      expect(screen.queryByRole('button', { name: /^Give another medicine/ })).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  // US-08-16-AC2
+  it('names both medicines where a substitute was dispensed', async () => {
+    const record = { id: 'd1', prescriptionItemId: 'i1', substitutionId: 'u1', saleId: 's1', saleNumber: 'CAI01-INV-2026-000001', batchNumber: 'B1', expiryDate: '2028-01-31', quantityBaseUnits: 5, fillNumber: 0, pharmacistName: 'سارة عادل', dispensedAt: '2026-12-24T10:00:00Z', reversesDispensingRecordId: null, returnNumbers: [] };
+    open({ ...verified, status: 'PartiallyDispensed', items: [{ ...amoxil, substitutions: [substitute] }], dispensingRecords: [record] }, manager, PAGE, 'ar');
+    const row = within(await screen.findByRole('table', { name: 'ما تم صرفه' })).getAllByRole('row')[1];
+    expect(row).toHaveTextContent('Augmentin · 1 g');
+    expect(row).toHaveTextContent('بدلًا من Amoxil · 500 mg');
+  });
+});
+
 describe('refills', () => {
   const dispensed: Prescription = {
     ...verified, status: 'FullyDispensed', refillsAllowed: 2, items: [{ ...amoxil, dispensedQuantityBaseUnits: 40, remainingQuantityBaseUnits: 0 }],
-    dispensingRecords: [{ id: 'd1', prescriptionItemId: 'i1', saleId: 's1', saleNumber: 'CAI01-INV-2026-000001', batchNumber: 'B1', expiryDate: '2028-01-31', quantityBaseUnits: 40, fillNumber: 0, pharmacistName: 'سارة عادل', dispensedAt: '2026-12-24T10:00:00Z', reversesDispensingRecordId: null, returnNumbers: [] }],
+    dispensingRecords: [{ id: 'd1', prescriptionItemId: 'i1', substitutionId: null, saleId: 's1', saleNumber: 'CAI01-INV-2026-000001', batchNumber: 'B1', expiryDate: '2028-01-31', quantityBaseUnits: 40, fillNumber: 0, pharmacistName: 'سارة عادل', dispensedAt: '2026-12-24T10:00:00Z', reversesDispensingRecordId: null, returnNumbers: [] }],
   };
   const allow = (value: boolean) => api.on('GET /settings/organization', () => ({ body: { items: [{ key: 'AllowPrescriptionRefills', value, isDefault: false }] } }));
 
@@ -679,7 +740,7 @@ describe('prescribers', () => {
 });
 
 describe('dispensing', () => {
-  const record = { id: 'd1', prescriptionItemId: 'i1', saleId: 's1', saleNumber: 'CAI01-INV-2026-000001', batchNumber: 'B1', expiryDate: '2027-01-31', quantityBaseUnits: 20, fillNumber: 0, pharmacistName: 'سارة عادل', dispensedAt: '2026-12-24T10:00:00Z', reversesDispensingRecordId: null, returnNumbers: ['CAI01-RET-2026-000001'] };
+  const record = { id: 'd1', prescriptionItemId: 'i1', substitutionId: null, saleId: 's1', saleNumber: 'CAI01-INV-2026-000001', batchNumber: 'B1', expiryDate: '2027-01-31', quantityBaseUnits: 20, fillNumber: 0, pharmacistName: 'سارة عادل', dispensedAt: '2026-12-24T10:00:00Z', reversesDispensingRecordId: null, returnNumbers: ['CAI01-RET-2026-000001'] };
 
   // US-08-09-AC2, US-08-14-AC1, AC3
   it('lists what was dispensed, returned and taken back', async () => {

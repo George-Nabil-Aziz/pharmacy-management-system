@@ -5,8 +5,17 @@ namespace Pharmacy.Modules.Prescriptions.Contracts;
 /// <param name="WithMedicalDetail">The user holds <c>patients.medical.read</c>.</param>
 public sealed record DispensableQuery(Guid OrganizationId, Guid BranchId, Guid UserId, string UserName, string Endpoint, string CorrelationId, DateOnly BusinessDate, bool WithMedicalDetail);
 
+/// <summary>Another medicine that a pharmacist approved for the rest of an item (US-08-16).</summary>
+/// <param name="AvailableQuantityBaseUnits">What can still be given of it, in its own base units.</param>
+public sealed record DispensableSubstitute(Guid SubstitutionId, Guid MedicineId, int AvailableQuantityBaseUnits);
+
 /// <summary>An item in base units. Removed items are left out.</summary>
-public sealed record DispensableItem(Guid ItemId, int LineNo, Guid MedicineId, string? Dosage, string? Frequency, string? Instructions, int PrescribedQuantityBaseUnits, int DispensedQuantityBaseUnits, int RemainingQuantityBaseUnits);
+/// <param name="AvailableQuantityBaseUnits">
+/// What can be given of the prescribed medicine. Less than <paramref name="RemainingQuantityBaseUnits"/> only while a substitute was given
+/// in part and that part is not a whole unit of the prescribed medicine.
+/// </param>
+public sealed record DispensableItem(Guid ItemId, int LineNo, Guid MedicineId, string? Dosage, string? Frequency, string? Instructions, int PrescribedQuantityBaseUnits, int DispensedQuantityBaseUnits, int RemainingQuantityBaseUnits,
+    int AvailableQuantityBaseUnits, DispensableSubstitute? Substitute);
 
 public sealed record DispensablePrescription(Guid Id, string Number, string Status, Guid? PatientId, string? PatientName, string PrescriberName, DateOnly ExpiresOn, IReadOnlyList<DispensableItem> Items)
 {

@@ -13,7 +13,11 @@ public sealed class PatientPrescriptionGuard : IPatientDocuments
             UNION ALL SELECT 'ControlledRegisterEntry' WHERE EXISTS (SELECT 1 FROM prescriptions.controlled_medicine_register_entries WHERE organization_id = @o AND patient_id = @p)
             """, r => r.GetString(0), ("o", organizationId), ("p", patientId));
 
-    /// <summary>The reasons of acknowledged allergy alerts are free text about the patient (US-07-17).</summary>
+    /// <summary>The reasons of acknowledged allergy alerts and of substitutions are free text about the patient (US-07-17).</summary>
     public Task AnonymizeAsync(DbTransaction transaction, Guid organizationId, Guid patientId, string replacementName, CancellationToken cancellationToken)
-        => DbSession.Join(transaction, cancellationToken).ExecuteAsync("UPDATE prescriptions.prescription_alert_overrides SET reason = '' WHERE organization_id = @o AND patient_id = @p AND reason <> ''", ("o", organizationId), ("p", patientId));
+        => DbSession.Join(transaction, cancellationToken).ExecuteAsync("""
+            UPDATE prescriptions.prescription_alert_overrides SET reason = '' WHERE organization_id = @o AND patient_id = @p AND reason <> '';
+            UPDATE prescriptions.prescription_item_substitutions u SET reason_text = '' FROM prescriptions.prescriptions p
+                WHERE u.organization_id = @o AND u.reason_text IS NOT NULL AND p.organization_id = @o AND p.id = u.prescription_id AND p.patient_id = @p;
+            """, ("o", organizationId), ("p", patientId));
 }

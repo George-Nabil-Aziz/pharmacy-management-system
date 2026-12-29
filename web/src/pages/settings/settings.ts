@@ -26,7 +26,7 @@ export const AREAS: Record<string, string[]> = {
   receipts: ['AutoPrintReceipt', 'DefaultReceiptFormat', 'ReceiptLanguage', 'ReceiptFooterAr', 'ReceiptFooterEn'],
   stock: ['NearExpiryThresholdDays', 'DoNotSellWindowDays', 'MinRemainingShelfLifeDaysOnReceipt', 'AdjustmentApprovalThresholdAmount', 'TransfersOutEnabled', 'TransfersInEnabled'],
   purchasing: ['PurchaseOrderApprovalThreshold', 'AllowReceiptWithoutPurchaseOrder', 'OverReceiptTolerancePercent', 'SupplierCreditLimitMode', 'InvoicePriceTolerancePercent', 'InvoiceTotalToleranceAmount'],
-  prescriptions: ['EnforcePrescriptionForRxOnly', 'PrescriptionValidityDays', 'RequireAttachmentForVerification', 'PrescriptionAttachmentMaxSizeMb', 'PrescriptionAttachmentMaxCount', 'AllowPrescriptionRefills'],
+  prescriptions: ['EnforcePrescriptionForRxOnly', 'PrescriptionValidityDays', 'RequireAttachmentForVerification', 'PrescriptionAttachmentMaxSizeMb', 'PrescriptionAttachmentMaxCount', 'AllowGenericSubstitution', 'RequireConsentForSubstitution', 'AllowPrescriptionRefills'],
   patients: ['RequireConsentForMedicalData', 'AllergyAlertMode', 'CollectNationalId'],
   notifications: ['LowStockNotificationsEnabled', 'ExpiryNotificationsEnabled', 'CashVarianceNotificationThreshold'],
 };

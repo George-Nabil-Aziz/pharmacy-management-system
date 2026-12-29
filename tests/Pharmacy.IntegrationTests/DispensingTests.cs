@@ -463,9 +463,17 @@ internal static class DispensingData
         var wrong = await pharmacy.ScalarAsync<string>("""
             SELECT concat_ws('; ',
                 (SELECT 'items ' || string_agg(i.id::text, ',') FROM prescriptions.prescription_items i
-                    WHERE i.dispensed_quantity_base_units <> (SELECT COALESCE(sum(d.quantity_base_units), 0) FROM prescriptions.dispensing_records d WHERE d.prescription_item_id = i.id
-                        AND d.fill_number = (SELECT p.refills_used FROM prescriptions.prescriptions p WHERE p.id = i.prescription_id))),
-                (SELECT 'fills ' || string_agg(DISTINCT x.id::text, ',') FROM (SELECT i.id FROM prescriptions.prescription_items i JOIN prescriptions.dispensing_records d ON d.prescription_item_id = i.id
+                    WHERE i.dispensed_quantity_base_units <> (SELECT COALESCE(sum(d.quantity_base_units), 0) FROM prescriptions.dispensing_records d WHERE d.prescription_item_id = i.id AND d.substitution_id IS NULL
+                        AND d.fill_number = (SELECT p.refills_used FROM prescriptions.prescriptions p WHERE p.id = i.prescription_id))
+                        + (SELECT COALESCE(sum(u.counted_quantity_base_units), 0) FROM prescriptions.prescription_item_substitutions u WHERE u.prescription_item_id = i.id
+                        AND u.fill_number = (SELECT p.refills_used FROM prescriptions.prescriptions p WHERE p.id = i.prescription_id))),
+                (SELECT 'substitutions ' || string_agg(u.id::text, ',') FROM prescriptions.prescription_item_substitutions u
+                    WHERE u.dispensed_quantity_base_units <> (SELECT COALESCE(sum(d.quantity_base_units - d.rounding_excess_base_units), 0) FROM prescriptions.dispensing_records d WHERE d.substitution_id = u.id)),
+                (SELECT 'together ' || string_agg(DISTINCT i.id::text, ',') FROM prescriptions.prescription_items i CROSS JOIN generate_series(0, 11) AS f (fill)
+                    WHERE (SELECT COALESCE(sum(d.quantity_base_units - d.rounding_excess_base_units), 0) FROM prescriptions.dispensing_records d WHERE d.prescription_item_id = i.id AND d.substitution_id IS NULL AND d.fill_number = f.fill)
+                        + (SELECT COALESCE(sum(ceil(u.dispensed_quantity_base_units::numeric * u.item_quantity_base_units / u.substitute_quantity_base_units)), 0) FROM prescriptions.prescription_item_substitutions u
+                            WHERE u.prescription_item_id = i.id AND u.fill_number = f.fill) > i.prescribed_quantity_base_units),
+                (SELECT 'fills ' || string_agg(DISTINCT x.id::text, ',') FROM (SELECT i.id FROM prescriptions.prescription_items i JOIN prescriptions.dispensing_records d ON d.prescription_item_id = i.id AND d.substitution_id IS NULL
                     GROUP BY i.id, d.fill_number, i.prescribed_quantity_base_units HAVING sum(d.quantity_base_units - d.rounding_excess_base_units) NOT BETWEEN 0 AND i.prescribed_quantity_base_units) x),
                 (SELECT 'exceeded ' || string_agg(i.id::text, ',') FROM prescriptions.prescription_items i WHERE i.dispensed_quantity_base_units - i.rounding_excess_base_units > i.prescribed_quantity_base_units),
                 (SELECT 'sale lines ' || string_agg(l.id::text, ',') FROM sales.sale_lines l JOIN sales.sales s ON s.id = l.sale_id

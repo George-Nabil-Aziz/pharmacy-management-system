@@ -29,6 +29,11 @@ internal static class PrescriptionErrors
     public static Error AlertOverrideRequired(IReadOnlyList<PrescriptionAlert> open)
         => Unprocessable("ALERT_OVERRIDE_REQUIRED", "An allergy alert must be acknowledged first.") with { Extensions = new Dictionary<string, object?> { ["alerts"] = open } };
 
+    public static readonly Error SubstitutionDisabled = Unprocessable("SUBSTITUTION_DISABLED", "This pharmacy does not substitute medicines.");
+    public static readonly Error SubstitutionInvalid = Field(Unprocessable("SUBSTITUTION_INVALID", "Choose another active medicine than the prescribed one."), "substituteMedicineId");
+    public static readonly Error SubstitutionReasonRequired = Field(Unprocessable("SUBSTITUTION_REASON_REQUIRED", "Explain the reason in 5 to 500 characters."), "reasonText");
+    public static readonly Error ConsentRequired = Field(Unprocessable("CONSENT_REQUIRED", "The patient must agree to the other medicine."), "patientConsentObtained");
+    public static readonly Error NothingRemains = Unprocessable("QUANTITY_EXCEEDS_REMAINING", "Nothing remains of this item.");
     public static readonly Error RefillsDisabled = Unprocessable("REFILLS_DISABLED", "This pharmacy does not use refills.");
     public static readonly Error NoRefillsRemaining = Unprocessable("NO_REFILLS_REMAINING", "Every allowed refill was used.");
     public static readonly Error RefillControlled = Unprocessable("REFILL_CONTROLLED", "A prescription with a controlled medicine cannot be refilled.");
@@ -37,6 +42,8 @@ internal static class PrescriptionErrors
 
     /// <summary>The code of the Patients module, because it is the same refusal.</summary>
     public static readonly Error AccessLogUnavailable = new("PATIENTS.ACCESS_LOG_UNAVAILABLE", "Medical data cannot be shown because the access could not be recorded.", ErrorKind.Unavailable);
+
+    private static Error Field(Error error, string field) => error with { FieldErrors = new Dictionary<string, string[]> { [field] = [error.Code] } };
 
     private static Error Unprocessable(string name, string message) => new("PRESCRIPTIONS." + name, message, ErrorKind.Unprocessable);
 }

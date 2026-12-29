@@ -6,6 +6,7 @@ using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Patients.Contracts;
 using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Attachments;
+using Pharmacy.Modules.Prescriptions.Infrastructure.Dispensing;
 
 namespace Pharmacy.Modules.Prescriptions.Infrastructure;
 
@@ -54,7 +55,7 @@ public sealed class PrescriptionReader(Db db, IMedicalAccessLog accessLog, IPati
     private async Task<List<DispensingRecordView>> DispensingRecordsAsync(DbSession s, BranchAccess access, Guid id)
     {
         var records = await s.QueryAsync("SELECT * FROM prescriptions.dispensing_records WHERE organization_id = @o AND prescription_id = @id ORDER BY seq",
-            r => new DispensingRecordView(r.Get<Guid>("id"), r.Get<Guid>("prescription_item_id"), r.Get<Guid>("sale_id"), r.Get<string>("sale_number")!, r.Get<Guid>("sale_line_id"), r.Get<Guid>("medicine_id"),
+            r => new DispensingRecordView(r.Get<Guid>("id"), r.Get<Guid>("prescription_item_id"), r.Get<Guid>("sale_id"), r.Get<string>("sale_number")!, r.Get<Guid>("sale_line_id"), r.Get<Guid>("medicine_id"), r.Get<Guid>("prescribed_medicine_id"), r.Get<Guid?>("substitution_id"),
                 r.Get<Guid>("batch_id"), r.Get<string>("batch_number")!, r.Get<DateOnly>("expiry_date"), r.Get<int>("quantity_base_units"), r.Get<int>("rounding_excess_base_units"), r.Get<int>("fill_number"),
                 r.Get<Guid>("pharmacist_user_id"), r.Get<string>("pharmacist_name")!, r.Get<DateTimeOffset>("dispensed_at"), r.Get<Guid?>("reverses_dispensing_record_id")), ("o", access.Actor.OrganizationId), ("id", id));
         if (records.Count == 0)
@@ -77,7 +78,14 @@ public sealed class PrescriptionReader(Db db, IMedicalAccessLog accessLog, IPati
     {
         var items = await s.QueryAsync("SELECT * FROM prescriptions.prescription_items WHERE organization_id = @o AND prescription_id = @id ORDER BY line_no",
             MapItem, ("o", access.Actor.OrganizationId), ("id", prescription.Id));
-        var medicines = await catalog.GetMedicinesAsync(access.Actor.OrganizationId, access.BranchId, [.. items.Select(i => i.MedicineId).OfType<Guid>().Distinct()], s.Transaction, s.Ct);
+        var substitutions = await s.QueryAsync("SELECT * FROM prescriptions.prescription_item_substitutions WHERE organization_id = @o AND prescription_id = @id ORDER BY id",
+            r => (Item: r.Get<Guid>("prescription_item_id"), Value: new SubstitutionView(
+                r.Get<Guid>("id"), r.Get<Guid>("prescribed_medicine_id"), r.Get<Guid>("substitute_medicine_id"), r.Get<int>("item_quantity_base_units"), r.Get<int>("substitute_quantity_base_units"), r.Get<int>("dispensed_quantity_base_units"),
+                r.Get<int>("fill_number"), r.Get<string>("reason")!, r.Get<string>("reason_text"), r.Get<bool>("patient_consent_obtained"), r.Get<bool>("is_catalog_alternative"), r.Get<Guid>("approved_by"),
+                r.Get<string>("approved_by_name")!, r.Get<DateTimeOffset>("approved_at"), r.Get<bool>("is_active"))), ("o", access.Actor.OrganizationId), ("id", prescription.Id));
+        var balances = await ItemBalances.ReadAsync(s, access.Actor.OrganizationId, [.. substitutions.Select(u => u.Item).Distinct()]);
+        var medicines = await catalog.GetMedicinesAsync(
+            access.Actor.OrganizationId, access.BranchId, [.. items.Select(i => i.MedicineId).OfType<Guid>().Concat(substitutions.Select(u => u.Value.SubstituteMedicineId)).Distinct()], s.Transaction, s.Ct);
         return [.. items.Select(i =>
         {
             var medicine = i.MedicineId is { } id ? medicines[id] : null;
@@ -89,6 +97,15 @@ public sealed class PrescriptionReader(Db db, IMedicalAccessLog accessLog, IPati
                 PrescriptionClass = medicine?.PrescriptionClass,
                 ItemVerifiedBy = i.IsRemoved ? null : prescription.VerifiedBy,
                 ItemVerifiedAt = i.IsRemoved ? null : prescription.VerifiedAt,
+                AvailableQuantityBaseUnits = balances.GetValueOrDefault(i.Id)?.Free ?? i.RemainingQuantityBaseUnits,
+                Substitutions = [.. substitutions.Where(u => u.Item == i.Id).Select(u => u.Value with
+                {
+                    MedicineNameEn = medicines[u.Value.SubstituteMedicineId].TradeNameEn,
+                    MedicineNameAr = medicines[u.Value.SubstituteMedicineId].TradeNameAr,
+                    StrengthText = medicines[u.Value.SubstituteMedicineId].StrengthText,
+                    PrescriptionClass = medicines[u.Value.SubstituteMedicineId].PrescriptionClass,
+                    ETag = prescription.ETag,
+                })],
                 ETag = prescription.ETag,
             };
         })];

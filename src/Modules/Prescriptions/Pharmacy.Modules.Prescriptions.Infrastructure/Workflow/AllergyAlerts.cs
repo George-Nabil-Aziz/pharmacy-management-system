@@ -29,7 +29,7 @@ public sealed partial class AllergyAlerts(Db db, ISalePatients patients, TimePro
         return ReadAsync(Of(access), prescriptionId, access.Actor.Can("patients.medical.read"), ct);
     }
 
-    /// <summary>Fails when there is no such prescription or the access could not be logged. A check that is not possible is a result, because it does not block.</summary>
+    /// <summary>Compares the medicines of the items and their approved substitutes. Fails when there is no such prescription or the access could not be logged. A check that is not possible is a result, because it does not block.</summary>
     internal async Task<Result<PrescriptionAlerts>> ReadAsync(SaleAccess access, Guid prescriptionId, bool withDetail, CancellationToken ct)
     {
         List<(Guid? Patient, Guid? Item, Guid? Medicine)> rows;
@@ -38,8 +38,11 @@ public sealed partial class AllergyAlerts(Db db, ISalePatients patients, TimePro
         {
             rows = await s.QueryAsync("""
                 SELECT p.patient_id, i.id, i.medicine_id FROM prescriptions.prescriptions p
-                LEFT JOIN prescriptions.prescription_items i ON i.organization_id = p.organization_id AND i.prescription_id = p.id AND NOT i.is_removed AND i.medicine_id IS NOT NULL
-                WHERE p.organization_id = @o AND p.branch_id = @b AND p.id = @id ORDER BY i.line_no
+                LEFT JOIN LATERAL (
+                    SELECT id, medicine_id, line_no, 0 AS position FROM prescriptions.prescription_items WHERE organization_id = @o AND prescription_id = p.id AND NOT is_removed AND medicine_id IS NOT NULL
+                    UNION ALL SELECT n.id, u.substitute_medicine_id, n.line_no, 1 FROM prescriptions.prescription_item_substitutions u JOIN prescriptions.prescription_items n ON n.organization_id = u.organization_id AND n.id = u.prescription_item_id
+                        WHERE u.organization_id = @o AND u.prescription_id = p.id AND u.is_active) i ON true
+                WHERE p.organization_id = @o AND p.branch_id = @b AND p.id = @id ORDER BY i.line_no, i.position
                 """, r => (r.Get<Guid?>("patient_id"), r.Get<Guid?>("id"), r.Get<Guid?>("medicine_id")), ("o", access.OrganizationId), ("b", access.BranchId), ("id", prescriptionId));
             acknowledged = await FindAsync(s, access.OrganizationId, access.BranchId, [.. rows.Select(r => r.Item).OfType<Guid>()]);
         }

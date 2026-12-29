@@ -13,8 +13,12 @@ public sealed record LinkedLine(int CartLine, Guid PrescriptionItemId, Guid Medi
 
 /// <summary>What the sale does to an item. Base units.</summary>
 /// <param name="RemainingAfter">Left to dispense after the sale.</param>
-/// <param name="Excess">Dispensed above what remained, because the pack cannot be split.</param>
-public sealed record PlannedItem(Guid PrescriptionItemId, string PrescriptionNumber, int RemainingAfter, int Excess);
+/// <param name="Excess">Dispensed of the prescribed medicine above what remained, because the pack cannot be split.</param>
+/// <param name="SubstitutionId">The approval that lets the sale dispense another medicine; null when only the prescribed one is sold.</param>
+/// <param name="SubstituteExcess">Like <paramref name="Excess"/>, in units of the substitute.</param>
+/// <param name="EndsSubstitution">Nothing more can be given of the substitute after the sale, although not all of it was.</param>
+public sealed record PlannedItem(
+    Guid PrescriptionItemId, string PrescriptionNumber, int RemainingAfter, Guid PrescribedMedicineId, int Excess, Guid? SubstitutionId, int SubstituteExcess, bool EndsSubstitution);
 
 /// <param name="PatientId">The patient of the prescriptions, who becomes the patient of the sale; null when they have none.</param>
 public sealed record DispensingPlan(Guid? PatientId, IReadOnlyDictionary<Guid, PlannedItem> Items);

@@ -20,6 +20,28 @@ export interface PrescriptionListItem {
   remainingItemCount: number;
 }
 
+export const SUBSTITUTION_REASONS = ['GenericSubstitution', 'OutOfStock', 'PatientRequest', 'Other'] as const;
+
+/** Another medicine that a pharmacist approved for the rest of an item (US-08-16). Quantities in units. */
+export interface Substitution {
+  id: string;
+  substituteMedicineId: string;
+  medicineNameEn: string;
+  medicineNameAr: string | null;
+  strengthText: string | null;
+  prescriptionClass: 'OTC' | 'PrescriptionOnly' | 'Controlled';
+  /** The rest of the item that it replaces. */
+  itemQuantityBaseUnits: number;
+  substituteQuantityBaseUnits: number;
+  dispensedQuantityBaseUnits: number;
+  reason: (typeof SUBSTITUTION_REASONS)[number];
+  reasonText: string | null;
+  isCatalogAlternative: boolean;
+  approvedByName: string;
+  approvedAt: string;
+  isActive: boolean;
+}
+
 export interface PrescriptionItem {
   id: string;
   lineNo: number;
@@ -42,6 +64,10 @@ export interface PrescriptionItem {
   prescribedQuantityBaseUnits: number | null;
   dispensedQuantityBaseUnits: number;
   remainingQuantityBaseUnits: number | null;
+  /** What a new substitution covers: without a unit that was begun with an earlier substitute. */
+  availableQuantityBaseUnits: number | null;
+  /** Oldest first; at most one is active. */
+  substitutions: Substitution[];
 }
 
 export interface Attachment {
@@ -58,6 +84,8 @@ export interface Attachment {
 export interface DispensingRecord {
   id: string;
   prescriptionItemId: string;
+  /** Null when the prescribed medicine itself was dispensed. */
+  substitutionId: string | null;
   saleId: string;
   saleNumber: string;
   batchNumber: string;

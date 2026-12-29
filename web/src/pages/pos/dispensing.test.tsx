@@ -25,9 +25,9 @@ const match: AllergyMatch = { medicineId: 'm1', allergyId: 'a1', ingredientNameE
 const context = {
   prescriptionId: 'rx1', number: 'CAI01-RX-2026-000001', patientId: 'p1', patientName: 'Mona Adel', prescriberName: 'Dr. Ahmed', expiresOn: '2027-01-20', alerts: [], allergyCheck: 'Checked',
   items: [
-    { itemId: 'i1', dosage: '1 capsule', frequency: 'Twice a day', instructions: null, remainingQuantityBaseUnits: 30, medicine: rxOnly, suggested: { unit: 'Pack', quantity: 2, needsRounding: false } },
-    { itemId: 'i2', dosage: null, frequency: null, instructions: null, remainingQuantityBaseUnits: 6, medicine: { ...amoxil, id: 'm3', tradeNameEn: 'Strip 14', packSize: 14, allowSplitPack: false }, suggested: { unit: 'Pack', quantity: 1, needsRounding: true } },
-    { itemId: 'i3', dosage: null, frequency: null, instructions: null, remainingQuantityBaseUnits: 5, medicine: { ...amoxil, id: 'm4', tradeNameEn: 'Not there', sellableQuantity: 0 }, suggested: null },
+    { itemId: 'i1', dosage: '1 capsule', frequency: 'Twice a day', instructions: null, remainingQuantityBaseUnits: 30, availableQuantityBaseUnits: 30, approvedSubstitutes: [], medicine: rxOnly, suggested: { unit: 'Pack', quantity: 2, needsRounding: false } },
+    { itemId: 'i2', dosage: null, frequency: null, instructions: null, remainingQuantityBaseUnits: 6, availableQuantityBaseUnits: 6, approvedSubstitutes: [], medicine: { ...amoxil, id: 'm3', tradeNameEn: 'Strip 14', packSize: 14, allowSplitPack: false }, suggested: { unit: 'Pack', quantity: 1, needsRounding: true } },
+    { itemId: 'i3', dosage: null, frequency: null, instructions: null, remainingQuantityBaseUnits: 5, availableQuantityBaseUnits: 5, approvedSubstitutes: [], medicine: { ...amoxil, id: 'm4', tradeNameEn: 'Not there', sellableQuantity: 0 }, suggested: null },
   ],
 };
 
@@ -134,6 +134,30 @@ describe('patient of the sale', () => {
     await pay('50');
     expect(sale().patientId).toBeNull();
     expect(api.sent(CHECK)).toHaveLength(0);
+  });
+});
+
+describe('approved substitute', () => {
+  // US-08-16-AC2
+  it('is put in the cart instead of the prescribed medicine, unless the pharmacist wants that one', async () => {
+    const [first] = context.items;
+    const substitute = { substitutionId: 'u1', medicineId: 'm1', availableQuantityBaseUnits: 20, medicine: amoxil, suggested: { unit: 'Pack', quantity: 2, needsRounding: false } };
+    api.on('GET /branches/b1/prescriptions/rx1/dispensing-context', () => ({ body: { ...context, items: [{ ...first, approvedSubstitutes: [substitute] }] } }));
+    await open(pharmacist, '/b/b1/pos?prescription=rx1');
+    expect(await dialog().findByText('Approved substitute')).toBeInTheDocument();
+    await userEvent.click(dialog().getByRole('button', { name: 'Add to the cart' }));
+    expect(await screen.findByRole('group', { name: /Amoxil/ })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /Concor/ })).not.toBeInTheDocument();
+    await pay('100');
+    expect(sale().lines).toEqual([expect.objectContaining({ medicineId: 'm1', quantity: 2, prescriptionItemId: 'i1' })]);
+
+    await userEvent.click(button('Dispense a prescription'));
+    await userEvent.type(dialog().getByLabelText('Prescription number'), context.number);
+    await userEvent.click(dialog().getByRole('button', { name: 'Find' }));
+    await userEvent.click(await dialog().findByRole('button', { name: context.number }));
+    await userEvent.click(await dialog().findByLabelText('Give the prescribed medicine instead'));
+    await userEvent.click(dialog().getByRole('button', { name: 'Add to the cart' }));
+    expect(await screen.findByRole('group', { name: /Concor/ })).toBeInTheDocument();
   });
 });
 

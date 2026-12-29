@@ -8,6 +8,7 @@ using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
 using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Prescriptions.Domain;
+using Pharmacy.Modules.Prescriptions.Infrastructure.Dispensing;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Attachments;
 
 namespace Pharmacy.Modules.Prescriptions.Infrastructure.Workflow;
@@ -143,6 +144,7 @@ public sealed class PrescriptionWorkflow(PrescriptionChanges changes, AllergyAle
 
             var fill = prescription.RefillsUsed + 1;
             await s.ExecuteAsync("UPDATE prescriptions.prescription_items SET dispensed_quantity_base_units = 0, rounding_excess_base_units = 0 WHERE organization_id = @o AND prescription_id = @p AND NOT is_removed", key);
+            await ItemBalances.EndAsync(s, access.Actor.OrganizationId, "prescription_id", id, clock.GetUtcNow()); // every fill is decided, and agreed with the patient, anew
             await ChangeStatusAsync(s, access, prescription, PrescriptionStatus.Verified, $"Refill {fill}", "status = @status, refills_used = @fill", ("fill", fill));
             await s.AuditAsync(access.Actor, "PRESCRIPTIONS.REFILL_STARTED", "Prescription", id, after: new { fillNumber = fill, prescription.RefillsAllowed }, branchId: access.BranchId);
             return null;

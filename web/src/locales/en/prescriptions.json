@@ -62,7 +62,8 @@
     "submitted": "The prescription was sent for verification.",
     "cancelled": "The prescription was cancelled.",
     "verified": "The prescription is verified.",
-    "refilled": "The refill was started. The prescription can be dispensed again."
+    "refilled": "The refill was started. The prescription can be dispensed again.",
+    "substituted": "The substitute was approved. It can be dispensed at the point of sale."
   },
   "waitsForPharmacist": "The prescription is waiting for a pharmacist to verify it.",
   "verifyAgain": "A pharmacist has already verified this prescription. If you change it, it goes back to waiting for verification and cannot be dispensed until it is verified again.",
@@ -265,5 +266,31 @@
     "usedOf": "{{used}} used of {{allowed}}",
     "start": "Start a refill",
     "help": "Everything on this prescription can be dispensed once more. What was dispensed before stays recorded. Its last valid day does not change."
+  },
+  "substitution": {
+    "title": "Substitute",
+    "record": "Give another medicine",
+    "recordOf": "Give another medicine instead of {{name}}",
+    "save": "Approve the substitute",
+    "medicine": "Other medicine",
+    "listed": "The catalog lists it as an alternative. This is no statement that both medicines work the same: the pharmacist decides.",
+    "notListed": "Not a catalog-listed alternative — pharmacist decision.",
+    "quantity": "Units of the other medicine",
+    "quantityHint": "For everything that remains of this item: {{number}} units. Decide the quantity from the strengths of both medicines.",
+    "reason": "Reason",
+    "reasons": {
+      "GenericSubstitution": "Same active ingredient, another brand",
+      "OutOfStock": "The prescribed medicine is out of stock",
+      "PatientRequest": "The patient asked for it",
+      "Other": "Other reason"
+    },
+    "text": "Explanation",
+    "textOptional": "Explanation (optional)",
+    "consent": "The patient agreed to the other medicine",
+    "replaces": "This ends the present decision: {{name}}. What was already given of it stays counted.",
+    "active": "Give instead:",
+    "given": "{{given}} of {{quantity}} units given",
+    "approvedBy": "Approved by {{name}}:",
+    "insteadOf": "Instead of"
   }
 }

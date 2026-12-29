@@ -437,5 +437,9 @@
   "PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED": "أكد الاطلاع على تنبيه الحساسية أولًا.",
   "PRESCRIPTIONS.REFILLS_DISABLED": "تكرار الصرف موقوف في إعدادات الصيدلية.",
   "PRESCRIPTIONS.NO_REFILLS_REMAINING": "استُخدمت كل مرات التكرار لهذه الروشتة.",
-  "PRESCRIPTIONS.REFILL_CONTROLLED": "لا يمكن تكرار صرف روشتة بها دواء خاضع للرقابة. يلزم تقديم روشتة جديدة."
+  "PRESCRIPTIONS.REFILL_CONTROLLED": "لا يمكن تكرار صرف روشتة بها دواء خاضع للرقابة. يلزم تقديم روشتة جديدة.",
+  "PRESCRIPTIONS.SUBSTITUTION_DISABLED": "صرف البديل موقوف في إعدادات الصيدلية.",
+  "PRESCRIPTIONS.SUBSTITUTION_INVALID": "اختر دواءً نشطًا غير الدواء الموصوف.",
+  "PRESCRIPTIONS.SUBSTITUTION_REASON_REQUIRED": "اكتب توضيحًا من 5 إلى 500 حرف.",
+  "PRESCRIPTIONS.CONSENT_REQUIRED": "أكد موافقة المريض على الدواء البديل."
 }

@@ -89,7 +89,9 @@
     "AllowBranchPriceOverride": "السماح بسعر خاص للفرع",
     "PriceChangeConfirmThresholdPercent": "تأكيد تغيير السعر إذا زاد على (%)",
     "ExpenseBackdateDays": "أقصى تأخير لتاريخ المصروف (أيام)",
-    "AllowPrescriptionRefills": "السماح بتكرار صرف الروشتة"
+    "AllowPrescriptionRefills": "السماح بتكرار صرف الروشتة",
+    "AllowGenericSubstitution": "السماح بصرف بديل للدواء الموصوف",
+    "RequireConsentForSubstitution": "موافقة المريض على البديل مطلوبة"
   },
   "help": {
     "DefaultLanguage": "تظهر لمن لم يختر لغة بنفسه.",
@@ -99,7 +101,8 @@
     "ExpenseBackdateDays": "مع 0 يُسجَّل المصروف في يومه فقط.",
     "CollectNationalId": "اتركه «لا» إلا إذا كانت الصيدلية تحتاجه وبعد استشارة قانونية. يُحفظ الرقم مشفرًا، ومفتاحه في ملف إعدادات الخادم وليس في النسخة الاحتياطية.",
     "AllergyAlertMode": "التنبيه: يكمل البيع من له الصلاحية بعد ذكر سبب. المنع: لا يُباع الدواء لهذا المريض.",
-    "AllowPrescriptionRefills": "موقوف حتى يؤكد مستشار قانوني أن التكرار مسموح. الأدوية الخاضعة للرقابة لا تُكرر أبدًا."
+    "AllowPrescriptionRefills": "موقوف حتى يؤكد مستشار قانوني أن التكرار مسموح. الأدوية الخاضعة للرقابة لا تُكرر أبدًا.",
+    "AllowGenericSubstitution": "موقوف حتى يؤكد مستشار قانوني أن للصيدلي صرف البديل. البدائل المعتمدة من قبل يمكن صرفها."
   },
   "options": {
     "Currency": {

@@ -5,6 +5,7 @@ using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Prescriptions.Domain;
+using Pharmacy.Modules.Prescriptions.Infrastructure.Dispensing;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Registration;
 
 namespace Pharmacy.Modules.Prescriptions.Infrastructure;
@@ -44,6 +45,7 @@ internal sealed record PrescriptionRecord(Guid Id, string Status, Guid? PatientI
                 verified_by = NULL, verified_at = NULL, checklist_version = NULL, checklist_acknowledgements = NULL
             WHERE organization_id = @o AND id = @id
             """, ("now", now), ("u", access.Actor.UserId), ("o", access.Actor.OrganizationId), ("id", Id));
+        await ItemBalances.EndAsync(s, access.Actor.OrganizationId, "prescription_id", Id, now); // it was a decision about the prescription as it was
         if (Status == PrescriptionStatus.Verified)
         {
             await AddHistoryAsync(s, access, Id, Status, PrescriptionStatus.PendingVerification, "Edited after verification", now);

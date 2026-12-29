@@ -232,6 +232,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         _ when path.EndsWith("/unit-cost", StringComparison.Ordinal) => new { unitCost = 1 },
         _ when path.EndsWith("/return-for-recount", StringComparison.Ordinal) => new { lineIds = new[] { Guid.NewGuid() }, reason = Reason },
         _ when path.EndsWith("/allergy-checks", StringComparison.Ordinal) => new { medicineIds = new[] { two.OutsiderMedicine } },
+        _ when path.EndsWith("/substitutions", StringComparison.Ordinal) => new { substituteMedicineId = two.OutsiderMedicine, substituteQuantityBaseUnits = 1, reason = "OutOfStock", patientConsentObtained = true },
         _ when path.EndsWith("/alert-overrides", StringComparison.Ordinal) => new { alertType = "Allergy", alertKey = "none", itemId = Guid.NewGuid(), reason = Reason },
         _ when path.EndsWith("/alternatives", StringComparison.Ordinal) => new { alternativeMedicineId = two.OutsiderMedicine },
         _ when path.EndsWith("/anonymize", StringComparison.Ordinal) => new { confirmationCode = "PAT-000001", reason = Reason },
