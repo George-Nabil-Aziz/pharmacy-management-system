@@ -55,5 +55,6 @@
   "stockValue": "قيمة المخزون",
   "expiringStock": "مخزون قارب الانتهاء",
   "myFiles": "ملفاتي",
-  "notificationRules": "من يستلم الإشعارات"
+  "notificationRules": "من يستلم الإشعارات",
+  "operations": "حالة النظام"
 }

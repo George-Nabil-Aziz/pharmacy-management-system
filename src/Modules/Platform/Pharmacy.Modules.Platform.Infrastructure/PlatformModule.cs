@@ -8,6 +8,7 @@ using Pharmacy.BuildingBlocks.Infrastructure.Exports;
 using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Modules.Platform.Infrastructure.Audit;
 using Pharmacy.Modules.Platform.Infrastructure.Notifications;
+using Pharmacy.Modules.Platform.Infrastructure.Operations;
 
 namespace Pharmacy.Modules.Platform.Infrastructure;
 
@@ -35,6 +36,10 @@ public static class PlatformModule
         services.AddSingleton<IFileExportKind>(sp => sp.GetRequiredService<AuditExport>());
         services.AddSingleton<FileExports>();
         services.AddSingleton<IBackgroundJob, FileExportJob>();
+        services.AddSingleton<PlatformHealth>();
+        services.AddSingleton<JobMonitor>();
+        services.AddSingleton<BackupMonitor>();
+        services.AddSingleton<IBackgroundJob, JobAlertJob>();
         services.TryAddSingleton<IDomainEventPublisher, InProcessDomainEventPublisher>();
         return services;
     }
@@ -44,6 +49,7 @@ public static class PlatformModule
         PlatformEndpoints.Map(app);
         ExportEndpoints.Map(app);
         NotificationRuleEndpoints.Map(app);
+        OperationsEndpoints.Map(app);
         return app;
     }
 }

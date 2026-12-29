@@ -42,6 +42,7 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   ADJUSTMENT_PENDING_APPROVAL: 'adjustmentPendingApproval',
   PAYABLES_DRIFT_DETECTED: 'payablesDriftDetected',
   AUDIT_CHAIN_INTEGRITY_FAILURE: 'auditChainFailure',
+  BACKGROUND_JOB_FAILING: 'backgroundJobFailing',
   EXPORT_READY: 'exportReady',
   EXPORT_FAILED: 'exportFailed',
 };
@@ -70,7 +71,7 @@ const DATES = ['businessDate'];
 
 /** The title and the text of a notification in the user's language and formats. */
 export function useNotificationText() {
-  const { t } = useTranslation(['notifications', 'exports']);
+  const { t } = useTranslation(['notifications', 'exports', 'operations']);
   const format = useFormatSettings();
   const nameOf = useMedicineNames();
   const nameOfMedicine = ({ en, ar }: { en: string; ar: string | null }) => nameOf({ tradeNameEn: en, tradeNameAr: ar }).primary;
@@ -79,6 +80,7 @@ export function useNotificationText() {
     if (DATES.includes(name)) return formatDate(String(value), format);
     if (MONEY.includes(name)) return formatMoney(Number(value), format);
     if (name === 'exportKind') return t(`exports:kinds.${String(value)}`);
+    if (name === 'jobName') return t(`operations:names.${String(value)}`);
     if (name === 'documentKind') return t(`documentKinds.${String(value)}`);
     if (typeof value === 'number') return formatNumber(value, format);
     const text = name === 'medicineName' ? nameOfMedicine(value as { en: string; ar: string | null }) : String(value);

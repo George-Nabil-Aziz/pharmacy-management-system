@@ -396,5 +396,8 @@
   "EXPORTS.GENERATION_FAILED": "The file could not be made after three attempts. Ask for it again, or tell the system administrator.",
   "NOTIFICATIONS.UNKNOWN_TYPE": "There is no such kind of notification.",
   "NOTIFICATIONS.INVALID_RECIPIENT": "One of the chosen roles or people cannot receive this notification. Reload the page and choose again.",
-  "NOTIFICATIONS.MANDATORY_TYPE": "This notification cannot be switched off, and the owner must receive it."
+  "NOTIFICATIONS.MANDATORY_TYPE": "This notification cannot be switched off, and the owner must receive it.",
+  "SETTINGS.JOB_NOT_FAILED": "This job has run since, or somebody has already started it again. Reload the page.",
+  "SETTINGS.DRILL_IN_FUTURE": "The time cannot be in the future.",
+  "SETTINGS.DRILL_BACKUP_AFTER_DRILL": "The backup must be older than the drill."
 }

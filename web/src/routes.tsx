@@ -25,6 +25,7 @@ const OrganizationSettingsPage = lazyPage(() => import('./pages/settings/Setting
 const BranchSettingsPage = lazyPage(() => import('./pages/settings/SettingsPages'), 'BranchSettingsPage');
 const AuditPage = lazyPage(() => import('./pages/audit/AuditPage'), 'AuditPage');
 const NotificationsPage = lazyPage(() => import('./pages/notifications/NotificationsPage'), 'NotificationsPage');
+const OperationsPage = lazyPage(() => import('./pages/operations/OperationsPage'), 'OperationsPage');
 const RulesPage = lazyPage(() => import('./pages/notifications/RulesPage'), 'RulesPage');
 const MedicinesPage = lazyPage(() => import('./pages/catalog/MedicinesPage'), 'MedicinesPage');
 const NewMedicinePage = lazyPage(() => import('./pages/catalog/NewMedicinePage'), 'NewMedicinePage');
@@ -198,6 +199,7 @@ export const routes: RouteObject[] = [
               only('org.branches.read', '/settings/branches/:branchId', <BranchPage />),
               only('settings.branch.manage', '/settings/branches/:branchId/settings', <BranchSettingsPage />),
               only('notifications.read', '/notifications', <NotificationsPage />),
+              only('settings.operations.read', '/settings/operations', <OperationsPage />),
               only('notifications.rules.manage', '/settings/notification-rules', <RulesPage />),
               only('audit.logs.read', '/audit', <AuditPage />),
               only('audit.logs.read', '/audit/activity', <ActivityPage />),

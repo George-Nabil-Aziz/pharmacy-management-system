@@ -59,7 +59,7 @@ A lockout after wrong passwords stops new sign-ins only; it does not end session
 
 ### 0.3 Background jobs
 
-`JobHostedService` wakes every 30 seconds in the API process and runs the jobs that are due (`IBackgroundJob` with a name and an interval). `platform.job_runs` keeps one row per job with the last start, finish, status and error. Jobs do not run in the `Testing` environment; tests call them directly.
+`JobHostedService` wakes every 30 seconds in the API process and runs the jobs that are due (`IBackgroundJob` with a name and an interval). `platform.job_runs` keeps one row per job with the last start, finish, status and error, and `platform.job_failures` the failed runs of 30 days. The owner sees both and can start a failed job again (US-10-24); it then runs at the next tick. Jobs do not run in the `Testing` environment; tests call them directly.
 
 | Job | Interval | Work |
 |---|---|---|
@@ -79,6 +79,7 @@ A lockout after wrong passwords stops new sign-ins only; it does not end session
 
 | `AuditSealingJob` (Platform) | every tick (30 s) | Seals new audit entries into the hash chain (US-10-03) |
 | `AuditVerificationJob` (Platform) | every tick, works when somebody asked, once a night after 02:30 and on Sundays after 03:30 | Checks the hash chain; tells the owners about a failure |
+| `JobAlertJob` (Platform) | every tick (30 s) | Tells the owners about a job that failed three times in a row |
 | `ActionLogMaintenanceJob` | 1 day | Creates the partition of the next month and drops months of the action log older than 180 days |
 
 Beside the jobs, `ActionLogWriter` stores the action log every two seconds.

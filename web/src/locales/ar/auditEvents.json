@@ -138,5 +138,7 @@
   "SETTINGS.ORGANIZATION_SETTING_CHANGED": "تغيير إعداد للمنشأة",
   "PRESCRIPTIONS.CONTROLLED_REGISTER_EXPORTED": "تصدير سجل الأدوية الخاضعة للرقابة",
   "SALES.RX_ONLY_SOLD_WITHOUT_PRESCRIPTION": "بيع دواء بروشتة فقط دون روشتة",
-  "NOTIFICATIONS.RULE_CHANGED": "تغيير من يستلم إشعارًا"
+  "NOTIFICATIONS.RULE_CHANGED": "تغيير من يستلم إشعارًا",
+  "SETTINGS.JOB_RETRY_REQUESTED": "طلب إعادة تشغيل مهمة تلقائية",
+  "SETTINGS.RESTORE_DRILL_RECORDED": "تسجيل تجربة استرجاع"
 }

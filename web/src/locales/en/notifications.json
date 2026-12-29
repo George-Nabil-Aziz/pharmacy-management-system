@@ -136,5 +136,9 @@
     "roles": "Roles",
     "users": "People by name, besides the roles",
     "possible": "Only those who may open what the notification is about are shown here."
+  },
+  "backgroundJobFailing": {
+    "title": "An automatic job keeps failing",
+    "body": "“{{jobName}}” failed {{failureCount}} times in a row. Open the state of the system and tell whoever looks after the server."
   }
 }

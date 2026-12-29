@@ -286,7 +286,8 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
     {
         var before = await two.ChecksumsAsync();
         var wrong = new List<string>();
-        foreach (var endpoint in Endpoints().Where(e => RouteParameter().Matches(Path(e)).Any(m => m.Groups[1].Value is not ("branchId" or "key" or "type"))))
+        foreach (var endpoint in Endpoints().Where(e => RouteParameter().Matches(Path(e)).Any(m => m.Groups[1].Value is not ("branchId" or "key" or "type")))
+            .Where(e => !Path(e).StartsWith("/api/v1/platform/jobs/", StringComparison.Ordinal))) // runs of the server, which belong to no pharmacy
         {
             var (method, name) = (Method(endpoint), $"{Method(endpoint)} {Path(endpoint)}");
             var (theirs, nobodys) = await AddressesAsync(Path(endpoint), two.OutsiderBranch);

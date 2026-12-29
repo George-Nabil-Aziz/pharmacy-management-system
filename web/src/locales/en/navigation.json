@@ -55,5 +55,6 @@
   "stockValue": "Stock value",
   "expiringStock": "Expiring stock",
   "myFiles": "My files",
-  "notificationRules": "Who receives notifications"
+  "notificationRules": "Who receives notifications",
+  "operations": "State of the system"
 }

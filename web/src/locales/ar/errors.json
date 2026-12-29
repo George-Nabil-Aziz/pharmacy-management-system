@@ -396,5 +396,8 @@
   "EXPORTS.GENERATION_FAILED": "تعذّر تجهيز الملف بعد ثلاث محاولات. اطلبه من جديد أو أبلغ مسؤول النظام.",
   "NOTIFICATIONS.UNKNOWN_TYPE": "هذا النوع من الإشعارات غير موجود.",
   "NOTIFICATIONS.INVALID_RECIPIENT": "أحد الأدوار أو الأشخاص المختارين لا يمكنه استلام هذا الإشعار. حدّث الصفحة واختر من جديد.",
-  "NOTIFICATIONS.MANDATORY_TYPE": "لا يمكن إيقاف هذا الإشعار، ويجب أن يصل إلى المالك."
+  "NOTIFICATIONS.MANDATORY_TYPE": "لا يمكن إيقاف هذا الإشعار، ويجب أن يصل إلى المالك.",
+  "SETTINGS.JOB_NOT_FAILED": "عملت هذه المهمة من جديد، أو طُلب تشغيلها. حدّث الصفحة.",
+  "SETTINGS.DRILL_IN_FUTURE": "لا يمكن أن يكون الوقت في المستقبل.",
+  "SETTINGS.DRILL_BACKUP_AFTER_DRILL": "يجب أن تكون النسخة أقدم من التجربة."
 }

@@ -185,9 +185,9 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | FR-10-049 | The backend shall return Problem Details whose `code` and `errors[].code` values are stable identifiers and whose `title`/`message` values are localized from the request `Accept-Language` (`ar` or `en`, default `ar`); the frontend shall display its own translation for a known code and fall back to the server message for an unknown code. | P0 | BRQ-13 | US-10-22 |
 | FR-10-050 | The frontend shall support themes `Light`, `Dark`, and `System` using the Tailwind `dark` class on `<html>`, follow `prefers-color-scheme` changes live when `System` is selected, and apply the stored theme before first paint (no flash of the wrong theme); printed documents shall always render in the light palette. | P0 | BRQ-13 | US-10-23 |
 | FR-10-051 | Both themes shall meet WCAG 2.2 AA contrast (≥ 4.5:1 normal text, ≥ 3:1 large text and UI component boundaries/focus indicators), verified by automated accessibility checks on core routes in light/dark × ar/en in CI. | P0 | BRQ-13 | US-10-23 |
-| FR-10-052 | The system shall expose anonymous `GET /health/live` (process liveness) and `GET /health/ready` (database, object storage, and Hangfire storage reachable) returning only `Healthy`/`Degraded`/`Unhealthy`, and `GET /api/v1/platform/health` with per-dependency status, latency, and version for `settings.operations.read`. | P1 | BRQ-14 | US-10-24 |
-| FR-10-053 | The system shall provide a platform job status page listing each recurring job (name, schedule, last run status, last duration, next run, failures in the last 24 h) from `BackgroundJobRun`, allow retry of a failed run with `settings.operations.manage`, and raise a platform alert after 3 consecutive failures of the same job. | P1 | BRQ-14 | US-10-24 |
-| FR-10-054 | The system shall display backup status (last successful full backup time and size, WAL archive lag) from `BackupRunRecord` entries reported by the backup tooling, flag a warning when the last successful full backup is older than 26 h or WAL lag exceeds 15 min, and allow `settings.operations.manage` users to record restore drills in `RestoreDrillRecord`, warning when no successful drill exists in the last 35 days (NFR-G-05). | P1 | BRQ-14 | US-10-24 |
+| FR-10-052 | The system shall expose anonymous `GET /health/live` (process liveness) and `GET /health/ready` (database, object storage, and Hangfire storage reachable) returning only `Healthy`/`Degraded`/`Unhealthy`, and `GET /api/v1/platform/health` with per-dependency status, latency, and version for `settings.operations.read`. (amended 2026-12-29: instead of the storage of Hangfire, whether a job has run in the last 15 minutes; and the malware scanner.) | P1 | BRQ-14 | US-10-24 |
+| FR-10-053 | The system shall provide a platform job status page listing each recurring job (name, schedule, last run status, last duration, next run, failures in the last 24 h) from `BackgroundJobRun`, allow retry of a failed run with `settings.operations.manage`, and raise a platform alert after 3 consecutive failures of the same job. (amended 2026-12-29: from `platform.job_runs` and `platform.job_failures`; the alert is the notification `BACKGROUND_JOB_FAILING`.) | P1 | BRQ-14 | US-10-24 |
+| FR-10-054 | The system shall display backup status (last successful full backup time and size, WAL archive lag) from `BackupRunRecord` entries reported by the backup tooling, flag a warning when the last successful full backup is older than 26 h or WAL lag exceeds 15 min, and allow `settings.operations.manage` users to record restore drills in `RestoreDrillRecord`, warning when no successful drill exists in the last 35 days (NFR-G-05). (amended 2026-12-29: `backup.ps1` writes `platform.backup_runs`; the warning comes after twice the planned interval and 5 minutes, at the latest after 26 h; without WAL archiving that is shown and there is no lag.) | P1 | BRQ-14 | US-10-24 |
 | FR-10-055 | The system shall allow an Owner with `settings.data-export.manage` to request a per-organization data export (ZIP of per-module CSV files plus audit log JSON Lines) produced asynchronously, at most one running per organization, excluding password hashes, tokens, and secrets, including patient data only if the requester also holds `patients.data.export`, downloadable for 24 h, and audited (`SETTINGS.DATA_EXPORT_REQUESTED`, `SETTINGS.DATA_EXPORT_DOWNLOADED`). | P3 | BRQ-14, BRQ-08 | US-10-25 |
 
 ## 7. Business Rules
@@ -257,7 +257,9 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | `platform.notification_rules` | As designed, without delivery mode and channels. No row means: default of the program |
 | `platform.user_preferences` | No row means: language of the organization, theme of the device |
 | `platform.api_action_logs` | As designed, with monthly partitions by UTC month. Not an audit record: no foreign keys, written in batches a moment after the request |
-| `platform.job_runs` | One row per job with its last run (`BackgroundJobRun` keeps a history; D-15) |
+| `platform.job_runs`, `platform.job_failures` | One row per job with its last run, and the failed runs of 30 days (`BackgroundJobRun` keeps a history; D-15) |
+| `platform.backup_runs` | `BackupRunRecord` without tool, WAL and location; with the planned interval and the problem |
+| `platform.restore_drills` | `RestoreDrillRecord` without the recovery point, which is the time of the backup |
 | `platform.emails` | Outgoing e-mails, §8.8 |
 | `platform.idempotency_records` | Results of operations with an `Idempotency-Key` (API-DESIGN §9) |
 | `org.organization_settings`, `org.branch_settings` | Key/value rows, §8.4 |
@@ -288,6 +290,7 @@ Only the types that are raised exist in the program. Not raised yet: `TRANSFER_*
 | `RETURN_REJECTED` | SPEC-06: sales return rejected (US-06-22) | creator of the return (explicit) | `sales.returns.create` | Warning | 1 per return | P1 |
 | `RECONCILIATION_DRIFT_DETECTED` | SPEC-04 nightly reconciliation finds balance ≠ Σ movements | OWNER, MANAGER (mandatory) | `inventory.stock.read` | Critical | 1 per branch per run, only for new differences (amended 2026-12-24) | P1 |
 | `OCR_EXTRACTION_READY` | SPEC-08: OCR extraction completed or failed | uploading user (explicit) | `prescriptions.prescriptions.read` | Info | 1 per extraction | P1 |
+| `BACKGROUND_JOB_FAILING` | This spec: a job of the server failed 3 times in a row (added 2026-12-29) | OWNER (mandatory) | `settings.operations.read` | Critical | 1 until the job has worked again | P1 |
 | `EXPORT_READY` | This spec / SPEC-09: export file ready (amended 2026-12-28: built for all background files) | requester (explicit) | none beyond requester | Info | 1 per export | P1 |
 | `EXPORT_FAILED` | Export file could not be made (added 2026-12-28) | requester (explicit) | none beyond requester | Warning | 1 per export | P1 |
 | `AUDIT_CHAIN_INTEGRITY_FAILURE` | This spec: verification failed | OWNER (mandatory) | `audit.logs.read` | Critical | 1 per verification run | P1 |
@@ -405,6 +408,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 60 | `SETTINGS.DATA_EXPORT_REQUESTED` / `SETTINGS.DATA_EXPORT_DOWNLOADED` | SPEC-10 | Org data export | export id, includes patient data flag | SEC |
 | 61 | `NOTIFICATIONS.SYSTEM_ANNOUNCEMENT_PUBLISHED` / `_WITHDRAWN` | SPEC-10 | Platform announcement (platform chain) | announcement id, targets | CFG |
 | 62 | `SETTINGS.RESTORE_DRILL_RECORDED` | SPEC-10 | Restore drill recorded (platform chain) | drill id, result, RTO | CFG |
+| 62a | `SETTINGS.JOB_RETRY_REQUESTED` | SPEC-10 | Failed background job started again (added 2026-12-29) | run id, job | CFG |
 | 63 | `NOTIFICATIONS.CUSTOMER_REMINDER_SENT` | SPEC-10 | Refill reminder sent (P3) | patient id, channel, template key | PHI |
 | 64 | `IDENTITY.ACCOUNT_UNLOCKED` | SPEC-01 | Administrator ends a lockout early | user id, previous lockout end | SEC |
 | 65 | `IDENTITY.USER_ACTIVATED` | SPEC-01 | Invitation accepted | user id | SEC |
@@ -560,6 +564,7 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 | `platform.audit-sealing` | every check | FR-10-009 |
 | `platform.audit-verification` | every check | FR-10-010: makes requested checks, and by itself one a night after 02:30 and a full one on Sundays after 03:30 (Cairo) |
 | `platform.action-log-maintenance` | 24 hours | FR-10-016: creates the partition of the next month, drops months older than 180 days |
+| `platform.job-alerts` | every check | FR-10-053: tells the owners about a job that failed three times in a row |
 | `prescriptions.expiry` | 30 minutes | SPEC-08 FR-08-027 |
 | `identity.sign-in-cleanup` | 24 hours | SPEC-01 NFR-01-013 |
 | `sales.open-session-notice` | 1 hour | SPEC-06 §13 case 24 |
@@ -595,13 +600,13 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 | VR-10-023 | Settings update | `If-Match` present and current | `COMMON.PRECONDITION_REQUIRED` (428) / `COMMON.CONCURRENCY_CONFLICT` (412) |
 | VR-10-024 | User preference `language` | `ar`, `en`, or null | `SETTINGS.UNSUPPORTED_LANGUAGE` |
 | VR-10-025 | User preference `theme` | `Light`, `Dark`, `System` | `SETTINGS.INVALID_THEME` |
-| VR-10-026 | Restore drill record | `performedAt` ≤ now; `measuredRtoMinutes` ≥ 0; `result` in `Passed`/`Failed` | `COMMON.VALIDATION_FAILED` |
+| VR-10-026 | Restore drill record | `performedAt` ≤ now; `backupUsedAt` ≤ `performedAt`; `measuredRtoMinutes` ≥ 0; `result` in `Passed`/`Failed`; `targetEnvironment` 1–100 and `notes` up to 1,000 characters | `COMMON.VALIDATION_FAILED`, with `SETTINGS.DRILL_IN_FUTURE` and `SETTINGS.DRILL_BACKUP_AFTER_DRILL` under the fields |
 | VR-10-027 | Data export request | No export `Running` for the organization | `SETTINGS.EXPORT_ALREADY_RUNNING` (409) |
 | VR-10-028 | Numeric input normalization | Eastern Arabic digits (U+0660–U+0669) and Arabic decimal separator (U+066B) converted to ASCII before validation | (client-side; server rejects non-ASCII numerics with `COMMON.VALIDATION_FAILED`) |
 
 ## 10. API Requirements
 
-Built: notifications (list, count, read, read-all, dismiss, types, rules), audit (event types, search, detail, API activity, state and checks of the hash chain, export), settings, own preferences and `/health/live`. The others come with their stories.
+Built: notifications (list, count, read, read-all, dismiss, types, rules), audit (event types, search, detail, API activity, state and checks of the hash chain, export), settings, own preferences, the state of the server (`/platform/…`), `/health/live` and `/health/ready`. The others come with their stories.
 
 All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept-Language`). No endpoint in this spec requires `Idempotency-Key` (none is in the mandatory list); state transitions on notifications are naturally idempotent.
 
@@ -649,7 +654,7 @@ All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept
 | GET | `/api/v1/platform/jobs` | Recurring job status | `settings.operations.read` | N/A |
 | POST | `/api/v1/platform/jobs/runs/{runId}/retry` | Retry failed run | `settings.operations.manage` | N/A |
 | GET | `/api/v1/platform/backups` | Backup status | `settings.operations.read` | N/A |
-| POST | `/api/v1/platform/backups/runs` | Backup tooling reports a run (service credential) | service principal `backup-reporter` | Natural (by tool run id) |
+| POST | `/api/v1/platform/backups/runs` (not built, 2026-12-29: `backup.ps1` writes the table itself) | Backup tooling reports a run (service credential) | service principal `backup-reporter` | Natural (by tool run id) |
 | GET/POST | `/api/v1/platform/restore-drills` | List / record restore drills | read: `settings.operations.read`; record: `settings.operations.manage` | N/A |
 | POST | `/api/v1/data-exports` | Request organization data export (P3, 202) | `settings.data-export.manage` | N/A |
 | GET | `/api/v1/data-exports/{id}` | Export status + download URL | `settings.data-export.manage` | N/A |
@@ -663,7 +668,7 @@ SignalR server → client messages: `notificationCreated` (§8.2 payload), `unre
 - Notification endpoints operate only on the caller's own `NotificationRecipient` records; another user's notification id returns 404.
 - Audit search and API activity search apply branch scoping (FR-10-013) in the query, not as a post-filter on a page, so pagination never reveals hidden entries.
 - SignalR group joins are server-side only; clients cannot request arbitrary groups. Branch groups are computed from current assignments.
-- Platform endpoints (`/api/v1/platform/...`) require a platform-level token; organization tokens receive 403. Platform tokens calling organization endpoints receive 403 unless a valid support grant applies (SPEC-02), in which case every request is audited (FR-10-008).
+- Platform endpoints (`/api/v1/platform/...`) require a platform-level token; organization tokens receive 403. As built there are no platform tokens (D-01): the owner of the pharmacy holds `settings.operations.read` and `.manage`. Platform tokens calling organization endpoints receive 403 unless a valid support grant applies (SPEC-02), in which case every request is audited (FR-10-008).
 - `MANAGER` users with `notifications.rules.manage` or `settings.branch.manage` can edit only branch-level rules/settings for assigned branches; organization defaults require organization-wide scope.
 - Export download URLs are pre-signed for the requester after an authorization check, expire in 24 h, and are never sent in notifications or emails (the notification links to the in-app export page).
 
@@ -689,6 +694,7 @@ SignalR server → client messages: `notificationCreated` (§8.2 payload), `unre
 | Branch override of non-overridable key | 400 | `SETTINGS.NOT_OVERRIDABLE` |
 | Write to read-only/platform key | 400 | `SETTINGS.READ_ONLY` |
 | Currency locked | 409 | `SETTINGS.CURRENCY_LOCKED` |
+| Failed job has run since, or was already started again | 409 | `SETTINGS.JOB_NOT_FAILED` |
 | Unsupported language / invalid theme | 400 | `SETTINGS.UNSUPPORTED_LANGUAGE` / `SETTINGS.INVALID_THEME` |
 | Data export already running | 409 | `SETTINGS.EXPORT_ALREADY_RUNNING` |
 | Missing `If-Match` | 428 | `COMMON.PRECONDITION_REQUIRED` |

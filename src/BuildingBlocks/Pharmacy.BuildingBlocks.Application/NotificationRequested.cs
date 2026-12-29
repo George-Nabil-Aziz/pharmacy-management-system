@@ -62,6 +62,9 @@ public static class NotificationType
     /// <summary>The audit log was changed outside the application, or is no longer sealed. Parameters: sequence ("-" without one).</summary>
     public const string AuditChainIntegrityFailure = "AUDIT_CHAIN_INTEGRITY_FAILURE";
 
+    /// <summary>A job of the server failed three times in a row. Parameters: jobName, failureCount.</summary>
+    public const string BackgroundJobFailing = "BACKGROUND_JOB_FAILING";
+
     /// <summary>To the requester only. Parameters: exportKind, fileName.</summary>
     public const string ExportReady = "EXPORT_READY";
 

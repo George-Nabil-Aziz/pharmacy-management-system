@@ -118,7 +118,7 @@ public sealed class JobSchedulerTests(PostgreSqlFixture db) : IClassFixture<Post
     {
         public TaskCompletionSource Called { get; } = new();
 
-        public Task<DateTimeOffset?> LastStartedAsync(string jobName, CancellationToken cancellationToken)
+        public Task<JobRunState?> FindAsync(string jobName, CancellationToken cancellationToken)
         {
             Called.TrySetResult();
             throw new NpgsqlException("the database is down");

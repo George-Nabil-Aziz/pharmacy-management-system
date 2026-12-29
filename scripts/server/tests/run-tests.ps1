@@ -56,6 +56,7 @@ function Invoke-Admin([string]$Sql, [string]$Database = 'postgres') {
     Set-PgDefaults
     try { return Invoke-Sql $PgBin $Sql $Database } finally { Clear-PgEnvironment }
 }
+function Get-LastRun { return "$(@(Invoke-Admin 'SELECT status, label, size_bytes, every_minutes, problem FROM platform.backup_runs ORDER BY started_at DESC LIMIT 1;' $id)[0])" }
 function Get-Backups { return @(Get-ChildItem -LiteralPath $backups -Directory | Where-Object { $_.Name -match '^pharmacy-\d{8}-\d{6}$' } | Sort-Object Name) }
 function New-Package([string]$Version, [string]$Marker) {
     $folder = Join-Path $work "build-$Version"
@@ -167,6 +168,8 @@ try {
         $manifest = Read-Json "$backup\backup.json"
         Assert ($manifest.figures -contains 'rows org.organizations|1' -and $manifest.files -eq 1 -and $manifest.version -eq '1.0.0') "$($manifest | ConvertTo-Json)"
         Assert ((Get-Content -LiteralPath "$backups\files\$($file.Substring(0, 2))\$file") -eq 'a picture') 'the uploaded file is missing'
+        $run = Get-LastRun
+        Assert ($run -eq "Succeeded|$(Split-Path $backup -Leaf)|$((Get-Item -LiteralPath "$backup\database.dump").Length)|10|") "the application is told: $run"
     }
     Check 'backup: every failure ends with code 1, is in the log, and leaves the older backups alone' {
         $before = (Get-Backups).Count
@@ -178,6 +181,7 @@ try {
         try { AssertRun (Run 'backup.ps1' @('-Root', $root)) 1 'password authentication failed' } finally { Set-Config 'appsettings.Production.json' { param($s) $s.ConnectionStrings.Default = $connection } }
         Set-Config 'server.json' { param($s) $s.backupPath = "$work\not there" }
         try { AssertRun (Run 'backup.ps1' @('-Root', $root)) 1 'cannot be reached' } finally { Set-Config 'server.json' { param($s) $s.backupPath = $backups } }
+        Assert ((Get-LastRun) -like 'Failed|||10|The backup place *not there cannot be reached.*') "the application is told: $(Get-LastRun)"
         $held = [IO.File]::Open("$backups\.lock", 'OpenOrCreate', 'ReadWrite', 'None')
         try { AssertRun (Run 'backup.ps1' @('-Root', $root, '-WaitMinutes', '0')) 1 'still running' } finally { $held.Dispose() }
         Assert ((Get-Backups).Count -eq $before -and @(Get-ChildItem -LiteralPath $backups -Filter '*.partial').Count -eq 0) 'the backups changed'
@@ -187,6 +191,7 @@ try {
         Rename-Item -LiteralPath $stored "$file.away"
         try { AssertRun (Run 'backup.ps1' @('-Root', $root)) 2 'missing or damaged' } finally { Rename-Item -LiteralPath "$stored.away" $file }
         Assert ((Read-Json "$((Get-Backups)[-1].FullName)\backup.json").files -eq 1) 'the file is not in the backup'
+        Assert ((Get-LastRun) -like 'Succeeded|pharmacy-*|10|1 uploaded file(s) are missing or damaged on the server.') "the application is told: $(Get-LastRun)"
     }
     Check 'backup: a damaged copy of the same length is found in its turn and copied again' {
         # The names of the parts are in backup.ps1. Files for this turn and the next one, because the turn may change while this runs.

@@ -68,6 +68,14 @@ describe('server lists have names here', () => {
     expect(kinds.filter((k) => !i18n.exists(`notifications:documentKinds.${k}`))).toEqual([]);
   });
 
+  it('jobs, dependencies and states of the server', () => {
+    const jobs = all(Object.entries(files).filter(([, text]) => /: IBackgroundJob\b/.test(text)).map(([, text]) => text).join('\n'), /string Name => "([a-z-]+\.[a-z-]+)"/g);
+    expect(jobs.length).toBeGreaterThan(15);
+    const health = source('PlatformHealth.cs');
+    const keys = [...jobs.map((j) => `names.${j}`), ...all(health, /CheckAsync\("(\w+)"/g).map((d) => `health.names.${d}`), ...all(health, /const string \w+ = "(\w+)"/g).map((s) => `health.statuses.${s}`)];
+    expect(keys.filter((key) => !i18n.exists(`operations:${key}`))).toEqual([]);
+  });
+
   it('kinds and states of background files', () => {
     const kinds = all(Object.entries(files).filter(([, text]) => /IFileExportKind\b/.test(text)).map(([, text]) => text).join('\n'), /string Kind => "(\w+)"/g);
     expect(kinds.filter((k) => !(EXPORT_KINDS as readonly string[]).includes(k))).toEqual([]);

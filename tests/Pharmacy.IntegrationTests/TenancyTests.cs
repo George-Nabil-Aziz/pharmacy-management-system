@@ -71,7 +71,7 @@ public sealed partial class TenancyTests(TestPharmacy pharmacy, TestingFactory w
         without.Should().BeEquivalentTo(
         [
             "org.organizations", // the organization itself
-            "platform.job_runs", // the jobs of the server
+            "platform.job_runs", "platform.job_failures", "platform.backup_runs", // the jobs and backups of the server
             "identity.login_attempts", "identity.login_locks", // before the sign-in there is only an e-mail address
             "identity.refresh_tokens", "identity.password_history", // parts of a session and of a user
         ]);
@@ -110,6 +110,7 @@ public sealed partial class TenancyTests(TestPharmacy pharmacy, TestingFactory w
     [
         "MedicineListItem.cs", // columns and joins of MedicineList and MedicineSearch
         "NotificationPurgeJob.cs", // deletes by age, for all
+        "PlatformHealth.cs", "JobMonitor.cs", "JobAlertJob.cs", // the jobs of the server
     ];
 
     [Fact] // US-02-01-AC8 for plain SQL: names the file whose queries do not mention the organization. Users are found by their own unique id or e-mail.

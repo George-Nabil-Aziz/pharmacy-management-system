@@ -23,7 +23,7 @@ flowchart LR
 | `publish.ps1` | On the development computer: a package `pharmacy-<version>.zip` with the API (with its .NET runtime), the web application and the scripts, and its checksum |
 | `install.ps1` | Folders, access rights, database with a login of its own, settings with new keys, pharmacy and owner, two services, firewall rule, two tasks. `-DryRun` lists all of it and changes nothing. What a failed run created is removed |
 | `update.ps1` | Checksum, stop, backup, migrate, start, health check. After a failure the version before runs again. `-BackTo` goes back to an installed version; the last three stay |
-| `backup.ps1` | Database and uploaded files together, with the rows of every table counted in the same snapshot, checksums and retention |
+| `backup.ps1` | Database and uploaded files together, with the rows of every table counted in the same snapshot, checksums and retention. Its result goes into `platform.backup_runs`, which the owner sees in the application |
 | `restore.ps1` | Into a new database and a new folder only, and compares every count and total. `-GoLive` lets the application use them |
 | `status.ps1` | Services, backup age, disk space, jobs, stock differences, e-mails, errors in the log. Exit code 1 on any problem |
 | `reset-owner-password.ps1` | A temporary password for an owner who cannot sign in; also turns off their two-step sign-in |
@@ -355,10 +355,10 @@ Assume GitHub Actions with protected branches/environments, least-privilege work
 
 **Telemetry:** OpenTelemetry traces and metrics for ASP.NET Core, HttpClient, Npgsql, EF Core, Hangfire, and outbox dispatch; export OTLP. Capture 100% of errors and POS completion traces; other request sampling follows the system baseline (10% parent-based). Use low-cardinality metric labels; do not label metrics with organization IDs.
 
-**Health endpoints** (as built 2026-12-24: only `/health/live`; `/health/ready` comes with US-10-24)**:**
+**Health endpoints** (as built 2026-12-29)**:**
 
 - `GET /health/live`: process liveness only; no deep dependency probes.
-- `GET /health/ready`: readiness for API traffic, including essential database connectivity and critical startup/configuration state.
+- `GET /health/ready`: readiness for API traffic: 503 `Unhealthy` without the database or the folder of the files, otherwise 200 with `Healthy` or `Degraded`. Caddy passes only `/api` and `/hubs` on, so both endpoints are for programs on the server itself.
 - Detailed platform dependency/backup/job status remains authenticated and private; do not disclose secrets or topology publicly.
 
 **Initial alert thresholds** (evaluate over the indicated rolling window; page on-call for critical failures):

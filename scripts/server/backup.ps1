@@ -13,7 +13,8 @@
                                                Copy this folder too when you copy a backup to another place.
 
   A backup is complete when its folder has no ".partial" at the end. On a failure the script writes the reason to
-  logs\server.log and to the Windows event log (source "Pharmacy").
+  logs\server.log and to the Windows event log (source "Pharmacy"). Every result also goes into the table platform.backup_runs,
+  which the owner sees on the page "State of the system". When only that fails, the backup still counts.
   Exit codes: 0 complete; 1 no backup was made; 2 complete, but the server itself has lost or damaged an uploaded file.
 
   Retention, only after a complete backup: every backup of the last keepAllHours, the last one of each day for keepDays, and
@@ -28,6 +29,22 @@ param([string]$Root = 'C:\Pharmacy', [int]$WaitMinutes = 5)
 . (Join-Path $PSScriptRoot 'common.ps1')
 $Root = Get-FullPath $Root
 
+# The owner sees this. Rows older than 90 days are removed. The version before has no such table, and a database that is down takes no rows.
+function Save-Run([string]$Status, [string]$Label, [string]$Size, [string]$Problem) {
+    function Quote([string]$Text) { if ($Text) { return "'" + $Text.Replace("'", "''").Replace([string][char]0, '') + "'" } else { return 'NULL' } }
+    try {
+        Set-PgEnvironment $server.Settings.ConnectionStrings.Default
+        Invoke-Sql $server.pgBin @"
+INSERT INTO platform.backup_runs (started_at, status, label, size_bytes, every_minutes, problem)
+VALUES ('$($started.ToUniversalTime().ToString('o'))', '$Status', $(Quote $Label), $(if ($Size) { $Size } else { 'NULL' }), $([int]$server.backupEveryMinutes), $(Quote ($Problem -replace '\s+', ' ')));
+DELETE FROM platform.backup_runs WHERE started_at < now() - interval '90 days';
+"@ | Out-Null
+    }
+    catch { Write-ServerLog $Root "The result of the backup could not be stored in the database, so the application does not show it: $($_.Exception.Message)" }
+}
+
+$server = $null
+$started = Get-Date
 $lock = $null
 $snapshot = $null
 $partial = $null
@@ -135,6 +152,10 @@ try {
 
     $size = [math]::Round((Get-Item -LiteralPath (Join-Path $target "$name\database.dump")).Length / 1MB, 1)
     Write-ServerLog $Root ("Backup $name complete: database $size MB, $($list.Count) files, {0:n0} seconds" -f ((Get-Date) - $started).TotalSeconds)
+    $problems = @()
+    if ($damaged.Count -gt 0) { $problems += "$($damaged.Count) file(s) on the backup disk were damaged and copied again." }
+    if ($lost.Count -gt 0) { $problems += "$($lost.Count) uploaded file(s) are missing or damaged on the server." }
+    Save-Run 'Succeeded' $name (Get-Item -LiteralPath (Join-Path $target "$name\database.dump")).Length ($problems -join ' ')
     if ($damaged.Count -gt 0) { Write-ServerLog $Root "$($damaged.Count) file(s) on the backup disk were damaged. First: $($damaged[0]). Each was copied again if the server still has it. See `"Damaged copy`" in the runbook." -Failure }
     if ($lost.Count -gt 0) {
         Write-ServerLog $Root "Backup $name is complete, but $($lost.Count) uploaded file(s) are missing or damaged in $($server.FilesPath). First: $($lost[0]). See `"Lost file`" in the runbook." -Failure
@@ -142,9 +163,14 @@ try {
     }
 }
 catch {
-    if ($name) { Write-ServerLog $Root "Backup $name is complete, but old backups could not be tidied up: $($_.Exception.Message)" -Failure }
-    else { Write-ServerLog $Root "BACKUP FAILED: $($_.Exception.Message)" -Failure }
+    $reason = $_.Exception.Message
+    if ($name) { Write-ServerLog $Root "Backup $name is complete, but old backups could not be tidied up: $reason" -Failure }
+    else { Write-ServerLog $Root "BACKUP FAILED: $reason" -Failure }
     if ($snapshot -and -not $snapshot.HasExited) { $snapshot.Kill() }
+    if ($server) {
+        if ($name) { Save-Run 'Succeeded' $name (Get-Item -LiteralPath (Join-Path $target "$name\database.dump")).Length "Old backups could not be tidied up: $reason" }
+        else { Save-Run 'Failed' '' '' $reason }
+    }
     if ($partial -and (Test-Path -LiteralPath $partial)) { Remove-Item -LiteralPath $partial -Recurse -Force -ErrorAction SilentlyContinue }
     exit $(if ($name) { 2 } else { 1 })
 }
