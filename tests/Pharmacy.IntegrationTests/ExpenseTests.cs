@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -168,6 +169,21 @@ public sealed class ExpenseTests(TestPharmacy pharmacy) : IClassFixture<TestPhar
         more.Count(a => a.Status == 201).Should().Be(4);
         more.Where(a => a.Status != 201).Should().OnlyContain(a => a.Code == "FINANCE.ATTACHMENT_LIMIT_EXCEEDED");
         (await pharmacy.AuditCountAsync("FINANCE.EXPENSE_CHANGED", expense)).Should().Be(5);
+    }
+
+    [Fact] // FR-09-034, BRQ-14: the backup knows the file by its hash, and a lost file is said, not a crash
+    public async Task An_attachment_has_a_hash_and_a_lost_file_is_reported()
+    {
+        var expense = Created(await RecordAsync(pharmacy.Owner, Expense(await CategoryAsync(), date: PrescriptionData.Today.Iso()))).Id;
+        var url = $"{Expenses()}/{expense}/attachments";
+        var attachment = Created(await pharmacy.Owner.UploadAsync(url, Pdf))["attachments"][0].GetProperty("id").GetGuid();
+
+        (await pharmacy.ScalarAsync<string>("SELECT sha256 FROM finance.expense_attachments WHERE id = @id", ("id", attachment))).Should().Be(Convert.ToHexStringLower(SHA256.HashData(Pdf)));
+        var file = (await pharmacy.ScalarAsync<Guid>("SELECT file_id FROM finance.expense_attachments WHERE id = @id", ("id", attachment))).ToString("N");
+        File.Delete(Path.Combine(pharmacy.Factory.FilesPath, file[..2], file));
+
+        var lost = await pharmacy.Owner.GetAsync($"{url}/{attachment}");
+        (lost.Status, lost.Code).Should().Be((503, "FINANCE.ATTACHMENT_UNAVAILABLE"));
     }
 
     [Fact] // OD-G-01: a file that could not be checked is not stored

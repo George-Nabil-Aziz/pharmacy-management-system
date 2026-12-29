@@ -422,6 +422,7 @@
   "FINANCE.INSUFFICIENT_DRAWER_CASH": "لا يوجد في الدرج نقدية تكفي.",
   "FINANCE.ATTACHMENT_INVALID": "أضف صورة (JPEG أو PNG) أو ملف PDF لا يزيد عن 10 ميجابايت.",
   "FINANCE.ATTACHMENT_LIMIT_EXCEEDED": "للمصروف 5 ملفات على الأكثر.",
+  "FINANCE.ATTACHMENT_UNAVAILABLE": "تعذّر فتح الملف. أبلغ المسؤول عن الخادم.",
   "FINANCE.ATTACHMENT_NOT_CHECKED": "تعذّر حفظ الملف أو فحصه من البرامج الضارة. حاول بعد دقائق.",
   "REPORTS.PROJECTION_REBUILD_IN_PROGRESS": "جارٍ حساب أرقام هذا الفرع بالفعل. انتظر حتى ينتهي.",
   "REPORTS.REBUILD_RANGE_INVALID": "اختر فترة لا تزيد عن 366 يومًا وتنتهي اليوم أو قبله.",

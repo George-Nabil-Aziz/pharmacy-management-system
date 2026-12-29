@@ -22,4 +22,5 @@ internal static class ExpenseErrors
     public static readonly Error AttachmentInvalid = new("FINANCE.ATTACHMENT_INVALID", "Attach a photo or a PDF of at most 10 MB.", ErrorKind.Unprocessable);
     public static readonly Error AttachmentLimit = new("FINANCE.ATTACHMENT_LIMIT_EXCEEDED", "An expense has at most 5 attachments.", ErrorKind.Unprocessable);
     public static readonly Error AttachmentNotChecked = new("FINANCE.ATTACHMENT_NOT_CHECKED", "The file could not be stored or checked. Try again in a few minutes.", ErrorKind.Unavailable);
+    public static readonly Error AttachmentUnavailable = new("FINANCE.ATTACHMENT_UNAVAILABLE", "The file cannot be opened. Tell the person who looks after the server.", ErrorKind.Unavailable);
 }

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Audit;
@@ -40,6 +41,8 @@ public sealed class ExpenseAttachments(Db db, IFileStorage storage, IMalwareScan
                 }
             }
 
+            content.Position = 0;
+            var hash = Convert.ToHexStringLower(await SHA256.HashDataAsync(content, ct)); // the backup needs it
             return await db.TransactAsync(async s =>
             {
                 await s.ExecuteAsync("SELECT 1 FROM finance.expenses WHERE organization_id = @o AND branch_id = @b AND id = @id FOR UPDATE", ("o", actor.OrganizationId), ("b", branchId), ("id", expenseId)); // two uploads at once could both be the fifth
@@ -53,8 +56,8 @@ public sealed class ExpenseAttachments(Db db, IFileStorage storage, IMalwareScan
                 content.Position = 0;
                 var file = await storage.SaveAsync(content, ct); // last, so a refusal stores nothing
                 await s.ExecuteAsync("""
-                    INSERT INTO finance.expense_attachments (id, organization_id, expense_id, file_id, content_type, size_bytes, created_at, created_by) VALUES (@id, @o, @e, @file, @type, @size, @now, @u)
-                    """, ("id", id), ("o", actor.OrganizationId), ("e", expenseId), ("file", file), ("type", type.Value), ("size", content.Length), ("now", clock.GetUtcNow()), ("u", actor.UserId));
+                    INSERT INTO finance.expense_attachments (id, organization_id, expense_id, file_id, content_type, size_bytes, sha256, created_at, created_by) VALUES (@id, @o, @e, @file, @type, @size, @hash, @now, @u)
+                    """, ("id", id), ("o", actor.OrganizationId), ("e", expenseId), ("file", file), ("type", type.Value), ("size", content.Length), ("hash", hash), ("now", clock.GetUtcNow()), ("u", actor.UserId));
                 await s.AuditAsync(actor, "FINANCE.EXPENSE_CHANGED", "Expense", expenseId, after: new { attachmentId = id, contentType = type.Value }, branchId: branchId);
                 return Result<ExpenseView>.Success((await ExpenseView.FindAsync(s, actor.OrganizationId, branchId, expenseId))!);
             }, ct);
@@ -74,6 +77,18 @@ public sealed class ExpenseAttachments(Db db, IFileStorage storage, IMalwareScan
             SELECT a.file_id, a.content_type FROM finance.expense_attachments a JOIN finance.expenses e ON e.organization_id = a.organization_id AND e.id = a.expense_id
             WHERE a.organization_id = @o AND e.branch_id = @b AND e.id = @e AND a.id = @id
             """, r => (File: r.GetGuid(0), Type: r.GetString(1)), ("o", actor.OrganizationId), ("b", branchId), ("e", expenseId), ("id", attachmentId));
-        return found is [var file] ? Result<(Stream, string)>.Success((await storage.OpenReadAsync(file.File, ct), file.Type)) : Result<(Stream, string)>.Failure(ExpenseErrors.NotFound);
+        if (found is not [var file])
+        {
+            return Result<(Stream, string)>.Failure(ExpenseErrors.NotFound);
+        }
+
+        try
+        {
+            return Result<(Stream, string)>.Success((await storage.OpenReadAsync(file.File, ct), file.Type));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return Result<(Stream, string)>.Failure(ExpenseErrors.AttachmentUnavailable);
+        }
     }
 }
