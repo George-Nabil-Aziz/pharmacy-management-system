@@ -2,6 +2,7 @@
   "title": "Medicines",
   "new": "Add a medicine",
   "import": "Import from a file",
+  "export": "Save the list as a file",
   "create": "Add the medicine",
   "stockCard": "Stock card",
   "edit": "Edit details",
@@ -200,5 +201,24 @@
       "delete": "This cannot be undone. An entry in use is not deleted.",
       "set-default": "New medicines will get it. Existing medicines do not change."
     }
+  },
+  "alternatives": {
+    "title": "Alternatives",
+    "help": "For information only. A medicine listed here does not have to be able to replace the other one; the pharmacist decides.",
+    "empty": "No alternatives are linked.",
+    "add": "Link an alternative",
+    "link": "Link",
+    "linkOf": "Link {{name}}",
+    "medicine": "Medicine",
+    "note": "Note",
+    "both": "Link both ways",
+    "remove": "Unlink",
+    "removeOf": "Unlink {{name}}",
+    "removeBoth": "The link is removed in both directions.",
+    "removeOne": "This medicine no longer appears among the alternatives.",
+    "suggest": "Show medicines with the same composition",
+    "suggestions": "Medicines with the same composition",
+    "suggestionsHelp": "Active medicines with the same form, ingredients and strengths as recorded. Check them before you link one.",
+    "noSuggestions": "No other medicine has the same composition, or the composition of this medicine is not recorded."
   }
 }

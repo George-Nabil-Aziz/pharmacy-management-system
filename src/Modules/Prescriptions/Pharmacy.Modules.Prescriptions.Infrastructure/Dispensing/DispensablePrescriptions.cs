@@ -35,7 +35,7 @@ public sealed class DispensablePrescriptions(Db db, IMedicalAccessLog accessLog,
         PatientInfo? patient = null;
         if (found!.PatientId is { } patientId)
         {
-            if (!await accessLog.TryRecordAsync(s.Transaction!, new PrescriptionAccess(query.OrganizationId, query.BranchId, patientId, query.UserId, query.UserName, query.Endpoint, query.CorrelationId), s.Ct))
+            if (!await accessLog.TryRecordAsync(s.Transaction!, new MedicalDataAccess(query.OrganizationId, query.BranchId, patientId, query.UserId, query.UserName, query.Endpoint, query.CorrelationId), s.Ct))
             {
                 return Result<DispensablePrescription>.Failure(PrescriptionErrors.AccessLogUnavailable);
             }

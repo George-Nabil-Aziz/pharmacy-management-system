@@ -190,5 +190,11 @@
     "rounding_few": "Give the whole pack: {{number}} units more than remain",
     "rounding_many": "Give the whole pack: {{number}} units more than remain",
     "rounding_other": "Give the whole pack: {{number}} units more than remain"
+  },
+  "alternatives": {
+    "title": "Alternatives in stock",
+    "help": "Linked to this medicine for information only. The pharmacist decides.",
+    "add": "Add to the sale",
+    "addOf": "Add {{name}} to the sale"
   }
 }

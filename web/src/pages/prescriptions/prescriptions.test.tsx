@@ -84,7 +84,7 @@ describe('prescription list', () => {
   it('finds the prescriptions of a patient and keeps the name out of the address', async () => {
     api.on(`GET ${LIST}`, () => ({ body: page([row]) }));
     api.on('GET /patients/p1', () => ({ body: { id: 'p1', fullName: 'هالة محمود' } }));
-    openAs('/b/b1/prescriptions', { permissions: manager });
+    openAs('/b/b1/prescriptions', { permissions: [...manager, 'patients.medical.read'] });
     await screen.findByRole('link', { name: draft.number });
     expect(screen.queryByRole('link', { name: 'Register a prescription' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByText('More filters'));
@@ -95,12 +95,24 @@ describe('prescription list', () => {
     await waitFor(() => expect(api.sent(`GET ${LIST}`).at(-1)!.url.searchParams.get('prescriberId')).toBe('d1'));
   });
 
-  // US-08-09-AC4
+  // US-07-11-AC2
+  it('has no filter for a patient without the permission for medical data', async () => {
+    api.on(`GET ${LIST}`, () => ({ body: page([row]) }));
+    openAs('/b/b1/prescriptions', { permissions: cashier });
+    await userEvent.click(await screen.findByText('More filters'));
+    expect(screen.getByRole('combobox', { name: 'Prescriber' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Patient' })).not.toBeInTheDocument();
+  });
+
+  // US-08-09-AC4, US-07-11-AC1
   it('shows the prescriptions of a patient on the patient page, each in its branch', async () => {
     api.on('GET /patients/p1', () => ({ body: { id: 'p1', patientCode: 'PAT-000001', fullName: 'هالة محمود', mobilePhone: '+201012345678', status: 'Active', ageYears: null } }));
     api.on('GET /patients/p1/consents', () => ({ body: { effective: { MedicalDataStorage: null, Notifications: null }, items: [] } }));
     api.on('GET /patients/p1/prescriptions', () => ({ body: page([{ ...row, branchId: 'b2' }]) }));
-    openAs('/patients/p1', { permissions: manager });
+    openAs('/patients/p1', { permissions: [...manager, 'patients.medical.read'] });
+    const open = await screen.findByRole('button', { name: 'Show the prescriptions' });
+    expect(api.sent('GET /patients/p1/prescriptions')).toHaveLength(0);
+    await userEvent.click(open);
     expect(await screen.findByRole('link', { name: draft.number })).toHaveAttribute('href', '/b/b2/prescriptions/rx1');
   });
 });

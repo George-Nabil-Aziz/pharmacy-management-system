@@ -1,9 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, withQuery } from '../../api/client';
+import { apiFetch } from '../../api/client';
 import { useCan } from '../../auth/session';
-import { formatDateTime } from '../../lib/format';
 import { localName } from '../../lib/localName';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { Badge } from '../../ui/Badge';
@@ -13,9 +11,12 @@ import { DataTable } from '../../ui/DataTable';
 import { CheckboxField } from '../../ui/Field';
 import { QueryView } from '../../ui/QueryView';
 import { Section } from '../../ui/Section';
-import type { Allergy, PatientAllergies } from './allergy';
-import { AllergyDialog, AllergyStatusDialog, NewAllergyDialog } from './AllergyDialogs';
-import { PATIENTS, useBranchHeader } from './patients';
+import { ALLERGY_STATUSES, type Allergy, type PatientAllergies } from './allergy';
+import { AllergyDialog, NewAllergyDialog } from './AllergyDialogs';
+import { useBranchHeader } from './patients';
+import { RecordedBy } from './RecordedBy';
+import { StatusDialog } from './StatusDialog';
+import { useMedicalData } from './useMedicalData';
 
 const TONES = { Mild: 'neutral', Moderate: 'warning', Severe: 'danger', Unknown: 'neutral' } as const;
 
@@ -28,19 +29,13 @@ export function Allergies({ patientId, active }: { patientId: string; active: bo
   const path = `/patients/${patientId}`;
   const [includeInactive, setIncludeInactive] = useState(false);
   const [open, setOpen] = useState<{ dialog: 'new' | 'edit' | 'status'; id?: string } | { answer: 'NoKnownAllergies' | 'Unknown' } | null>(null);
-  const allergies = useQuery({
-    queryKey: [...PATIENTS, 'allergies', patientId, includeInactive],
-    queryFn: () => apiFetch<PatientAllergies>(withQuery(`${path}/allergies`, { includeInactive: includeInactive ? 'true' : '' }), branch),
-    staleTime: Infinity,
-    gcTime: 0, // medical data leaves the memory with the page
-    refetchOnReconnect: false,
-  });
+  const allergies = useMedicalData<PatientAllergies>(patientId, 'allergies', { includeInactive: includeInactive ? 'true' : '' });
   const close = () => setOpen(null);
   const saved = async () => {
     close();
     await allergies.refetch();
   };
-  const name = (a: Allergy) => a.substanceText ?? localName({ nameAr: a.ingredientNameAr, nameEn: a.ingredientNameEn }, format.language);
+  const name = (a: Allergy) => (a.substanceText === '' ? t('removedText') : a.substanceText) ?? localName({ nameAr: a.ingredientNameAr, nameEn: a.ingredientNameEn }, format.language);
   const actions = {
     header: t('common:actions'),
     cell: (a: Allergy) => (
@@ -48,8 +43,8 @@ export function Allergies({ patientId, active }: { patientId: string; active: bo
         <Button variant="quiet" aria-label={t('allergies.editOf', { name: name(a) })} onClick={() => setOpen({ dialog: 'edit', id: a.id })}>
           {t('common:edit')}
         </Button>
-        <Button variant="quiet" aria-label={t('allergies.changeStatusOf', { name: name(a) })} onClick={() => setOpen({ dialog: 'status', id: a.id })}>
-          {t('allergies.changeStatus')}
+        <Button variant="quiet" aria-label={t('changeStatusOf', { name: name(a) })} onClick={() => setOpen({ dialog: 'status', id: a.id })}>
+          {t('changeStatus')}
         </Button>
       </div>
     ),
@@ -105,21 +100,24 @@ export function Allergies({ patientId, active }: { patientId: string; active: bo
                   },
                   {
                     header: t('recordedBy'),
-                    cell: (a) => (
-                      <>
-                        <bdi>{a.recordedByName}</bdi>
-                        <span className="block text-sm text-muted">
-                          <bdi>{formatDateTime(a.recordedAt, format)}</bdi>
-                        </span>
-                      </>
-                    ),
+                    cell: (a) => <RecordedBy name={a.recordedByName} at={a.recordedAt} />,
                   },
                   ...(canManage ? [actions] : []),
                 ]}
               />
               {open && 'dialog' in open && open.dialog === 'new' && <NewAllergyDialog path={path} onSaved={saved} onClose={close} />}
               {open && 'dialog' in open && open.dialog === 'edit' && chosen && <AllergyDialog key={chosen.eTag} path={path} allergy={chosen} onReload={allergies.refetch} onSaved={saved} onClose={close} />}
-              {open && 'dialog' in open && open.dialog === 'status' && chosen && <AllergyStatusDialog path={path} allergy={chosen} onSaved={saved} onClose={close} />}
+              {open && 'dialog' in open && open.dialog === 'status' && chosen && (
+                <StatusDialog
+                  title={t('changeStatus')}
+                  statuses={ALLERGY_STATUSES.filter((s) => s !== chosen.status).map((s) => ({ value: s, label: t(`allergies.statuses.${s}`) }))}
+                  onSubmit={async (body) => {
+                    await apiFetch(`${path}/allergies/${chosen.id}/status`, { method: 'POST', body, ...branch });
+                    await saved();
+                  }}
+                  onClose={close}
+                />
+              )}
               {open && 'answer' in open && (
                 <ConfirmDialog
                   title={t(`allergies.answers.${open.answer}`)}

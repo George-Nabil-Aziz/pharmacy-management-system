@@ -78,6 +78,7 @@ public sealed class TwoPharmacies : IAsyncLifetime
         var medicine = await Pharmacy.InStockAsync(100);
         var medicineUrl = $"{CatalogData.Medicines}/{medicine}";
         (await owner.PutAsync($"{medicineUrl}/ingredients", new[] { new { activeIngredientId = ingredient, strengthValue = 5, strengthUnit = "mg", sortOrder = 1 } }, (await owner.GetAsync(medicineUrl)).ETag)).Status.Should().Be(200);
+        await Post($"{medicineUrl}/alternatives", new { alternativeMedicineId = await Pharmacy.InStockAsync(0) });
         await Post($"{medicineUrl}/barcodes", new { code = "4006381333931", format = "Gtin" });
         var batch = await Pharmacy.BatchAsync(medicine, 40);
         await Post($"{branch}/inventory/adjustments", new { lines = new[] { new { batchId = batch, direction = "Decrease", quantity = 1, reasonCode = "TheftOrLoss" } } });
@@ -106,6 +107,9 @@ public sealed class TwoPharmacies : IAsyncLifetime
         var patient = await Pharmacy.PatientAsync("Hidden Patient");
         await Post($"/api/v1/patients/{patient}/consents", new { purpose = "MedicalDataStorage", status = "Granted", method = "Verbal" });
         await Post($"/api/v1/patients/{patient}/allergies", new { substanceText = "Latex", severity = "Unknown", source = "PatientReported" });
+        await Post($"/api/v1/patients/{patient}/conditions", new { name = "Hidden condition" });
+        await Post($"/api/v1/patients/{patient}/notes", new { text = "Hidden note" });
+        await Post($"/api/v1/patients/{patient}/exports");
         await Post("/api/v1/prescribers", new { fullName = "Hidden Prescriber" });
         var prescription = await Pharmacy.PrescriptionAsync(new { patientId = patient, items = new[] { PrescriptionData.Item(medicine) } });
         var uploaded = await owner.UploadAsync($"{Pharmacy.Prescriptions()}/{prescription.Id}/attachments", [0xFF, 0xD8, 0xFF, 0xE0, .. new byte[100]]);
@@ -166,6 +170,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         ("/tax-categories/", "id", "id FROM catalog.tax_categories"),
         ("/medicines/", "id", "id FROM catalog.medicines"),
         ("/", "medicineId", "id FROM catalog.medicines"),
+        ("/", "alternativeId", "alternative_medicine_id FROM catalog.medicine_alternatives"),
         ("/batches/", "id", "id FROM inventory.batches"),
         ("/adjustments/", "id", "id FROM inventory.stock_documents WHERE type = 'StockAdjustment'"),
         ("/write-offs/", "id", "id FROM inventory.stock_documents WHERE type = 'WriteOff'"),
@@ -182,6 +187,8 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         ("/", "contactId", "id FROM procurement.supplier_contacts"),
         ("/", "patientId", "id FROM patients.patients"),
         ("/", "allergyId", "id FROM patients.patient_allergies"),
+        ("/", "conditionId", "id FROM patients.patient_conditions"),
+        ("/", "noteId", "id FROM patients.patient_notes"),
         ("/", "prescriberId", "id FROM prescriptions.prescribers"),
         ("/", "prescriptionId", "id FROM prescriptions.prescriptions"),
         ("/", "itemId", "id FROM prescriptions.prescription_items"),
@@ -216,6 +223,8 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         _ when path.EndsWith("/unit-cost", StringComparison.Ordinal) => new { unitCost = 1 },
         _ when path.EndsWith("/return-for-recount", StringComparison.Ordinal) => new { lineIds = new[] { Guid.NewGuid() }, reason = Reason },
         _ when path.EndsWith("/allergy-checks", StringComparison.Ordinal) => new { medicineIds = new[] { two.OutsiderMedicine } },
+        _ when path.EndsWith("/alternatives", StringComparison.Ordinal) => new { alternativeMedicineId = two.OutsiderMedicine },
+        _ when path.EndsWith("/anonymize", StringComparison.Ordinal) => new { confirmationCode = "PAT-000001", reason = Reason },
         _ when path.EndsWith("/roles", StringComparison.Ordinal) => new { roleIds = new[] { Guid.NewGuid() } },
         _ when path.EndsWith("/clone", StringComparison.Ordinal) => new { nameEn = "A copy", nameAr = "نسخة" },
         _ when path.EndsWith("/scope", StringComparison.Ordinal) => new { allBranches = true },
@@ -234,6 +243,9 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         _ when path.EndsWith("/consents", StringComparison.Ordinal) => new { purpose = "MedicalDataStorage", status = "Granted", method = "Verbal" },
         _ when path.EndsWith("/allergies", StringComparison.Ordinal) || path.EndsWith("/{allergyId:guid}", StringComparison.Ordinal) => new { substanceText = "Pollen", severity = "Unknown", source = "PatientReported" },
         _ when path.EndsWith("/allergy-status", StringComparison.Ordinal) => new { allergyStatus = "NoKnownAllergies" },
+        _ when path.EndsWith("/conditions/{conditionId:guid}/status", StringComparison.Ordinal) => new { status = "Resolved", reason = Reason },
+        _ when path.EndsWith("/conditions", StringComparison.Ordinal) || path.EndsWith("/{conditionId:guid}", StringComparison.Ordinal) => new { name = "Something" },
+        _ when path.EndsWith("/notes", StringComparison.Ordinal) => new { text = "Something" },
         _ when path.EndsWith("/status", StringComparison.Ordinal) => new { status = "Inactive", reason = Reason },
         _ when path.EndsWith("/movements", StringComparison.Ordinal) => new { type = "CashIn", amount = 5, reasonCategory = "Other", note = "Change coins added" },
         _ when path.EndsWith("close", StringComparison.Ordinal) => new { countedCash = 0, reason = Reason, varianceNote = Reason },
@@ -279,7 +291,8 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
     /* US-02-01-AC3, US-02-06-AC8, US-03-01-AC7, US-03-07-AC4, US-10-04-AC6, US-10-09-AC4, US-10-13-AC4 (TS-02-003, TS-02-036, TS-03-007, TS-03-053, TS-10-025,
        TS-10-057, TS-10-073); the part about another organization of US-04-07-AC5, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7,
        US-06-16-AC5, US-06-17-AC4, US-06-18-AC5 (their other parts are in AuthorizationTests), US-05-09-AC4, US-05-10-AC4, US-05-11-AC4, US-05-12-AC4 (TS-05-044, TS-05-048, TS-05-052, TS-05-056), US-05-16-AC4, US-05-17-AC4 (TS-05-072, TS-05-076), US-05-13-AC4, US-05-14-AC4, US-05-15-AC4 (TS-05-060, TS-05-064, TS-05-068), and US-08-06-AC5; US-03-14-AC4, US-03-15-AC4 (TS-03-081, TS-03-085);
-       US-04-17-AC7, US-04-23-AC6, US-04-24-AC7, US-04-25-AC8 (TS-04-123, TS-04-165, TS-04-172, TS-04-180), US-05-18-AC4, US-05-19-AC4, US-05-20-AC4, US-05-21-AC4, US-09-13-AC4 (TS-05-080, TS-05-084, TS-05-088, TS-05-092, TS-09-078) */
+       US-04-17-AC7, US-04-23-AC6, US-04-24-AC7, US-04-25-AC8 (TS-04-123, TS-04-165, TS-04-172, TS-04-180), US-05-18-AC4, US-05-19-AC4, US-05-20-AC4, US-05-21-AC4, US-09-13-AC4 (TS-05-080, TS-05-084, TS-05-088, TS-05-092, TS-09-078);
+       US-07-08-AC7, US-07-09-AC6, US-07-10-AC6, US-07-11-AC4, US-07-13-AC7, US-03-13-AC4, US-07-17-AC8, US-07-16-AC7, US-03-16-AC4 (TS-07-063, TS-07-068, TS-07-074, TS-07-078, TS-07-090, TS-07-115, TS-07-108, TS-03-089) */
     [Fact]
     public async Task Ids_of_another_pharmacy_answer_like_ids_that_nobody_has()
     {

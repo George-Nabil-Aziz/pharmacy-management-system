@@ -35,7 +35,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(counter.quantity(syrupLine, syrup)).toHaveValue('2');
     await expect(syrupLine).toHaveCount(1);
     await expect(counter.unit(syrupLine, syrup)).toHaveCount(0); // not sold by the tablet
-    await expect(syrupLine.locator('p').getByText(journey.t('pos:pack'), { exact: true })).toBeVisible();
+    await expect(syrupLine.getByRole('paragraph').filter({ hasText: new RegExp(`^${journey.t('pos:pack')}$`) })).toBeVisible();
 
     // Seven tablets, and two packs of the same medicine on a line of their own.
     await counter.scan(tablets);

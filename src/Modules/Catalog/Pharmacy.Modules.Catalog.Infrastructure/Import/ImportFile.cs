@@ -27,6 +27,9 @@ internal static class ImportFile
 
     public static IReadOnlyList<string> Optional { get; } = [.. Columns.Where(c => !c.Required).Select(c => c.Name)];
 
+    /// <summary>In the order of the template.</summary>
+    public static IReadOnlyList<string> AllColumns { get; } = [.. Columns.Select(c => c.Name)];
+
     public static string Template { get; } = Csv.Line([.. Columns.Select(c => c.Name)]) + Csv.Line([.. Columns.Select(c => c.Example)]);
 
     /// <summary>The answer for a file that is not a table of these columns. The reason is a word, because the page explains it in the language of the user.</summary>

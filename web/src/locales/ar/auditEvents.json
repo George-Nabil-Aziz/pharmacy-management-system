@@ -137,5 +137,7 @@
   "SETTINGS.BRANCH_SETTING_CHANGED": "تغيير إعداد للفرع",
   "SETTINGS.ORGANIZATION_SETTING_CHANGED": "تغيير إعداد للمنشأة",
   "PRESCRIPTIONS.CONTROLLED_REGISTER_EXPORTED": "تصدير سجل الأدوية الخاضعة للرقابة",
-  "SALES.RX_ONLY_SOLD_WITHOUT_PRESCRIPTION": "بيع دواء بروشتة فقط دون روشتة"
+  "SALES.RX_ONLY_SOLD_WITHOUT_PRESCRIPTION": "بيع دواء بروشتة فقط دون روشتة",
+  "CATALOG.ALTERNATIVE_LINKED": "ربط بديل بدواء",
+  "CATALOG.ALTERNATIVE_UNLINKED": "إلغاء ربط بديل"
 }

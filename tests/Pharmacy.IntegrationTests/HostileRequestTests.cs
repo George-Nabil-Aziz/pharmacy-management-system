@@ -228,6 +228,9 @@ public sealed partial class HostileRequestTests(TestPharmacy pharmacy) : IClassF
                 var patient = await Send(HttpMethod.Post, "/api/v1/patients", new { fullName = "Hidden Zaghloul", mobilePhone = "01099887766" });
                 await Send(HttpMethod.Post, $"/api/v1/patients/{patient.Id}/consents", new { purpose = "MedicalDataStorage", status = "Granted", method = "Verbal" });
                 (await Send(HttpMethod.Post, $"/api/v1/patients/{patient.Id}/allergies", new { substanceText = "Zanthoxylum", severity = "Unknown", source = "PatientReported" })).Status.Should().Be(201);
+                (await Send(HttpMethod.Post, $"/api/v1/patients/{patient.Id}/conditions", new { name = "Zanthoxylum" })).Status.Should().Be(201);
+                (await Send(HttpMethod.Post, $"/api/v1/patients/{patient.Id}/notes", new { text = "Zanthoxylum" })).Status.Should().Be(201);
+                await Send(HttpMethod.Post, "/api/v1/patients", new { fullName = "Hidden Zaghloul", mobilePhone = "01099887766", nationalId = "29001011234567" });
                 foreach (var search in new[] { "q=Hidden Zaghloul", "phone=01099887766", "search=01099887766" })
                 {
                     await Send(HttpMethod.Get, "/api/v1/patients?" + search);
@@ -239,7 +242,7 @@ public sealed partial class HostileRequestTests(TestPharmacy pharmacy) : IClassF
             await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             var log = await new StreamReader(stream).ReadToEndAsync();
             log.Should().Contain("secret-internal-detail", "the failure is in the log");
-            foreach (var secret in new[] { "Secret-Pass-99", "Zaghloul", "1099887766", "Zanthoxylum", token, token.Split('.')[2] })
+            foreach (var secret in new[] { "Secret-Pass-99", "Zaghloul", "1099887766", "Zanthoxylum", "29001011234567", token, token.Split('.')[2] })
             {
                 log.Should().NotContain(secret);
             }

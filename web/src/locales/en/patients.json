@@ -33,9 +33,21 @@
   "notRecorded": "Not recorded",
   "email": "E-mail",
   "addressLine": "Address",
+  "nationalId": "National ID",
+  "nationalIdHint": "Optional, 14 digits.",
+  "nationalIdKeep": "Recorded: {{number}}. Leave this empty to keep it.",
+  "nationalIdRemove": "Remove the recorded national ID",
+  "nationalIdShow": "Show the whole number",
+  "nationalIdHide": "Hide the number",
+  "nationalIdLogged": "Your name and the time are recorded.",
   "date": "Date",
   "note": "Note",
   "recordedBy": "Recorded by",
+  "logged": "This is medical data. Your name and the time are recorded each time it is shown.",
+  "removedText": "Text removed",
+  "changeStatus": "Change the status",
+  "changeStatusOf": "Change the status of {{name}}",
+  "newStatus": "New status",
   "statuses": {
     "Active": "Active",
     "Inactive": "Inactive",
@@ -47,6 +59,26 @@
     "saved": "Saved."
   },
   "inactiveSince": "This file is inactive since {{date}}. Reason:",
+  "anonymizedPatient": "Anonymized patient",
+  "anonymizedSince": "This patient was anonymized on {{date}}. The data cannot be brought back and the file cannot be changed.",
+  "requests": {
+    "title": "Requests of the patient about their data",
+    "help": "When the patient asks for a copy of their data or to be forgotten.",
+    "export": "Copy of the patient data",
+    "exportConfirm": "Make the copy",
+    "exportHelp": "A file with all data of the patient is made, medical data included. You find it for 7 days on the page \"My files\". Give it only to the patient, then delete it from the computer. The request and the download are recorded.",
+    "anonymize": "Anonymize the patient",
+    "anonymizeConfirm": "Anonymize for good",
+    "anonymizeFinal": "This cannot be undone, not even by whoever maintains the server.",
+    "anonymizeCleared": "Removed: name, phone, e-mail, address, birth, gender and national ID, every text about allergies, conditions and notes, and copies of the data that were made before.",
+    "anonymizeKept": "Kept: the code of the patient, the sales without the name, the prescriptions with their images and texts, the consents and the access log. The image of a prescription may show the name.",
+    "confirmationCode": "Type the patient code {{code}} to confirm",
+    "reasonHint": "The reason stays in the audit log, so do not write the name, phone, e-mail or national ID of the patient.",
+    "blocking": {
+      "ActivePrescription": "The patient has a prescription that is not finished. Dispense it completely or cancel it first.",
+      "ControlledRegisterEntry": "The patient is named in the register of controlled medicines, which must be kept."
+    }
+  },
   "deactivate": "Deactivate the file of the patient",
   "deactivateHelp": "The patient no longer appears in a normal search and the medical data cannot be changed. The record is kept.",
   "reactivateHelp": "The patient appears in the search again and the file can be used.",
@@ -86,7 +118,6 @@
   },
   "allergies": {
     "title": "Allergies",
-    "logged": "This is medical data. Your name and the time are recorded each time it is shown.",
     "open": "Show the allergies",
     "add": "Add an allergy",
     "edit": "Edit the allergy",
@@ -124,9 +155,6 @@
       "Inactive": "No longer applies",
       "EnteredInError": "Recorded by mistake"
     },
-    "changeStatus": "Change the status",
-    "changeStatusOf": "Change the status of the allergy to {{name}}",
-    "newStatus": "New status",
     "patientStatuses": {
       "HasAllergies": "Has allergies",
       "NoKnownAllergies": "No known allergies",
@@ -140,6 +168,55 @@
       "NoKnownAllergies": "The patient was asked and does not know of any allergy.",
       "Unknown": "The file will show that the patient was not asked about allergies."
     }
+  },
+  "conditions": {
+    "title": "Chronic conditions",
+    "open": "Show the chronic conditions",
+    "add": "Add a chronic condition",
+    "edit": "Edit the chronic condition",
+    "editOf": "Edit {{name}}",
+    "empty": "No chronic conditions are recorded.",
+    "name": "Condition",
+    "nameHint": "Write what the patient told you. The system never concludes or suggests a condition.",
+    "code": "Code",
+    "codeHint": "Optional, such as I10",
+    "codeSystem": "Code system",
+    "onsetYear": "Since (year)",
+    "statuses": {
+      "Active": "Present",
+      "Resolved": "Over",
+      "EnteredInError": "Recorded by mistake"
+    }
+  },
+  "notes": {
+    "title": "Pharmacist notes",
+    "open": "Show the notes",
+    "add": "Add a note",
+    "empty": "There are no notes.",
+    "help": "A saved note cannot be changed or deleted. You can only write a correction beneath it.",
+    "amend": "Write a correction",
+    "amendOf": "Write a correction of the note of {{author}}, {{date}}",
+    "amendHelp": "The original note stays as it is, and the correction is shown beneath it.",
+    "amendment": "Correction",
+    "amended": "Corrected"
+  },
+  "history": {
+    "medications": "Past medicines",
+    "openMedications": "Show the past medicines",
+    "noMedications": "No medicines were sold to this patient.",
+    "includeVoided": "Also show voided sales",
+    "medicine": "Medicine",
+    "quantity": "Quantity",
+    "returned": "{{quantity}} returned",
+    "voided": "Voided sale",
+    "sale": "Sale",
+    "prescription": "Prescription",
+    "branch": "Branch",
+    "purchases": "Sales to the patient",
+    "noPurchases": "There are no sales to this patient.",
+    "total": "Total",
+    "prescriptions": "Prescriptions",
+    "openPrescriptions": "Show the prescriptions"
   },
   "accessLog": {
     "title": "Who saw the medical data",

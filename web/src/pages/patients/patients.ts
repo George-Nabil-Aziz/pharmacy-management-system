@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { apiFetch, withQuery } from '../../api/client';
 import { useActiveBranch } from '../../auth/session';
-import { asText, orNull, requiredText, wholeOrNull, wholeText } from '../../lib/fields';
+import { asText, digits, orNull, requiredText, wholeOrNull, wholeText } from '../../lib/fields';
 import { toWesternDigits } from '../../lib/format';
 import type { Choice } from '../../ui/Combobox';
 import type { Page } from '../../ui/DataTable';
@@ -23,7 +23,8 @@ export interface Patient {
   id: string;
   patientCode: string;
   fullName: string;
-  mobilePhone: string;
+  /** Null, like every contact detail, when the patient was anonymized. */
+  mobilePhone: string | null;
   email: string | null;
   addressLine: string | null;
   dateOfBirth: string | null;
@@ -34,6 +35,9 @@ export interface Patient {
   status: 'Active' | 'Inactive' | 'Merged' | 'Anonymized';
   deactivatedAt: string | null;
   deactivationReason: string | null;
+  anonymizedAt?: string | null;
+  /** Missing when none is recorded or the pharmacy does not collect it. */
+  nationalIdMasked?: string;
 }
 
 /** Reason of a deactivation or of a change of an allergy. */
@@ -79,6 +83,8 @@ export const patientSchema = z
     approximateAgeYears: wholeText(0, 130, INVALID_BIRTH),
     email: z.string(),
     addressLine: z.string(),
+    nationalId: digits.refine((v) => v === '' || /^\d{14}$/.test(v), 'PATIENTS.INVALID_NATIONAL_ID'),
+    removeNationalId: z.boolean(),
   })
   .refine((v) => v.birthKind !== 'date' || v.dateOfBirth !== '', { path: ['dateOfBirth'], message: 'COMMON.REQUIRED' })
   .refine((v) => v.birthKind !== 'year' || v.birthYear !== '', { path: ['birthYear'], message: 'COMMON.REQUIRED' })
@@ -95,11 +101,15 @@ export const patientValues = (p?: Patient): PatientValues => ({
   approximateAgeYears: '',
   email: asText(p?.email),
   addressLine: asText(p?.addressLine),
+  nationalId: '',
+  removeNationalId: false,
 });
 
 /** The server takes at most one of the date, the year and the age. */
-export const patientBody = ({ birthKind, dateOfBirth, birthYear, approximateAgeYears, ...rest }: PatientValues) => ({
+export const patientBody = ({ birthKind, dateOfBirth, birthYear, approximateAgeYears, nationalId, removeNationalId, ...rest }: PatientValues) => ({
   ...rest,
+  // Left out when it does not change: the page knows only its last digits.
+  ...(removeNationalId ? { nationalId: '' } : nationalId ? { nationalId } : {}),
   gender: orNull(rest.gender),
   dateOfBirth: birthKind === 'date' ? dateOfBirth : null,
   birthYear: birthKind === 'year' ? wholeOrNull(birthYear) : null,

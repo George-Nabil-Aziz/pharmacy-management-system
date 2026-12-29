@@ -22,6 +22,7 @@ import { prescriptionsKey } from '../prescriptions/prescriptions';
 import { salesPage, salesPath, type Sale } from '../sales/sales';
 import { useInvoicePrinting } from '../sales/useInvoicePrinting';
 import { patientBody, useAllergyCheck } from './allergyCheck';
+import { Alternatives } from './Alternatives';
 import { AllergyPanel } from './AllergyPanel';
 import { ApprovalDialog } from './ApprovalDialog';
 import { CartLineRow } from './CartLineRow';
@@ -258,6 +259,7 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
               {(message.kind === 'limited' || message.kind === 'outOfStock') && (
                 <>
                   <bdi>{nameOf(message.medicine).primary}</bdi>: {stockMessage(message.medicine)}
+                  {message.kind === 'outOfStock' && <Alternatives branchId={branchId} medicineId={message.medicine.id} onPick={(medicine) => change((c) => addMedicine(c, medicine))} />}
                 </>
               )}
               {message.kind === 'prescribed' && (

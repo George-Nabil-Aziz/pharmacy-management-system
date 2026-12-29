@@ -9,8 +9,8 @@ import { Combobox } from '../../ui/Combobox';
 import { SelectField, TextAreaField, TextField } from '../../ui/Field';
 import { FormDialog } from '../../ui/FormDialog';
 import { referenceChoices } from '../catalog/catalog';
-import { ALLERGY_STATUSES, SEVERITIES, SOURCES, type Allergy } from './allergy';
-import { REASON, useBranchHeader } from './patients';
+import { SEVERITIES, SOURCES, type Allergy } from './allergy';
+import { useBranchHeader } from './patients';
 
 interface Props {
   /** `/patients/{id}` */
@@ -99,30 +99,5 @@ function DetailFields({ field }: { field: (name: keyof typeof details) => UseFor
       </SelectField>
       <TextAreaField label={t('allergies.reaction')} maxLength={500} {...field('reaction')} />
     </>
-  );
-}
-
-const statusSchema = z.object({ status: z.enum(ALLERGY_STATUSES), reason: z.string().trim().min(REASON.min, REASON.code).max(REASON.max, REASON.code) });
-
-/** Allergies are never deleted: one that no longer applies or was a mistake gets another status. */
-export function AllergyStatusDialog({ path, allergy: a, onSaved, onClose }: Props & { allergy: Allergy }) {
-  const { t } = useTranslation('patients');
-  const branch = useBranchHeader();
-  const others = ALLERGY_STATUSES.filter((s) => s !== a.status);
-  const { field, onSubmit, failure, busy } = useApiForm(statusSchema, { status: others[0], reason: '' }, async (body) => {
-    await apiFetch(`${path}/allergies/${a.id}/status`, { method: 'POST', body, ...branch });
-    await onSaved();
-  });
-  return (
-    <FormDialog title={t('allergies.changeStatus')} onSubmit={onSubmit} failure={failure} busy={busy} onClose={onClose}>
-      <SelectField label={t('allergies.newStatus')} {...field('status')}>
-        {others.map((s) => (
-          <option key={s} value={s}>
-            {t(`allergies.statuses.${s}`)}
-          </option>
-        ))}
-      </SelectField>
-      <TextAreaField label={t('common:reason')} maxLength={REASON.max} {...field('reason')} />
-    </FormDialog>
   );
 }

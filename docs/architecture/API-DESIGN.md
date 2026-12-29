@@ -304,7 +304,7 @@ All paths start with `/api/v1`. Details and permissions are in the owning specif
 | Organization | `GET, PUT /organization`, `GET, POST /branches`, `GET, PUT /branches/{branchId}`, `GET /me/branches`, `GET /settings/definitions`, `GET, PATCH /settings/organization`, `GET, PATCH /branches/{branchId}/settings`, `DELETE /branches/{branchId}/settings/{key}` |
 | Catalog | Medicines, prices, branch prices, barcodes, classification, status and reference data: SPEC-03 §9 |
 | Suppliers | `/suppliers` with contacts, deactivate and reactivate: SPEC-05 §9 |
-| Patients | `/patients` with consents, allergies, allergy status and access log; `GET /patients/{patientId}/prescriptions`: SPEC-07 §9, SPEC-08 §9 |
+| Patients | `/patients` with consents, allergies, allergy status, conditions, notes, national ID reveal, medication and purchase history, prescriptions, data export, anonymization and access log: SPEC-07 §10 |
 | Prescriptions | `/branches/{branchId}/prescriptions` with items, resolve, submit, verify, cancel, history and attachments; `/prescribers`: SPEC-08 §9 |
 | POS and cash | `GET /branches/{branchId}/pos/medicines/search`, `GET …/pos/medicines/by-barcode/{code}`, `POST …/pos/quote`, `/branches/{branchId}/cash-sessions` with `current`, movements, close, force-close and report: SPEC-06 §9 |
 | Platform | `/notifications` with `unread-count`, `read-all`, read and dismiss; `GET /audit/{event-types,logs,activity}`, `GET /audit/logs/{id}`, `GET /audit/chain`, `GET, POST /audit/chain/verifications`, `POST /audit/exports`, `GET /audit/chain/verifications/{id}`, `GET, PUT /me/preferences`, `GET /health/live` |
@@ -379,7 +379,7 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 | Method | Path | Permission | Idempotent |
 |---|---|---|---|
 | GET, POST, PUT | `/api/v1/patients[/{patientId}[/{allergies,conditions,notes,consents,...}]]` | `patients.profiles.*`, `patients.medical.*`, or combined permissions | No except actions marked required |
-| GET, POST | `/api/v1/patients/{patientId}/{merge,exports,anonymize}` | `patients.profiles.merge`, `patients.data.export/anonymize` | **Yes for merge, export request, anonymize** |
+| POST | `/api/v1/patients/{patientId}/{merge,exports,anonymize}` (merge is not built) | `patients.profiles.merge`, `patients.data.export/anonymize` | **Yes for merge, export request, anonymize** |
 | POST | `/api/v1/branches/{branchId}/patients/{patientId}/allergy-checks` | `sales.pos.sell` or `prescriptions.dispense` | No |
 
 
@@ -390,7 +390,7 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 | GET, POST, PATCH, DELETE | `/api/v1/branches/{branchId}/prescriptions[/{id}[/{items,attachments,...}]]` | `prescriptions.prescriptions.*`, `prescriptions.prescribers.manage` | Optional key on creation/upload; ETag for mutable-resource actions |
 | POST | `/api/v1/branches/{branchId}/sales` and `/sales/{saleId}/void` | Sales + prescription dispensing permissions | **Yes** (SPEC-06 contract) |
 | POST | `/api/v1/branches/{branchId}/prescriptions/{id}/{alert-overrides,refills}`; attachment OCR/URL routes | `prescriptions.*` permissions | Optional or no key per action |
-| GET | `/api/v1/branches/{branchId}/controlled-register`, `/api/v1/patients/{patientId}/prescriptions` | `prescriptions.controlled-register.read` / prescription + patient read | No |
+| GET | `/api/v1/branches/{branchId}/controlled-register`, `/api/v1/patients/{patientId}/prescriptions` | `prescriptions.controlled-register.read` / prescription + medical read | No |
 
 ### SPEC-09 — Finance & Reporting
 
