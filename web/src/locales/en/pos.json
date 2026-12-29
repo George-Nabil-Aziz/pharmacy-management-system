@@ -128,7 +128,8 @@
     "hint": "Name, phone or patient code",
     "add": "New patient",
     "remove": "Remove the patient",
-    "ofPrescription": "The patient of the prescription in the cart."
+    "ofPrescription": "The patient of the prescription in the cart.",
+    "merged": "The file of this patient was merged into another file of the same person. The sale now uses that file. Check the allergy warnings again."
   },
   "allergy": {
     "title": "Allergy warning",

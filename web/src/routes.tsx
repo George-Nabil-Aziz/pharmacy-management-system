@@ -57,6 +57,7 @@ const PatientsPage = lazyPage(() => import('./pages/patients/PatientsPage'), 'Pa
 const NewPatientPage = lazyPage(() => import('./pages/patients/PatientForm'), 'NewPatientPage');
 const EditPatientPage = lazyPage(() => import('./pages/patients/PatientForm'), 'EditPatientPage');
 const DuplicatesPage = lazyPage(() => import('./pages/patients/DuplicatesPage'), 'DuplicatesPage');
+const MergePage = lazyPage(() => import('./pages/patients/MergePage'), 'MergePage');
 const PatientPage = lazyPage(() => import('./pages/patients/PatientPage'), 'PatientPage');
 const PrescriptionsPage = lazyPage(() => import('./pages/prescriptions/PrescriptionsPage'), 'PrescriptionsPage');
 const NewPrescriptionPage = lazyPage(() => import('./pages/prescriptions/NewPrescriptionPage'), 'NewPrescriptionPage');
@@ -172,6 +173,7 @@ export const routes: RouteObject[] = [
               only('patients.profiles.read', '/patients', <PatientsPage />),
               only('patients.profiles.manage', '/patients/new', <NewPatientPage />),
               only('patients.profiles.merge', '/patients/duplicates', <DuplicatesPage />),
+              only('patients.profiles.merge', '/patients/:patientId/merge', <MergePage />),
               only('patients.profiles.read', '/patients/:patientId', <PatientPage />),
               only('patients.profiles.manage', '/patients/:patientId/edit', <EditPatientPage />),
               only('prescriptions.prescriptions.read', '/b/:branchId/prescriptions', <PrescriptionsPage />),

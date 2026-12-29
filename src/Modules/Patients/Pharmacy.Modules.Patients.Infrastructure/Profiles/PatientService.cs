@@ -40,6 +40,25 @@ public sealed record PatientView(
     /// <summary>Only the last four digits. Left out when none is recorded, and while the organization does not collect it (BR-07-015).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? NationalIdMasked { get; init; }
+
+    /// <summary>Only of a merged record: the patient to open instead (US-07-15).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MergedInto? MergedInto { get; init; }
+
+    /// <summary>What the records had that were merged into this patient, so that nothing of it is lost. Left out when there are none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<MergedRecord>? MergedRecords { get; init; }
+}
+
+public sealed record MergedInto(Guid Id, string PatientCode);
+
+/// <summary>The details of a record as they were when it was merged. Null values: anonymized since.</summary>
+public sealed record MergedRecord(
+    Guid Id, string PatientCode, string FullName, string? MobilePhone, string? Email, string? AddressLine, DateOnly? DateOfBirth, int? BirthYear, string? Gender, DateTimeOffset MergedAt, string? MergeReason)
+{
+    /// <summary>As for a patient. The whole number is revealed with the id of this record.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NationalIdMasked { get; init; }
 }
 
 public sealed record NationalIdView(string NationalId);
@@ -67,7 +86,7 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
         var collect = await CollectsNationalIdAsync(access.Actor, ct);
         return await db.TransactAsync(async s =>
         {
-            if (!await PatientRecord.ExistsAsync(s, organizationId, patientId))
+            if (await PatientRecord.ResolveAsync(s, organizationId, patientId) is null)
             {
                 return Result<NationalIdView>.Failure(PatientRecord.NotFound);
             }
@@ -241,10 +260,22 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
     {
         var today = Today(actor, clock);
         var patient = await s.FirstAsync("""
-            SELECT id, patient_code, full_name, mobile_phone_e164, email, address_line, date_of_birth, birth_year, gender, status, deactivated_at, deactivation_reason, national_id_last4, anonymized_at, xmin::text AS etag
-            FROM patients.patients WHERE organization_id = @o AND id = @id
+            SELECT id, patient_code, full_name, mobile_phone_e164, email, address_line, date_of_birth, birth_year, gender, status, deactivated_at, deactivation_reason, national_id_last4, anonymized_at, xmin::text AS etag, merged_into_patient_id,
+                (SELECT t.patient_code FROM patients.patients t WHERE t.organization_id = p.organization_id AND t.id = p.merged_into_patient_id) AS merged_into_code
+            FROM patients.patients p WHERE organization_id = @o AND id = @id
             """, r => Map(r, today, collectNationalId), ("o", actor.OrganizationId), ("id", patientId));
-        return patient is null ? Result<PatientView>.Failure(PatientRecord.NotFound) : Result<PatientView>.Success(patient);
+        if (patient is null)
+        {
+            return Result<PatientView>.Failure(PatientRecord.NotFound);
+        }
+
+        var merged = patient.MergedInto is not null ? [] : await s.QueryAsync("""
+            SELECT id, patient_code, full_name, mobile_phone_e164, email, address_line, date_of_birth, birth_year, gender, merged_at, merge_reason, national_id_last4
+            FROM patients.patients WHERE organization_id = @o AND merged_into_patient_id = @id ORDER BY merged_at DESC, id
+            """, r => new MergedRecord(r.Get<Guid>("id"), r.Get<string>("patient_code")!, r.Get<string>("full_name")!, r.Get<string>("mobile_phone_e164"), r.Get<string>("email"), r.Get<string>("address_line"),
+                r.Get<DateOnly?>("date_of_birth"), r.Get<short?>("birth_year"), r.Get<string>("gender"), r.Get<DateTimeOffset>("merged_at"), r.Get<string>("merge_reason")) { NationalIdMasked = Masked(r, collectNationalId) },
+            ("o", actor.OrganizationId), ("id", patientId));
+        return Result<PatientView>.Success(merged.Count == 0 ? patient : patient with { MergedRecords = merged });
     }
 
     private static PatientView Map(NpgsqlDataReader r, DateOnly today, bool collectNationalId)
@@ -255,7 +286,10 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
             r.Get<DateTimeOffset?>("deactivated_at"), r.Get<string>("deactivation_reason"), r.ETag())
         {
             AnonymizedAt = r.Get<DateTimeOffset?>("anonymized_at"),
-            NationalIdMasked = collectNationalId && r.Get<string>("national_id_last4") is { } last ? NationalId.Mask(last) : null,
+            NationalIdMasked = Masked(r, collectNationalId),
+            MergedInto = r.Get<Guid?>("merged_into_patient_id") is { } person ? new MergedInto(person, r.Get<string>("merged_into_code")!) : null,
         };
     }
+
+    private static string? Masked(NpgsqlDataReader r, bool collectNationalId) => collectNationalId && r.Get<string>("national_id_last4") is { } last ? NationalId.Mask(last) : null;
 }

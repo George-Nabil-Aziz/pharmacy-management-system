@@ -13,5 +13,6 @@ public interface IPatientExportSection
     /// The entries, oldest first; each becomes an object with the property names of its type in camel case. Nothing about other patients,
     /// no names or addresses of users, no images.
     /// </summary>
-    IAsyncEnumerable<object> ReadAsync(Guid organizationId, Guid patientId, CancellationToken cancellationToken);
+    /// <param name="patientIds">All records of the person: the patient and everybody merged into them.</param>
+    IAsyncEnumerable<object> ReadAsync(Guid organizationId, IReadOnlyCollection<Guid> patientIds, CancellationToken cancellationToken);
 }

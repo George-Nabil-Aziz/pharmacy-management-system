@@ -40,7 +40,7 @@ public sealed class PatientHistory(Db db, TimeProvider clock, IPatientDirectory 
         """;
 
     private const string Where = """
-         WHERE s.organization_id = @o AND s.patient_id = @p AND (@from::date IS NULL OR s.business_date >= @from) AND (@to::date IS NULL OR s.business_date <= @to)
+         WHERE s.organization_id = @o AND s.patient_id = ANY(@p) AND (@from::date IS NULL OR s.business_date >= @from) AND (@to::date IS NULL OR s.business_date <= @to)
         """;
 
     /// <summary>From all branches of the organization (OD-07-04). Logged; without the entry nothing is returned.</summary>
@@ -54,7 +54,7 @@ public sealed class PatientHistory(Db db, TimeProvider clock, IPatientDirectory 
         }
 
         const string from = " FROM sales.sale_lines l JOIN sales.sales s ON s.organization_id = l.organization_id AND s.id = l.sale_id" + Where + " AND (@voided OR s.status <> 'Voided')";
-        (string, object?)[] parameters = [("o", actor.OrganizationId), ("p", patientId), ("from", query.From), ("to", query.To), ("voided", query.IncludeVoided ?? false)];
+        (string, object?)[] parameters = [("o", actor.OrganizationId), ("p", asked.Value!.Patients), ("from", query.From), ("to", query.To), ("voided", query.IncludeVoided ?? false)];
         long total;
         List<(MedicationLine Line, Guid? Item)> rows;
         await using (var s = await db.OpenAsync(ct))
@@ -68,7 +68,7 @@ public sealed class PatientHistory(Db db, TimeProvider clock, IPatientDirectory 
                 """, r => (new MedicationLine(r.Get<Guid>("id"), r.Get<Guid>("medicine_id"), r.Get<string>("medicine_name_en")!, r.Get<string>("medicine_name_ar"), r.Get<int>("quantity_base_units"), r.Get<int>("returned"),
                     r.Get<string>("base_unit_name_en")!, r.Get<string>("base_unit_name_ar"), r.Get<DateOnly>("business_date"), r.Get<DateTimeOffset>("completed_at"), r.Get<Guid>("branch_id"), null, r.Get<Guid>("sale_id"),
                     r.Get<string>("invoice_number")!, r.Get<string>("status") == "Voided", null, r.Get<string>("prescription_number")), r.Get<Guid?>("prescription_item_id")),
-                [.. parameters, ("limit", asked.Value!.Size), ("offset", asked.Value.Offset)]);
+                [.. parameters, ("limit", asked.Value!.Paging.Size), ("offset", asked.Value.Paging.Offset)]);
         }
 
         var prescriptionOf = await prescriptions.FindPrescriptionsAsync(actor.OrganizationId, [.. rows.Select(r => r.Item).OfType<Guid>().Distinct()], ct);
@@ -77,9 +77,9 @@ public sealed class PatientHistory(Db db, TimeProvider clock, IPatientDirectory 
         {
             BranchName = names.GetValueOrDefault(r.Line.BranchId),
             PrescriptionId = r.Item is { } item && prescriptionOf.TryGetValue(item, out var prescription) ? prescription : null,
-        })], asked.Value.Number, asked.Value.Size, total);
+        })], asked.Value.Paging.Number, asked.Value.Paging.Size, total);
 
-        var access = new MedicalDataAccess(actor.OrganizationId, branchId, patientId, actor.UserId, actor.FullName, endpoint, actor.CorrelationId, MedicalDataCategory.MedicationHistory);
+        var access = new MedicalDataAccess(actor.OrganizationId, branchId, asked.Value.Patients[0], actor.UserId, actor.FullName, endpoint, actor.CorrelationId, MedicalDataCategory.MedicationHistory);
         return await db.TransactAsync(async s => await accessLog.TryRecordAsync(s.Transaction!, access, ct) ? Result<Page<MedicationLine>>.Success(page) : Result<Page<MedicationLine>>.Failure(NotLogged), ct);
     }
 
@@ -94,27 +94,36 @@ public sealed class PatientHistory(Db db, TimeProvider clock, IPatientDirectory 
         }
 
         const string from = " FROM sales.sales s" + Where + " AND (@all OR s.branch_id = ANY (@branches))";
-        (string, object?)[] parameters = [("o", actor.OrganizationId), ("p", patientId), ("from", query.From), ("to", query.To), ("all", actor.AllBranches), ("branches", actor.Branches.Select(b => b.Id).ToArray())];
+        (string, object?)[] parameters = [("o", actor.OrganizationId), ("p", asked.Value!.Patients), ("from", query.From), ("to", query.To), ("all", actor.AllBranches), ("branches", actor.Branches.Select(b => b.Id).ToArray())];
         var names = await BranchNamesAsync(actor, ct);
         await using var s = await db.OpenAsync(ct);
         var total = await s.ScalarAsync<long>("SELECT count(*)" + from, parameters);
         var items = await s.QueryAsync($"SELECT s.id, s.invoice_number, s.business_date, s.branch_id, s.total_amount, s.status {from} ORDER BY s.completed_at DESC, s.id LIMIT @limit OFFSET @offset",
             r => new PurchaseLine(r.GetGuid(0), r.GetString(1), r.GetFieldValue<DateOnly>(2), r.GetGuid(3), names.GetValueOrDefault(r.GetGuid(3)), r.GetDecimal(4), r.GetString(5)),
-            [.. parameters, ("limit", asked.Value!.Size), ("offset", asked.Value.Offset)]);
-        return Result<Page<PurchaseLine>>.Success(new Page<PurchaseLine>(items, asked.Value.Number, asked.Value.Size, total));
+            [.. parameters, ("limit", asked.Value!.Paging.Size), ("offset", asked.Value.Paging.Offset)]);
+        return Result<Page<PurchaseLine>>.Success(new Page<PurchaseLine>(items, asked.Value.Paging.Number, asked.Value.Paging.Size, total));
     }
 
-    private async Task<Result<Paging>> CheckAsync(Actor actor, Guid patientId, PatientHistoryQuery query, CancellationToken ct)
+    /// <param name="Patients">The patient and everybody merged into them; sales keep the id they were completed with (US-07-15-AC2).</param>
+    private sealed record Asked(Paging Paging, Guid[] Patients);
+
+    private async Task<Result<Asked>> CheckAsync(Actor actor, Guid patientId, PatientHistoryQuery query, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(query);
         var to = query.To ?? new BusinessCalendar(clock).BusinessDateNow(actor.Branches.FirstOrDefault(b => b.IsDefault)?.TimeZone ?? "Africa/Cairo");
         if (query.From is { } from && (from > to || from < to.AddYears(-MaxYears)))
         {
-            return Result<Paging>.Failure(Errors.Validation(("from", "COMMON.DATE_RANGE_INVALID")));
+            return Result<Asked>.Failure(Errors.Validation(("from", "COMMON.DATE_RANGE_INVALID")));
         }
 
         var paging = Paging.From(query.Page, query.PageSize);
-        return !paging.IsSuccess || (await patients.FindAsync(actor.OrganizationId, [patientId], null, ct)).ContainsKey(patientId) ? paging : Result<Paging>.Failure(PatientNotFound);
+        if (!paging.IsSuccess)
+        {
+            return Result<Asked>.Failure(paging.Error!);
+        }
+
+        var records = await patients.RecordsOfAsync(actor.OrganizationId, patientId, null, ct);
+        return records.Count > 0 ? Result<Asked>.Success(new Asked(paging.Value!, [.. records])) : Result<Asked>.Failure(PatientNotFound);
     }
 
     private async Task<Dictionary<Guid, string>> BranchNamesAsync(Actor actor, CancellationToken ct) => (await branches.ListAsync(actor.OrganizationId, ct)).ToDictionary(b => b.Id, b => b.Name);

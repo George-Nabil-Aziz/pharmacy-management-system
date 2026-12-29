@@ -50,7 +50,7 @@ public sealed class AllergyService(MedicalRecords records, TimeProvider clock, I
     {
         ArgumentNullException.ThrowIfNull(access);
         var organizationId = access.Actor.OrganizationId;
-        var read = await records.ReadAsync(access, patientId, [MedicalAccessLog.AllergyStatus, MedicalAccessLog.Allergies], s => ReadAsync(s, organizationId, patientId, includeInactive), ct);
+        var read = await records.ReadAsync(access, patientId, [MedicalAccessLog.AllergyStatus, MedicalAccessLog.Allergies], (s, person) => ReadAsync(s, organizationId, person, includeInactive), ct);
         return read.IsSuccess ? Result<PatientAllergies>.Success(read.Value! with { Items = await WithNamesAsync(organizationId, read.Value!.Items, ct) }) : read;
     }
 

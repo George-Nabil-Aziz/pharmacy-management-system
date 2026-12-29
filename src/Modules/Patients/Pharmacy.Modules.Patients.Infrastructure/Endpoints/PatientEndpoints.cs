@@ -66,6 +66,12 @@ public static class PatientEndpoints
         patients.MapPost("{patientId:guid}/anonymize", async (Guid patientId, AnonymizeInput body, HttpContext http, PatientAnonymization anonymization, CancellationToken ct)
             => http.Reply(await anonymization.AnonymizeAsync(http.Actor(), patientId, body, http.IdempotentRequest(), ct))).RequirePermission("patients.data.anonymize").RequireIdempotencyKey();
 
+        patients.MapPost("{patientId:guid}/merge", async (Guid patientId, MergeInput body, HttpContext http, PatientMerge merge, CancellationToken ct) =>
+        {
+            var branch = BranchContext.Resolve(http);
+            return branch.IsSuccess ? http.Reply(await merge.MergeAsync(http.Actor(), branch.Value, patientId, body, http.IdempotentRequest(), ct)) : http.Problem(branch.Error!);
+        }).RequirePermission("patients.profiles.merge").RequireIdempotencyKey();
+
         patients.MapGet("{patientId:guid}/consents", async (Guid patientId, HttpContext http, ConsentService service, CancellationToken ct)
             => http.Reply(await service.ListAsync(http.Actor(), patientId, ct))).RequirePermission(Read);
 

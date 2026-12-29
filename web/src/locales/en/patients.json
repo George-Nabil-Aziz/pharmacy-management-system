@@ -56,7 +56,9 @@
   },
   "messages": {
     "created": "The patient was added.",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "merged": "The two files are one now.",
+    "openedMerged": "The file you opened was merged into this one. You see the whole person here."
   },
   "inactiveSince": "This file is inactive since {{date}}. Reason:",
   "anonymizedPatient": "Anonymized patient",
@@ -77,6 +79,31 @@
     "confirm": "It is somebody else, add the patient",
     "open": "Open the file",
     "use": "Use this patient"
+  },
+  "merge": {
+    "open": "Merge another file into this one",
+    "compare": "Compare and merge",
+    "title": "Merge two files of one patient",
+    "choose": "The other file of the same person",
+    "chooseHint": "Name, phone or patient code",
+    "same": "This is the same file. Choose another one.",
+    "notPossible": "One of the files was merged or anonymized already, so they cannot be merged.",
+    "detail": "Detail",
+    "stays": "This file stays",
+    "goes": "This file is given up",
+    "differs": "Different",
+    "swap": "Keep the other file instead",
+    "effects": "What happens",
+    "effectMedical": "Allergies, chronic conditions, notes and consents of the file that is given up move to the file that stays. Its sales and prescriptions are not changed and appear there too.",
+    "effectDetails": "Name, phone and the other details of the file that stays are kept. You can correct them afterwards. The details of the other file remain visible beneath them.",
+    "effectAllergies": "When both files have the same allergy, the more serious one counts.",
+    "effectConsent": "The files do not agree about \"{{purpose}}\", so it will count as not agreed. Ask the patient again.",
+    "final": "A merge cannot be undone. Make sure that both files belong to one person, not to two members of a family.",
+    "submit": "Merge for good",
+    "records": "Merged files",
+    "recordsHelp": "These files belong to the same person. Here are their details as they were at the merge.",
+    "mergedAt": "Merged on",
+    "reason": "Reason of the merge"
   },
   "requests": {
     "title": "Requests of the patient about their data",
@@ -129,12 +156,14 @@
     "methods": {
       "Verbal": "Verbally",
       "Written": "In writing",
-      "Electronic": "Electronically"
+      "Electronic": "Electronically",
+      "SystemMerge": "Followed from a merge"
     },
     "history": "History of the consents"
   },
   "allergies": {
     "title": "Allergies",
+    "duplicateAfterMerge": "The same allergy is recorded more seriously, or came from the merged file",
     "open": "Show the allergies",
     "add": "Add an allergy",
     "edit": "Edit the allergy",

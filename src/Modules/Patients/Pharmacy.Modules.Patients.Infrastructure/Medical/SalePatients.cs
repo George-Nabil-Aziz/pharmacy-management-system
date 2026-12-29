@@ -37,15 +37,17 @@ public sealed class SalePatients(Db db, MedicalAccessLog accessLog, ICatalogQuer
                 return Result<AllergyCheck>.Failure(NotCheckable);
             }
 
-            var patient = await LockAndLogAsync(s, access, patientId);
+            // Somebody merged is checked with the allergies of the whole person, and the answer names the patient who remains.
+            var person = await PatientRecord.ResolveAsync(s, access.OrganizationId, patientId) ?? patientId;
+            var patient = await LockAndLogAsync(s, access, person);
             if (!patient.IsSuccess)
             {
                 return Result<AllergyCheck>.Failure(patient.Error!);
             }
 
-            var found = await FindAsync(s, access.OrganizationId, patientId, medicines, withDetail);
+            var found = await FindAsync(s, access.OrganizationId, person, medicines, withDetail);
             return Result<AllergyCheck>.Success(new AllergyCheck(
-                patientId, mode, found.Matches, found.FreeTexts, patient.Value!.AllergyStatus, [.. medicines.Values.Where(m => m.ActiveIngredients.Count == 0).Select(m => m.Id)]));
+                person, mode, found.Matches, found.FreeTexts, patient.Value!.AllergyStatus, [.. medicines.Values.Where(m => m.ActiveIngredients.Count == 0).Select(m => m.Id)]));
         }, cancellationToken);
         return new AllergyCheckResult(result.Value, ToFailure(result.Error));
     }

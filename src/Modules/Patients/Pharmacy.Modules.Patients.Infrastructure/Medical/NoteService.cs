@@ -29,7 +29,7 @@ public sealed class NoteService(MedicalRecords records, TimeProvider clock)
     public Task<Result<PatientNotes>> ListAsync(MedicalAccess access, Guid patientId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(access);
-        return records.ReadAsync(access, patientId, [MedicalAccessLog.Notes], s => ReadAsync(s, access.Actor.OrganizationId, patientId), ct);
+        return records.ReadAsync(access, patientId, [MedicalAccessLog.Notes], (s, person) => ReadAsync(s, access.Actor.OrganizationId, person), ct);
     }
 
     internal static async Task<PatientNotes> ReadAsync(DbSession s, Guid organizationId, Guid patientId)

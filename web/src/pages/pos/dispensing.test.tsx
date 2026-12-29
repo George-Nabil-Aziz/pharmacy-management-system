@@ -39,7 +39,7 @@ beforeEach(() => {
   localStorage.removeItem(cartKey('u1', 'b1'));
   forgetCarts();
   vi.stubGlobal('print', vi.fn());
-  check = { mode: 'Warn', allergyStatus: 'Unknown', matches: [], unmatchedFreeTextAllergyCount: 0, medicinesWithoutIngredients: [], canAcknowledge: true, requiredOverride: null };
+  check = { patientId: 'p1', mode: 'Warn', allergyStatus: 'Unknown', matches: [], unmatchedFreeTextAllergyCount: 0, medicinesWithoutIngredients: [], canAcknowledge: true, requiredOverride: null };
   api.on('GET /branches/b1/cash-sessions/current', () => ({ body: { id: 'c1', userId: 'u1', userName: 'منى', status: 'Open', openedAt: '2026-12-24T08:00:00Z', openingBusinessDate: '2026-12-24', openingFloat: 0 } }));
   api.on('GET /branches/b1/settings', () => ({ body: { items: [{ key: 'EnforcePrescriptionForRxOnly', value: true }] } }));
   api.on(`GET ${POS}/medicines/search`, ({ url }) => ({ body: { items: url.searchParams.get('q')!.startsWith('con') ? [rxOnly] : [amoxil] } }));
@@ -137,6 +137,22 @@ describe('patient of the sale', () => {
     await userEvent.click(await dialog().findByRole('button', { name: 'Use this patient' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Patient' })).getByText('Mona Adel')).toBeInTheDocument();
+  });
+
+  // US-07-15-AC2: the file was merged while the cart was open
+  it('continues with the patient who remains, whose alerts are acknowledged again', async () => {
+    api.on('GET /patients/p2', () => ({ body: { id: 'p2', patientCode: 'PAT-000002', fullName: 'Mona Remaining' } }));
+    await open(cashier);
+    await add('amo', /Amoxil/);
+    const remains = { ...check, patientId: 'p2', matches: [match] };
+    api.on(CHECK, () => ({ body: remains }));
+    api.on('POST /branches/b1/patients/p2/allergy-checks', () => ({ body: remains }));
+    await linkPatient();
+    const panel = () => within(screen.getByRole('region', { name: 'Patient' }));
+    expect(await panel().findByText('Mona Remaining')).toBeInTheDocument();
+    expect(panel().getByRole('status')).toHaveTextContent('merged into another file');
+    expect(await screen.findByText('Allergy warning')).toBeInTheDocument();
+    await waitFor(() => expect(api.sent('POST /branches/b1/patients/p2/allergy-checks')).toHaveLength(1));
   });
 
   // US-07-06-AC5, US-06-25-AC2: selling needs neither the patient nor the permission

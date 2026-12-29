@@ -139,7 +139,8 @@ describe('possible duplicates', () => {
     openAs('/patients', { permissions: [...pharmacist, 'patients.profiles.merge'] });
     await userEvent.click(await screen.findByRole('link', { name: 'Possible duplicates' }));
     expect(await screen.findByText('Same phone, Same name and year of birth')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /هالة محمود/ })).toHaveAttribute('href', '/patients/p1');
+    expect(screen.getByRole('link', { name: /^هالة محمود/ })).toHaveAttribute('href', '/patients/p1');
+    expect(screen.getByRole('link', { name: /^Compare and merge/ })).toHaveAttribute('href', '/patients/p9/merge?with=p1');
   });
 
   it('does not offer the list to others', async () => {
@@ -147,6 +148,81 @@ describe('possible duplicates', () => {
     openAs('/patients', { permissions: pharmacist });
     await screen.findByRole('link', { name: 'Add a patient' });
     expect(screen.queryByRole('link', { name: 'Possible duplicates' })).not.toBeInTheDocument();
+  });
+});
+
+describe('merging two files', () => {
+  const owner = [...pharmacist, 'patients.profiles.merge'];
+  const other: Patient = { ...patient, id: 'p2', patientCode: 'PAT-000002', fullName: 'هالة محمد', mobilePhone: '+201112223334', email: 'hala@example.eg' };
+  const serveBoth = () => {
+    serve();
+    api.on('GET /patients/p2', () => ({ body: other, etag: '1' }));
+    api.on('GET /patients/p2/consents', () => ({ body: { effective: { MedicalDataStorage: null, Notifications: null }, items: [] } }));
+  };
+
+  // US-07-15-AC1, AC3: both files side by side, what follows, and a reason
+  it('compares, warns that it is final and sends the reason once', async () => {
+    serveBoth();
+    openAs('/patients/p1/merge?with=p2', { permissions: owner });
+    const table = within(await screen.findByRole('table'));
+    expect(table.getByRole('columnheader', { name: 'This file stays' })).toBeInTheDocument();
+    const phone = within(table.getByText('+201112223334').closest('tr')!);
+    expect(phone.getByText('+201012345678')).toBeInTheDocument();
+    expect(phone.getByText('Different')).toBeInTheDocument();
+    expect(within(table.getByText('PAT-000002').closest('tr')!).queryByText('Different')).not.toBeInTheDocument();
+    expect(screen.getByText(/A merge cannot be undone/)).toBeInTheDocument();
+    expect(screen.getByText(/do not agree about "Receiving messages"/)).toBeInTheDocument();
+    expect(screen.queryByText(/do not agree about "Keeping medical data"/)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Merge for good' }));
+    expect(await screen.findByText('Give a reason of 5 to 500 characters.')).toBeInTheDocument();
+    expect(api.sent('POST /patients/p1/merge')).toHaveLength(0);
+    api.on('POST /patients/p1/merge', () => ({ body: { id: 'p1' } }));
+    await userEvent.type(screen.getByLabelText('Reason'), 'Registered twice');
+    await userEvent.click(screen.getByRole('button', { name: 'Merge for good' }));
+    expect(await screen.findByText('The two files are one now.')).toBeInTheDocument();
+    const [sent] = api.sent('POST /patients/p1/merge');
+    expect(sent.body).toEqual({ sourcePatientId: 'p2', reason: 'Registered twice' });
+    expect(sent.headers.get('Idempotency-Key')).toBeTruthy();
+  });
+
+  it('can keep the other file instead', async () => {
+    serveBoth();
+    openAs('/patients/p1/merge?with=p2', { permissions: owner });
+    await userEvent.click(await screen.findByRole('link', { name: 'Keep the other file instead' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/patients/p2/merge'));
+    const cells = within((await screen.findByText('Full name')).closest('tr')!).getAllByRole('cell');
+    expect(cells.map((c) => c.textContent)).toEqual(['Full name', 'هالة محمد', expect.stringContaining('هالة محمود')]);
+  });
+
+  // US-07-15-AC4
+  it('offers no merge of a file that was merged already', async () => {
+    serveBoth();
+    api.on('GET /patients/p2', () => ({ body: { ...other, status: 'Merged', mergedInto: { id: 'p3', patientCode: 'PAT-000003' } }, etag: '1' }));
+    openAs('/patients/p1/merge?with=p2', { permissions: owner });
+    expect(await screen.findByText(/merged or anonymized already/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Merge for good' })).not.toBeInTheDocument();
+  });
+
+  // US-07-15-AC2: an old link leads to the whole person
+  it.each(['/patients/p2', '/patients/p2/edit'])('opens the file that remains for %s', async (path) => {
+    serveBoth();
+    api.on('GET /patients/p2', () => ({ body: { ...other, status: 'Merged', mergedInto: { id: 'p1', patientCode: 'PAT-000001' } }, etag: '1' }));
+    api.on('GET /patients/p1', () => ({ body: { ...patient, mergedRecords: [{ ...other, mergedAt: '2026-12-29T08:00:00Z', mergeReason: 'Registered twice' }] }, etag: '1' }));
+    openAs(path, { permissions: owner });
+    expect(await screen.findByText(/The file you opened was merged into this one/)).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/patients/p1');
+    const merged = within(screen.getByRole('region', { name: 'Merged files' }));
+    expect(merged.getByText('+201112223334')).toBeInTheDocument();
+    expect(merged.getByText('Registered twice')).toBeInTheDocument();
+  });
+
+  // US-07-15-AC6
+  it('is not offered to others', async () => {
+    serve();
+    openAs('/patients/p1', { permissions: pharmacist });
+    await screen.findByText('Not asked yet');
+    expect(screen.queryByRole('link', { name: 'Merge another file into this one' })).not.toBeInTheDocument();
   });
 });
 

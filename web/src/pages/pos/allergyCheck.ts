@@ -21,6 +21,8 @@ export interface AllergyMatch {
 }
 
 export interface AllergyCheck {
+  /** Another one than asked for when that file was merged meanwhile: the patient who remains. */
+  patientId: string;
   mode: 'Warn' | 'Block';
   allergyStatus: 'Unknown' | 'NoKnownAllergies' | 'HasAllergies';
   matches: AllergyMatch[];

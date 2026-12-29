@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { apiFetch, withQuery } from '../../api/client';
 import { DataTable, Pagination, type Page } from '../../ui/DataTable';
+import { ButtonLink } from '../../ui/Button';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { PersonLine } from './Duplicates';
@@ -44,6 +45,14 @@ export function DuplicatesPage() {
                 { header: t('duplicates.first'), cell: (pair) => person(pair.first) },
                 { header: t('duplicates.second'), cell: (pair) => person(pair.second) },
                 { header: t('duplicates.reason'), cell: (pair) => pair.matchReasons.map((r) => t(`duplicates.reasons.${r}`)).join(i18n.language === 'ar' ? '، ' : ', ') },
+                {
+                  header: t('common:actions'),
+                  cell: (pair) => (
+                    <ButtonLink to={`/patients/${pair.first.id}/merge?with=${pair.second.id}`} variant="secondary" aria-label={`${t('merge.compare')}: ${pair.first.fullName}, ${pair.second.fullName}`}>
+                      {t('merge.compare')}
+                    </ButtonLink>
+                  ),
+                },
               ]}
             />
             <Pagination page={result} onPage={setPage} />

@@ -21,6 +21,7 @@ public sealed class ConsentService(Db db, TimeProvider clock) : IPatientConsents
 {
     internal const string MedicalDataStorage = "MedicalDataStorage";
     private const string Notifications = "Notifications";
+    internal static readonly string[] Purposes = [MedicalDataStorage, Notifications];
     private const string Columns = "SELECT id, purpose, status, method, note, branch_id, recorded_by, recorded_by_name, recorded_at FROM patients.patient_consents WHERE organization_id = @o AND patient_id = @p";
 
     private static readonly Error Unchanged = new("PATIENTS.CONSENT_STATE_UNCHANGED", "The consent already has this status.", ErrorKind.Conflict);
@@ -29,12 +30,12 @@ public sealed class ConsentService(Db db, TimeProvider clock) : IPatientConsents
     {
         ArgumentNullException.ThrowIfNull(actor);
         await using var s = await db.OpenAsync(ct);
-        if (!await PatientRecord.ExistsAsync(s, actor.OrganizationId, patientId))
+        if (await PatientRecord.ResolveAsync(s, actor.OrganizationId, patientId) is not { } person)
         {
             return Result<ConsentHistory>.Failure(PatientRecord.NotFound);
         }
 
-        var events = await s.QueryAsync(Columns + " ORDER BY seq", Map, ("o", actor.OrganizationId), ("p", patientId));
+        var events = await s.QueryAsync(Columns + " ORDER BY seq", Map, ("o", actor.OrganizationId), ("p", person));
         string? Latest(string purpose) => events.LastOrDefault(e => e.Purpose == purpose)?.Status;
         return Result<ConsentHistory>.Success(new ConsentHistory(
             new Dictionary<string, string?> { [MedicalDataStorage] = Latest(MedicalDataStorage), [Notifications] = Latest(Notifications) }, events));
@@ -82,7 +83,7 @@ public sealed class ConsentService(Db db, TimeProvider clock) : IPatientConsents
     public async Task<string?> GetNotificationConsentAsync(Guid organizationId, Guid patientId, CancellationToken cancellationToken)
     {
         await using var s = await db.OpenAsync(cancellationToken);
-        return await EffectiveAsync(s, organizationId, patientId, Notifications);
+        return await PatientRecord.ResolveAsync(s, organizationId, patientId) is { } person ? await EffectiveAsync(s, organizationId, person, Notifications) : null;
     }
 
     internal static Task<string?> EffectiveAsync(DbSession s, Guid organizationId, Guid patientId, string purpose)

@@ -130,6 +130,19 @@ public sealed class PatientDuplicateTests(TwoPharmacies pharmacies) : IClassFixt
         }
     }
 
+    [Fact] // US-07-15-AC7, TS-07-102 (CS-08)
+    public async Task Patients_of_two_pharmacies_are_never_merged()
+    {
+        var (mine, theirs) = (await CreateAsync("Mine Alone", NewPhone()), await pharmacies.Outsider.PostAsync(Url, new { fullName = "Theirs Alone", mobilePhone = NewPhone() }));
+        foreach (var (target, source) in new[] { (mine.Id, theirs.Id), (theirs.Id, mine.Id) })
+        {
+            var refused = await pharmacy.Owner.PostAsync($"{Url}/{target}/merge", new { sourcePatientId = source, reason = "Registered twice" }, key: CashDrawer.NewKey());
+            (refused.Status, refused.Code).Should().Be((404, "PATIENTS.NOT_FOUND"));
+        }
+
+        (await pharmacy.ScalarAsync<long>("SELECT count(*) FROM patients.patients WHERE id IN (@a, @b) AND status = 'Active'", ("a", mine.Id), ("b", theirs.Id))).Should().Be(2);
+    }
+
     [Fact] // US-07-14-AC6, TS-07-095 (CS-08)
     public async Task A_patient_of_another_pharmacy_is_never_named()
     {

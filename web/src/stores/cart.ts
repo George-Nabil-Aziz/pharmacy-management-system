@@ -85,7 +85,7 @@ export interface Cart {
   discountReason: string;
   approval: Approval | null;
   /** The customer, when they are a known patient. In the browser only the id is stored; the name is empty after a page load. */
-  patient: { id: string; name: string } | null;
+  patient: { id: string; name: string; /** Took the place of a file that was merged while the cart was open. */ merged?: boolean } | null;
   acknowledgements: Acknowledgement[];
   /** Somebody who may acknowledge allergies approved exactly the acknowledgements with this hash. */
   allergyApproval: { overrideId: string; contextHash: string; expiresAt: string; by: string } | null;
@@ -177,6 +177,12 @@ export const setRounding = (cart: Cart, key: string, rounding: boolean): Cart =>
 
 /** What was acknowledged for one patient says nothing about another one. */
 export const setPatient = (cart: Cart, patient: Cart['patient']): Cart => ({ ...cart, patient, acknowledgements: [], allergyApproval: null });
+
+/** The file of the patient was merged into another one of the same person while the cart was open. Allergies of both count now, so they are acknowledged again. */
+export const setMergedPatient = (cart: Cart, id: string): Cart => ({
+  ...setPatient(cart, { id, name: '', merged: true }),
+  lines: cart.lines.map((l) => (l.prescription?.patientId && l.prescription.patientId === cart.patient?.id ? { ...l, prescription: { ...l.prescription, patientId: id } } : l)),
+});
 
 /** The patient of a prescription in the cart is the patient of the sale (FR-08-034). */
 export const patientIsPrescribed = (cart: Cart) => cart.lines.some((l) => l.prescription?.patientId);

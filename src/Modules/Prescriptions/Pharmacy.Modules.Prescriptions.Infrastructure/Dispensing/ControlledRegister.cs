@@ -70,7 +70,7 @@ public sealed class ControlledRegister(Db db, IDocumentNumbers numbers, IPatient
                     @prescriptionNumber, @sale, @saleNumber, @u, @userName, @record)
                 """, ("id", entries[record.Id]), ("o", context.OrganizationId), ("b", context.BranchId), ("entry", await NextNumberAsync(s, context)), ("at", context.At), ("date", context.BusinessDate),
                 ("medicine", batch.MedicineId), ("nameEn", batch.MedicineNameEn), ("nameAr", batch.MedicineNameAr), ("strength", batch.StrengthText), ("batch", batch.BatchId), ("batchNumber", batch.BatchNumber),
-                ("quantity", batch.QuantityBaseUnits), ("balance", balance), ("patient", header.Patient), ("patientName", names[header.Patient].FullName), ("prescriber", header.Prescriber), ("license", header.License),
+                ("quantity", batch.QuantityBaseUnits), ("balance", balance), ("patient", names[header.Patient].Id), ("patientName", names[header.Patient].FullName), ("prescriber", header.Prescriber), ("license", header.License),
                 ("prescription", header.Id), ("prescriptionNumber", header.Number), ("sale", saleId), ("saleNumber", saleNumber), ("u", context.UserId), ("userName", context.UserName), ("record", record.Id));
         }
 

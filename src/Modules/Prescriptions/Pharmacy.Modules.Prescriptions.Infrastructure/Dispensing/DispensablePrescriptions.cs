@@ -32,7 +32,7 @@ public sealed class DispensablePrescriptions(Db db, IMedicalAccessLog accessLog,
             return Result<DispensablePrescription>.Failure(error);
         }
 
-        PatientInfo? patient = null;
+        PatientInfo? patient = null; // after a merge the one who remains, because only they can be the patient of the sale
         if (found!.PatientId is { } patientId)
         {
             if (!await accessLog.TryRecordAsync(s.Transaction!, new MedicalDataAccess(query.OrganizationId, query.BranchId, patientId, query.UserId, query.UserName, query.Endpoint, query.CorrelationId), s.Ct))
@@ -46,6 +46,6 @@ public sealed class DispensablePrescriptions(Db db, IMedicalAccessLog accessLog,
         var items = await s.QueryAsync("SELECT * FROM prescriptions.prescription_items WHERE organization_id = @o AND prescription_id = @id AND NOT is_removed ORDER BY line_no",
             r => new DispensableItem(r.Get<Guid>("id"), r.Get<int>("line_no"), r.Get<Guid>("medicine_id"), r.Get<string>("dosage"), r.Get<string>("frequency"), r.Get<string>("instructions"),
                 r.Get<int>("prescribed_quantity_base_units"), r.Get<int>("dispensed_quantity_base_units"), r.Get<int>("remaining_quantity_base_units")), ("o", query.OrganizationId), ("id", id));
-        return Result<DispensablePrescription>.Success(found with { PatientName = patient?.FullName, Items = items });
+        return Result<DispensablePrescription>.Success(found with { PatientId = patient?.Id ?? found.PatientId, PatientName = patient?.FullName, Items = items });
     }
 }

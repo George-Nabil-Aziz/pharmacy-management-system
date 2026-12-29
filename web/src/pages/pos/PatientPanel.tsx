@@ -6,12 +6,14 @@ import { useCan } from '../../auth/session';
 import { requiredText } from '../../lib/fields';
 import { useApiForm } from '../../lib/useApiForm';
 import { patientIsPrescribed, type Cart } from '../../stores/cart';
+import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
 import { Combobox } from '../../ui/Combobox';
 import { TextField } from '../../ui/Field';
 import { FormDialog } from '../../ui/FormDialog';
-import { DuplicateWarning, useNewPatient } from '../patients/Duplicates';
+import { DuplicateWarning } from '../patients/Duplicates';
 import { nameInChoice, patientChoices, type Patient } from '../patients/patients';
+import { useNewPatient } from '../patients/useNewPatient';
 
 interface Props {
   cart: Cart;
@@ -36,6 +38,7 @@ export function PatientPanel({ cart, disabled, onChange }: Props) {
           <p className="font-semibold">
             <bdi>{name || loaded.data}</bdi>
           </p>
+          {cart.patient.merged && <Alert tone="warning">{t('patient.merged')}</Alert>}
           {fixed ? (
             <p className="text-sm text-muted">{t('patient.ofPrescription')}</p>
           ) : (

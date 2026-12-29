@@ -13,18 +13,8 @@ import { SelectField, TextAreaField } from '../../ui/Field';
 import { FormDialog } from '../../ui/FormDialog';
 import { QueryView } from '../../ui/QueryView';
 import { Section } from '../../ui/Section';
+import { METHODS, PURPOSES, type ConsentHistory, type Purpose, type Status } from './consent';
 import { PATIENTS, useBranchHeader } from './patients';
-
-const PURPOSES = ['MedicalDataStorage', 'Notifications'] as const;
-const METHODS = ['Verbal', 'Written', 'Electronic'] as const;
-type Purpose = (typeof PURPOSES)[number];
-type Status = 'Granted' | 'Withdrawn';
-
-interface ConsentHistory {
-  /** Null when the patient was never asked. */
-  effective: Record<Purpose, Status | null>;
-  items: { id: string; purpose: Purpose; status: Status; method: (typeof METHODS)[number]; note: string | null; recordedByName: string; recordedAt: string }[];
-}
 
 /** What the patient agreed to, and every change of it (US-07-03). */
 export function Consents({ patientId, canRecord }: { patientId: string; canRecord: boolean }) {

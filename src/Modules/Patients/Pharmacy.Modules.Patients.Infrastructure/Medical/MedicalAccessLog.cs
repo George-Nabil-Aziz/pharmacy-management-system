@@ -102,15 +102,17 @@ public sealed partial class MedicalAccessLog(Db db, IBranchDirectory branches, T
         var branchNames = (await branches.ListAsync(actor.OrganizationId, ct)).ToDictionary(b => b.Id, b => b.Name);
         return await db.TransactAsync(async s =>
         {
-            if (!await PatientRecord.ExistsAsync(s, actor.OrganizationId, patientId))
+            // Entries are never changed, so the ones of before a merge name the record that somebody opened then.
+            var records = await PatientRecord.RecordsOfAsync(s, actor.OrganizationId, patientId);
+            if (records.Length == 0)
             {
                 return Result<AccessLogPage>.Failure(PatientRecord.NotFound);
             }
 
-            await s.AuditAsync(actor, "PATIENTS.ACCESS_LOG_VIEWED", "Patient", patientId);
+            await s.AuditAsync(actor, "PATIENTS.ACCESS_LOG_VIEWED", "Patient", records[0]);
             var rows = await s.QueryAsync("""
                 SELECT seq, id, user_id, user_name, branch_id, access_type, data_categories, endpoint, trace_id, occurred_at FROM patients.patient_access_logs
-                WHERE organization_id = @o AND patient_id = @p AND seq < @before
+                WHERE organization_id = @o AND patient_id = ANY(@p) AND seq < @before
                   AND (@category::text IS NULL OR @category = ANY (data_categories))
                   AND (@user::uuid IS NULL OR user_id = @user)
                   AND (@from::timestamptz IS NULL OR occurred_at >= @from)
@@ -119,7 +121,7 @@ public sealed partial class MedicalAccessLog(Db db, IBranchDirectory branches, T
                 """, r => (Seq: r.Get<long>("seq"), Entry: new AccessLogEntry(r.Get<Guid>("id"), r.Get<Guid>("user_id"), r.Get<string>("user_name")!, r.Get<Guid?>("branch_id"),
                     r.Get<Guid?>("branch_id") is { } branch ? branchNames.GetValueOrDefault(branch) : null, r.Get<string>("access_type")!, r.Get<string[]>("data_categories")!,
                     r.Get<string>("endpoint")!, r.Get<string>("trace_id")!, r.Get<DateTimeOffset>("occurred_at"))),
-                ("o", actor.OrganizationId), ("p", patientId), ("before", before), ("category", query.Category), ("user", query.UserId),
+                ("o", actor.OrganizationId), ("p", records), ("before", before), ("category", query.Category), ("user", query.UserId),
                 ("from", query.From?.ToUniversalTime()), ("to", query.To?.ToUniversalTime()), ("limit", limit + 1));
             var page = rows.Take(limit).ToList();
             return Result<AccessLogPage>.Success(new AccessLogPage([.. page.Select(r => r.Entry)], rows.Count > limit ? page[^1].Seq.ToString(CultureInfo.InvariantCulture) : null));

@@ -27,12 +27,19 @@ public sealed class PatientDuplicates(Db db, TimeProvider clock)
     /// <summary>The refusal of a creation, or null when nobody is like the new patient.</summary>
     internal static async Task<Error?> FindAsync(DbSession s, Guid organizationId, PatientProfile profile, DateOnly today)
     {
+        (string, object?)[] parameters = [("o", organizationId), ("phone", profile.MobilePhone), ("name", SearchText.Normalize(profile.FullName)), ("year", profile.Birth?.Date?.Year ?? profile.Birth?.Year)];
+
+        // The old phone or name of somebody who was merged means the patient who remains (US-07-15).
+        var merged = await s.QueryAsync($"""
+            SELECT DISTINCT a.merged_into_patient_id FROM patients.patients a
+            WHERE a.organization_id = @o AND a.merged_into_patient_id IS NOT NULL AND (a.mobile_phone_e164 = @phone OR (a.name_normalized = @name AND {YearOfA} = @year::integer))
+            """, r => r.GetGuid(0), parameters);
         var found = await s.QueryAsync($"""
             SELECT a.id, a.patient_code, a.full_name, a.mobile_phone_e164, a.date_of_birth, a.birth_year FROM patients.patients a
-            WHERE a.organization_id = @o AND a.status IN ('Active', 'Inactive') AND (a.mobile_phone_e164 = @phone OR (a.name_normalized = @name AND {YearOfA} = @year::integer))
+            WHERE a.organization_id = @o AND a.status IN ('Active', 'Inactive') AND (a.mobile_phone_e164 = @phone OR (a.name_normalized = @name AND {YearOfA} = @year::integer) OR a.id = ANY(@merged))
             ORDER BY (a.mobile_phone_e164 = @phone)::integer + (a.name_normalized = @name)::integer DESC, a.id DESC LIMIT @limit
             """, r => new DuplicateCandidate(r.GetGuid(0), r.GetString(1), r.GetString(2), PatientPhone.Mask(r.GetString(3)), BirthDate.FromStored(r.Get<DateOnly?>("date_of_birth"), r.Get<short?>("birth_year"))?.AgeOn(today)),
-            ("o", organizationId), ("phone", profile.MobilePhone), ("name", SearchText.Normalize(profile.FullName)), ("year", profile.Birth?.Date?.Year ?? profile.Birth?.Year), ("limit", MaxCandidates));
+            [.. parameters, ("merged", merged.ToArray()), ("limit", MaxCandidates)]);
         return found.Count == 0 ? null
             : new Error("PATIENTS.POSSIBLE_DUPLICATE", "A patient like this one already exists.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["candidates"] = found });
     }

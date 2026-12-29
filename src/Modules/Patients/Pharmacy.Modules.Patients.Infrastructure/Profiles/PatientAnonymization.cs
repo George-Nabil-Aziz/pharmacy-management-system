@@ -18,7 +18,8 @@ public sealed record AnonymizedPatient(Guid Id, string PatientCode, string Statu
 /// <summary>
 /// Removes the identity of a patient for good (US-07-17, FR-07-039): name, contact details, birth, gender, national ID, search
 /// keys and all free text about them, also in copies outside this module. What stays: the row with its code, coded medical values,
-/// consents, access log, and the documents of other modules with their link to the row.
+/// consents, access log, and the documents of other modules with their link to the row. Records that were merged into the patient are
+/// the same person, so all of it happens to them too (US-07-15).
 /// </summary>
 public sealed partial class PatientAnonymization(Db db, TimeProvider clock, IEnumerable<IPatientDocuments> documents, FileExports exports)
 {
@@ -34,13 +35,13 @@ public sealed partial class PatientAnonymization(Db db, TimeProvider clock, IEnu
     // Texts that may not be empty by a constraint become '', the others NULL.
     private const string Clear = """
         UPDATE patients.patients SET full_name = @name, name_normalized = NULL, mobile_phone_e164 = NULL, email = NULL, address_line = NULL, date_of_birth = NULL, birth_year = NULL, gender = NULL,
-            national_id_encrypted = NULL, national_id_last4 = NULL, deactivation_reason = NULL, status = 'Anonymized', anonymized_at = @now, updated_at = @now, updated_by = @u
-            WHERE organization_id = @o AND id = @p;
-        UPDATE patients.patient_allergies SET substance_text = CASE WHEN substance_text IS NOT NULL THEN '' END, reaction = NULL, status_reason = NULL WHERE organization_id = @o AND patient_id = @p;
-        UPDATE patients.patient_conditions SET name = '', code = NULL, code_system = NULL, status_reason = NULL WHERE organization_id = @o AND patient_id = @p;
-        UPDATE patients.patient_notes SET text = '' WHERE organization_id = @o AND patient_id = @p;
-        UPDATE patients.patient_consents SET note = NULL WHERE organization_id = @o AND patient_id = @p AND note IS NOT NULL;
-        UPDATE patients.allergy_alert_acknowledgements SET reason_text = '' WHERE organization_id = @o AND patient_id = @p AND reason_text IS NOT NULL;
+            national_id_encrypted = NULL, national_id_last4 = NULL, deactivation_reason = NULL, merge_reason = NULL, status = CASE WHEN status = 'Merged' THEN status ELSE 'Anonymized' END, anonymized_at = @now, updated_at = @now, updated_by = @u
+            WHERE organization_id = @o AND id = ANY(@p);
+        UPDATE patients.patient_allergies SET substance_text = CASE WHEN substance_text IS NOT NULL THEN '' END, reaction = NULL, status_reason = NULL WHERE organization_id = @o AND patient_id = ANY(@p);
+        UPDATE patients.patient_conditions SET name = '', code = NULL, code_system = NULL, status_reason = NULL WHERE organization_id = @o AND patient_id = ANY(@p);
+        UPDATE patients.patient_notes SET text = '' WHERE organization_id = @o AND patient_id = ANY(@p);
+        UPDATE patients.patient_consents SET note = NULL WHERE organization_id = @o AND patient_id = ANY(@p) AND note IS NOT NULL;
+        UPDATE patients.allergy_alert_acknowledgements SET reason_text = '' WHERE organization_id = @o AND patient_id = ANY(@p) AND reason_text IS NOT NULL;
         """;
 
     public async Task<Result<AnonymizedPatient>> AnonymizeAsync(Actor actor, Guid patientId, AnonymizeInput input, IdempotentRequest request, CancellationToken ct)
@@ -55,13 +56,16 @@ public sealed partial class PatientAnonymization(Db db, TimeProvider clock, IEnu
                 return Result<AnonymizedPatient>.Failure(patient.Error!);
             }
 
-            var before = (await s.FirstAsync("SELECT patient_code, name_normalized, mobile_phone_e164, email FROM patients.patients WHERE organization_id = @o AND id = @p",
-                r => new Identity(r.GetString(0), r.GetString(1), r.GetString(2), r.Get<string>("email")), ("o", actor.OrganizationId), ("p", patientId)))!;
+            // Complete while the patient is locked, because every merge into them needs the same lock. The patient comes first.
+            var records = await PatientRecord.RecordsOfAsync(s, actor.OrganizationId, patientId);
+            var identities = await s.QueryAsync("SELECT patient_code, name_normalized, mobile_phone_e164, email FROM patients.patients WHERE organization_id = @o AND id = ANY(@p) ORDER BY id <> @id, id FOR UPDATE",
+                r => new Identity(r.GetString(0), r.GetString(1), r.GetString(2), r.Get<string>("email")), ("o", actor.OrganizationId), ("p", records), ("id", patientId));
+            var before = identities[0];
             var reason = Text.Clean(input.Reason);
             var errors = new List<(string, string)>();
             if (!string.Equals(Text.Clean(input.ConfirmationCode), before.Code, StringComparison.OrdinalIgnoreCase)) errors.Add(("confirmationCode", "PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH"));
             if (reason is not { Length: >= 5 and <= 500 }) errors.Add(("reason", "PATIENTS.REASON_REQUIRED"));
-            else if (Names(reason, before)) errors.Add(("reason", "PATIENTS.REASON_NAMES_PATIENT")); // the reason stays in the audit log for good
+            else if (identities.Exists(i => Names(reason, i))) errors.Add(("reason", "PATIENTS.REASON_NAMES_PATIENT")); // the reason stays in the audit log for good
             if (errors.Count > 0)
             {
                 return Result<AnonymizedPatient>.Failure(Errors.Validation([.. errors]));
@@ -70,7 +74,7 @@ public sealed partial class PatientAnonymization(Db db, TimeProvider clock, IEnu
             var blocking = new List<string>();
             foreach (var module in documents)
             {
-                blocking.AddRange(await module.FindBlockingReasonsAsync(s.Transaction!, actor.OrganizationId, patientId, s.Ct));
+                blocking.AddRange(await module.FindBlockingReasonsAsync(s.Transaction!, actor.OrganizationId, records, s.Ct));
             }
 
             if (blocking.Count > 0)
@@ -79,15 +83,23 @@ public sealed partial class PatientAnonymization(Db db, TimeProvider clock, IEnu
             }
 
             var now = clock.GetUtcNow();
-            await s.ExecuteAsync(Clear, ("name", ReplacementName), ("now", now), ("u", actor.UserId), ("o", actor.OrganizationId), ("p", patientId));
+            await s.ExecuteAsync(Clear, ("name", ReplacementName), ("now", now), ("u", actor.UserId), ("o", actor.OrganizationId), ("p", records));
             foreach (var module in documents)
             {
-                await module.AnonymizeAsync(s.Transaction!, actor.OrganizationId, patientId, ReplacementName, s.Ct);
+                await module.AnonymizeAsync(s.Transaction!, actor.OrganizationId, records, ReplacementName, s.Ct);
             }
 
-            await Idempotency.EditResponsesAsync(s, actor.OrganizationId, patientId, response => ReplaceName(response, patientId));
-            await s.AuditAsync(actor, "PATIENTS.ANONYMIZED", "Patient", patientId, new { status = patient.Value!.Status }, new { status = "Anonymized", reason });
-            await exports.DeleteFilesAsync(s, actor.OrganizationId, ExportKind, ExportPatientParameter, patientId.ToString()); // last: a file does not come back when the transaction fails
+            foreach (var id in records)
+            {
+                await Idempotency.EditResponsesAsync(s, actor.OrganizationId, id, response => ReplaceName(response, id));
+            }
+
+            await s.AuditAsync(actor, "PATIENTS.ANONYMIZED", "Patient", patientId, new { status = patient.Value!.Status }, new { status = "Anonymized", reason, mergedRecords = records.Length - 1 });
+            foreach (var id in records)
+            {
+                await exports.DeleteFilesAsync(s, actor.OrganizationId, ExportKind, ExportPatientParameter, id.ToString()); // last: a file does not come back when the transaction fails
+            }
+
             return Result<AnonymizedPatient>.Success(new AnonymizedPatient(patientId, before.Code, "Anonymized", now));
         }, ct);
     }

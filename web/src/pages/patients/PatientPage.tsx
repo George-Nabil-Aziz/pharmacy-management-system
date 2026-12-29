@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import { apiFetchWithEtag } from '../../api/client';
 import { useCan } from '../../auth/session';
 import { formatDate, formatDateTime, formatNumber } from '../../lib/format';
@@ -23,6 +23,7 @@ import { Conditions } from './Conditions';
 import { Consents } from './Consents';
 import { DataRequests } from './DataRequests';
 import { MedicationHistory } from './MedicationHistory';
+import { MergedRecords } from './MergedRecords';
 import { NationalId } from './NationalId';
 import { Notes } from './Notes';
 import { PATIENTS, REASON, type Patient } from './patients';
@@ -32,7 +33,14 @@ import { PurchaseHistory } from './PurchaseHistory';
 export function PatientPage() {
   const { patientId } = useParams() as { patientId: string };
   const { query, saved, reload } = useRecord<Patient>([...PATIENTS, 'detail', patientId], `/patients/${patientId}`);
-  return <QueryView query={query}>{({ data }) => <PatientView key={patientId} patient={data} onSaved={saved} onReload={reload} />}</QueryView>;
+  return (
+    <QueryView query={query}>
+      {({ data }) =>
+        // Links in old sales, prescriptions and bookmarks: the whole person is in the file that remains.
+        data.mergedInto ? <Navigate to={`/patients/${data.mergedInto.id}`} replace state={{ message: 'openedMerged' }} /> : <PatientView key={patientId} patient={data} onSaved={saved} onReload={reload} />
+      }
+    </QueryView>
+  );
 }
 
 const TONES = { Active: 'good', Inactive: 'danger', Merged: 'neutral', Anonymized: 'neutral' } as const;
@@ -41,12 +49,13 @@ function PatientView({ patient: p, onSaved, onReload }: { patient: Patient; onSa
   const { t } = useTranslation('patients');
   const format = useFormatSettings();
   const [canManage, canReadMedical, canReadLog] = [useCan('patients.profiles.manage'), useCan('patients.medical.read'), useCan('patients.access-logs.read')];
+  const canMerge = useCan('patients.profiles.merge');
   const [canReadPrescriptions, canReadSales] = [useCan('prescriptions.prescriptions.read'), useCan('sales.sales.read')];
   const [open, setOpen] = useState<'deactivate' | 'reactivate' | null>(null);
   const [message, setMessage] = useState(useHistoryMessage());
   const active = p.status === 'Active';
-  const editable = canManage && (active || p.status === 'Inactive');
-  const path = `/patients/${p.id}`;
+  const [living, path] = [active || p.status === 'Inactive', `/patients/${p.id}`];
+  const editable = canManage && living;
   const change = async (action: 'deactivate' | 'reactivate', body?: unknown) => {
     onSaved(await apiFetchWithEtag<Patient>(`${path}/${action}`, { method: 'POST', body }));
     setOpen(null);
@@ -57,6 +66,11 @@ function PatientView({ patient: p, onSaved, onReload }: { patient: Patient; onSa
   return (
     <>
       <PageHeader title={p.status === 'Anonymized' ? t('anonymizedPatient') : p.fullName} description={<Badge tone={TONES[p.status]}>{t(`statuses.${p.status}`)}</Badge>}>
+        {canMerge && living && (
+          <ButtonLink to={`${path}/merge`} variant="secondary">
+            {t('merge.open')}
+          </ButtonLink>
+        )}
         {editable && (
           <>
             <ButtonLink to={`${path}/edit`} variant="secondary">
@@ -91,6 +105,7 @@ function PatientView({ patient: p, onSaved, onReload }: { patient: Patient; onSa
           ]}
         />
       </Section>
+      {p.mergedRecords && <MergedRecords records={p.mergedRecords} />}
       <Consents patientId={p.id} canRecord={canManage && active} />
       {canReadSales && <PurchaseHistory patientId={p.id} />}
       {canReadMedical && (

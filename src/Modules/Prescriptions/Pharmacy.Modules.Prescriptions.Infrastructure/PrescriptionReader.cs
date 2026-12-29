@@ -42,6 +42,7 @@ public sealed class PrescriptionReader(Db db, IMedicalAccessLog accessLog, IPati
         var items = await ItemsAsync(s, access, prescription);
         return Result<PrescriptionView>.Success(prescription with
         {
+            PatientId = patient?.Id ?? prescription.PatientId, // after a merge the patient who remains
             PatientName = patient?.FullName,
             Items = [.. items.Where(i => !i.IsRemoved)],
             RemovedItems = [.. items.Where(i => i.IsRemoved)],

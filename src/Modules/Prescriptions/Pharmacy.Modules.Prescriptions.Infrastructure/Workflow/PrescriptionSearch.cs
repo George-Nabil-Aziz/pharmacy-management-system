@@ -38,7 +38,7 @@ public sealed class PrescriptionSearch(Db db, IPatientDirectory patients, IMedic
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(query);
         IReadOnlyList<ActorBranch> branch = [.. actor.Branches.Where(b => b.Id == branchId)];
-        return query.PatientId is { } patientId ? FindOfPatientAsync(actor, branch, branchId, endpoint, patientId, query, ct) : FindAsync(actor, branch, query, ct);
+        return query.PatientId is { } patientId ? FindOfPatientAsync(actor, branch, branchId, endpoint, patientId, query, ct) : FindAsync(actor, branch, query, null, ct);
     }
 
     /// <summary>Only from the branches of the user; nothing tells that there are others (FR-08-025).</summary>
@@ -61,20 +61,22 @@ public sealed class PrescriptionSearch(Db db, IPatientDirectory patients, IMedic
             return Result<Page<PrescriptionListItem>>.Failure(MedicalDenied);
         }
 
-        if (!(await patients.FindAsync(actor.OrganizationId, [patientId], null, ct)).ContainsKey(patientId))
+        // All records of the person, because a merge changes no prescription (US-07-15).
+        var records = await patients.RecordsOfAsync(actor.OrganizationId, patientId, null, ct);
+        if (records.Count == 0)
         {
             return Result<Page<PrescriptionListItem>>.Failure(PatientNotFound);
         }
 
-        var page = await FindAsync(actor, branches, query, ct);
+        var page = await FindAsync(actor, branches, query, [.. records], ct);
         return page.IsSuccess
-            ? await db.TransactAsync(async s => await accessLog.TryRecordAsync(s.Transaction!, new MedicalDataAccess(actor.OrganizationId, branchId, patientId, actor.UserId, actor.FullName, endpoint, actor.CorrelationId), ct)
+            ? await db.TransactAsync(async s => await accessLog.TryRecordAsync(s.Transaction!, new MedicalDataAccess(actor.OrganizationId, branchId, records[0], actor.UserId, actor.FullName, endpoint, actor.CorrelationId), ct)
                 ? page
                 : Result<Page<PrescriptionListItem>>.Failure(PrescriptionErrors.AccessLogUnavailable), ct)
             : page;
     }
 
-    private async Task<Result<Page<PrescriptionListItem>>> FindAsync(Actor actor, IReadOnlyList<ActorBranch> branches, PrescriptionQuery query, CancellationToken ct)
+    private async Task<Result<Page<PrescriptionListItem>>> FindAsync(Actor actor, IReadOnlyList<ActorBranch> branches, PrescriptionQuery query, Guid[]? ofPatient, CancellationToken ct)
     {
         var paging = Paging.From(query.Page, query.PageSize);
         if (!paging.IsSuccess)
@@ -101,7 +103,7 @@ public sealed class PrescriptionSearch(Db db, IPatientDirectory patients, IMedic
               AND (@to::date IS NULL OR p.prescription_date <= @to)
               AND (@createdFrom::date IS NULL OR p.created_at >= @createdFrom::date::timestamp AT TIME ZONE @zone)
               AND (@createdTo::date IS NULL OR p.created_at < (@createdTo::date + 1)::timestamp AT TIME ZONE @zone)
-              AND (@patient::uuid IS NULL OR p.patient_id = @patient)
+              AND (@patients::uuid[] IS NULL OR p.patient_id = ANY(@patients))
               AND (@prescriber::uuid IS NULL OR p.prescriber_id = @prescriber)
               AND (@number::text IS NULL OR p.number = @number)
               AND (@remaining::boolean IS NULL OR @remaining = EXISTS (SELECT 1 FROM prescriptions.prescription_items i
@@ -111,7 +113,7 @@ public sealed class PrescriptionSearch(Db db, IPatientDirectory patients, IMedic
         [
             ("o", actor.OrganizationId), ("branches", branches.Select(b => b.Id).ToArray()), ("zone", branches.Select(b => b.TimeZone).FirstOrDefault() ?? "UTC"),
             ("status", query.Status), ("from", query.DateFrom), ("to", query.DateTo), ("createdFrom", query.CreatedFrom), ("createdTo", query.CreatedTo),
-            ("patient", query.PatientId), ("prescriber", query.PrescriberId), ("number", Text.Clean(query.Number)), ("remaining", query.HasRemaining),
+            ("patients", ofPatient), ("prescriber", query.PrescriberId), ("number", Text.Clean(query.Number)), ("remaining", query.HasRemaining),
         ];
 
         long total;
@@ -134,6 +136,6 @@ public sealed class PrescriptionSearch(Db db, IPatientDirectory patients, IMedic
 
         var names = await patients.FindAsync(actor.OrganizationId, [.. items.Select(i => i.PatientId).OfType<Guid>().Distinct()], null, ct);
         return Result<Page<PrescriptionListItem>>.Success(new Page<PrescriptionListItem>(
-            [.. items.Select(i => i with { PatientName = i.PatientId is { } id ? names.GetValueOrDefault(id)?.FullName : null })], paging.Value.Number, paging.Value.Size, total));
+            [.. items.Select(i => i.PatientId is { } id && names.TryGetValue(id, out var patient) ? i with { PatientId = patient.Id, PatientName = patient.FullName } : i)], paging.Value.Number, paging.Value.Size, total));
     }
 }

@@ -77,6 +77,7 @@
   "ORG.ORGANIZATION_UPDATED": "Organization details changed",
   "PATIENTS.ACCESS_LOG_VIEWED": "Patient access log viewed",
   "PATIENTS.ANONYMIZED": "Patient anonymized",
+  "PATIENTS.MERGED": "Two files of a patient merged",
   "PATIENTS.CONSENT_CHANGED": "Patient consent changed",
   "PATIENTS.DATA_EXPORTED": "Patient data exported",
   "PATIENTS.MEDICAL_DATA_CHANGED": "Medical data changed",

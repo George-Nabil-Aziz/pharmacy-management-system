@@ -1,35 +1,12 @@
-import { useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiFetch, hasCode } from '../../api/client';
+import { hasCode } from '../../api/client';
 import { formatNumber } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { Button } from '../../ui/Button';
-import type { Patient, PatientListItem } from './patients';
+import type { PatientListItem } from './patients';
 
 export type Candidate = Omit<PatientListItem, 'status'>;
-
-/**
- * Creates a patient. After the warning about a patient like this one, `confirm` lets the next request say that it is somebody else, but
- * only with the values that the warning was about: another phone may belong to another patient (US-07-14).
- */
-export function useNewPatient() {
-  const warned = useRef<string>(undefined);
-  const confirmed = useRef<string>(undefined);
-  return {
-    confirm: () => {
-      confirmed.current = warned.current;
-    },
-    create: async (values: object): Promise<Patient> => {
-      const text = JSON.stringify(values);
-      try {
-        return await apiFetch<Patient>('/patients', { method: 'POST', body: confirmed.current === text ? { ...values, confirmNotDuplicate: true } : values });
-      } catch (error) {
-        if (hasCode(error, 'PATIENTS.POSSIBLE_DUPLICATE')) warned.current = text;
-        throw error;
-      }
-    },
-  };
-}
 
 /** The patients who are like the new one, inside the form that creates it. Shows nothing for any other failure. */
 export function DuplicateWarning({ failure, busy, onConfirm, action }: { failure: unknown; busy: boolean; onConfirm: () => void; action: (candidate: Candidate) => ReactNode }) {
