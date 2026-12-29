@@ -122,6 +122,7 @@
   "CATALOG.BARCODE_NOT_FOUND": "لا يوجد دواء بهذا الباركود.",
   "CATALOG.BARCODE_DUPLICATE": "هذا الباركود مسجل لدواء آخر.",
   "CATALOG.BARCODE_LIMIT_EXCEEDED": "للدواء 10 باركودات على الأكثر.",
+  "CATALOG.BARCODE_SEQUENCE_EXHAUSTED": "استُخدمت كل أرقام الباركود الداخلي.",
   "CATALOG.BARCODE_INVALID_FORMAT": "اكتب باركود المصنع من 8 أو 12 أو 13 أو 14 رقمًا، أو كودًا داخليًا من حروف إنجليزية وأرقام.",
   "CATALOG.BARCODE_INVALID_CHECKSUM": "الباركود غير صحيح. راجع الأرقام أو امسحه مرة أخرى.",
   "CATALOG.PRICE_CHANGE_CONFIRMATION_REQUIRED": "تغيير السعر كبير. أكّده للمتابعة.",

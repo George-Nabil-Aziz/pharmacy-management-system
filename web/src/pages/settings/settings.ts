@@ -19,7 +19,7 @@ export const AREAS: Record<string, string[]> = {
   formats: ['DefaultLanguage', 'DigitStyle', 'DateFormat', 'TimeFormat', 'MedicineNameDisplay', 'Currency', 'ReportWeekStartDay'],
   sales: [
     'PricesIncludeTax', 'RoleDiscountLimits', 'ManagerOverrideTtlSeconds', 'ReturnWindowDays', 'ReturnApprovalThresholdAmount', 'AllowDirectRestockOnReturn',
-    'CashVarianceTolerance', 'AllowBranchPriceOverride', 'PriceChangeConfirmThresholdPercent',
+    'CashVarianceTolerance', 'AllowBranchPriceOverride', 'PriceChangeConfirmThresholdPercent', 'InternalBarcodePrefix',
   ],
   expenses: ['ExpenseBackdateDays'],
   security: ['RequireMfaForOwnerAndManager'],

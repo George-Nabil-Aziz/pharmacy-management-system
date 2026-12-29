@@ -88,9 +88,11 @@
     "TransfersInEnabled": "السماح بالاستلام من فروع أخرى",
     "AllowBranchPriceOverride": "السماح بسعر خاص للفرع",
     "PriceChangeConfirmThresholdPercent": "تأكيد تغيير السعر إذا زاد على (%)",
-    "ExpenseBackdateDays": "أقصى تأخير لتاريخ المصروف (أيام)"
+    "ExpenseBackdateDays": "أقصى تأخير لتاريخ المصروف (أيام)",
+    "InternalBarcodePrefix": "أول رقمين من الباركود الذي تُنشئه الصيدلية"
   },
   "help": {
+    "InternalBarcodePrefix": "من 20 إلى 29. تسري القيمة الجديدة على الباركودات الجديدة فقط.",
     "DefaultLanguage": "تظهر لمن لم يختر لغة بنفسه.",
     "AllowDirectRestockOnReturn": "عند اختيار «لا» يُفحص كل مرتجع قبل إعادته للبيع.",
     "DoNotSellWindowDays": "لا يمكن أن تزيد على مدة «قريب الانتهاء».",

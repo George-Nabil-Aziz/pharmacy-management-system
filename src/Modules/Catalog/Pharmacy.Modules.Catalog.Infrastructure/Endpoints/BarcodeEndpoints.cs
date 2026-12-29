@@ -7,7 +7,7 @@ using Pharmacy.Modules.Catalog.Infrastructure.Medicines;
 
 namespace Pharmacy.Modules.Catalog.Infrastructure.Endpoints;
 
-/// <summary>Barcodes of a medicine and barcode lookup (US-03-06).</summary>
+/// <summary>Barcodes of a medicine and barcode lookup (US-03-06, US-03-17).</summary>
 public static class BarcodeEndpoints
 {
     public static IEndpointRouteBuilder MapBarcodeEndpoints(this IEndpointRouteBuilder app)
@@ -19,6 +19,9 @@ public static class BarcodeEndpoints
 
         app.MapPost(path, async (Guid id, BarcodeInput input, HttpContext http, BarcodeService service, CancellationToken ct)
             => http.ReplyCreated(await service.AddAsync(http.Actor(), id, input, ct), _ => $"{MedicineEndpoints.Path}/{id}")).RequirePermission("catalog.medicines.update");
+
+        app.MapPost(path + "/generate", async (Guid id, HttpContext http, BarcodeService service, CancellationToken ct)
+            => http.ReplyCreated(await service.GenerateAsync(http.Actor(), id, ct), _ => $"{MedicineEndpoints.Path}/{id}")).RequirePermission("catalog.medicines.update");
 
         app.MapPut(path + "/{barcodeId:guid}/primary", async (Guid id, Guid barcodeId, HttpContext http, BarcodeService service, CancellationToken ct)
             => http.Reply(await service.SetPrimaryAsync(http.Actor(), id, barcodeId, ct), m => m.Etag)).RequirePermission("catalog.medicines.update");

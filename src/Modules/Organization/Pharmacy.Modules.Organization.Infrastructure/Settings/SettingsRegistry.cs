@@ -71,6 +71,7 @@ public static class SettingsRegistry
         // SPEC-03: catalog prices
         new SettingDefinition("AllowBranchPriceOverride", SettingScope.Organization, SettingType.Boolean, J(true)),
         new SettingDefinition("PriceChangeConfirmThresholdPercent", SettingScope.Organization, SettingType.WholeNumber, J(20), Min: 1, Max: 1000),
+        new SettingDefinition("InternalBarcodePrefix", SettingScope.Organization, SettingType.WholeNumber, J(20), Min: 20, Max: 29),
 
         // SPEC-02 / SPEC-04: branch operation
         new SettingDefinition(NearExpiry, SettingScope.OrgWithBranchOverride, SettingType.WholeNumber, J(90), Min: 1, Max: 730),

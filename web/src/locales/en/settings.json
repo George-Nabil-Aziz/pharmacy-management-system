@@ -88,9 +88,11 @@
     "TransfersInEnabled": "Allow receiving from other branches",
     "AllowBranchPriceOverride": "Allow a separate price for the branch",
     "PriceChangeConfirmThresholdPercent": "Ask for confirmation when a price changes by more than (%)",
-    "ExpenseBackdateDays": "Expenses may be dated back by (days)"
+    "ExpenseBackdateDays": "Expenses may be dated back by (days)",
+    "InternalBarcodePrefix": "First two digits of barcodes made here"
   },
   "help": {
+    "InternalBarcodePrefix": "From 20 to 29. A new value is used for new barcodes only.",
     "DefaultLanguage": "Shown to users who have not chosen a language.",
     "AllowDirectRestockOnReturn": "With \"No\", every returned item is inspected before it is sold again.",
     "DoNotSellWindowDays": "It cannot be longer than the near-expiry period.",

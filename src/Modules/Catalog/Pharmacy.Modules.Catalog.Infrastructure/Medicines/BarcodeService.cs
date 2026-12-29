@@ -2,7 +2,9 @@ using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Catalog.Domain;
+using Pharmacy.Modules.Organization.Contracts;
 
 namespace Pharmacy.Modules.Catalog.Infrastructure.Medicines;
 
@@ -11,7 +13,7 @@ public sealed record BarcodeInput(string? Code, string? Format);
 public sealed record MedicineBarcode(Guid Id, string Code, string NormalizedCode, string Format, string Source, bool IsPrimary);
 
 /// <summary>Barcodes of a medicine and lookup by barcode (US-03-06). Changes lock the medicine, so its primary barcode stays single.</summary>
-public sealed class BarcodeService(Db db)
+public sealed class BarcodeService(Db db, ISettingsReader settings)
 {
     /// <summary>The medicine with this barcode, also when it is inactive (its status tells).</summary>
     public async Task<Result<MedicineDetail>> FindMedicineAsync(Actor actor, string code, CancellationToken ct)
@@ -26,12 +28,22 @@ public sealed class BarcodeService(Db db)
     {
         var errors = new FieldErrors();
         errors.Barcode(input);
-        if (errors.ToError() is { } invalid)
-        {
-            return Result<MedicineBarcode>.Failure(invalid);
-        }
+        return errors.ToError() is { } invalid
+            ? Result<MedicineBarcode>.Failure(invalid)
+            : await AddAsync(actor, medicineId, (s, isPrimary) => InsertAsync(s, actor, medicineId, input, isPrimary), ct);
+    }
 
-        return await db.WriteAsync(async s =>
+    /// <summary>Gives the medicine the next free barcode of the pharmacy itself (US-03-17).</summary>
+    public async Task<Result<MedicineBarcode>> GenerateAsync(Actor actor, Guid medicineId, CancellationToken ct)
+    {
+        var prefix = await settings.GetAsync(PharmacySettings.InternalBarcodePrefix, actor.OrganizationId, null, ct);
+        return prefix is < Barcode.MinPrefix or > Barcode.MaxPrefix
+            ? Result<MedicineBarcode>.Failure(Errors.Validation((PharmacySettings.InternalBarcodePrefix.Key, "COMMON.OUT_OF_RANGE")))
+            : await AddAsync(actor, medicineId, (s, isPrimary) => InsertGeneratedAsync(s, actor, medicineId, prefix, isPrimary), ct);
+    }
+
+    private Task<Result<MedicineBarcode>> AddAsync(Actor actor, Guid medicineId, Func<DbSession, bool, Task<Result<MedicineBarcode>>> insert, CancellationToken ct)
+        => db.WriteAsync(async s =>
         {
             if (await MedicineReader.FindAsync(s, actor, medicineId, forUpdate: true) is not { } medicine)
             {
@@ -43,7 +55,7 @@ public sealed class BarcodeService(Db db)
                 return Result<MedicineBarcode>.Failure(CatalogErrors.BarcodeLimitExceeded);
             }
 
-            var added = await InsertAsync(s, actor, medicineId, input, isPrimary: medicine.Barcodes.Count == 0);
+            var added = await insert(s, medicine.Barcodes.Count == 0);
             if (added.IsSuccess)
             {
                 await s.AuditAsync(actor, "CATALOG.BARCODE_ADDED", "Medicine", medicineId, after: added.Value);
@@ -51,6 +63,27 @@ public sealed class BarcodeService(Db db)
 
             return added;
         }, ct);
+
+    private static async Task<Result<MedicineBarcode>> InsertGeneratedAsync(DbSession s, Actor actor, Guid medicineId, int prefix, bool isPrimary)
+    {
+        while (true)
+        {
+            var number = await s.ScalarAsync<long?>("""
+                INSERT INTO catalog.internal_barcode_counters AS c (organization_id, last_value) VALUES (@o, 1)
+                ON CONFLICT (organization_id) DO UPDATE SET last_value = c.last_value + 1 WHERE c.last_value < @max RETURNING last_value
+                """, ("o", actor.OrganizationId), ("max", Barcode.MaxNumber));
+            if (number is null)
+            {
+                return Result<MedicineBarcode>.Failure(CatalogErrors.BarcodeSequenceExhausted);
+            }
+
+            // Somebody may have typed or imported this code before; then the next number is tried.
+            var added = await InsertAsync(s, actor, medicineId, new BarcodeInput(Barcode.Generated(prefix, number.Value), Barcode.Internal), isPrimary, "Generated");
+            if (added.IsSuccess || added.Error!.Code != CatalogErrors.BarcodeDuplicate.Code)
+            {
+                return added;
+            }
+        }
     }
 
     /// <summary>When the primary barcode is removed, the oldest remaining one takes its place.</summary>
@@ -73,10 +106,10 @@ public sealed class BarcodeService(Db db)
             ("o", organizationId), ("c", Barcode.Normalize(Barcode.Clean(code))));
 
     /// <summary>Adds a validated barcode. A code in use gives 409 with the medicine that has it, also when both are added at the same moment.</summary>
-    internal static async Task<Result<MedicineBarcode>> InsertAsync(DbSession s, Actor actor, Guid medicineId, BarcodeInput input, bool isPrimary)
+    internal static async Task<Result<MedicineBarcode>> InsertAsync(DbSession s, Actor actor, Guid medicineId, BarcodeInput input, bool isPrimary, string source = "Manual")
     {
         var code = Barcode.Clean(input.Code);
-        var barcode = new MedicineBarcode(Guid.CreateVersion7(), code, Barcode.Normalize(code), input.Format!, "Manual", isPrimary);
+        var barcode = new MedicineBarcode(Guid.CreateVersion7(), code, Barcode.Normalize(code), input.Format!, source, isPrimary);
 
         // DO NOTHING waits for a concurrent insert of the same code and keeps this transaction usable for the lookup below.
         var inserted = await s.ExecuteAsync("""

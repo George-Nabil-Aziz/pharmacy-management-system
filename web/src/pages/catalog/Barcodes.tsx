@@ -15,11 +15,12 @@ import { BarcodeConflict } from './BarcodeConflict';
 import type { Barcode } from './catalog';
 import type { MedicineEditing } from './MedicinePage';
 
-/** Barcodes of a medicine; the primary one is printed and shown in lists (US-03-06). */
+/** Barcodes of a medicine; the primary one is printed and shown in lists (US-03-06, US-03-17). */
 export function Barcodes({ medicine: { data }, onReload, canUpdate }: MedicineEditing & { canUpdate: boolean }) {
   const { t } = useTranslation('catalog');
   const path = `/catalog/medicines/${data.id}/barcodes`;
   const [adding, setAdding] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [changing, setChanging] = useState<{ barcode: Barcode; action: 'makePrimary' | 'removeBarcode' } | null>(null);
   const actions = {
     header: t('common:actions'),
@@ -41,9 +42,14 @@ export function Barcodes({ medicine: { data }, onReload, canUpdate }: MedicineEd
       title={t('barcodes')}
       actions={
         canUpdate && (
-          <Button variant="secondary" onClick={() => setAdding(true)}>
-            {t('addBarcode')}
-          </Button>
+          <>
+            <Button variant="secondary" onClick={() => setGenerating(true)}>
+              {t('generateBarcode')}
+            </Button>
+            <Button variant="secondary" onClick={() => setAdding(true)}>
+              {t('addBarcode')}
+            </Button>
+          </>
         )
       }
     >
@@ -59,6 +65,19 @@ export function Barcodes({ medicine: { data }, onReload, canUpdate }: MedicineEd
         ]}
       />
       {adding && <BarcodeDialog path={path} onClose={() => setAdding(false)} onAdded={onReload} />}
+      {generating && (
+        <ConfirmDialog
+          title={t('generateBarcode')}
+          confirmLabel={t('generateBarcode')}
+          onClose={() => setGenerating(false)}
+          onConfirm={async () => {
+            await apiFetch(`${path}/generate`, { method: 'POST' });
+            await onReload();
+          }}
+        >
+          <p>{t('generateBarcodeHelp')}</p>
+        </ConfirmDialog>
+      )}
       {changing && (
         <ConfirmDialog
           title={t(changing.action)}
