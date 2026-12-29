@@ -57,7 +57,7 @@ internal static class PermissionDescriptions
         ["inventory.reorder-settings.manage"] = ("Set the minimum and maximum quantity of medicines", "تحديد الحد الأدنى والأقصى لكميات الأدوية"),
         ["procurement.suppliers.read"] = ("See suppliers and their contacts", "عرض الموردين وجهات الاتصال"),
         ["procurement.suppliers.manage"] = ("Add, change and deactivate suppliers and their contacts", "إضافة الموردين وجهات اتصالهم وتعديلهم وإيقافهم"),
-        ["procurement.purchase-orders.read"] = ("See purchase orders and their state", "عرض أوامر الشراء وحالتها"),
+        ["procurement.purchase-orders.read"] = ("See purchase orders, what to order, and the performance of suppliers; their prices also need the permission for costs", "عرض أوامر الشراء والمطلوب شراؤه وأداء الموردين؛ وأسعارهم تحتاج أيضًا إلى صلاحية التكلفة"),
         ["procurement.purchase-orders.create"] = ("Prepare purchase orders and submit them for approval", "إعداد أوامر الشراء وإرسالها للاعتماد"),
         ["procurement.purchase-orders.approve"] = ("Approve, refuse or close purchase orders", "اعتماد أوامر الشراء أو رفضها أو إغلاقها"),
         ["procurement.purchase-orders.cancel"] = ("Cancel a purchase order that is no longer needed", "إلغاء أمر شراء لم يعد مطلوبًا"),
