@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { apiFetch } from '../../api/client';
-import { useCan } from '../../auth/session';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format';
 import { localName } from '../../lib/localName';
 import { useEntityPath } from '../../lib/useEntityPath';
@@ -17,7 +16,7 @@ import { QueryView } from '../../ui/QueryView';
 import { ReasonDialog } from '../../ui/ReasonDialog';
 import { Facts, Section } from '../../ui/Section';
 import { cashKey } from '../cash/cash';
-import { REASON, expensesKey, expensesPath, type Expense } from './expenses';
+import { REASON, expensesKey, expensesPath, type Expense, useMayTakeCash } from './expenses';
 import { ExpenseFiles } from './ExpenseFiles';
 import { ExpenseStatus } from './ExpenseStatus';
 
@@ -33,7 +32,7 @@ function ExpenseView({ branchId, expense: e }: { branchId: string; expense: Expe
   const format = useFormatSettings();
   const queries = useQueryClient();
   const entityPath = useEntityPath();
-  const mayTakeCash = useCan('finance.cash.manage');
+  const mayTakeCash = useMayTakeCash();
   const keyFor = useIdempotencyKey();
   const [message, setMessage] = useState(useHistoryMessage());
   const [reversing, setReversing] = useState(false);

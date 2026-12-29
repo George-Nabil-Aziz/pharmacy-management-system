@@ -20,7 +20,7 @@
   "open": "افتح ملفاتي",
   "kinds": {
     "report": "تقرير",
-    "auditLog": "سجل المراجعة",
+    "auditLog": "سجل التدقيق",
     "medicines": "الأدوية",
     "patientData": "بيانات مريض"
   }

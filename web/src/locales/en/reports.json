@@ -133,7 +133,7 @@
   },
   "inBackground": "Make the file in the background",
   "expensesReport": {
-    "title": "Expenses",
+    "title": "Expenses report",
     "help": "Expenses on their own day. A reversed expense has a second line with a minus on the day of the reversal."
   },
   "figures": {

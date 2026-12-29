@@ -50,6 +50,15 @@ describe('expenses', () => {
     expect(sent.headers.get('Idempotency-Key')).toBeTruthy();
   });
 
+  // US-09-15-AC1
+  it('are never paid from a drawer by somebody who cannot have one, such as an accountant', async () => {
+    serve();
+    const { permissions } = manager;
+    openAs(`${PAGE}/new`, { permissions: permissions.filter((p) => p !== 'sales.cash-sessions.open-close') });
+    await fill();
+    expect(screen.queryByRole('option', { name: 'My cash drawer' })).not.toBeInTheDocument();
+  });
+
   // US-09-15-AC2
   it('say what is missing: a field, an open session, or cash', async () => {
     serve();
@@ -152,7 +161,7 @@ it('the report shows a reversal as a line of its own and the sum of each categor
   const items = [{ entry, category: electricity, count: 1, amount: 150 }, { entry: { ...entry, kind: 'Reversal', businessDate: '2026-11-10' }, category: electricity, count: 0, amount: -150 }];
   api.on('GET /branches/b1/reports/expenses', () => ({ body: { items, totals: { count: 1, amount: 4000, categories: [{ category: rent, count: 1, amount: 4000 }, { category: electricity, count: 1, amount: 0 }] }, page: 1, pageSize: 25, totalCount: 2, meta: { report: 'expenses', from: '2026-11-01', to: '2026-11-10', businessDate: '2026-11-10', currency: 'EGP', dataAsOf: '2026-11-10T08:00:00Z' } } }));
   openAs('/b/b1/reports/expenses', manager);
-  const rows = within(await screen.findByRole('table', { name: 'Expenses' })).getAllByRole('row');
+  const rows = within(await screen.findByRole('table', { name: 'Expenses report' })).getAllByRole('row');
   expect(rows[2]).toHaveTextContent('Reversed');
   expect(rows[2]).toHaveTextContent('-150.00');
   expect(rows[3]).toHaveTextContent('4,000.00');
