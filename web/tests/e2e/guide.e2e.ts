@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { drawerOf, ok, send } from './counter.ts';
-import { busyDay, change, day, person, shop } from './guideShop.ts';
+import { backups, busyDay, change, day, person, shop } from './guideShop.ts';
 import { branchId, expect, gtin, scan, test, type Journey, type User } from './pharmacy.ts';
 
 // Not a test of the application: makes the pictures of docs/user-guide from invented data (guideShop.ts).
@@ -398,6 +398,21 @@ test('owner', async ({ journey, page }) => {
 });
 
 // Last, so that its documents are not in the other pictures.
+test('notifications', async ({ journey, page }) => {
+  const manager = await person(journey, 'manager');
+  await enter(journey, manager);
+  await journey.menu('notificationRules').click();
+  await shot(page, 'notification-rules', { height: 800 });
+
+  await backups();
+  const owner = await person(journey, 'owner');
+  const at = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+  await ok(owner.token, 'POST', '!/platform/restore-drills', { performedAt: at(70), backupUsedAt: at(72), targetEnvironment: 'كمبيوتر المكتب', measuredRtoMinutes: 45, result: 'Passed', notes: null });
+  await enter(journey, owner);
+  await journey.menu('operations').click();
+  await shot(page, 'operations');
+});
+
 test('purchasing', async ({ journey, page }) => {
   const s = await shop();
   const [keeper, manager, accountant] = [await person(journey, 'storekeeper'), await person(journey, 'manager'), await person(journey, 'accountant')];

@@ -152,3 +152,17 @@ async function twoWeeksBefore(): Promise<void> {
     await client.end();
   }
 }
+
+/** What scripts/server/backup.ps1 writes after each backup: one every ten minutes, the last one just now. */
+export async function backups(): Promise<void> {
+  const client = new pg.Client(postgres(DATABASE));
+  await client.connect();
+  try {
+    await client.query(
+      `INSERT INTO platform.backup_runs (started_at, finished_at, status, label, size_bytes, every_minutes)
+       SELECT at, at + interval '20 seconds', 'Succeeded', to_char(at, 'YYYYMMDD-HH24MISS'), 48300000 - n * 21000, 10 FROM generate_series(0, 4) AS n, LATERAL (SELECT now() - interval '3 minutes' - n * interval '10 minutes') AS t (at)`,
+    );
+  } finally {
+    await client.end();
+  }
+}
