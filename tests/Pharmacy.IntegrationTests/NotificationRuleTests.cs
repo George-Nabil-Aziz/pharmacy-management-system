@@ -30,13 +30,13 @@ public sealed class NotificationRuleTests(TestPharmacy pharmacy) : IClassFixture
     private static string[] Texts(JsonElement rule, string property) => [.. rule.GetProperty(property).EnumerateArray().Select(e => e.GetString()!)];
 
     /// <summary>Publishes one event and says who of these users received it.</summary>
-    private async Task<bool[]> ToldAsync(string type, Guid? branch, TestUser[] users, Guid? recipient = null, string? permission = null)
+    private async Task<bool[]> ToldAsync(string type, Guid? branch, TestUser[] users, Guid? recipient = null, string? permission = null, Guid? except = null)
     {
         var entity = Guid.NewGuid();
         await pharmacy.Factory.Services.GetRequiredService<Db>().TransactAsync(async s =>
         {
             await pharmacy.Factory.Services.GetRequiredService<IDomainEventPublisher>().PublishAsync(new NotificationRequested(s.Transaction!, pharmacy.OrganizationId, branch, type,
-                new Dictionary<string, object?>(), "Test", entity, RecipientUserId: recipient, Permission: permission));
+                new Dictionary<string, object?>(), "Test", entity, RecipientUserId: recipient, Permission: permission, ExceptUserIds: except is { } one ? [one] : null));
             return Result.Success();
         });
         var told = new bool[users.Length];
@@ -106,9 +106,22 @@ public sealed class NotificationRuleTests(TestPharmacy pharmacy) : IClassFixture
         (await ToldAsync("CASH_VARIANCE_ABOVE_THRESHOLD", pharmacy.BranchId, [manager])).Should().Equal(false);
     }
 
+    [Fact] // US-10-11-AC1, FR-10-019: nobody wanted silence
+    public async Task A_rule_whose_recipients_are_all_gone_falls_back_to_the_default()
+    {
+        var (manager, named) = (await pharmacy.UserAsync(SystemRoles.Manager), await pharmacy.UserAsync(SystemRoles.Accountant));
+        (await pharmacy.Owner.PutAsync($"{Url}/PO_RECEIVED", Rule(true, [], named.Id))).Status.Should().Be(200);
+        (await ToldAsync("PO_RECEIVED", pharmacy.BranchId, [manager, named])).Should().Equal(false, true);
+        (await ToldAsync("PO_RECEIVED", pharmacy.BranchId, [manager, named], except: named.Id)).Should().Equal([false, false], "it is an exclusion of the event, and the rule still has a recipient");
+
+        await pharmacy.ExecuteAsync("UPDATE identity.users SET status = 'Deactivated' WHERE id = @u", ("u", named.Id));
+        (await ToldAsync("PO_RECEIVED", pharmacy.BranchId, [manager, named])).Should().Equal(true, false);
+    }
+
     [Fact] // US-10-11-AC1, US-01-09: a type about several kinds of documents, and custom roles
     public async Task Custom_roles_can_be_chosen_and_are_chosen_by_default_when_they_have_the_permission()
     {
+        await pharmacy.UserAsync(SystemRoles.Manager); // the rule below has a recipient, so the default does not come back
         var approver = await pharmacy.CustomUserAsync("notifications.read", "inventory.write-offs.approve");
         var role = (await pharmacy.ScalarAsync<Guid>("SELECT role_id FROM identity.user_roles WHERE user_id = @u", ("u", approver.Id))).ToString();
         Task<bool[]> Told(string permission) => ToldAsync("ADJUSTMENT_PENDING_APPROVAL", pharmacy.BranchId, [approver], permission: permission);

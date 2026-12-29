@@ -124,7 +124,7 @@ public sealed class JobSchedulerTests(PostgreSqlFixture db) : IClassFixture<Post
             throw new NpgsqlException("the database is down");
         }
 
-        public Task RecordAsync(string jobName, DateTimeOffset startedAt, DateTimeOffset finishedAt, bool succeeded, string? error, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task RecordAsync(string jobName, DateTimeOffset startedAt, DateTimeOffset finishedAt, bool succeeded, string? error, DateTimeOffset? retryRequestedAt, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     [Fact] // an unhandled exception in a hosted service would stop the whole API

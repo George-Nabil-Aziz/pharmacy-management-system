@@ -2,7 +2,8 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, openAs, stubApi } from '../../test/app';
 import { live } from '../../test/live';
-import type { Notification } from './notifications';
+import { useLive } from '../../stores/live';
+import { NOTIFICATIONS, type Notification } from './notifications';
 
 stubApi();
 beforeEach(() => {
@@ -91,6 +92,27 @@ describe('open line (US-10-12-AC1)', () => {
     expect(live.lines).toHaveLength(2);
     await wait(700);
     expect(live.lines).toHaveLength(3);
+  });
+
+  it('ignores what still comes over the line of somebody who has left', async () => {
+    serve([]);
+    const first = openAs('/', reader);
+    await connected();
+    first.unmount();
+    openAs('/', reader);
+    await waitFor(() => expect(live.lines).toHaveLength(2));
+    await act(async () => live.lines[1].accept());
+    expect(useLive.getState().connected).toBe(true);
+
+    act(() => {
+      live.lines[0].send('unreadCountChanged', { total: 7, byBranch: {} });
+      live.lines[0].send('notificationCreated', lowStock('n9'));
+      live.lines[0].closed();
+    });
+    expect(useLive.getState().connected).toBe(true);
+    expect(first.queries.getQueryData<{ total: number }>([...NOTIFICATIONS, 'unread'])?.total).toBe(0);
+    await wait(31_000);
+    expect(live.lines).toHaveLength(2);
   });
 
   it('hangs up when the user signs out, and is not opened without the permission (US-10-12-AC3)', async () => {

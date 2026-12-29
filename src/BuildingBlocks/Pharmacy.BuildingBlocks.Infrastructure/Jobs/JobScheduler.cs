@@ -2,8 +2,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 
-/// <param name="RetryRequested">Somebody wants it to run now, whatever its interval says.</param>
-public sealed record JobRunState(DateTimeOffset LastStartedAt, bool RetryRequested);
+/// <param name="RetryRequestedAt">Somebody wants it to run now, whatever its interval says.</param>
+public sealed record JobRunState(DateTimeOffset LastStartedAt, DateTimeOffset? RetryRequestedAt);
 
 /// <summary>Remembers when each job last started and how it ended.</summary>
 public interface IJobRunStore
@@ -11,7 +11,8 @@ public interface IJobRunStore
     /// <summary>Null for a job that has never run.</summary>
     Task<JobRunState?> FindAsync(string jobName, CancellationToken cancellationToken);
 
-    Task RecordAsync(string jobName, DateTimeOffset startedAt, DateTimeOffset finishedAt, bool succeeded, string? error, CancellationToken cancellationToken);
+    /// <param name="retryRequestedAt">The request that this run answers. One that came in while it was running stays.</param>
+    Task RecordAsync(string jobName, DateTimeOffset startedAt, DateTimeOffset finishedAt, bool succeeded, string? error, DateTimeOffset? retryRequestedAt, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -27,7 +28,7 @@ public sealed partial class JobScheduler(IEnumerable<IBackgroundJob> jobs, IJobR
             var now = clock.GetUtcNow();
             var state = await store.FindAsync(job.Name, cancellationToken);
             // A start in the future comes from a clock that was wrong then. Waiting for that moment would stop the job until then.
-            if (state is { RetryRequested: false } && state.LastStartedAt <= now && now - state.LastStartedAt < job.Interval)
+            if (state is { RetryRequestedAt: null } && state.LastStartedAt <= now && now - state.LastStartedAt < job.Interval)
             {
                 continue;
             }
@@ -45,7 +46,7 @@ public sealed partial class JobScheduler(IEnumerable<IBackgroundJob> jobs, IJobR
                 LogJobFailed(logger, ex, job.Name);
             }
 
-            await store.RecordAsync(job.Name, now, clock.GetUtcNow(), error is null, error, cancellationToken);
+            await store.RecordAsync(job.Name, now, clock.GetUtcNow(), error is null, error, state?.RetryRequestedAt, cancellationToken);
         }
     }
 

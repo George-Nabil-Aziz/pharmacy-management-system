@@ -1,17 +1,25 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
 using FluentAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web.Logging;
 using Pharmacy.Modules.Identity.Domain;
+using Pharmacy.Modules.Identity.Infrastructure;
 using Pharmacy.Modules.Platform.Infrastructure.Live;
+using Serilog.Core;
+using Serilog.Events;
+using Serilog.Formatting.Compact;
 
 namespace Pharmacy.IntegrationTests;
 
@@ -33,9 +41,11 @@ internal sealed class OpenPage : IAsyncDisposable
     public Task Closed => _reading;
 
     /// <summary>A page that the server has accepted. The token is in the address, because a browser cannot send headers here.</summary>
-    public static async Task<OpenPage> ConnectAsync(TestPharmacy pharmacy, string token)
+    public static Task<OpenPage> ConnectAsync(TestPharmacy pharmacy, string token) => ConnectAsync(pharmacy.Factory, token);
+
+    public static async Task<OpenPage> ConnectAsync(WebApplicationFactory<Program> factory, string token)
     {
-        var client = pharmacy.Factory.Server.CreateWebSocketClient();
+        var client = factory.Server.CreateWebSocketClient();
         var socket = await client.ConnectAsync(new Uri($"ws://localhost{NotificationHub.Path}?access_token={token}"), CancellationToken.None);
         var page = new OpenPage(socket);
         await socket.SendAsync(Encoding.UTF8.GetBytes($$"""{"protocol":"json","version":1}{{End}}"""), WebSocketMessageType.Text, true, CancellationToken.None);
@@ -337,6 +347,91 @@ public sealed class LiveNotificationTests(TestPharmacy pharmacy) : IClassFixture
         {
             foreach (var page in pages) await page.DisposeAsync();
         }
+    }
+
+    /// <summary>The line of one user never takes a message, as when the page behind it has stopped reading.</summary>
+    private sealed class HubWithDeafUser(IHubContext<NotificationHub> real, Guid deaf) : IHubContext<NotificationHub>, IHubClients, IClientProxy
+    {
+        public IHubClients Clients => this;
+
+        public IGroupManager Groups => real.Groups;
+
+        public IClientProxy All => real.Clients.All;
+
+        public IClientProxy AllExcept(IReadOnlyList<string> excludedConnectionIds) => real.Clients.AllExcept(excludedConnectionIds);
+
+        public IClientProxy Client(string connectionId) => real.Clients.Client(connectionId);
+
+        
+
+        IClientProxy IHubClients<IClientProxy>.Clients(IReadOnlyList<string> connectionIds) => real.Clients.Clients(connectionIds);
+
+        public IClientProxy Group(string groupName) => groupName == NotificationHub.UserGroup(deaf) ? this : real.Clients.Group(groupName);
+
+        
+
+        IClientProxy IHubClients<IClientProxy>.Groups(IReadOnlyList<string> groupNames) => real.Clients.Groups(groupNames);
+
+        public IClientProxy GroupExcept(string groupName, IReadOnlyList<string> excludedConnectionIds) => real.Clients.GroupExcept(groupName, excludedConnectionIds);
+
+        public IClientProxy User(string userId) => real.Clients.User(userId);
+
+        public IClientProxy Users(IReadOnlyList<string> userIds) => real.Clients.Users(userIds);
+
+        public Task SendCoreAsync(string method, object?[] args, CancellationToken cancellationToken = default) => new TaskCompletionSource().Task;
+    }
+
+    [Fact] // US-10-12-AC1, NFR-10-001: one queue serves everybody
+    public async Task A_page_that_never_reads_is_disconnected_and_does_not_hold_up_the_others()
+    {
+        var (deaf, keeper) = (await pharmacy.UserAsync(SystemRoles.Inventory), await pharmacy.UserAsync(SystemRoles.Inventory));
+        await TellAsync();
+        var id = (await keeper.GetAsync(Url))["items"][0].GetProperty("id").GetGuid();
+        await using var stuck = await OpenPage.ConnectAsync(deaf);
+        await using var page = await OpenPage.ConnectAsync(keeper);
+        using var push = new NotificationPush(Services.GetRequiredService<LiveConnections>(), new HubWithDeafUser(Services.GetRequiredService<IHubContext<NotificationHub>>(), deaf.Id), Services, NullLogger<NotificationPush>.Instance);
+        await push.StartAsync(CancellationToken.None);
+
+        push.StatusChanged(pharmacy.OrganizationId, deaf.Id, null, "Read");
+        push.Created(pharmacy.OrganizationId, id);
+
+        (await page.NextAsync(Created)).GetProperty("id").GetGuid().Should().Be(id);
+        await stuck.Closed.WaitAsync(TimeSpan.FromSeconds(30));
+        page.Closed.IsCompleted.Should().BeFalse();
+        await push.StopAsync(CancellationToken.None);
+    }
+
+    private sealed class CapturingSink : ILogEventSink
+    {
+        public ConcurrentQueue<string> Events { get; } = new();
+
+        public void Emit(LogEvent logEvent)
+        {
+            using var text = new StringWriter();
+            new CompactJsonFormatter().Format(logEvent, text); // as the application writes it
+            Events.Enqueue(text + logEvent.RenderMessage(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
+
+    [Fact] // US-10-12, SPEC-10 §17, NFR-G-10: a real line, while the server writes everything it can
+    public async Task The_token_of_a_real_line_is_in_no_event_of_the_log()
+    {
+        var sink = new CapturingSink();
+        await using var factory = pharmacy.Factory.WithWebHostBuilder(b => b
+            .UseSetting("Serilog:MinimumLevel:Default", "Verbose").UseSetting("Serilog:MinimumLevel:Override:Microsoft.AspNetCore", "Verbose")
+            .ConfigureTestServices(s => s.AddSingleton<ILogEventSink>(sink)));
+        var session = await pharmacy.ScalarAsync<Guid>("SELECT id FROM identity.sessions WHERE user_id = @u AND revoked_at IS NULL LIMIT 1", ("u", pharmacy.OwnerId));
+        var token = factory.Services.GetRequiredService<TokenService>().CreateAccessToken(pharmacy.OwnerId, pharmacy.OrganizationId, session);
+
+        await using (var page = await OpenPage.ConnectAsync(factory, token))
+        {
+            await page.NextAsync("ready");
+        }
+
+        await Wait.UntilAsync(() => factory.Services.GetRequiredService<LiveConnections>().IsEmpty);
+        sink.Events.Should().Contain(e => e.Contains(NotificationHub.Path, StringComparison.Ordinal), "the line was written about");
+        var signature = token.Split('.')[2];
+        sink.Events.Where(e => e.Contains(signature, StringComparison.Ordinal)).Should().BeEmpty();
     }
 
     [Theory] // SPEC-10 §17, NFR-G-10: whatever writes the address of the line into a log

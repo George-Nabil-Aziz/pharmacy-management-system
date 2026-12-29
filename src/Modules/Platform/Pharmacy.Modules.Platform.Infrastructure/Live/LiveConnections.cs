@@ -34,5 +34,13 @@ public sealed class LiveConnections
         }
     }
 
+    internal void Disconnect(Guid userId)
+    {
+        foreach (var connection in _connections.Values.Where(c => c.UserId == userId))
+        {
+            connection.Context.Abort();
+        }
+    }
+
     internal void Remove(string connectionId) => _connections.TryRemove(connectionId, out _);
 }

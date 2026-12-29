@@ -15,6 +15,8 @@ namespace Pharmacy.Modules.Platform.Infrastructure.Live;
 /// <param name="services">Asked for the database only when there is something to send: the application starts and answers without one.</param>
 public sealed partial class NotificationPush(LiveConnections connections, IHubContext<NotificationHub> hub, IServiceProvider services, ILogger<NotificationPush> logger) : BackgroundService
 {
+    private static readonly TimeSpan LongestSend = TimeSpan.FromSeconds(5);
+
     private readonly Channel<Func<CancellationToken, Task>> _queue = Channel.CreateBounded<Func<CancellationToken, Task>>(new BoundedChannelOptions(10_000) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
 
     private NotificationReader Reader => services.GetRequiredService<NotificationReader>();
@@ -25,8 +27,15 @@ public sealed partial class NotificationPush(LiveConnections connections, IHubCo
         {
             foreach (var (userId, item) in (await Reader.OfNotificationAsync(organizationId, notificationId, ct)).Where(r => connections.CountOf(r.UserId) > 0))
             {
-                await SendAsync(userId, "notificationCreated", item, ct);
-                await SendAsync(userId, "unreadCountChanged", await Reader.CountUnreadAsync(organizationId, userId, ct), ct);
+                try
+                {
+                    await SendAsync(userId, "notificationCreated", item, ct);
+                    await SendAsync(userId, "unreadCountChanged", await Reader.CountUnreadAsync(organizationId, userId, ct), ct);
+                }
+                catch (TimeoutException ex)
+                {
+                    LogFailed(logger, ex); // and on with the next recipient
+                }
             }
         });
 
@@ -66,7 +75,19 @@ public sealed partial class NotificationPush(LiveConnections connections, IHubCo
         }
     }
 
-    private Task SendAsync(Guid userId, string message, object payload, CancellationToken ct) => hub.Clients.Group(NotificationHub.UserGroup(userId)).SendAsync(message, payload, ct);
+    /// <summary>All messages go through one queue, so a page that never reads must not hold up the others: its user is disconnected, and whoever is still there connects again.</summary>
+    private async Task SendAsync(Guid userId, string message, object payload, CancellationToken ct)
+    {
+        try
+        {
+            await hub.Clients.Group(NotificationHub.UserGroup(userId)).SendAsync(message, payload, ct).WaitAsync(LongestSend, ct);
+        }
+        catch (TimeoutException)
+        {
+            connections.Disconnect(userId);
+            throw;
+        }
+    }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A notification could not be sent to the open pages; they read it themselves")]
     private static partial void LogFailed(ILogger logger, Exception exception);

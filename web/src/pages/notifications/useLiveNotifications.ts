@@ -41,8 +41,8 @@ export function useLiveNotifications(): Notification | null {
     const connect = async () => {
       let since = 0;
       const again = () => {
+        if (stopped) return; // a late end of this line says nothing about the one that somebody else has opened since
         useLive.setState({ connected: false });
-        if (stopped) return;
         if (since > 0 && Date.now() - since > STABLE) attempt = 0;
         timer = setTimeout(() => void connect(), DELAYS[Math.min(attempt++, DELAYS.length - 1)]);
       };
@@ -50,18 +50,19 @@ export function useLiveNotifications(): Notification | null {
         const line = await createLiveConnection();
         if (stopped) return;
         close = () => void line.stop();
-        line.on('ready', () => {
-          if (stopped) return;
+        /** What still arrives after the user has signed out belongs to nobody. */
+        const on = <T,>(name: string, handler: (payload: T) => void) => line.on(name, (payload: T) => void (stopped || handler(payload)));
+        on('ready', () => {
           since = Date.now();
           useLive.setState({ connected: true });
           void catchUp().catch(() => undefined); // the lists show their own errors
         });
-        line.on('notificationCreated', (item: Notification) => {
+        on('notificationCreated', (item: Notification) => {
           arrived([item]);
           void queries.invalidateQueries({ queryKey: [...NOTIFICATIONS, 'list'] });
         });
-        line.on('notificationStatusChanged', () => void queries.invalidateQueries({ queryKey: [...NOTIFICATIONS, 'list'] }));
-        line.on('unreadCountChanged', (count: UnreadCount) => queries.setQueryData([...NOTIFICATIONS, 'unread'], count));
+        on('notificationStatusChanged', () => void queries.invalidateQueries({ queryKey: [...NOTIFICATIONS, 'list'] }));
+        on('unreadCountChanged', (count: UnreadCount) => queries.setQueryData([...NOTIFICATIONS, 'unread'], count));
         line.onclose(again);
         await line.start();
       } catch {

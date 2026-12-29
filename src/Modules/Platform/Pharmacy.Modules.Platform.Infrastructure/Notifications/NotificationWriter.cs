@@ -61,11 +61,17 @@ public sealed partial class NotificationWriter(IUserDirectory users, Notificatio
         }
 
         // Whatever a rule says, nobody gets what they may not open (BR-10-008).
-        var recipients = (await users.ListAsync(e.OrganizationId, e.Transaction, cancellationToken))
-            .Where(u => u.IsActive && u.Permissions.Contains(NotificationRules.ReadPermission) && u.Permissions.Contains(permission) && (e.BranchId is null || u.HasBranch(e.BranchId.Value))
-                && (route.IsPersonal ? u.Id == e.RecipientUserId : NotificationRules.IsRecipient(route, rule, u, permission))
-                && e.ExceptUserIds?.Contains(u.Id) != true)
-            .Select(u => u.Id).ToArray();
+        var allowed = (await users.ListAsync(e.OrganizationId, e.Transaction, cancellationToken))
+            .Where(u => u.IsActive && u.Permissions.Contains(NotificationRules.ReadPermission) && u.Permissions.Contains(permission) && (e.BranchId is null || u.HasBranch(e.BranchId.Value))).ToList();
+        var chosen = allowed.FindAll(u => route.IsPersonal ? u.Id == e.RecipientUserId : NotificationRules.IsRecipient(route, rule, u, permission));
+        if (chosen.Count == 0 && rule is not null && !route.IsPersonal)
+        {
+            // Everybody whom the rule names has left or may no longer see it. Nobody wanted silence, so the default counts again.
+            chosen = allowed.FindAll(u => NotificationRules.IsRecipient(route, null, u, permission));
+        }
+
+        // After the fallback: when the only recipient wrote the document, nobody else has to hear of it.
+        var recipients = chosen.Where(u => e.ExceptUserIds?.Contains(u.Id) != true).Select(u => u.Id).ToArray();
         if (recipients.Length == 0)
         {
             LogNoRecipients(logger, e.Type, id);

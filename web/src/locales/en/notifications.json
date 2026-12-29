@@ -123,7 +123,7 @@
     "off": "Off",
     "changed": "Changed",
     "personal": "Only the person whose document or request it is",
-    "nobody": "Nobody",
+    "nobody": "Nobody you chose is left, so the original recipients receive it.",
     "separator": ", ",
     "edit": "Change",
     "editOf": "Change: {{title}}",

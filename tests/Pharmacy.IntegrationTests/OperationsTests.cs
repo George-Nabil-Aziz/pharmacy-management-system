@@ -159,6 +159,12 @@ public sealed class OperationsTests(TestPharmacy pharmacy) : IClassFixture<TestP
         job.Runs.Should().Be(2);
         (await pharmacy.AuditCountAsync("SETTINGS.JOB_RETRY_REQUESTED", run)).Should().Be(1);
 
+        // Asked for while the clock was ahead: once, and not at every tick until that day.
+        await pharmacy.ExecuteAsync("UPDATE platform.job_runs SET retry_requested_at = now() + interval '3 years' WHERE name = @n", ("n", Broken));
+        await TickAsync(job);
+        await TickAsync(job);
+        job.Runs.Should().Be(3);
+
         // US-10-24-AC2, TS-10-115
         (await pharmacy.Owner.PostAsync($"{Url}/jobs/runs/{run}/retry")).Code.Should().Be("SETTINGS.JOB_NOT_FAILED");
         (await pharmacy.Owner.PostAsync($"{Url}/jobs/runs/{Guid.NewGuid()}/retry")).Status.Should().Be(404);
