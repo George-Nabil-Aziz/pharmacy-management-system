@@ -47,7 +47,7 @@ public sealed class PatientExportTests(TestPharmacy pharmacy) : IClassFixture<Te
         var requested = await RequestAsync(patient);
         requested.Status.Should().Be(202, requested.Text);
         await pharmacy.RunExportsAsync();
-        return JsonDocument.Parse((await pharmacy.Owner.DownloadAsync(requested.Id)).Content).RootElement;
+        return JsonElement.Parse((await pharmacy.Owner.DownloadAsync(requested.Id)).Content);
     }
 
     private Task<string> LogAsync(Guid patient) => pharmacy.ScalarAsync<string>(
@@ -91,7 +91,7 @@ public sealed class PatientExportTests(TestPharmacy pharmacy) : IClassFixture<Te
         var (content, name, type) = await owner.DownloadAsync(requested.Id);
         (name, type).Should().Be(($"{patient["patientCode"].GetString()}.json", "application/json; charset=utf-8"));
         var text = Encoding.UTF8.GetString(content);
-        var file = JsonDocument.Parse(text).RootElement;
+        var file = JsonElement.Parse(text);
         file.EnumerateObject().Select(p => p.Name).Should().Equal(
             "schemaVersion", "generatedAt", "demographics", "consents", "allergies", "conditions", "notes", "medicationHistory", "prescriptionLinks", "allergyAcknowledgements");
         var demographics = file.GetProperty("demographics");
