@@ -208,7 +208,7 @@ test('pharmacist', async ({ journey, page }) => {
   await shot(page, 'alternatives', { height: 485, from: section(journey, 'catalog:alternatives.title') });
 
   const branch = await branchId();
-  const patient = await ok<{ id: string }>(token, 'POST', '!/patients', { fullName: 'هدى سمير', mobilePhone: '01012345678', birthYear: 1964 });
+  const patient = await ok<{ id: string }>(token, 'POST', '!/patients', { fullName: 'هدى سمير', mobilePhone: '01012345678', birthYear: 1964, confirmNotDuplicate: true });
   const file = `!/patients/${patient.id}`;
   await ok(token, 'POST', `${file}/consents`, { purpose: 'MedicalDataStorage', status: 'Granted', method: 'Verbal' });
   await ok(token, 'POST', `${file}/allergies`, { substanceText: 'اللاتكس', severity: 'Moderate', reaction: 'طفح جلدي', source: 'PatientReported' });
