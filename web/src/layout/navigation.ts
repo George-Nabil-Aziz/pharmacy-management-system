@@ -33,6 +33,8 @@ export const NAVIGATION: NavigationItem[] = [
   { path: '/b/:branchId/procurement/supplier-payments', label: 'supplierPayments', permission: 'procurement.supplier-ledger.read', group: 'purchasing' },
   { path: '/b/:branchId/procurement/supplier-returns', label: 'supplierReturns', permission: 'procurement.supplier-returns.read', group: 'purchasing' },
   { path: '/suppliers', label: 'suppliers', permission: 'procurement.suppliers.read', group: 'purchasing' },
+  { path: '/b/:branchId/procurement/supplier-performance', label: 'supplierPerformance', permission: 'procurement.purchase-orders.read', group: 'purchasing' },
+  { path: '/b/:branchId/procurement/supplier-prices', label: 'supplierPrices', permission: 'procurement.purchase-orders.read', group: 'purchasing' },
   { path: '/b/:branchId/stock', label: 'stockLevels', permission: 'inventory.stock.read', group: 'stock' },
   { path: '/b/:branchId/stock/batches', label: 'batches', permission: 'inventory.batches.read', group: 'stock' },
   { path: '/b/:branchId/stock/low-stock', label: 'lowStock', permission: 'inventory.stock.read', group: 'stock' },

@@ -26,3 +26,42 @@ export interface CreatedOrder {
   lineCount: number;
   totalAmount: number;
 }
+
+/** Rates in percent; null when there is nothing to measure. */
+export interface SupplierPerformance {
+  supplier: ReceiptSupplier;
+  receiptCount: number;
+  datedOrders: number;
+  onTimeOrders: number;
+  onTimePercent: number | null;
+  orderedPacks: number;
+  receivedPacks: number;
+  fillRatePercent: number | null;
+  priceVariancePercent: number | null;
+  returnRatePercent: number | null;
+}
+
+export interface PerformanceList {
+  from: string;
+  to: string;
+  items: SupplierPerformance[];
+}
+
+/** Prices are null when every pack was free. */
+export interface SupplierPrice {
+  lastPackPrice: number | null;
+  lowestPackPrice: number | null;
+  highestPackPrice: number | null;
+  averagePackPrice: number | null;
+  unitCost: number;
+  bonusRatio: number | null;
+  paidPacks: number;
+  bonusPacks: number;
+  receiptCount: number;
+}
+
+export interface PriceList {
+  from: string;
+  to: string;
+  items: { supplier: ReceiptSupplier; price: SupplierPrice }[];
+}

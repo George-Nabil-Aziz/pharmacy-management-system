@@ -3,6 +3,7 @@
   "new": "Add a medicine",
   "import": "Import from a file",
   "shelfLabels": "Shelf labels",
+  "supplierPrices": "Supplier prices",
   "shelfLabel": "Print a label",
   "export": "Save the list as a file",
   "create": "Add the medicine",

@@ -18,6 +18,7 @@ import { ReasonDialog } from '../../ui/ReasonDialog';
 import { Facts, Section } from '../../ui/Section';
 import { Account } from './Account';
 import { Contacts } from './Contacts';
+import { Performance } from './Performance';
 import { REASON, SUPPLIERS, type Supplier } from './suppliers';
 
 /** One supplier with its contacts (US-05-01, US-05-02, US-05-03). */
@@ -33,6 +34,7 @@ function SupplierView({ supplier: s, onReload, onSaved }: { supplier: Supplier; 
   const queries = useQueryClient();
   const canManage = useCan('procurement.suppliers.manage');
   const seesCredit = useCan('procurement.supplier-ledger.read');
+  const seesOrders = useCan('procurement.purchase-orders.read');
   const [changing, setChanging] = useState(false);
   const [message, setMessage] = useState(useHistoryMessage());
   const active = s.status === 'Active';
@@ -97,6 +99,7 @@ function SupplierView({ supplier: s, onReload, onSaved }: { supplier: Supplier; 
         />
       </Section>
       {seesCredit && <Account supplier={s} />}
+      {seesOrders && <Performance supplierId={s.id} />}
       <Contacts supplier={s} canManage={canManage} onReload={onReload} />
       {changing && (
         <ReasonDialog

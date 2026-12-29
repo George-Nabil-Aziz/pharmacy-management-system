@@ -66,6 +66,10 @@ function stubData() {
     allocations: [{ id: 'a1', supplierInvoiceId: 'i1', invoiceNumber: 'CAI01-SINV-2026-000001', supplierInvoiceNumber: 'A-1', dueDate: '2026-12-01', amount: 100 }],
   };
   const aging = { supplier, openingBalance: 0, notDue: 5, days1To30: 0, days31To60: 0, days61To90: 0, over90: 0, unappliedCredits: 0, balance: 5, overdue: 0 };
+  const figures = { from: '2026-01-01', to: '2026-12-24', items: [{ supplier, receiptCount: 2, datedOrders: 2, onTimeOrders: 1, onTimePercent: 50, orderedPacks: 20, receivedPacks: 18, fillRatePercent: 90, priceVariancePercent: null, returnRatePercent: 5 }] };
+  api.on('GET /branches/b1/supplier-performance', () => ({ body: figures }));
+  api.on('GET /suppliers/s1/performance', () => ({ body: figures }));
+  api.on('GET /medicines/m1/supplier-prices', () => ({ body: { ...figures, items: [{ supplier, price: { lastPackPrice: 120, lowestPackPrice: 100, highestPackPrice: 120, averagePackPrice: 113.33, unitCost: 11.3333, bonusRatio: 0, paidPacks: 30, bonusPacks: 0, receiptCount: 2 } }] } }));
   api.on('GET /branches/b1/purchase-suggestions', () => ({ body: { items: [{ medicine: m, sellable: 30, onOrder: 20, minQuantity: 60, maxQuantity: 120, suggestedPacks: 7, waitingPacks: 2, supplier, lowSince: '2026-12-24T10:00:00Z' }] } }));
   api.on('GET /suppliers/s1', () => ({ body: supplier, etag: '"1"' }));
   api.on('GET /suppliers/s1/ledger', () => ({ body: { openingBalance: 0, totalDebit: 0, totalCredit: 5, closingBalance: 5, hasEntries: true, nextCursor: null, items: [{ id: 'e1', businessDate: '2026-12-24', type: 'Invoice', branchId: 'b1', branchName: 'Main', documentId: 'i1', number: 'A-1', debit: 0, credit: 5, balance: 5 }] } }));
@@ -106,7 +110,7 @@ function stubData() {
 
 // Selling, receiving and dispensing are added here with their screens.
 const PAGES = [
-  '/', '/settings/account', '/notifications', '/audit', '/audit/activity', '/audit/chain', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/b/b1/catalog/shelf-labels', '/b/b1/procurement/suggestions', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
+  '/', '/settings/account', '/notifications', '/audit', '/audit/activity', '/audit/chain', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/b/b1/catalog/shelf-labels', '/b/b1/procurement/suggestions', '/b/b1/procurement/supplier-performance', '/b/b1/procurement/supplier-prices?medicineId=m1', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
   '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles', '/settings/roles/new', '/two-step',
   '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
   '/b/b1/inventory/stocktakes', '/b/b1/inventory/stocktakes/new', '/b/b1/inventory/stocktakes/t1', '/b/b1/inventory/stocktakes/t2',

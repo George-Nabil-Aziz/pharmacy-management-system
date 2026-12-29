@@ -82,3 +82,38 @@ describe('what to order (US-05-22)', () => {
     expect(row('Panadol').getByText('United')).toBeInTheDocument();
   });
 });
+
+describe('suppliers compared', () => {
+  // US-05-23-AC1, AC2, TS-05-097, TS-05-098
+  it('shows the rates with what they are made of, and a dash without a base', async () => {
+    const figures = { supplier: united, receiptCount: 2, datedOrders: 2, onTimeOrders: 1, onTimePercent: 50, orderedPacks: 20, receivedPacks: 18, fillRatePercent: 90, priceVariancePercent: -1.5, returnRatePercent: 5 };
+    api.on('GET /branches/b1/supplier-performance', () => ({
+      body: { from: '2025-12-30', to: '2026-12-29', items: [figures, { ...figures, supplier: ibnsina, datedOrders: 0, onTimeOrders: 0, onTimePercent: null, orderedPacks: 0, receivedPacks: 0, fillRatePercent: null, priceVariancePercent: null, returnRatePercent: 0 }] },
+    }));
+    openAs('/b/b1/procurement/supplier-performance?from=2026-01-01', keeper);
+    const cells = (name: string) => screen.getByText(name).closest('tr')!.textContent;
+    expect(await screen.findByRole('link', { name: 'United' })).toHaveAttribute('href', '/suppliers/s1');
+    expect(cells('United')).toBe('United250%1 of 290%18 of 20-1.5%5%');
+    expect(cells('Ibnsina')).toBe('Ibnsina2———0%');
+    expect(screen.getByText('From 30/12/2025 to 29/12/2026')).toBeInTheDocument();
+    expect(api.sent('GET /branches/b1/supplier-performance')[0].url.searchParams.get('from')).toBe('2026-01-01');
+  });
+
+  // US-05-24-AC1, AC2, TS-05-101, TS-05-102
+  it('compares the prices of a chosen medicine', async () => {
+    const price = { lastPackPrice: 120, lowestPackPrice: 100, highestPackPrice: 120, averagePackPrice: 113.33, unitCost: 11.3333, bonusRatio: 0.1, paidPacks: 30, bonusPacks: 3, receiptCount: 2 };
+    let items: unknown[] = [{ supplier: united, price }];
+    api.on('GET /catalog/medicines/m1', () => ({ body: { id: 'm1', tradeNameEn: 'Panadol', tradeNameAr: null } }));
+    api.on('GET /medicines/m1/supplier-prices', () => ({ body: { from: '2025-12-30', to: '2026-12-29', items } }));
+    const { unmount } = openAs('/b/b1/procurement/supplier-prices', keeper);
+    expect(await screen.findByText('Choose a medicine.')).toBeInTheDocument();
+    unmount();
+    openAs('/b/b1/procurement/supplier-prices?medicineId=m1', keeper);
+    const row = (await screen.findByText('United')).closest('tr')!;
+    for (const text of ['11.3333', '113.33', '100.00', '120.00', '10%', '30 + bonus 3']) expect(row).toHaveTextContent(text);
+    expect(api.sent('GET /medicines/m1/supplier-prices')[0].url.searchParams.get('branchId')).toBe('b1');
+    items = [];
+    await userEvent.type(screen.getByLabelText('To'), '2026-01-31');
+    expect(await screen.findByText('This medicine was not bought in this period.')).toBeInTheDocument();
+  });
+});

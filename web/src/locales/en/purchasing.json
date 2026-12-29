@@ -29,5 +29,41 @@
     "created_few": "{{count}} draft orders were created. Check them and submit them:",
     "created_many": "{{count}} draft orders were created. Check them and submit them:",
     "created_other": "{{count}} draft orders were created. Check them and submit them:"
+  },
+  "from": "From",
+  "to": "To",
+  "period": "From {{from}} to {{to}}",
+  "receipts": "Receipts",
+  "performance": {
+    "title": "Supplier performance",
+    "section": "Performance",
+    "help": "From purchase orders, posted receipts and returns of this branch. Without dates: the last year.",
+    "empty": "No orders or receipts in this period.",
+    "none": "Nothing to measure",
+    "of": "{{part}} of {{whole}}",
+    "onTime": "On time",
+    "fillRate": "Delivered",
+    "priceVariance": "Price above the order",
+    "returnRate": "Sent back",
+    "meaning": {
+      "onTime": "orders whose first goods came by the expected date, of the orders with an expected date that have goods.",
+      "fillRate": "packs received of the packs ordered. An order that is not due yet and has no goods is not counted.",
+      "priceVariance": "how much more the packs cost than the order said; negative when they cost less.",
+      "returnRate": "value sent back to the supplier, of the value received."
+    }
+  },
+  "prices": {
+    "title": "Supplier prices",
+    "help": "What each supplier took for a medicine, without tax and after the discount. The cheapest unit, with free packs counted, is first.",
+    "choose": "Choose a medicine.",
+    "empty": "This medicine was not bought in this period.",
+    "unitCost": "Cost per unit",
+    "average": "Average per pack",
+    "last": "Last per pack",
+    "lowest": "Lowest",
+    "highest": "Highest",
+    "bonus": "Bonus",
+    "packs": "Packs",
+    "withBonus": "{{paid}} + bonus {{bonus}}"
   }
 }
