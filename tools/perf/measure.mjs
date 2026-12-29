@@ -2,6 +2,7 @@
 //   node measure.mjs [--db perf_mvp] [--build] [--seconds 25] [--full] [--serial]
 // Exit code 1 when a limit is missed or an answer was not the expected one. --full adds goods receipts of 100 and 500 lines.
 // --serial runs with max_parallel_workers_per_gather = 0 in this database: see PERFORMANCE-RESULTS.md §4.
+// --pause 1 lets a cashier wait 1 second on average before each step, still many times faster than at a real counter; without it they never wait. The two users in the office never do.
 // Needs a database of generate.mjs and sells from its stock; it can run many times on one database.
 //
 // All times are measured by the client: they contain the way through the network stack and reading the answer, so they are a
@@ -13,6 +14,7 @@ import { args, buildHost, config, cpuLoad, email, loadBefore, loadReport, machin
 import { reportFigures } from './figures.mjs';
 
 const SECONDS = Number(args.seconds ?? 25);
+const PAUSE = Number(args.pause ?? 0) * 1000; // on average, before each step of a cashier
 const CASHIERS = 5; // the MVP profile of the plan: 5 cashiers in a branch
 
 /** What the plan and the specifications allow, in milliseconds. */
@@ -37,6 +39,16 @@ const LIMITS = {
   expiry: ['PT-09', 'Report: near expiry', { p95: 5000 }],
   month: ['NFR-09-001', 'Reports: daily sales and profit, 31 days', { p95: 1500 }],
   csv: ['NFR-09-010', 'Report as CSV: near expiry, up to 5,000 rows', { p95: 5000 }],
+  dashboard: ['NFR-09-002', 'Dashboard of the branch', { p95: 1000 }],
+  analysisYear: ['PT-09', 'Report: sales by medicine, 1 year', { p95: 5000 }],
+  cashiersYear: ['PT-09', 'Report: sales by cashier, 1 year', { p95: 5000 }],
+  returnsYear: ['PT-09', 'Report: returns, 1 year', { p95: 5000 }],
+  purchasesYear: ['PT-09', 'Report: purchases by medicine, 1 year', { p95: 5000 }],
+  operatingYear: ['PT-09', 'Report: operating summary, 1 year', { p95: 5000 }],
+  taxYear: ['PT-09', 'Report: tax summary, 1 year', { p95: 5000 }],
+  lossesYear: ['PT-09', 'Report: losses, 1 year', { p95: 5000 }],
+  rollForwardYear: ['PT-09', 'Report: changes of the stock value, 1 year', { p95: 5000 }],
+  valuationPast: ['NFR-04-012', 'Report: valuation of a day 6 months ago', { p95: 5000 }],
   zReport: ['PT-10', 'Z-report of a session with 1,000 sales', { p95: 2000 }],
   history: ['PT-11', 'Sales history search', { p95: 500 }],
   patients: ['PT-12', 'Patient search', { p95: 300 }],
@@ -131,16 +143,19 @@ async function run(db) {
 
   // ---------- 5 cashiers at the same time, without a pause between their requests, while others work in the office
   const sold = [];
+  const think = () => PAUSE && new Promise((resolve) => setTimeout(resolve, dice() * 2 * PAUSE));
   async function cashier(me, end) {
     while (Date.now() < end) {
       const medicines = cart(1 + Math.floor(dice() ** 1.5 * 7));
       for (const m of medicines) {
+        await think();
         if (dice() < 0.5) note('barcode', await me.raw('GET', `${url}/pos/medicines/by-barcode/${m.barcode}`));
         else note('search', await me.raw('GET', `${url}/pos/medicines/search?q=${encodeURIComponent(typed(m))}`));
       }
       const l = lines(medicines);
       const q = note('quote', await quoteOf(me, l));
       if (q.status !== 200) continue;
+      await think();
       const done = note('sale', await pay(me, l, q.json.totalAmount), 201);
       if (done.status === 201) sold.push({ by: me, sale: done.json });
     }
@@ -249,6 +264,18 @@ async function run(db) {
   // As many days as give at most the 5,000 rows that a file can have.
   const csvDays = await scalar(db, `SELECT COALESCE(max(days), 1) FROM (SELECT b.expiry_date - $1::date AS days, count(*) OVER (ORDER BY b.expiry_date) AS n FROM inventory.batches b JOIN inventory.batch_balances l ON l.batch_id = b.id WHERE l.on_hand > 0) x WHERE n <= 5000 AND days BETWEEN 1 AND 730`, [today]);
   await report('csv', `inventory/near-expiry?format=csv&lang=ar&days=${csvDays}`);
+  // Added with V1. The owner may see all of them.
+  const v1 = (name, address) => repeat(20, async () => note(name, await user.owner.raw('GET', `${url}/${address}`), 200, address));
+  await v1('dashboard', 'dashboard');
+  await v1('analysisYear', `reports/sales/analysis?${year}&groupBy=medicine`);
+  await v1('cashiersYear', `reports/sales/analysis?${year}&groupBy=cashier`);
+  await v1('returnsYear', `reports/sales/returns?${year}`);
+  await v1('purchasesYear', `reports/purchases?${year}&groupBy=medicine`);
+  await v1('operatingYear', `reports/operating-summary?${year}`);
+  await v1('taxYear', `reports/tax-summary?${year}`);
+  await v1('lossesYear', `reports/inventory/losses?${year}`);
+  await v1('rollForwardYear', `reports/inventory/roll-forward?${year}`);
+  await v1('valuationPast', `reports/inventory/valuation?asOf=${days(182)}`);
   const peak = await one("SELECT cash_session_id AS id FROM sales.sales GROUP BY 1 ORDER BY count(*) FILTER (WHERE cashier_name = 'Perf Peak') DESC LIMIT 1");
   await repeat(20, async () => note('zReport', await user.manager.raw('GET', `${url}/cash-sessions/${peak}/report`)));
 
@@ -286,7 +313,7 @@ async function run(db) {
   console.log(`\n${figures.text}`);
   console.log(`Reconciliation of ${reconciled.json.batchesChecked.toLocaleString('en')} batches: ${reconciled.json.openFindings} findings in ${ms(reconciled.ms)} ms (limit 30 minutes).`);
   console.log(`Parallel workers for one statement: ${await scalar(db, 'SHOW max_parallel_workers_per_gather')}.`);
-  console.log(`${CASHIERS} cashiers without pauses: ${rate.toFixed(1)} sales a second. After a cold start: ${Object.entries(cold).map(([k, v]) => `${k} ${ms(v)} ms`).join(', ')}.`);
+  console.log(`${CASHIERS} cashiers ${PAUSE ? `with ${PAUSE / 1000} s before each step` : 'without pauses'}: ${rate.toFixed(1)} sales a second. After a cold start: ${Object.entries(cold).map(([k, v]) => `${k} ${ms(v)} ms`).join(', ')}.`);
   console.log(`${machine()}; ${(await scalar(db, 'SELECT version()')).split(' on ')[0]}; ${JSON.stringify(volume[0])}`);
   fs.writeFileSync(path.join(out, 'measure.json'), JSON.stringify({ at: new Date(), database: config.database, idle, load, rate, cold, result, slowest, volume: volume[0] }, null, 1));
   if (problems.length) console.log(`\n${problems.length} unexpected answers:\n${[...new Set(problems)].slice(0, 10).join('\n')}`);
