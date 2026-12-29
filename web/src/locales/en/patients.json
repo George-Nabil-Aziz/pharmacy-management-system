@@ -75,6 +75,8 @@
       "SameNameAndBirthYear": "Same name and year of birth"
     },
     "years": "{{years}} years",
+    "inactive": "This file is inactive. Reactivate it on the page of the patient before you use it.",
+    "hidden": "A patient like this one exists, but you compared too many in a short time to see who it is. Wait a minute and try again, or add the patient if you are sure.",
     "help": "If it is the same person, use the file that exists, so that allergies and history stay together. If it is a relative with the same phone, add the patient.",
     "confirm": "It is somebody else, add the patient",
     "open": "Open the file",
@@ -276,6 +278,7 @@
     "user": "User",
     "openSale": "open the sale",
     "reversed": "taken back",
+    "general": "the answer about allergies in general",
     "mergedFrom": "From the merged file {{code}}",
     "types": {
       "ProfileCreated": "Registered",

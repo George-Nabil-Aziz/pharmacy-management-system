@@ -104,7 +104,7 @@ describe('patient form', () => {
 });
 
 describe('possible duplicates', () => {
-  const candidate = { id: 'p9', patientCode: 'PAT-000009', fullName: 'Hala Mahmoud', maskedPhone: '•••••••5678', ageYears: 46 };
+  const candidate = { id: 'p9', patientCode: 'PAT-000009', fullName: 'Hala Mahmoud', maskedPhone: '•••••••5678', ageYears: 46, status: 'Active' };
   const duplicate = () => ({ status: 409, body: { code: 'PATIENTS.POSSIBLE_DUPLICATE', candidates: [candidate] } });
 
   // US-07-14-AC1, AC2
@@ -130,6 +130,31 @@ describe('possible duplicates', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'It is somebody else, add the patient' }));
     await screen.findByText('The patient was added.');
     expect(api.sent('POST /patients')[2].body).toMatchObject({ fullName: 'Hala Mahmoud', confirmNotDuplicate: true });
+  });
+
+  // US-07-14-AC2: only the button confirms
+  it('does not confirm with Enter in a field', async () => {
+    serve();
+    api.on('POST /patients', duplicate);
+    openAs('/patients/new', { permissions: pharmacist });
+    await userEvent.type(await screen.findByLabelText('Full name'), 'Hala');
+    await userEvent.type(screen.getByLabelText('Mobile number'), '01012345678{Enter}');
+    await screen.findByText('Hala Mahmoud');
+    await userEvent.type(screen.getByLabelText('Mobile number'), '{Enter}');
+    await waitFor(() => expect(api.sent('POST /patients')).toHaveLength(2));
+    expect(api.sent('POST /patients')[1].body).not.toHaveProperty('confirmNotDuplicate');
+  });
+
+  it('says that a file is inactive, and when the limit hides who it is', async () => {
+    serve();
+    api.on('POST /patients', () => ({ status: 409, body: { code: 'PATIENTS.POSSIBLE_DUPLICATE', candidates: [{ ...candidate, status: 'Inactive' }] } }));
+    openAs('/patients/new', { permissions: pharmacist });
+    await userEvent.type(await screen.findByLabelText('Full name'), 'Hala');
+    await userEvent.type(screen.getByLabelText('Mobile number'), '01012345678{Enter}');
+    expect(await screen.findByText(/This file is inactive/)).toBeInTheDocument();
+    api.on('POST /patients', () => ({ status: 409, body: { code: 'PATIENTS.POSSIBLE_DUPLICATE', candidates: [], candidatesHidden: true } }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add the patient' }));
+    expect(await screen.findByText(/Wait a minute/)).toBeInTheDocument();
   });
 
   // US-07-14-AC4, AC5

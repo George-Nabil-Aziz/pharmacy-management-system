@@ -37,6 +37,8 @@ public sealed class PatientTimeline(Db db, MedicalAccessLog accessLog, IEnumerab
     private static readonly HashSet<string> NotMedical = new(StringComparer.Ordinal) { "ProfileCreated", "ProfileUpdated", "ConsentChanged", TimelineTypes.Sale };
 
     // Changes of a status are only in the audit log: the records themselves have their present status. It names the patient of that moment.
+    // The answer about allergies in general, such as "no known allergies", has the status General. When it only follows from an allergy in the
+    // same transaction, it is no event of its own.
     private const string OwnEvents = """
         SELECT * FROM (
             SELECT a.id, CASE WHEN a.after_json ->> 'created' = 'true' THEN 'ProfileCreated' ELSE 'ProfileUpdated' END AS type, a.occurred_at AS at, a.entity_id AS patient_id, a.branch_id, a.actor_user_id AS user_id,
@@ -50,6 +52,10 @@ public sealed class PatientTimeline(Db db, MedicalAccessLog accessLog, IEnumerab
             SELECT a.id, 'ConditionStatusChanged', a.occurred_at, (a.after_json ->> 'patientId')::uuid, a.branch_id, a.actor_user_id, NULL, NULL, NULL, NULL
             FROM platform.audit_logs a WHERE a.organization_id = @o AND a.entity_type = 'PatientCondition' AND a.action = 'PATIENTS.MEDICAL_DATA_CHANGED' AND a.after_json -> 'changedFields' @> '["status"]'
                 AND a.entity_id IN (SELECT id FROM patients.patient_conditions WHERE organization_id = @o AND patient_id = ANY(@p))
+            UNION ALL
+            SELECT a.id, 'AllergyStatusChanged', a.occurred_at, a.entity_id, a.branch_id, a.actor_user_id, NULL, NULL, 'General', NULL
+            FROM platform.audit_logs a WHERE a.organization_id = @o AND a.entity_type = 'Patient' AND a.entity_id = ANY(@p) AND a.action = 'PATIENTS.MEDICAL_DATA_CHANGED' AND a.after_json -> 'changedFields' @> '["allergyStatus"]'
+                AND NOT EXISTS (SELECT 1 FROM platform.audit_logs b WHERE b.organization_id = @o AND b.correlation_id = a.correlation_id AND b.occurred_at = a.occurred_at AND b.entity_type = 'PatientAllergy')
             UNION ALL
             SELECT id, 'ConsentChanged', recorded_at, COALESCE(merged_from_patient_id, patient_id), branch_id, recorded_by, recorded_by_name, purpose, status, NULL FROM patients.patient_consents WHERE organization_id = @o AND patient_id = ANY(@p)
             UNION ALL

@@ -142,6 +142,21 @@ public sealed class PatientTimelineTests(TwoPharmacies pharmacies) : IClassFixtu
         }
     }
 
+    [Fact] // US-07-12-AC1 (amended 2026-12-29): the answer "no known allergies" is an event, the status that follows from an allergy is not
+    public async Task The_answer_about_allergies_in_general_is_an_event()
+    {
+        var patient = await pharmacy.PatientAsync();
+        await OkAsync(pharmacy.Owner.PostAsync(Url(patient, "/consents"), new { purpose = "MedicalDataStorage", status = "Granted", method = "Verbal" }));
+        await OkAsync(pharmacy.Owner.PutAsync(Url(patient, "/allergy-status"), new { allergyStatus = "NoKnownAllergies" }));
+        await OkAsync(pharmacy.Owner.PostAsync(Url(patient, "/allergies"), new { substanceText = "Latex", severity = "Mild", source = "Document" }));
+
+        var page = await pharmacy.Owner.GetAsync(Url(patient, "/timeline?types=AllergyRecorded,AllergyStatusChanged"));
+
+        Types(page).Should().Equal("AllergyRecorded", "AllergyStatusChanged");
+        (Items(page)[1].Text("status"), Items(page)[1].Text("linkTarget"), Items(page)[1].Text("userName")).Should().Be(("General", "Allergies", await pharmacy.ScalarAsync<string>("SELECT full_name FROM identity.users WHERE id = @u", ("u", pharmacy.OwnerId))));
+        Types(await (await pharmacy.UserAsync(SystemRoles.Cashier)).GetAsync(Url(patient, "/timeline"))).Should().Equal("ConsentChanged", "ProfileCreated");
+    }
+
     [Fact] // US-07-12-AC5, AC6, TS-07-083 (CS-08)
     public async Task It_needs_the_permission_and_the_own_pharmacy()
     {

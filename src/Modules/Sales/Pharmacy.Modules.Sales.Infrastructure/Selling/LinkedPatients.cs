@@ -40,7 +40,7 @@ public sealed class LinkedPatients(ISalePatients patients, IManagerOverrides ove
         var mayAcknowledge = actor.Can(Acknowledge);
         return Result<AllergyCheckView>.Success(new AllergyCheckView(
             c.PatientId, c.Mode, c.Matches, c.UnmatchedFreeTextAllergyCount, c.AllergyStatus, c.MedicinesWithoutIngredients, AllergyCheck.Disclaimer, mayAcknowledge,
-            !mayAcknowledge && c.Matches.Count > 0 && chosen.Count == c.Matches.Count ? SaleOverrideRequest.Allergies(patientId, chosen) : null));
+            !mayAcknowledge && c.Matches.Count > 0 && chosen.Count == c.Matches.Count ? SaleOverrideRequest.Allergies(c.PatientId, chosen) : null));
     }
 
     /// <summary>Inside the sale, before any stock is locked. After a failure the caller answers through <see cref="AnswerAsync"/>.</summary>

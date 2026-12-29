@@ -7,7 +7,8 @@ using Pharmacy.Modules.Patients.Domain;
 namespace Pharmacy.Modules.Patients.Infrastructure.Profiles;
 
 /// <summary>An existing patient who may be the new one. Enough to recognize a person, and nothing more (US-07-14-AC1).</summary>
-public sealed record DuplicateCandidate(Guid Id, string PatientCode, string FullName, string MaskedPhone, int? AgeYears);
+/// <param name="Status">An inactive one must be reactivated before it can be used.</param>
+public sealed record DuplicateCandidate(Guid Id, string PatientCode, string FullName, string MaskedPhone, int? AgeYears, string Status);
 
 /// <param name="MatchReasons"><c>SamePhone</c>, <c>SameNameAndBirthYear</c> or both.</param>
 public sealed record DuplicatePair(PatientListItem First, PatientListItem Second, IReadOnlyList<string> MatchReasons);
@@ -35,14 +36,19 @@ public sealed class PatientDuplicates(Db db, TimeProvider clock)
             WHERE a.organization_id = @o AND a.merged_into_patient_id IS NOT NULL AND (a.mobile_phone_e164 = @phone OR (a.name_normalized = @name AND {YearOfA} = @year::integer))
             """, r => r.GetGuid(0), parameters);
         var found = await s.QueryAsync($"""
-            SELECT a.id, a.patient_code, a.full_name, a.mobile_phone_e164, a.date_of_birth, a.birth_year FROM patients.patients a
+            SELECT a.id, a.patient_code, a.full_name, a.mobile_phone_e164, a.date_of_birth, a.birth_year, a.status FROM patients.patients a
             WHERE a.organization_id = @o AND a.status IN ('Active', 'Inactive') AND (a.mobile_phone_e164 = @phone OR (a.name_normalized = @name AND {YearOfA} = @year::integer) OR a.id = ANY(@merged))
             ORDER BY (a.mobile_phone_e164 = @phone)::integer + (a.name_normalized = @name)::integer DESC, a.id DESC LIMIT @limit
-            """, r => new DuplicateCandidate(r.GetGuid(0), r.GetString(1), r.GetString(2), PatientPhone.Mask(r.GetString(3)), BirthDate.FromStored(r.Get<DateOnly?>("date_of_birth"), r.Get<short?>("birth_year"))?.AgeOn(today)),
+            """, r => new DuplicateCandidate(r.GetGuid(0), r.GetString(1), r.GetString(2), PatientPhone.Mask(r.GetString(3)), BirthDate.FromStored(r.Get<DateOnly?>("date_of_birth"), r.Get<short?>("birth_year"))?.AgeOn(today), r.GetString(6)),
             [.. parameters, ("merged", merged.ToArray()), ("limit", MaxCandidates)]);
         return found.Count == 0 ? null
-            : new Error("PATIENTS.POSSIBLE_DUPLICATE", "A patient like this one already exists.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["candidates"] = found });
+            : Warning with { Extensions = new Dictionary<string, object?> { ["candidates"] = found } };
     }
+
+    private static readonly Error Warning = new("PATIENTS.POSSIBLE_DUPLICATE", "A patient like this one already exists.", ErrorKind.Conflict);
+
+    /// <summary>The warning without telling who it is, for a user who asked too often. It can be confirmed like any other.</summary>
+    internal static readonly Error Hidden = Warning with { Extensions = new Dictionary<string, object?> { ["candidates"] = Array.Empty<DuplicateCandidate>(), ["candidatesHidden"] = true } };
 
     /// <summary>All pairs of the organization, each once; the ones with both reasons first (US-07-14-AC4).</summary>
     public async Task<Page<DuplicatePair>> ListAsync(Actor actor, Paging paging, CancellationToken ct)

@@ -72,7 +72,10 @@ function PatientForm({ record, onReload }: { record?: Versioned<Patient>; onRelo
       <DuplicateWarning
         failure={failure}
         busy={busy}
-        onConfirm={confirm}
+        onConfirm={() => {
+          confirm();
+          void onSubmit();
+        }}
         action={(candidate) => (
           <Link to={`/patients/${candidate.id}`} className="text-accent underline">
             {t('duplicates.open')}

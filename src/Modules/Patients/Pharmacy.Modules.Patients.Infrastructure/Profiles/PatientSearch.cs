@@ -25,6 +25,13 @@ public sealed class PatientSearch(Db db, TimeProvider clock) : IDisposable
     private readonly PartitionedRateLimiter<Guid> _limiter = PartitionedRateLimiter.Create<Guid, Guid>(userId =>
         RateLimitPartition.GetFixedWindowLimiter(userId, _ => new FixedWindowRateLimiterOptions { PermitLimit = SearchesPerMinute, Window = TimeSpan.FromMinutes(1) }));
 
+    /// <summary>Counts a warning about a possible duplicate as a search, because it also tells who has a phone number. False: the limit is reached.</summary>
+    internal bool TryCount(Actor actor)
+    {
+        using var permit = _limiter.AttemptAcquire(actor.UserId);
+        return permit.IsAcquired;
+    }
+
     public async Task<Result<Page<PatientListItem>>> FindAsync(Actor actor, PatientSearchQuery query, Paging paging, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(actor);

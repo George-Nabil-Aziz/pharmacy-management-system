@@ -84,12 +84,17 @@ function NewPatientDialog({ onAdded, onClose }: { onAdded: (patient: Pick<Patien
       <DuplicateWarning
         failure={failure}
         busy={busy}
-        onConfirm={confirm}
-        action={(candidate) => (
-          <Button variant="secondary" onClick={() => onAdded(candidate)}>
-            {t('duplicates.use')}
-          </Button>
-        )}
+        onConfirm={() => {
+          confirm();
+          void onSubmit();
+        }}
+        action={(candidate) =>
+          candidate.status === 'Active' && (
+            <Button variant="secondary" onClick={() => onAdded(candidate)}>
+              {t('duplicates.use')}
+            </Button>
+          )
+        }
       />
       <TextField label={t('fullName')} dir="auto" autoComplete="off" maxLength={150} data-autofocus {...field('fullName')} />
       <TextField label={t('mobilePhone')} hint={t('phoneHint')} type="tel" dir="ltr" autoComplete="off" {...field('mobilePhone')} />

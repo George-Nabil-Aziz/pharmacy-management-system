@@ -386,6 +386,19 @@ public sealed class PatientMergeTests(TestPharmacy pharmacy) : InventoryTest(pha
         }
     }
 
+    [Fact] // US-07-15-AC2, US-07-07-AC6: the approval that the check asks for is about the patient who remains
+    public async Task The_approval_for_a_merged_patient_fits_the_sale_to_the_one_who_remains()
+    {
+        var (source, target, ingredient) = (await PersonAsync("Approve Source"), await PersonAsync("Approve Target"), await Pharmacy.IngredientAsync());
+        var (medicine, drawer) = (await MedicineWithAsync(ingredient), await Pharmacy.DrawerAsync());
+        var allergy = await AllergyAsync(source, ingredient);
+        await OkAsync(MergeAsync(target, source));
+        object body = new { medicineIds = new[] { medicine }, acknowledgements = new[] { Accepted(medicine, allergy) } };
+        Task<ApiResponse> CheckAsync(Guid id) => drawer.User.PostAsync($"/api/v1/branches/{Pharmacy.BranchId}/patients/{id}/allergy-checks", body);
+
+        (await CheckAsync(source))["requiredOverride"].Text("contextHash").Should().Be((await CheckAsync(target))["requiredOverride"].Text("contextHash"));
+    }
+
     [Fact] // US-07-15 with US-07-02 and US-07-14: the old phone, name and code lead to the patient who remains
     public async Task A_merged_record_is_not_offered_but_finds_the_person()
     {

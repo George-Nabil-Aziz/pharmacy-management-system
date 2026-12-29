@@ -82,6 +82,7 @@ function Event({ event: e }: { event: TimelineItem }) {
     Sale: (s) => t(`sales:statuses.${s}`),
     PrescriptionRegistered: (s) => t(`prescriptions:statuses.${s}`),
     Dispensing: () => t('timeline.reversed'),
+    AllergyStatusChanged: () => t('timeline.general'),
     ConsentChanged: (s) => t(`consents.statuses.${s}`),
   };
   return (

@@ -64,7 +64,7 @@ public sealed record MergedRecord(
 public sealed record NationalIdView(string NationalId);
 
 /// <summary>Patient profiles (US-07-01) with the optional national ID (US-07-13).</summary>
-public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader settings, NationalIdProtector protector, MedicalAccessLog accessLog)
+public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader settings, NationalIdProtector protector, MedicalAccessLog accessLog, PatientSearch search)
 {
     internal static readonly Error NationalIdUnavailable = new("PATIENTS.NATIONAL_ID_UNAVAILABLE", "The national ID cannot be stored or read, because the server does not have its key.", ErrorKind.Unavailable);
 
@@ -122,7 +122,7 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
             return Result<PatientView>.Failure(valid.Error!);
         }
 
-        return await db.TransactAsync(async s =>
+        var result = await db.TransactAsync(async s =>
         {
             var id = Guid.CreateVersion7();
             var number = await s.ScalarAsync<int>("""
@@ -153,6 +153,7 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
             var created = await ReadAsync(s, actor, id, collect);
             return Result<PatientView>.Success(created.Value! with { AllergyStatus = "Unknown" });
         }, ct);
+        return result.Error?.Code == PatientDuplicates.Hidden.Code && !search.TryCount(actor) ? Result<PatientView>.Failure(PatientDuplicates.Hidden) : result;
     }
 
     public async Task<Result<PatientView>> UpdateAsync(Actor actor, Guid patientId, PatientInput input, string ifMatch, CancellationToken ct)

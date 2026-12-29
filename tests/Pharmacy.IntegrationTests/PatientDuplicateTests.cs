@@ -37,7 +37,7 @@ public sealed class PatientDuplicateTests(TwoPharmacies pharmacies) : IClassFixt
         var refused = await cashier.PostAsync(Url, new { fullName = "Karim Fouad", mobilePhone = $"+20{phone[1..]}" });
 
         var candidate = Found(refused).Should().ContainSingle().Subject;
-        candidate.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("id", "patientCode", "fullName", "maskedPhone", "ageYears");
+        candidate.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("id", "patientCode", "fullName", "maskedPhone", "ageYears", "status");
         (candidate.GetProperty("id").GetGuid(), candidate.Text("patientCode"), candidate.Text("fullName"), candidate.Text("maskedPhone"))
             .Should().Be((known.Id, known["patientCode"].GetString(), "Samia Fouad", "•••••••" + phone[^4..]));
         candidate.GetProperty("ageYears").GetInt32().Should().Be(known["ageYears"].GetInt32());
@@ -118,6 +118,24 @@ public sealed class PatientDuplicateTests(TwoPharmacies pharmacies) : IClassFixt
         var firstPage = await pharmacy.Owner.GetAsync($"{Candidates}?pageSize=1");
         (firstPage["items"].GetArrayLength(), firstPage["totalCount"].GetInt64()).Should().Be((1, page["totalCount"].GetInt64()));
         (await pharmacy.Owner.GetAsync($"{Candidates}?pageSize=101")).Code.Should().Be("COMMON.VALIDATION_FAILED");
+    }
+
+    [Fact] // US-07-14-AC1 (amended 2026-12-29), SPEC-07 §17: phone numbers cannot be tried one after the other
+    public async Task Warnings_count_as_searches_and_a_new_patient_is_never_refused_by_the_limit()
+    {
+        var (phone, cashier) = (NewPhone(), await pharmacy.UserAsync(SystemRoles.Cashier));
+        var known = await CreateAsync("Limited Person", phone);
+        await pharmacy.ExecuteAsync("UPDATE patients.patients SET status = 'Inactive' WHERE id = @p", ("p", known.Id));
+        object Body(bool confirm) => new { fullName = "Curious Person", mobilePhone = phone, confirmNotDuplicate = confirm };
+        Found(await cashier.PostAsync(Url, Body(false)))[0].Text("status").Should().Be("Inactive");
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 130).Select(_ => cashier.PostAsync(Url, Body(false))));
+
+        answers.Should().OnlyContain(a => a.Status == 409);
+        var hidden = answers.Where(a => a["candidates"].GetArrayLength() == 0).ToList();
+        hidden.Should().HaveCountGreaterThanOrEqualTo(10).And.OnlyContain(a => a["candidatesHidden"].GetBoolean() && !a.Text.Contains("Limited Person", StringComparison.Ordinal));
+        (await cashier.PostAsync(Url, new { fullName = "New Person", mobilePhone = NewPhone() })).Status.Should().Be(201, "nobody is like this one");
+        (await cashier.PostAsync(Url, Body(true))).Status.Should().Be(201, "somebody at the counter is waiting");
     }
 
     [Fact] // US-07-14-AC5, TS-07-095

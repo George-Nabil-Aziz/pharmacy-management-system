@@ -13,6 +13,7 @@ import { Dialog, DialogActions } from '../../ui/Dialog';
 import { TextField } from '../../ui/Field';
 import { MedicineName } from '../../ui/MedicineName';
 import { QueryView } from '../../ui/QueryView';
+import type { Patient } from '../patients/patients';
 import { prescriptionsKey, prescriptionsPath, type PrescriptionListItem } from '../prescriptions/prescriptions';
 import { useStockText } from './pos';
 
@@ -126,6 +127,10 @@ function Context({ branchId, id, cart, onAdd, onBack }: { branchId: string; id: 
   const format = useFormatSettings();
   const stockText = useStockText();
   const context = useQuery({ queryKey: [...prescriptionsKey(branchId), 'dispensing', id], queryFn: () => apiFetch<DispensingContext>(`${prescriptionsPath(branchId)}/${id}/dispensing-context`), staleTime: 0, gcTime: 0, retry: false });
+  // The file in the cart may have been merged after it was chosen (US-07-15); the prescription already names the one that remains.
+  const mayFind = useCan('patients.profiles.read');
+  const differs = Boolean(context.data?.patientId && cart.patient && cart.patient.id !== context.data.patientId);
+  const inCart = useQuery({ queryKey: [...prescriptionsKey(branchId), 'patient-in-cart', cart.patient?.id], queryFn: () => apiFetch<Patient>(`/patients/${cart.patient!.id}`), enabled: mayFind && differs, staleTime: 0, gcTime: 0, retry: false });
   return (
     <>
       <QueryView query={context}>
@@ -135,7 +140,7 @@ function Context({ branchId, id, cart, onAdd, onBack }: { branchId: string; id: 
               ? [{ medicine: i.medicine, unit: i.suggested.unit, quantity: i.suggested.quantity, prescription: { itemId: i.itemId, number: p.number, patientId: p.patientId, remaining: i.remainingQuantityBaseUnits, rounding: false } }]
               : [],
           );
-          const otherPatient = p.patientId !== null && cart.patient !== null && cart.patient.id !== p.patientId;
+          const otherPatient = differs && inCart.data?.mergedInto?.id !== p.patientId;
           return (
             <div className="space-y-4">
               <p>
@@ -144,7 +149,7 @@ function Context({ branchId, id, cart, onAdd, onBack }: { branchId: string; id: 
                 </bdi>{' '}
                 · <bdi>{p.patientName ?? t('prescription.noPatient')}</bdi> · <bdi>{p.prescriberName}</bdi> · {t('prescription.validUntil')} <bdi>{formatDate(p.expiresOn, format)}</bdi>
               </p>
-              {otherPatient && <Alert tone="danger">{t('prescription.otherPatient')}</Alert>}
+              {otherPatient && !inCart.isFetching && <Alert tone="danger">{t('prescription.otherPatient')}</Alert>}
               <DataTable
                 caption={t('prescription.items')}
                 rows={p.items.map((i) => ({ ...i, id: i.itemId }))}

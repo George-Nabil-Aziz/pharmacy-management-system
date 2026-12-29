@@ -128,13 +128,17 @@ describe('patient of the sale', () => {
 
   // US-07-14-AC1: at the counter the patient who exists is one click away
   it('links the patient who is registered already instead of a second one', async () => {
-    api.on('POST /patients', () => ({ status: 409, body: { code: 'PATIENTS.POSSIBLE_DUPLICATE', candidates: [{ id: 'p1', patientCode: 'PAT-000001', fullName: 'Mona Adel', maskedPhone: '•••5678', ageYears: null }] } }));
+    api.on('POST /patients', () => ({ status: 409, body: { code: 'PATIENTS.POSSIBLE_DUPLICATE', candidates: [{ id: 'p1', patientCode: 'PAT-000001', fullName: 'Mona Adel', maskedPhone: '•••5678', ageYears: null, status: 'Active' }, { id: 'p8', patientCode: 'PAT-000008', fullName: 'Mona Old', maskedPhone: '•••5678', ageYears: null, status: 'Inactive' }] } }));
     await open(cashier);
     await userEvent.click(button('New patient'));
     await userEvent.type(dialog().getByLabelText('Full name'), 'Mona');
-    await userEvent.type(dialog().getByLabelText('Mobile number'), '01012345678');
-    await userEvent.click(dialog().getByRole('button', { name: 'Add the patient' }));
-    await userEvent.click(await dialog().findByRole('button', { name: 'Use this patient' }));
+    await userEvent.type(dialog().getByLabelText('Mobile number'), '01012345678{Enter}');
+    await dialog().findByText('Mona Adel');
+    await userEvent.type(dialog().getByLabelText('Mobile number'), '{Enter}');
+    await waitFor(() => expect(api.sent('POST /patients')).toHaveLength(2));
+    expect(api.sent('POST /patients')[1].body).not.toHaveProperty('confirmNotDuplicate');
+    expect(await dialog().findByText(/This file is inactive/)).toBeInTheDocument();
+    await userEvent.click(dialog().getByRole('button', { name: 'Use this patient' })); // only one of the two
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Patient' })).getByText('Mona Adel')).toBeInTheDocument();
   });
@@ -345,6 +349,21 @@ describe('prescription', () => {
     await userEvent.click(await dialog().findByRole('button', { name: context.number }));
     expect(await dialog().findByText(/belongs to another patient/)).toBeInTheDocument();
     expect(dialog().getByRole('button', { name: 'Add to the cart' })).toBeDisabled();
+  });
+
+  // US-07-15-AC2: the cart has the file that was merged, the prescription the one that remains
+  it('adds the prescription of a patient whose file in the cart was merged', async () => {
+    api.on('GET /patients', () => ({ body: { items: [{ id: 'p9', patientCode: 'PAT-000009', fullName: 'Mona Before', maskedPhone: '•••0000', ageYears: 40, status: 'Active' }], page: 1, pageSize: 20, totalCount: 1 } }));
+    api.on('GET /patients/p9', () => ({ body: { id: 'p9', status: 'Merged', mergedInto: { id: 'p1', patientCode: 'PAT-000001' } } }));
+    await open(pharmacist);
+    await userEvent.type(screen.getByRole('combobox', { name: 'Link a patient (optional)' }), 'mona');
+    await userEvent.click(await screen.findByRole('option', { name: /Mona Before/ }));
+    await userEvent.click(button('Dispense a prescription'));
+    await userEvent.click(await dialog().findByRole('button', { name: context.number }));
+    await waitFor(() => expect(dialog().getByRole('button', { name: 'Add to the cart' })).toBeEnabled());
+    expect(dialog().queryByText(/belongs to another patient/)).not.toBeInTheDocument();
+    await userEvent.click(dialog().getByRole('button', { name: 'Add to the cart' }));
+    expect(within(screen.getByRole('region', { name: 'Patient' })).queryByText('Mona Before')).not.toBeInTheDocument();
   });
 
   it('is in Arabic from right to left', async () => {
