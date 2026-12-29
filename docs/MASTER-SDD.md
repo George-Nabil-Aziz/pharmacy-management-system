@@ -19,10 +19,7 @@
 
 One pharmacy with one branch, on a server without Docker ([ADR-011](architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)): one ASP.NET Core process, one PostgreSQL database, one folder for files, and a web application in Arabic and English with light and dark theme.
 
-The first release, V1.1 (purchasing), V1.2 (stock control), V1.3 (security) and V1.4 (reports, expenses, patient record) are on `main`. Of 223 stories, 177 are built: 132 of the first release and 45 of V1.
-
-<!-- V1 NOTIFICATIONS: when work/v1-notifications is merged, delete the next paragraph, write "181 are built: 132 of the first release and 49 of V1" above, and add the four features to row 10. -->
-**Being finished:** the last four stories of V1, on branch `work/v1-notifications`: notifications about operations (US-10-10), rules for who receives them (US-10-11), delivery at once (US-10-12), and the page with the state of the server, its jobs and backups (US-10-24). Until they are merged, open pages ask for new notifications every minute.
+The first release, V1.1 (purchasing), V1.2 (stock control), V1.3 (security) and V1.4 (reports, expenses, patient record, notifications and server state) are on `main`. Of 223 stories, 181 are built: 132 of the first release and 49 of V1.
 
 | Module | Built | Not built |
 |---|---|---|
@@ -35,7 +32,7 @@ The first release, V1.1 (purchasing), V1.2 (stock control), V1.3 (security) and 
 | 07 Patients | Profile, consent, allergies and their alert at the POS, access log, conditions, notes, history of medicines and prescriptions, national ID (off by default), copy of the data, anonymization | Timeline, finding and merging duplicates |
 | 08 Prescriptions | Registration with images and malware scan, verification, full and partial dispensing, controlled-medicine register | Refills, substitution, allergy alert at verification, labels, OCR, interaction checks |
 | 09 Finance | Dashboard; reports of sales, profit, returns, tax, purchases, losses, stock value today and on a past day, near expiry, cash sessions, supplier aging, operating summary, comparison of branches; stored daily figures; expenses with payout from the drawer; CSV files, long ones in the background | Approval of large expenses, ABC and other analytics |
-| 10 Platform | Audit log with search, hash chain and export, log of requests, notifications, preferences, e-mail queue, background jobs | Suspicious-activity reports, announcements, notifications by e-mail, reminders to customers |
+| 10 Platform | Audit log with search, hash chain and export, log of requests, notifications with rules and delivery at once, state of the server with jobs, backups and restore drills, preferences, e-mail queue, background jobs | Suspicious-activity reports, announcements, notifications by e-mail, reminders to customers |
 
 [STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) shows the test of every criterion, [DEFERRED-SCOPE.md](roadmap/DEFERRED-SCOPE.md) §5 the criteria of built stories that a decision left out.
 

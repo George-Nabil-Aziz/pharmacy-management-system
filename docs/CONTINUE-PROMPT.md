@@ -11,7 +11,6 @@ Updated 2026-12-29. Open a new Claude Code conversation in this folder and paste
 Prepare the go-live of the Pharmacy Management System in this folder. Report to me in simple Egyptian Arabic, short and without technical terms; keep code and documents in simple English.
 
 State on 2026-12-29: the first release and V1.1 to V1.4 are built, tested and on main. The system is not installed in the pharmacy yet; that needs people and the real server. V2 is not chosen.
-Being finished: US-10-10, US-10-11, US-10-12 and US-10-24 (notifications about operations, their rules, delivery at once, state of the server) on branch work/v1-notifications. If git shows that the branch is not merged into main, finish it first.
 
 Read first:
 - docs/MASTER-SDD.md section 0: what is built, what is left and why, what comes next

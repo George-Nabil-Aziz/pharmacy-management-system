@@ -295,7 +295,7 @@ V1 is delivered in four increments. The list was corrected on 2026-12-28: storie
 | V1.2 | Stock control | Stocktakes, quarantine and recall (US-04-17, US-04-23…25) | **Built 2026-12-28** |
 | V1.3 | Security | Custom roles, two-step sign-in, audit hash chain, audit export, API action log (US-01-09, US-01-18, US-01-19, US-10-03, US-10-05, US-10-06) | **Built 2026-12-28** |
 | V1.4 | Reporting and privacy | Finance reports, stored daily figures, background exports, dashboard, expenses (US-09-02, US-09-04, US-09-06, US-09-09, US-09-11, US-09-12, US-09-14, US-09-15, US-09-17, US-09-19…21); patient record, privacy tools, copy of the data, anonymization (US-07-08…11, US-07-13, US-07-16, US-07-17); alternatives and catalog export (US-03-13, US-03-16) | **Built 2026-12-29** |
-| V1.4 | Notifications and operations | Notifications about operations, notification rules, real-time delivery, server health with jobs and backups (US-10-10…12, US-10-24) | **Being finished** on branch `work/v1-notifications` |
+| V1.4 | Notifications and operations | Notifications about operations, notification rules, real-time delivery, server health with jobs and backups (US-10-10…12, US-10-24) | Built 2026-12-29 |
 
 ## 6. Future scope
 

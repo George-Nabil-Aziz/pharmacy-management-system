@@ -130,7 +130,7 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 - [x] V1.2 stocktakes, quarantine and recall
 - [x] V1.3 custom roles, two-step sign-in, stronger audit
 - [x] V1.4 expenses, more reports, patient history and privacy tools
-- [ ] V1.4 notification rules, real-time notifications, server health
+- [x] V1.4 notification rules, real-time notifications, server health
 - [ ] Go-live: [operations/GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md)
 
 ### Open items
