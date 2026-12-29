@@ -379,7 +379,9 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 | Method | Path | Permission | Idempotent |
 |---|---|---|---|
 | GET, POST, PUT | `/api/v1/patients[/{patientId}[/{allergies,conditions,notes,consents,...}]]` | `patients.profiles.*`, `patients.medical.*`, or combined permissions | No except actions marked required |
-| POST | `/api/v1/patients/{patientId}/{merge,exports,anonymize}` (merge is not built) | `patients.profiles.merge`, `patients.data.export/anonymize` | **Yes for merge, export request, anonymize** |
+| POST | `/api/v1/patients/{patientId}/{merge,exports,anonymize}` | `patients.profiles.merge`, `patients.data.export/anonymize` | **Yes for merge, export request, anonymize** |
+| GET | `/api/v1/patients/duplicate-candidates` | `patients.profiles.merge` | No |
+| GET | `/api/v1/patients/{patientId}/timeline` (cursor, `types`) | `patients.profiles.read`; more types with `patients.medical.read` | No |
 | POST | `/api/v1/branches/{branchId}/patients/{patientId}/allergy-checks` | `sales.pos.sell` or `prescriptions.dispense` | No |
 
 

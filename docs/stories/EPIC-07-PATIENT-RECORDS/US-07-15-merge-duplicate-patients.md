@@ -59,7 +59,7 @@ A single record ensures allergy checks see every recorded allergy.
 ### US-07-15-AC3: Most restrictive consent
 - **Given** T's effective `Notifications` = `Granted` and S's = `Withdrawn`
 - **When** they are merged
-- **Then** T's effective `Notifications` becomes `Withdrawn` (a system consent event "merge" is appended), and `MedicalDataStorage` is `Granted` only if both were `Granted`
+- **Then** T's effective `Notifications` becomes `Withdrawn` (a system consent event "merge" is appended), and `MedicalDataStorage` is `Granted` only if both were `Granted` (a patient who was never asked did not agree; clarified 2026-12-29)
 
 ### US-07-15-AC4: Invalid merges rejected
 - **Given** S = T, or S is already `Merged`/`Anonymized`
@@ -92,7 +92,7 @@ VR-07-024; `Idempotency-Key` required; `reason` 5–500 characters.
 |---|---|
 | Same patient | 400 `COMMON.VALIDATION_FAILED` with `PATIENTS.MERGE_SAME_PATIENT` |
 | Source/target `Merged` or `Anonymized` | 409 `PATIENTS.MERGE_NOT_ALLOWED` |
-| Two `Active` allergies to the same ingredient after merge | Allowed; the source allergy is set `Inactive` with reason "Duplicate after merge" |
+| Two `Active` allergies to the same ingredient after merge | Allowed; the less severe one is set `Inactive` with reason "Duplicate after merge", and the source one when both are equally severe (amended 2026-12-29: with the source one always, a severe allergy could disappear behind a mild one) |
 | Missing `Idempotency-Key` | 400 `COMMON.VALIDATION_FAILED` |
 | Missing permission | 403 `IDENTITY.PERMISSION_DENIED` |
 | Other organization | 404 `PATIENTS.NOT_FOUND` |
@@ -100,6 +100,7 @@ VR-07-024; `Idempotency-Key` required; `reason` 5–500 characters.
 ## Edge Cases
 - T's demographics are kept; S's differing demographics are listed in the audit entry by field name only and can be edited afterwards on T.
 - Unmerge is not supported (OD-07-07).
+- Merging a patient into whom others were merged moves them along: every merged record always names the patient who remains (2026-12-29).
 - Concurrent merges of the same source: one succeeds, the other gets 409 `PATIENTS.MERGE_NOT_ALLOWED` (row lock on both patients ordered by id).
 
 ## Testing Notes

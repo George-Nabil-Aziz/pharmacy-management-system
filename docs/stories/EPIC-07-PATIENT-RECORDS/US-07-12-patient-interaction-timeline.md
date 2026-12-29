@@ -80,7 +80,7 @@ Reduces navigation across tabs while respecting the demographic/medical permissi
 `limit` 1–100 (default 20); `types` from: `ProfileCreated`, `ProfileUpdated`, `ConsentChanged`, `AllergyRecorded`, `AllergyStatusChanged`, `ConditionRecorded`, `ConditionStatusChanged`, `NoteAdded`, `Sale`, `PrescriptionRegistered`, `Dispensing`, `AllergyAlertAcknowledged`, `PatientMerged`.
 
 ## Authorization Rules
-- `patients.profiles.read`; medical event types additionally require `patients.medical.read` and are logged. `Sale` events limited to assigned branches as in FR-07-030.
+- `patients.profiles.read`; medical event types additionally require `patients.medical.read` and are logged. `Sale` events limited to assigned branches as in FR-07-030. Amended 2026-12-29: `Sale` also needs `sales.sales.read`, and `PrescriptionRegistered` and `Dispensing` need `prescriptions.prescriptions.read` and are limited to the assigned branches, because the timeline must not show more than the lists do. A type that the user may not see is left out, not refused.
 
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |

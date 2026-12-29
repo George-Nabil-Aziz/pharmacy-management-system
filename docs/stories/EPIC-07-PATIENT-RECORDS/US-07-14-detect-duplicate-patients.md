@@ -92,6 +92,9 @@ Split records hide allergies from the allergy check; detection reduces that risk
 - Patients with `YearOnly` and `Exact` birth dates compare by year.
 - Patients without birth data are compared by phone only.
 - Candidate pair (P, Q) listed once, not as (Q, P).
+- The former phone or name of a merged record gives the patient who remains as the candidate (added 2026-12-29).
+- Two people who register the same patient at the same moment: the second one is warned.
+- There is no way to mark a pair as "not the same": a family with one phone stays in the list.
 
 ## Testing Notes
 | Test ID | Type | Scenario | Covers |
