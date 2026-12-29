@@ -19,7 +19,7 @@ public sealed class MedicalRecords(Db db, MedicalAccessLog accessLog, ISettingsR
     internal Task<Result<T>> ReadAsync<T>(MedicalAccess access, Guid patientId, string[] categories, Func<DbSession, Guid, Task<T>> read, CancellationToken ct)
         => db.TransactAsync(async s =>
         {
-            if (await PatientRecord.ResolveAsync(s, access.Actor.OrganizationId, patientId) is not { } person)
+            if (await PatientRecord.ResolveAsync(s, access.Actor.OrganizationId, patientId, hold: true) is not { } person)
             {
                 return Result<T>.Failure(PatientRecord.NotFound);
             }

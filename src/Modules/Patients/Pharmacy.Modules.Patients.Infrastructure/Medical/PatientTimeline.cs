@@ -91,7 +91,7 @@ public sealed class PatientTimeline(Db db, MedicalAccessLog accessLog, IEnumerab
         var after = cursor.Value;
         var read = await db.TransactAsync(async s =>
         {
-            var records = await PatientRecord.RecordsOfAsync(s, actor.OrganizationId, patientId);
+            var records = await PatientRecord.RecordsOfAsync(s, actor.OrganizationId, patientId, hold: true);
             if (records.Length == 0)
             {
                 return Result<(List<TimelineEvent> Events, Guid[] Records, Dictionary<Guid, string> Codes)>.Failure(PatientRecord.NotFound);

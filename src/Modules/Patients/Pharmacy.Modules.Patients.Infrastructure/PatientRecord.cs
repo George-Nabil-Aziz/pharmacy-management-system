@@ -55,15 +55,16 @@ internal sealed record PatientRecord(string Status, string AllergyStatus, string
     /// The patient to read: after a merge the one who remains, so that an old link never shows half a person (FR-07-037). Null when the
     /// patient does not exist.
     /// </summary>
-    public static Task<Guid?> ResolveAsync(DbSession s, Guid organizationId, Guid patientId)
-        => s.ScalarAsync<Guid?>("SELECT COALESCE(merged_into_patient_id, id) FROM patients.patients WHERE organization_id = @o AND id = @id", ("o", organizationId), ("id", patientId));
+    /// <param name="hold">Keeps every merge of the patient waiting until the transaction ends. Without it the records could move away between this and reading them, and somebody with allergies would look like somebody without.</param>
+    public static Task<Guid?> ResolveAsync(DbSession s, Guid organizationId, Guid patientId, bool hold = false)
+        => s.ScalarAsync<Guid?>("SELECT COALESCE(merged_into_patient_id, id) FROM patients.patients WHERE organization_id = @o AND id = @id" + (hold ? " FOR KEY SHARE" : ""), ("o", organizationId), ("id", patientId));
 
     /// <summary>
     /// The ids of all records of one person: first the patient who remains, then everybody merged into them. Sales, prescriptions and the
     /// access log keep the id they were written with. Empty when the patient does not exist.
     /// </summary>
-    public static async Task<Guid[]> RecordsOfAsync(DbSession s, Guid organizationId, Guid patientId)
-        => await ResolveAsync(s, organizationId, patientId) is not { } person ? []
+    public static async Task<Guid[]> RecordsOfAsync(DbSession s, Guid organizationId, Guid patientId, bool hold = false)
+        => await ResolveAsync(s, organizationId, patientId, hold) is not { } person ? []
             : [.. await s.QueryAsync("SELECT id FROM patients.patients WHERE organization_id = @o AND (id = @id OR merged_into_patient_id = @id) ORDER BY id <> @id, id", r => r.GetGuid(0), ("o", organizationId), ("id", person))];
 }
 

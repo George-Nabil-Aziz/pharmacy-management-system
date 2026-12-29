@@ -47,8 +47,9 @@ export function DuplicatesPage() {
                 { header: t('duplicates.reason'), cell: (pair) => pair.matchReasons.map((r) => t(`duplicates.reasons.${r}`)).join(i18n.language === 'ar' ? '، ' : ', ') },
                 {
                   header: t('common:actions'),
+                  // The older file stays unless somebody decides otherwise: its code may be on a card.
                   cell: (pair) => (
-                    <ButtonLink to={`/patients/${pair.first.id}/merge?with=${pair.second.id}`} variant="secondary" aria-label={`${t('merge.compare')}: ${pair.first.fullName}, ${pair.second.fullName}`}>
+                    <ButtonLink to={`/patients/${pair.second.id}/merge?with=${pair.first.id}`} variant="secondary" aria-label={`${t('merge.compare')}: ${pair.first.fullName}, ${pair.second.fullName}`}>
                       {t('merge.compare')}
                     </ButtonLink>
                   ),

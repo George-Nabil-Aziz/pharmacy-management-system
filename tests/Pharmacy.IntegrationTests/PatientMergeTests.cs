@@ -365,6 +365,27 @@ public sealed class PatientMergeTests(TestPharmacy pharmacy) : InventoryTest(pha
         }
     }
 
+    [Fact] // US-07-15-AC2 at the same moment: nobody ever reads a file whose allergies have just moved away
+    public async Task A_reader_during_the_merge_sees_the_allergies()
+    {
+        for (var round = 0; round < 10; round++)
+        {
+            var (source, target) = (await PersonAsync("Read Source"), await PersonAsync("Read Target"));
+            await AllergyAsync(source, null, text: "Latex");
+
+            var reads = Enumerable.Range(0, 8).Select(_ => Pharmacy.Owner.GetAsync(Of(source, "/allergies"))).ToList();
+            var merge = MergeAsync(target, source);
+            reads.AddRange(Enumerable.Range(0, 8).Select(_ => Pharmacy.Owner.GetAsync(Of(source, "/allergies"))));
+
+            await OkAsync(merge);
+            foreach (var read in await Task.WhenAll(reads))
+            {
+                read.Status.Should().Be(200, read.Text);
+                read["items"].GetArrayLength().Should().Be(1);
+            }
+        }
+    }
+
     [Fact] // US-07-15 with US-07-02 and US-07-14: the old phone, name and code lead to the patient who remains
     public async Task A_merged_record_is_not_offered_but_finds_the_person()
     {

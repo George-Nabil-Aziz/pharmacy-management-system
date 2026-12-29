@@ -140,7 +140,7 @@ describe('possible duplicates', () => {
     await userEvent.click(await screen.findByRole('link', { name: 'Possible duplicates' }));
     expect(await screen.findByText('Same phone, Same name and year of birth')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^هالة محمود/ })).toHaveAttribute('href', '/patients/p1');
-    expect(screen.getByRole('link', { name: /^Compare and merge/ })).toHaveAttribute('href', '/patients/p9/merge?with=p1');
+    expect(screen.getByRole('link', { name: /^Compare and merge/ })).toHaveAttribute('href', '/patients/p1/merge?with=p9');
   });
 
   it('does not offer the list to others', async () => {
