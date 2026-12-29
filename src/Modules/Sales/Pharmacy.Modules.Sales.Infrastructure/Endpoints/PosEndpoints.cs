@@ -27,6 +27,9 @@ public static class PosEndpoints
         pos.MapGet("medicines/by-barcode/{code}", async (Guid branchId, string code, HttpContext http, PosMedicines medicines, CancellationToken ct)
             => http.Reply(await medicines.FindByBarcodeAsync(http.Actor(), branchId, code, ct))).RequirePermission(Sell);
 
+        pos.MapGet("medicines/{medicineId:guid}/alternatives", async (Guid branchId, Guid medicineId, HttpContext http, PosMedicines medicines, CancellationToken ct)
+            => http.Reply(await medicines.AlternativesAsync(http.Actor(), branchId, medicineId, ct))).RequirePermission(Sell);
+
         pos.MapPost("quote", async (Guid branchId, QuoteInput body, HttpContext http, QuoteService quotes, CancellationToken ct)
             => http.Reply(await quotes.QuoteAsync(http.Actor(), branchId, body, ct))).RequirePermission(Sell);
 
@@ -35,7 +38,7 @@ public static class PosEndpoints
         {
             http.Response.Headers.CacheControl = "no-store";
             var actor = http.Actor();
-            var access = new SaleAccess(actor.OrganizationId, branchId, actor.UserId, actor.FullName, Endpoint(http), actor.CorrelationId);
+            var access = new SaleAccess(actor.OrganizationId, branchId, actor.UserId, actor.FullName, http.EndpointName(), actor.CorrelationId);
             return http.Reply(await patients.CheckAsync(access, actor, patientId, body, ct));
         }).RequirePermission(Sell);
 
@@ -43,12 +46,9 @@ public static class PosEndpoints
         app.MapGet("/api/v1/branches/{branchId}/prescriptions/{prescriptionId:guid}/dispensing-context", async (Guid branchId, Guid prescriptionId, HttpContext http, PrescriptionCarts carts, CancellationToken ct) =>
         {
             http.Response.Headers.CacheControl = "no-store";
-            return http.Reply(await carts.GetAsync(http.Actor(), branchId, prescriptionId, Endpoint(http), ct));
+            return http.Reply(await carts.GetAsync(http.Actor(), branchId, prescriptionId, http.EndpointName(), ct));
         }).RequirePermission(PrescriptionRules.Dispense);
 
         return app;
     }
-
-    /// <summary>Method and route pattern, for the access log.</summary>
-    private static string Endpoint(HttpContext http) => $"{http.Request.Method} {(http.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText}";
 }

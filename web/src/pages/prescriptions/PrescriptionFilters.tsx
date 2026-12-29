@@ -15,7 +15,7 @@ const MORE = ['patientId', 'prescriberId', 'dateFrom', 'dateTo', 'createdFrom', 
 export function PrescriptionFilters() {
   const { t } = useTranslation('prescriptions');
   const { get, set } = useUrlFilters();
-  const canSearchPatients = useCan('patients.profiles.read');
+  const [canFindPatients, canReadMedical] = [useCan('patients.profiles.read'), useCan('patients.medical.read')];
   const prescriberId = get('prescriberId');
   return (
     <div role="search" className="mb-4 space-y-4">
@@ -46,7 +46,7 @@ export function PrescriptionFilters() {
       <details open={MORE.some((name) => get(name) !== '') || undefined}>
         <summary className="w-fit cursor-pointer rounded-md px-1 text-accent">{t('filters.more')}</summary>
         <div className="mt-3 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {canSearchPatients && <FilterCombobox name="patientId" label={t('patient')} {...patientChoices} />}
+          {canFindPatients && canReadMedical && <FilterCombobox name="patientId" label={t('patient')} {...patientChoices} />}
           <Combobox
             label={t('prescriber')}
             value={prescriberId ? { id: prescriberId, label: get('prescriberName') } : null}

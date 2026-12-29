@@ -8,6 +8,7 @@ import { DENOMINATIONS, REASON_CATEGORIES } from './pages/cash/cash';
 import { CLASSES, STORAGE, STRENGTH_UNITS } from './pages/catalog/catalog';
 import { FILE_REASONS, MEDICINE_COLUMNS, OUTCOMES } from './pages/catalog/medicineImport';
 import { SEVERITIES, SOURCES } from './pages/patients/allergy';
+import { CONDITION_STATUSES } from './pages/patients/condition';
 import { ROUTES, SCAN_STATUSES, STATUSES, UNITS } from './pages/prescriptions/prescriptions';
 import { ANALYSIS_GROUPS, DISPOSITIONS, LOSS_TYPES, PRESETS, REBUILD_STATUSES, STOCK_CLASSES } from './pages/reports/reports';
 import { STATUSES as ORDER_STATUSES } from './pages/purchase-orders/orders';
@@ -108,9 +109,10 @@ describe('server lists have names here', () => {
     const choices = (field: string) => all(source('AllergyInput.cs').match(new RegExp(`${field} is not \\((.*?)\\)`))![1], /"(\w+)"/g);
     expect(choices('Severity')).toEqual([...SEVERITIES]);
     expect(choices('Source')).toEqual([...SOURCES]);
+    expect(all(source('ConditionService.cs').match(/Status is not \((.*?)\)/)![1], /"(\w+)"/g)).toEqual([...CONDITION_STATUSES]);
     const logged = source('MedicalAccessLog.cs');
     const categories = [...all(logged, /const string \w+ = "(\w+)"/g), ...all(logged.split('Categories =')[1].split('];')[0], /"(\w+)"/g)];
-    const keys = [...SEVERITIES.map((s) => `allergies.severities.${s}`), ...SOURCES.map((s) => `allergies.sources.${s}`), ...categories.map((c) => `accessLog.categories.${c}`)];
+    const keys = [...SEVERITIES.map((s) => `allergies.severities.${s}`), ...SOURCES.map((s) => `allergies.sources.${s}`), ...CONDITION_STATUSES.map((s) => `conditions.statuses.${s}`), ...categories.map((c) => `accessLog.categories.${c}`)];
     expect(keys.filter((key) => !i18n.exists(`patients:${key}`))).toEqual([]);
   });
 

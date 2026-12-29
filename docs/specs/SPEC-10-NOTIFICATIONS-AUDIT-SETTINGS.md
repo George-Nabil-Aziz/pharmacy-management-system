@@ -348,6 +348,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 22a | `CATALOG.TAX_CATEGORY_CREATED` / `_UPDATED` / `_DEACTIVATED` / `_SET_DEFAULT` | SPEC-03 | Tax category lifecycle and default (FR-03-044) | tax category id, diff | CFG |
 | 22b | `CATALOG.MEDICINE_CREATED` / `CATALOG.PACK_SIZE_CHANGED` | SPEC-03 | Medicine created; pack size changed (FR-03-044) | medicine id, code, class, price / old and new pack size | CFG |
 | 22c | `CATALOG.BARCODE_ADDED` / `_REMOVED` / `_PRIMARY_CHANGED` | SPEC-03 | Barcodes of a medicine changed (FR-03-044) | medicine id, barcodes before and after | CFG |
+| 22e | `CATALOG.ALTERNATIVE_LINKED` / `_UNLINKED` | SPEC-03 | An alternative of a medicine linked or unlinked (US-03-13) | medicine id, alternative id, one or both ways, note | CFG |
 | 22d | `CATALOG.MEDICINE_DEACTIVATED` / `_REACTIVATED` / `_DELETED` | SPEC-03 | Medicine lifecycle (FR-03-044) | medicine id, status, reason, stock on hand; copy of a deleted medicine | CFG |
 | 23 | `INVENTORY.ADJUSTMENT_SUBMITTED` / `_APPROVED` / `_REJECTED` / `_POSTED`; `INVENTORY.OPENING_BALANCE_POSTED` / `_LOCKED` | SPEC-04 | Stock adjustment lifecycle; opening balances | document id/number, lines (batch, delta, reason), value, approver | FIN |
 | 24 | `INVENTORY.WRITE_OFF_POSTED` (and `_SUBMITTED`/`_APPROVED`/`_REJECTED`) | SPEC-04 | Damaged/expired write-off | document id, lines, value, reason | FIN |

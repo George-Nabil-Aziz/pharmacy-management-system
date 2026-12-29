@@ -27,6 +27,15 @@ public static class MedicineEndpoints
             return page.IsSuccess ? page.Value!.ToResult() : http.Problem(page.Error!);
         }).RequirePermission("catalog.medicines.read");
 
+        // POST, because it is recorded and may start a job.
+        app.MapPost(Path + "/export", async (string? format, [AsParameters] MedicineFilter filter, HttpContext http, MedicineExport export, CancellationToken ct) =>
+        {
+            var made = await export.ExportAsync(http.Actor(), filter, format, ct);
+            return !made.IsSuccess ? http.Problem(made.Error!)
+                : made.Value!.File is { } file ? Results.File(file, MedicineFile.ContentType, MedicineFile.FileName)
+                : Results.Accepted($"/api/v1/exports/{made.Value.Queued!.Id}", made.Value.Queued);
+        }).RequirePermission("catalog.medicines.export");
+
         app.MapGet(Path + "/search", async (string? q, Guid? branchId, int? limit, bool? includeInactive, HttpContext http, MedicineSearch search, CancellationToken ct) =>
         {
             var found = await search.SearchAsync(http.Actor(), q, branchId, limit, includeInactive ?? false, ct);

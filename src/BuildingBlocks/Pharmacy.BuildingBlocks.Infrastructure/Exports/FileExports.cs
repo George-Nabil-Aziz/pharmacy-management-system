@@ -116,6 +116,21 @@ public sealed class FileExports(Db db, IEnumerable<IFileExportKind> kinds, IFile
         }
     }
 
+    /// <summary>
+    /// Deletes finished files of a kind by the value of one parameter, whoever asked for them, for data that may no longer exist. The
+    /// kind itself has to check in <see cref="IFileExportKind.OnFinishedAsync"/> that a file which is being made is still allowed.
+    /// </summary>
+    public async Task DeleteFilesAsync(DbSession s, Guid organizationId, string kind, string parameter, string value)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        foreach (var export in await s.QueryAsync(Columns + " WHERE organization_id = @o AND kind = @k AND parameters ->> @n = @v AND status = 'Completed' ORDER BY id FOR UPDATE",
+            Map, ("o", organizationId), ("k", kind), ("n", parameter), ("v", value)))
+        {
+            await files.DeleteAsync(export.FileId!.Value, s.Ct);
+            await s.ExecuteAsync("UPDATE platform.file_exports SET status = 'Expired', file_id = NULL WHERE organization_id = @o AND id = @id", ("o", organizationId), ("id", export.Id));
+        }
+    }
+
     /// <summary>Of another user, also of the owner of the pharmacy: 404 (SPEC-09 §11).</summary>
     private async Task<Result<FileExport>> FindAsync(Actor actor, Guid id, CancellationToken ct)
     {

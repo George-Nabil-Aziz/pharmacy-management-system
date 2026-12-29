@@ -32,6 +32,8 @@ public sealed record MedicineDetail
     public string? StrengthText { get; init; }
     public required IReadOnlyList<MedicineIngredient> Ingredients { get; init; }
     public required IReadOnlyList<MedicineBarcode> Barcodes { get; init; }
+    /// <summary>Linked alternatives, inactive ones included.</summary>
+    public required int AlternativesCount { get; init; }
     public required int PackSize { get; init; }
     public required string BaseUnitNameEn { get; init; }
     public string? BaseUnitNameAr { get; init; }

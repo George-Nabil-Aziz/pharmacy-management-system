@@ -6,6 +6,16 @@ import { readAnswer, withAccessToken } from './client';
  * body the file is asked for with POST, as exports are.
  */
 export async function apiFetchBlob(path: string, body?: unknown): Promise<Blob> {
+  return (await requestFile(path, body)).blob();
+}
+
+/** Asks for a file that is made at once when it is small; null when a job makes it (202) and it will be on the page of the user's files. */
+export async function apiExport(path: string): Promise<Blob | null> {
+  const response = await requestFile(path, {});
+  return response.status === 202 ? null : response.blob();
+}
+
+async function requestFile(path: string, body?: unknown): Promise<Response> {
   const send = body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) };
   const response = await withAccessToken((accessToken) =>
     fetch(`${API_BASE_URL}${path}`, {
@@ -15,7 +25,7 @@ export async function apiFetchBlob(path: string, body?: unknown): Promise<Blob> 
       cache: 'no-store',
     }),
   );
-  return response.ok ? response.blob() : readAnswer<never>(response.status, await response.text());
+  return response.ok ? response : readAnswer<never>(response.status, await response.text());
 }
 
 interface UploadOptions {

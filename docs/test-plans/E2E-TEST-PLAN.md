@@ -44,6 +44,9 @@
 | E2E-19 | Audit search shows the void, the override, and the adjustment from previous journeys | Owner | US-10-04 | — |
 | E2E-26 | Stock levels, stock card with its file, correction and own price of a batch, reorder levels by hand and from a file, low stock, reconciliation on demand; each page fits a screen of 375 px | Cashier, Inventory staff, Manager, Owner | US-04-01, US-04-07, US-04-08, US-04-14, US-04-16, US-04-18 | — |
 | E2E-27 | A new pharmacy imports its medicines at 375 px (errors with rows, preview, confirmation, the same file again), then their first stock, and a cashier finds one at the point of sale with another Arabic spelling | Owner, Cashier | US-03-14, US-03-15, US-04-10, US-03-11 | CS-11 |
+| E2E-40 | Chronic condition refused without consent, then recorded with an Arabic-Indic year and closed; a note with its correction; past medicines and prescriptions; the access log has every reading; a cashier sees only the sales | Pharmacist, Cashier | US-07-08, US-07-09, US-07-10, US-07-11 | — |
+| E2E-41 | National ID masked and revealed; the copy of the data made in the background and downloaded; wrong and right confirmation of the anonymization; name, number, phone search and copy are gone, the sale stays | Owner | US-07-13, US-07-16, US-07-17 | — |
+| E2E-42 | An alternative linked from the suggestions, and offered at the point of sale when the medicine is out of stock | Pharmacist | US-03-13, US-06-01-AC5 | — |
 
 ### 2.2 V1 journeys
 

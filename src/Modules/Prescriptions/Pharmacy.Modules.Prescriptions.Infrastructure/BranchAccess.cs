@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Routing;
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.Modules.Patients.Contracts;
 using Pharmacy.Modules.Prescriptions.Domain;
@@ -31,7 +32,7 @@ public sealed record BranchAccess(Actor Actor, Guid BranchId, string Endpoint)
     {
         ArgumentNullException.ThrowIfNull(http);
         http.Response.Headers.CacheControl = "no-store"; // the answer may contain medical data
-        return new BranchAccess(http.Actor(), branchId, $"{http.Request.Method} {(http.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText}");
+        return new BranchAccess(http.Actor(), branchId, http.EndpointName());
     }
 
     /// <summary>
@@ -40,7 +41,7 @@ public sealed record BranchAccess(Actor Actor, Guid BranchId, string Endpoint)
     /// </summary>
     internal async Task<Error?> LogAsync(DbSession s, IMedicalAccessLog log, Guid? patientId)
         => patientId is not { } patient
-            || await log.TryRecordAsync(s.Transaction!, new PrescriptionAccess(Actor.OrganizationId, BranchId, patient, Actor.UserId, Actor.FullName, Endpoint, Actor.CorrelationId), s.Ct)
+            || await log.TryRecordAsync(s.Transaction!, new MedicalDataAccess(Actor.OrganizationId, BranchId, patient, Actor.UserId, Actor.FullName, Endpoint, Actor.CorrelationId), s.Ct)
             ? null
             : PrescriptionErrors.AccessLogUnavailable;
 }

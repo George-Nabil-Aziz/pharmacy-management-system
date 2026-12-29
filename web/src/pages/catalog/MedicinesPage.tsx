@@ -1,18 +1,22 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiFetch, withQuery } from '../../api/client';
+import { apiExport } from '../../api/files';
 import { useCan } from '../../auth/session';
 import { formatMoney } from '../../lib/format';
 import { localized } from '../../lib/localName';
+import { saveFile } from '../../lib/saveFile';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useUrlFilters } from '../../lib/useUrlFilters';
+import { ErrorAlert } from '../../ui/Alert';
 import { ActiveBadge } from '../../ui/Badge';
-import { ButtonLink } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { DataTable, Pagination, type Page } from '../../ui/DataTable';
 import { SearchField } from '../../ui/Field';
 import { MedicineName } from '../../ui/MedicineName';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
+import { ExportStarted } from '../exports/ExportStarted';
 import { FILTERS, MEDICINES, type MedicineListItem } from './catalog';
 import { MedicineFilters } from './MedicineFilters';
 
@@ -23,6 +27,7 @@ export function MedicinesPage() {
   const { t } = useTranslation('catalog');
   const canCreate = useCan('catalog.medicines.create');
   const canImport = useCan('catalog.medicines.import');
+  const canExport = useCan('catalog.medicines.export');
   const { get, set } = useUrlFilters();
   const search = get('search');
   const filters = Object.fromEntries([...FILTERS, 'page'].map((name) => [name, get(name)]));
@@ -42,9 +47,23 @@ export function MedicinesPage() {
     enabled: search !== '',
   });
 
+  /** With the filters of the list; a large file is made in the background. */
+  const file = useMutation({
+    mutationFn: async () => {
+      const made = await apiExport(withQuery('/catalog/medicines/export', { format: 'csv', ...filters, page: undefined }));
+      if (made) saveFile(made, 'medicines.csv');
+      return { inBackground: made === null };
+    },
+  });
+
   return (
     <>
       <PageHeader title={t('title')}>
+        {canExport && !search && (
+          <Button variant="secondary" busy={file.isPending} onClick={() => file.mutate()}>
+            {t('export')}
+          </Button>
+        )}
         {canImport && (
           <ButtonLink to="/catalog/medicines/import" variant="secondary">
             {t('import')}
@@ -52,6 +71,10 @@ export function MedicinesPage() {
         )}
         {canCreate && <ButtonLink to="/catalog/medicines/new">{t('new')}</ButtonLink>}
       </PageHeader>
+      <div className="mb-4 space-y-3 empty:hidden">
+        <ErrorAlert error={file.error} />
+        {file.data?.inBackground && <ExportStarted />}
+      </div>
       <div role="search" className="mb-4 space-y-4">
         <div className="max-w-xl">
           <SearchField label={t('search')} value={search} onSearch={(text) => set({ search: text })} />

@@ -180,7 +180,7 @@ Earlier versions of this table also gave `patients.profiles.manage` to `CASHIER`
 | FR-07-031 | The system shall return read-only links to the patient's prescriptions (SPEC-08): prescription id, number, date, prescriber name, status, and dispensing progress. | P1 | BRQ-08, BRQ-09 | US-07-11 |
 | FR-07-032 | The system shall return a patient interaction timeline (newest first, cursor pagination) merging profile, consent, allergy, condition, note, sale, prescription, dispensing, acknowledgement, and merge events, omitting medical event types for users without `patients.medical.read`. | P2 | BRQ-08 | US-07-12 |
 | FR-07-033 | The system shall let users with `settings.organization.manage` view and change the organization settings `RequireConsentForMedicalData` (default ON), `AllergyAlertMode` (`Warn` default, `Block`), and `CollectNationalId` (default OFF), each change audited with old and new values. | P1 | BRQ-08, BRQ-15 | US-07-13 |
-| FR-07-034 | When `CollectNationalId` is ON, the system shall accept an optional 14-digit national ID, store it encrypted at application level, display it masked (last 4 digits) and return the full value only through an explicit reveal action that is access-logged; when OFF, the system shall reject any national ID input with `PATIENTS.NATIONAL_ID_DISABLED`. In the first release every national ID input is refused with that code, also when the setting is ON, and no column exists: encrypted storage and the logged reveal come together with US-07-13 (V1, decision 2026-12-24). | P2 | BRQ-08 | US-07-13 |
+| FR-07-034 | When `CollectNationalId` is ON, the system shall accept an optional 14-digit national ID, store it encrypted at application level, display it masked (last 4 digits) and return the full value only through an explicit reveal action that is access-logged; when OFF, the system shall reject any national ID input with `PATIENTS.NATIONAL_ID_DISABLED`. (Built 2026-12-28.) | P2 | BRQ-08 | US-07-13 |
 | FR-07-035 | The system shall detect possible duplicates at creation (same normalized phone, or same normalized name and same year of birth) and return 409 `PATIENTS.POSSIBLE_DUPLICATE` with masked candidates unless the request sets `confirmNotDuplicate = true`, and shall list organization-wide duplicate candidate pairs on demand. | P2 | BRQ-08 | US-07-14 |
 | FR-07-036 | The system shall merge a source patient into a target patient: re-point allergies, conditions, notes, consents, and acknowledgements to the target, set the source status to `Merged` with `MergedIntoPatientId`, set a source allergy `Inactive` (reason "Duplicate after merge") when the target already has an `Active` allergy to the same ingredient, leave sales and prescriptions unmodified, and write one audit entry listing moved record counts, all in one transaction. | P2 | BRQ-08, BRQ-12 | US-07-15 |
 | FR-07-037 | After a merge, the system shall include records of all patients merged into the target in history, timeline, and allergy checks, and shall set the target's effective consent per purpose to `Granted` only if both patients' effective consent was `Granted`. | P2 | BRQ-08 | US-07-15 |
@@ -227,11 +227,12 @@ All tables are in schema `patients`, carry `Id uuid` (UUIDv7), `OrganizationId`,
 | `AllergyAlertAcknowledgement` (**new entity**) | PatientId, PatientAllergyId, ActiveIngredientId, MedicineId, BranchId, SaleId, SaleLineId, PrescriptionItemId?, ReasonCode, ReasonText?, AcknowledgedByUserId, AcknowledgedAt (append-only) |
 | `PatientExport` (**new entity**) | PatientId, RequestedByUserId, Status (`Queued`/`Ready`/`Failed`/`Expired`), FileObjectId?, CreatedAt, ReadyAt?, ExpiresAt |
 
-**Tables of the first release (2026-12-24):** `patients.patients`, `patients.patient_counters` (last `PAT-NNNNNN`), `patients.patient_consents`, `patients.patient_allergies`, `patients.patient_access_logs`. Differences from the entities above:
+**Tables as built (2026-12-28):** `patients.patients`, `patients.patient_counters` (last `PAT-NNNNNN`), `patients.patient_consents`, `patients.patient_allergies`, `patients.patient_conditions`, `patients.patient_notes`, `patients.allergy_alert_acknowledgements`, `patients.patient_access_logs`. Differences from the entities above:
 
-- No national ID columns (FR-07-034), no `PhoneDigits` (the phone suffix uses an index on the reversed number), no `BirthDatePrecision` (exact date and year of birth are two columns, at most one is set), no `SubstanceType` (follows from which of the two substance columns is set). The API still returns the precision and the substance type.
+- `national_id_encrypted` (AES-256-GCM, key `Encryption:NationalIdKey` outside the database) with `national_id_last4`; no `PatientExport` (the shared table `platform.file_exports`), no `MergedIntoPatientId` (US-07-15 is not built, so nothing is said about merged patients in histories, exports and anonymization). No `PhoneDigits` (the phone suffix uses an index on the reversed number), no `BirthDatePrecision` (exact date and year of birth are two columns, at most one is set), no `SubstanceType` (follows from which of the two substance columns is set). The API still returns the precision and the substance type.
 - `patient_code`s come from the counter row; a name search compares the beginning of every word through a word index, which does not depend on the database locale for Arabic.
-- Free-text allergy substance and reaction are stored as plain text (decision 2026-12-24). Protection: permissions, the fail-closed access log, and no medical values in the audit log. Application-level encryption (SECURITY-ARCHITECTURE §8.3) would need new columns and one data migration. Whether the server disk is encrypted is checked before go-live.
+- An empty text of an allergy, a condition or a note means that the patient was anonymized.
+- Free-text allergy substance and reaction, conditions and notes are stored as plain text (decisions 2026-12-24 and 2026-12-28). Protection: permissions, the fail-closed access log, and no medical values in the audit log. Application-level encryption (SECURITY-ARCHITECTURE §8.3) would need new columns and one data migration. Whether the server disk is encrypted is checked before go-live.
 - An allergy refers to `catalog.active_ingredients` by foreign key, so an ingredient that a patient is allergic to cannot be deleted.
 - Names of the recording user are stored as they were (`recorded_by_name`, `user_name`).
 
@@ -274,7 +275,7 @@ Field rules answer 400 with the top-level code `COMMON.VALIDATION_FAILED` and th
 | VR-07-004 | `addressLine` | Optional; ≤ 250 characters | `PATIENTS.INVALID_ADDRESS` |
 | VR-07-005 | `dateOfBirth` / `birthYear` / `approximateAgeYears` | At most one supplied; date not in the future (branch business date); age 0–130; year between current year − 130 and current year | `PATIENTS.INVALID_BIRTH_DATE` |
 | VR-07-006 | `gender` | Optional; one of `Male`, `Female` | `PATIENTS.INVALID_GENDER` |
-| VR-07-007 | `nationalId` | Rejected when `CollectNationalId` is OFF; in the first release always rejected | `PATIENTS.NATIONAL_ID_DISABLED` |
+| VR-07-007 | `nationalId` | Rejected when `CollectNationalId` is OFF | `PATIENTS.NATIONAL_ID_DISABLED` |
 | VR-07-008 | `nationalId` | When ON: exactly 14 digits (Arabic-Indic digits normalized) | `PATIENTS.INVALID_NATIONAL_ID` |
 | VR-07-009 | Search `q` | Name tokens ≥ 2 characters; phone digits 6–15; at least one of `q`, `phone`, `code`; `q` ≤ 150 characters | `PATIENTS.SEARCH_TERM_TOO_SHORT`; `COMMON.TOO_LONG` |
 | VR-07-010 | Allergy substance | Exactly one of `activeIngredientId` or `substanceText` (1–200 characters) | `PATIENTS.ALLERGY_SUBSTANCE_REQUIRED` |
@@ -299,7 +300,7 @@ Field rules answer 400 with the top-level code `COMMON.VALIDATION_FAILED` and th
 
 Org-level resources use `/api/v1/patients` (organization from token). Branch context for access logs and acknowledgements is taken from the `X-Branch-Id` header (validated against assignments) on org-level endpoints, and from the route on branch-scoped endpoints. Without the header the default branch of the user is recorded, or none for a user with organization-wide scope. Answers with medical data are sent with `Cache-Control: no-store`.
 
-The optional `Idempotency-Key` is not read in the first release. `DELETE` on a patient or an allergy always answers 405. Patient settings are part of the settings API of SPEC-10 (`/settings/organization`); there is no `/settings/patients`.
+The optional `Idempotency-Key` is not read. `DELETE` on a patient, an allergy or a condition, and every change of a note or a history, always answers 405. Patient settings are part of the settings API of SPEC-10 (`/settings/organization`); there is no `/settings/patients`.
 
 | Method | Path | Purpose | Permission | Idempotency |
 |---|---|---|---|---|
@@ -317,9 +318,9 @@ The optional `Idempotency-Key` is not read in the first release. `DELETE` on a p
 | PUT | `/api/v1/patients/{patientId}/allergy-status` | Set `NoKnownAllergies` / `Unknown` | `patients.medical.manage` | — |
 | GET · POST | `/api/v1/patients/{patientId}/conditions` | List · record condition | `patients.medical.read` · `patients.medical.manage` | — |
 | PUT · POST | `/api/v1/patients/{patientId}/conditions/{conditionId}` · `/status` | Edit · change status | `patients.medical.manage` | — |
-| GET · POST | `/api/v1/patients/{patientId}/notes` | List · add note or amendment | `patients.medical.read` · `patients.medical.manage` | — |
-| GET | `/api/v1/patients/{patientId}/medication-history` | Derived medication history | `patients.medical.read` | — |
-| GET | `/api/v1/patients/{patientId}/purchase-history` | Linked sales (totals only) | `patients.profiles.read` + `sales.sales.read` | — |
+| GET · POST | `/api/v1/patients/{patientId}/notes` | List · add note or amendment (`amendsNoteId`) | `patients.medical.read` · `patients.medical.manage` | — |
+| GET | `/api/v1/patients/{patientId}/medication-history` | Derived medication history (`from`, `to`, `includeVoided`, `page`, `pageSize`); served by Sales | `patients.medical.read` | — |
+| GET | `/api/v1/patients/{patientId}/purchase-history` | Linked sales (totals only; `from`, `to`, `page`, `pageSize`); served by Sales | `patients.profiles.read` + `sales.sales.read` | — |
 | GET | `/api/v1/patients/{patientId}/prescriptions` | Prescription links | `patients.medical.read` + `prescriptions.prescriptions.read` | — |
 | GET | `/api/v1/patients/{patientId}/allergy-acknowledgements` | Acknowledgement history | `patients.medical.read` | — |
 | GET | `/api/v1/patients/{patientId}/timeline` | Interaction timeline (cursor) | `patients.profiles.read` (+ `patients.medical.read` for medical events) | — |
@@ -327,11 +328,11 @@ The optional `Idempotency-Key` is not read in the first release. `DELETE` on a p
 | POST | `/api/v1/branches/{branchId}/patients/{patientId}/allergy-checks` | Allergy check for medicine ids; with `acknowledgements` it also returns the `requiredOverride` a sale would need (2026-12-25) | `sales.pos.sell` (dispensing is always a sale) | — |
 | GET | `/api/v1/patients/duplicate-candidates` | Duplicate candidate pairs | `patients.profiles.merge` | — |
 | POST | `/api/v1/patients/{targetPatientId}/merge` | Merge `sourcePatientId` into target | `patients.profiles.merge` | **Required** |
-| POST · GET | `/api/v1/patients/{patientId}/exports` · `/exports/{exportId}` | Request export · status + download URL | `patients.data.export` | **Required** (POST) |
+| POST | `/api/v1/patients/{patientId}/exports` | Request export (202). State and download as for every background file: `GET /api/v1/exports/{id}` and `/{id}/file` (SPEC-10) | `patients.data.export` | **Required** |
 | POST | `/api/v1/patients/{patientId}/anonymize` | Anonymize | `patients.data.anonymize` | **Required** |
 | GET · PATCH | `/api/v1/settings/organization` | Patient privacy settings `RequireConsentForMedicalData`, `AllergyAlertMode`, `CollectNationalId` (SPEC-10 §10) | `settings.organization.manage` to change | — |
 
-Built facade (project `Patients.Contracts`): `IPatientDirectory` (name and active state of patients), `IPatientConsents.GetNotificationConsentAsync`, `IMedicalAccessLog.TryRecordAsync` (one row per answer with a prescription, in the caller's transaction; false means answer 503).
+Built facade (project `Patients.Contracts`): `IPatientDirectory` (name and active state of patients, lock of an active patient for a new link), `ISalePatients` (patient and allergies of a sale), `IPatientConsents.GetNotificationConsentAsync`, `IMedicalAccessLog.TryRecordAsync` (one row per answer with a prescription or a medication history, in the caller's transaction; false means answer 503). Two interfaces are implemented by the modules that keep documents about patients: `IPatientDocuments` (what blocks an anonymization, and copies of the name) and `IPatientExportSection` (their part of a data export).
 
 Full facade (in-process, ADR-001) consumed by SPEC-06/08/10: `ValidatePatientForLink`, `CheckAllergies`, `RecordAllergyAcknowledgements` (joins the caller's transaction), `GetNotificationConsent`, `ResolveSurvivingPatient`.
 
@@ -393,9 +394,10 @@ Responses use RFC 9457 Problem Details with `code`, `traceId`, `errors`. Message
 | `PATIENTS.NOT_FOUND` | 404 | Patient (or sub-record) not found in caller's organization |
 | `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` | 403 | Missing permission or branch not assigned |
 | `PATIENTS.INVALID_NAME`, `PATIENTS.INVALID_PHONE`, `PATIENTS.INVALID_EMAIL`, `PATIENTS.INVALID_ADDRESS`, `PATIENTS.INVALID_BIRTH_DATE`, `PATIENTS.INVALID_GENDER`, `PATIENTS.INVALID_NATIONAL_ID` | 400 | Field validation |
-| `PATIENTS.NATIONAL_ID_DISABLED` | 400 | National ID supplied while collection is OFF |
+| `PATIENTS.NATIONAL_ID_DISABLED` | 400 | National ID supplied or revealed while collection is OFF |
+| `PATIENTS.NATIONAL_ID_UNAVAILABLE` | 503 | The server has no key, or another one, for national IDs |
 | `PATIENTS.SEARCH_TERM_TOO_SHORT` | 400 | Search input below minimums |
-| `PATIENTS.ALLERGY_SUBSTANCE_REQUIRED`, `PATIENTS.INVALID_ALLERGY_FIELD`, `PATIENTS.INVALID_CONDITION`, `PATIENTS.INVALID_NOTE`, `PATIENTS.INVALID_ALLERGY_CHECK`, `PATIENTS.REASON_REQUIRED`, `PATIENTS.ALLERGY_ACK_REASON_REQUIRED`, `PATIENTS.MERGE_SAME_PATIENT`, `PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH` | 400 | Validation |
+| `PATIENTS.ALLERGY_SUBSTANCE_REQUIRED`, `PATIENTS.INVALID_ALLERGY_FIELD`, `PATIENTS.INVALID_CONDITION`, `PATIENTS.INVALID_NOTE`, `PATIENTS.INVALID_ALLERGY_CHECK`, `PATIENTS.REASON_REQUIRED`, `PATIENTS.REASON_NAMES_PATIENT`, `PATIENTS.ALLERGY_ACK_REASON_REQUIRED`, `PATIENTS.MERGE_SAME_PATIENT`, `PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH` | 400 | Validation |
 | `PATIENTS.INGREDIENT_NOT_FOUND` | 422 | Ingredient id not in organization catalog |
 | `PATIENTS.DUPLICATE_ALLERGY` | 409 | Active allergy to the same ingredient exists |
 | `PATIENTS.ALLERGY_STATUS_CONFLICT` | 409 | `NoKnownAllergies` while active allergies exist |
@@ -407,9 +409,9 @@ Responses use RFC 9457 Problem Details with `code`, `traceId`, `errors`. Message
 | `PATIENTS.MERGE_NOT_ALLOWED` | 409 | Patient state forbids merge |
 | `PATIENTS.ALLERGY_ACKNOWLEDGEMENT_REQUIRED` | 422 | Unacknowledged allergy matches at sale/dispensing (`matches` list) |
 | `PATIENTS.ALLERGY_BLOCKED` | 422 | `Block` mode and a matched medicine present |
-| `PATIENTS.ANONYMIZATION_NOT_PERMITTED` | 409 | Active prescriptions or controlled-register entries exist |
-| `PATIENTS.EXPORT_NOT_READY` | 409 | Export still `Queued` |
-| `PATIENTS.EXPORT_EXPIRED` | 410 | Export file deleted after 7 days |
+| `PATIENTS.ANONYMIZATION_NOT_PERMITTED` | 409 | Active prescriptions or controlled-register entries exist (`blockingReasons`: `ActivePrescription`, `ControlledRegisterEntry`) |
+| `EXPORTS.NOT_READY`, `EXPORTS.FAILED` | 409 | Export not finished, or failed (they replace `PATIENTS.EXPORT_NOT_READY`, 2026-12-28) |
+| `EXPORTS.EXPIRED` | 410 | Export file deleted after 7 days or by an anonymization (it replaces `PATIENTS.EXPORT_EXPIRED`) |
 | `PATIENTS.ACCESS_LOG_UNAVAILABLE` | 503 | Access log write failed; no medical data returned |
 | `COMMON.PRECONDITION_REQUIRED` | 428 | `If-Match` missing |
 | `COMMON.CONCURRENCY_CONFLICT` | 412 | ETag mismatch |
@@ -483,7 +485,8 @@ Consumers: SPEC-06, SPEC-08, SPEC-09 (no patient data in finance reports), SPEC-
 - **Masking:** lists show last 4 phone digits and age only; national ID masked except on audited reveal.
 - **Audit:** all writes audited without medical values (BR-07-014).
 - **Encryption:** TLS in transit; storage encryption at rest; application-level encryption for national ID.
-- **Export files:** private bucket, pre-signed URLs of 15 minutes, auto-deletion after 7 days (ADR-006).
+- **Export files:** private folder, sent only to the user who asked, with the permission checked again at every download; deleted after 7 days or when the patient is anonymized (D-06, 2026-12-28).
+- **Images of prescriptions** are not touched by an anonymization and may show the name (OD-07-06, REG-01, REG-05).
 - **Anonymization over deletion:** respects BR-G-33/BR-G-34; retention periods pending REG-05.
 - **Consent and legal basis:** pending REG-04; the product does not claim compliance with any data protection law.
 - **Cross-border transfer / data residency** of patient data: pending REG-04 (OD-07-11).

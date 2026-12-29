@@ -14,7 +14,7 @@ namespace Pharmacy.Modules.Patients.Infrastructure.Medical;
 /// <summary>Who asks for medical data, from which branch and through which endpoint.</summary>
 public sealed record MedicalAccess(Actor Actor, Guid? BranchId, string Endpoint)
 {
-    /// <summary><c>View</c> or <c>AllergyCheck</c>.</summary>
+    /// <summary><c>View</c>, <c>AllergyCheck</c>, <c>Export</c> or <c>Reveal</c>.</summary>
     public string AccessType { get; init; } = "View";
 }
 
@@ -32,10 +32,13 @@ public sealed partial class MedicalAccessLog(Db db, IBranchDirectory branches, T
 {
     public const string AllergyStatus = "AllergyStatus";
     public const string Allergies = "Allergies";
-    private const string Prescriptions = "Prescriptions";
+    public const string Conditions = "Conditions";
+    public const string Notes = "Notes";
+    public const string NationalId = "NationalId";
+    public const string FullExport = "FullExport";
 
     private static readonly string[] Categories =
-        [AllergyStatus, Allergies, "Conditions", "Notes", "MedicationHistory", Prescriptions, "Timeline", "Acknowledgements", "NationalId", "FullExport"];
+        [AllergyStatus, Allergies, Conditions, Notes, MedicalDataCategory.MedicationHistory, MedicalDataCategory.Prescriptions, "Timeline", "Acknowledgements", NationalId, FullExport];
 
     private static readonly Error Unavailable = new("PATIENTS.ACCESS_LOG_UNAVAILABLE", "Medical data cannot be shown because the access could not be recorded.", ErrorKind.Unavailable);
 
@@ -65,11 +68,11 @@ public sealed partial class MedicalAccessLog(Db db, IBranchDirectory branches, T
         }
     }
 
-    public async Task<bool> TryRecordAsync(DbTransaction transaction, PrescriptionAccess access, CancellationToken cancellationToken)
+    public async Task<bool> TryRecordAsync(DbTransaction transaction, MedicalDataAccess access, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(access);
         var actor = ActorOf(access.OrganizationId, access.UserId, access.UserName, access.TraceId);
-        return await WriteAsync(DbSession.Join(transaction, cancellationToken), new MedicalAccess(actor, access.BranchId, access.Endpoint), access.PatientId, Prescriptions) is null;
+        return await WriteAsync(DbSession.Join(transaction, cancellationToken), new MedicalAccess(actor, access.BranchId, access.Endpoint), access.PatientId, access.Category) is null;
     }
 
     /// <summary>The user another module works for. Only for the log: it has no permissions.</summary>

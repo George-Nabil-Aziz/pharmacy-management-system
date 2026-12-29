@@ -20,15 +20,23 @@ internal static class WorkflowEndpoints
 
     public static IEndpointRouteBuilder MapWorkflowEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/v1/patients/{patientId:guid}/prescriptions", async (Guid patientId, [AsParameters] PrescriptionQuery query, HttpContext http, PrescriptionSearch search, CancellationToken ct)
-            => http.Actor().Can("patients.profiles.read")
-                ? Reply(http, await search.OfPatientAsync(http.Actor(), patientId, query, ct))
-                : http.Problem(new Error("IDENTITY.PERMISSION_DENIED", "You do not have permission to do this.", ErrorKind.Forbidden))).RequirePermission(PrescriptionEndpoints.Read);
+        // The URL of SPEC-07. It is mapped here because the Patients module does not know prescriptions.
+        app.MapGet("/api/v1/patients/{patientId:guid}/prescriptions", async (Guid patientId, [AsParameters] PrescriptionQuery query, HttpContext http, PrescriptionSearch search, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            if (!http.Actor().Can(PrescriptionEndpoints.Read))
+            {
+                return http.Problem(new Error("IDENTITY.PERMISSION_DENIED", "You do not have permission to do this.", ErrorKind.Forbidden));
+            }
+
+            var branch = BranchContext.Resolve(http);
+            return branch.IsSuccess ? Reply(http, await search.OfPatientAsync(http.Actor(), branch.Value, http.EndpointName(), patientId, query, ct)) : http.Problem(branch.Error!);
+        }).RequirePermission("patients.medical.read");
 
         var prescriptions = app.MapGroup("/api/v1/branches/{branchId}/prescriptions");
 
         prescriptions.MapGet("", async (Guid branchId, [AsParameters] PrescriptionQuery query, HttpContext http, PrescriptionSearch search, CancellationToken ct)
-            => Reply(http, await search.OfBranchAsync(http.Actor(), branchId, query, ct))).RequirePermission(PrescriptionEndpoints.Read);
+            => Reply(http, await search.OfBranchAsync(http.Actor(), branchId, http.EndpointName(), query, ct))).RequirePermission(PrescriptionEndpoints.Read);
 
         prescriptions.MapGet("{prescriptionId:guid}/history", async (Guid branchId, Guid prescriptionId, HttpContext http, PrescriptionReader reader, CancellationToken ct)
             => http.Reply(await reader.GetHistoryAsync(BranchAccess.Of(http, branchId), prescriptionId, ct))).RequirePermission(PrescriptionEndpoints.Read);

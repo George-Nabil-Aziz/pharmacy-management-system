@@ -11,7 +11,8 @@ internal static class MedicineReader
     private const string Sql = """
         SELECT m.*, m.xmin::text AS etag, p.pack_price, p.base_unit_price,
                c.name_en AS category_en, c.name_ar AS category_ar, f.name_en AS form_en, f.name_ar AS form_ar,
-               mf.name_en AS manufacturer_en, mf.name_ar AS manufacturer_ar, t.name_en AS tax_en, t.name_ar AS tax_ar, t.rate_percent
+               mf.name_en AS manufacturer_en, mf.name_ar AS manufacturer_ar, t.name_en AS tax_en, t.name_ar AS tax_ar, t.rate_percent,
+               (SELECT count(*)::integer FROM catalog.medicine_alternatives a WHERE a.organization_id = m.organization_id AND a.medicine_id = m.id) AS alternatives
         FROM catalog.medicines m
         JOIN catalog.medicine_prices p ON p.organization_id = m.organization_id AND p.medicine_id = m.id
         JOIN catalog.medicine_categories c ON c.id = m.category_id
@@ -86,6 +87,7 @@ internal static class MedicineReader
             StrengthText = r.Get<string>("strength_text"),
             Ingredients = ingredients,
             Barcodes = barcodes,
+            AlternativesCount = r.Get<int>("alternatives"),
             PackSize = packSize,
             BaseUnitNameEn = r.Get<string>("base_unit_name_en")!,
             BaseUnitNameAr = r.Get<string>("base_unit_name_ar"),

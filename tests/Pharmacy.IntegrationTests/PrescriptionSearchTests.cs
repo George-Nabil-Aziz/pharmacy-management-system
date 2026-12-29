@@ -71,7 +71,7 @@ public sealed class PrescriptionSearchTests(TestPharmacy pharmacy) : IClassFixtu
         Numbers(await ListAsync($"prescriberId={prescriber}")).Should().HaveCount(5);
         Numbers(await ListAsync($"number={numbers[4]}")).Should().Equal(numbers[4]);
         Numbers(await ListAsync($"number={numbers[4]![..^1]}")).Should().BeEmpty("a number is searched exactly");
-        (await pharmacy.AccessLogCountAsync(patient)).Should().Be(logged, "a list shows no medical data");
+        (await pharmacy.AccessLogCountAsync(patient)).Should().Be(logged + 9, "every list of one patient is logged, and the lists of a prescriber or a number are not");
 
         foreach (var (query, field) in new[] { ("status=Open", "status"), ("sort=patient", "sort"), ("dateFrom=2026-02-01&dateTo=2026-01-01", "dateFrom"), ("createdFrom=2026-02-01&createdTo=2026-01-01", "createdFrom") })
         {
@@ -79,6 +79,27 @@ public sealed class PrescriptionSearchTests(TestPharmacy pharmacy) : IClassFixtu
         }
 
         (await ListAsync("pageSize=101")).Status.Should().Be(400);
+    }
+
+    [Fact] // US-07-11-AC2, FR-07-017: the filter of the branch list is no way around the permission and the access log
+    public async Task The_branch_list_of_one_patient_is_medical_data_too()
+    {
+        var patient = await pharmacy.PatientAsync();
+        var prescription = await pharmacy.Owner.RegisterAsync(new { patientId = patient });
+        var logged = await pharmacy.AccessLogCountAsync(patient);
+        var (list, ofPatient) = (pharmacy.Prescriptions(), $"{pharmacy.Prescriptions()}?patientId={patient}");
+
+        var cashier = await pharmacy.UserAsync(SystemRoles.Cashier);
+        var denied = await cashier.GetAsync(ofPatient);
+        (denied.Status, denied.Code).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
+        (await cashier.GetAsync(list)).Status.Should().Be(200, "the list of the branch stays open");
+        (await pharmacy.AccessLogCountAsync(patient)).Should().Be(logged);
+
+        var pharmacist = await pharmacy.UserAsync(SystemRoles.Pharmacist);
+        Numbers(await pharmacist.GetAsync(ofPatient)).Should().Equal(prescription["number"].GetString());
+        (await pharmacy.ScalarAsync<string>("SELECT concat_ws(' ', array_to_string(data_categories, ','), user_id, branch_id) FROM patients.patient_access_logs WHERE patient_id = @p ORDER BY seq DESC LIMIT 1", ("p", patient)))
+            .Should().Be($"Prescriptions {pharmacist.Id} {pharmacy.BranchId}");
+        (await pharmacist.GetAsync($"{list}?patientId={Guid.NewGuid()}")).Code.Should().Be("PATIENTS.NOT_FOUND");
     }
 
     [Fact] // US-08-09-AC4, TS-08-049, FR-08-025

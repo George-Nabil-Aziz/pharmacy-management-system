@@ -5,8 +5,6 @@ using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Catalog.Contracts;
-using Pharmacy.Modules.Organization.Contracts;
-using Pharmacy.Modules.Patients.Infrastructure.Consents;
 
 namespace Pharmacy.Modules.Patients.Infrastructure.Medical;
 
@@ -34,9 +32,9 @@ public sealed record AllergyStatusView(string AllergyStatus);
 
 /// <summary>
 /// Allergies of a patient (US-07-04). Every answer contains medical data, the answers to changes too, so each operation
-/// writes the access log first. Settings and catalog names are read outside the transaction to use one connection at a time.
+/// goes through <see cref="MedicalRecords"/>. Catalog names are read outside the transaction to use one connection at a time.
 /// </summary>
-public sealed class AllergyService(Db db, TimeProvider clock, MedicalAccessLog accessLog, ISettingsReader settings, IActiveIngredientQueries ingredients)
+public sealed class AllergyService(MedicalRecords records, TimeProvider clock, IActiveIngredientQueries ingredients)
 {
     private const string Columns = """
         SELECT id, active_ingredient_id, substance_text, reaction, severity, source, status, status_reason, recorded_by, recorded_by_name, recorded_at, xmin::text AS etag
@@ -44,7 +42,6 @@ public sealed class AllergyService(Db db, TimeProvider clock, MedicalAccessLog a
         """;
 
     private static readonly Error NotFound = new("PATIENTS.NOT_FOUND", "The allergy was not found.", ErrorKind.NotFound);
-    private static readonly Error ConsentRequired = new("PATIENTS.CONSENT_REQUIRED", "The patient has not agreed to the storage of medical data.", ErrorKind.Unprocessable);
     private static readonly Error IngredientNotFound = new("PATIENTS.INGREDIENT_NOT_FOUND", "The active ingredient was not found.", ErrorKind.Unprocessable);
     private static readonly Error Duplicate = new("PATIENTS.DUPLICATE_ALLERGY", "The patient already has an active allergy to this ingredient.", ErrorKind.Conflict);
     private static readonly Error StatusConflict = new("PATIENTS.ALLERGY_STATUS_CONFLICT", "The patient has active allergies.", ErrorKind.Conflict);
@@ -53,30 +50,14 @@ public sealed class AllergyService(Db db, TimeProvider clock, MedicalAccessLog a
     {
         ArgumentNullException.ThrowIfNull(access);
         var organizationId = access.Actor.OrganizationId;
-
-        // Committed before anything is read: without a stored log entry there is no medical data to answer with.
-        var logged = await db.TransactAsync(async s =>
-        {
-            var error = await PatientRecord.ExistsAsync(s, organizationId, patientId)
-                ? await accessLog.WriteAsync(s, access, patientId, MedicalAccessLog.AllergyStatus, MedicalAccessLog.Allergies)
-                : PatientRecord.NotFound;
-            return error is null ? Result.Success() : Result.Failure(error);
-        }, ct);
-        if (!logged.IsSuccess)
-        {
-            return Result<PatientAllergies>.Failure(logged.Error!);
-        }
-
-        string status;
-        List<AllergyView> items;
-        await using (var s = await db.OpenAsync(ct))
-        {
-            status = (await s.ScalarAsync<string>("SELECT allergy_status FROM patients.patients WHERE organization_id = @o AND id = @p", ("o", organizationId), ("p", patientId)))!;
-            items = await s.QueryAsync(Columns + " AND (@all OR status = 'Active') ORDER BY recorded_at, id", Map, ("o", organizationId), ("p", patientId), ("all", includeInactive));
-        }
-
-        return Result<PatientAllergies>.Success(new PatientAllergies(status, await WithNamesAsync(organizationId, items, ct)));
+        var read = await records.ReadAsync(access, patientId, [MedicalAccessLog.AllergyStatus, MedicalAccessLog.Allergies], s => ReadAsync(s, organizationId, patientId, includeInactive), ct);
+        return read.IsSuccess ? Result<PatientAllergies>.Success(read.Value! with { Items = await WithNamesAsync(organizationId, read.Value!.Items, ct) }) : read;
     }
+
+    /// <summary>Without the names of the ingredients.</summary>
+    internal static async Task<PatientAllergies> ReadAsync(DbSession s, Guid organizationId, Guid patientId, bool includeInactive)
+        => new((await s.ScalarAsync<string>("SELECT allergy_status FROM patients.patients WHERE organization_id = @o AND id = @p", ("o", organizationId), ("p", patientId)))!,
+            await s.QueryAsync(Columns + " AND (@all OR status = 'Active') ORDER BY recorded_at, id", Map, ("o", organizationId), ("p", patientId), ("all", includeInactive)));
 
     public async Task<Result<AllergyView>> AddAsync(MedicalAccess access, Guid patientId, AllergyInput input, CancellationToken ct)
     {
@@ -110,7 +91,7 @@ public sealed class AllergyService(Db db, TimeProvider clock, MedicalAccessLog a
             }
 
             string?[] fields = [allergy.ActiveIngredientId is null ? "substanceText" : "activeIngredientId", allergy.Reaction is null ? null : "reaction", "severity", "source"];
-            await AuditAsync(s, access, patientId, "PatientAllergy", id, fields.OfType<string>());
+            await MedicalRecords.AuditAsync(s, access, patientId, "PatientAllergy", id, fields.OfType<string>());
             return Result<Guid>.Success(id);
         }, ct);
     }
@@ -136,7 +117,7 @@ public sealed class AllergyService(Db db, TimeProvider clock, MedicalAccessLog a
             await s.ExecuteAsync("UPDATE patients.patient_allergies SET reaction = @reaction, severity = @severity, source = @source, updated_by = @u, updated_at = @now WHERE organization_id = @o AND id = @id",
                 ("reaction", details.Reaction), ("severity", details.Severity), ("source", details.Source), ("u", access.Actor.UserId), ("now", clock.GetUtcNow()),
                 ("o", access.Actor.OrganizationId), ("id", allergyId));
-            await AuditAsync(s, access, patientId, "PatientAllergy", allergyId, AuditDiff.Of(new AllergyDetails(before.Reaction, before.Severity, before.Source).Fields(), details.Fields()).After.Keys);
+            await MedicalRecords.AuditAsync(s, access, patientId, "PatientAllergy", allergyId, AuditDiff.Of(new AllergyDetails(before.Reaction, before.Severity, before.Source).Fields(), details.Fields()).After.Keys);
             return Result<Guid>.Success(allergyId);
         }, ct);
     }
@@ -144,10 +125,10 @@ public sealed class AllergyService(Db db, TimeProvider clock, MedicalAccessLog a
     public async Task<Result<AllergyView>> SetStatusAsync(MedicalAccess access, Guid patientId, Guid allergyId, AllergyStatusInput input, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var reason = Text.Clean(input.Reason);
+        var reason = MedicalRecords.Reason(input.Reason);
         var errors = new List<(string, string)>();
         if (input.Status is not ("Active" or "Inactive" or "EnteredInError")) errors.Add(("status", "PATIENTS.INVALID_ALLERGY_FIELD"));
-        if (reason is not { Length: >= 5 and <= 500 }) errors.Add(("reason", "PATIENTS.REASON_REQUIRED"));
+        if (reason is null) errors.Add(("reason", "PATIENTS.REASON_REQUIRED"));
         if (errors.Count > 0)
         {
             return Result<AllergyView>.Failure(Errors.Validation([.. errors]));
@@ -168,7 +149,7 @@ public sealed class AllergyService(Db db, TimeProvider clock, MedicalAccessLog a
                 return Result<Guid>.Failure(duplicate);
             }
 
-            await AuditAsync(s, access, patientId, "PatientAllergy", allergyId, ["status", "statusReason"]);
+            await MedicalRecords.AuditAsync(s, access, patientId, "PatientAllergy", allergyId, ["status", "statusReason"]);
             return Result<Guid>.Success(allergyId);
         }, ct);
     }
@@ -182,18 +163,15 @@ public sealed class AllergyService(Db db, TimeProvider clock, MedicalAccessLog a
             return Result<AllergyStatusView>.Failure(Errors.Validation(("allergyStatus", "PATIENTS.INVALID_ALLERGY_FIELD")));
         }
 
-        var consentNeeded = await settings.GetAsync(PharmacySettings.RequireConsentForMedicalData, access.Actor.OrganizationId, null, ct);
-        return await db.TransactAsync(async s =>
+        return await records.ChangeAsync(access, patientId, MedicalAccessLog.AllergyStatus, async (s, patient) =>
         {
-            var patient = await LockForMedicalChangeAsync(s, access.Actor, patientId, consentNeeded);
-            if (!patient.IsSuccess || patient.Value!.AllergyStatus == "HasAllergies")
+            if (patient.AllergyStatus == "HasAllergies")
             {
-                return Result<AllergyStatusView>.Failure(patient.Error ?? StatusConflict);
+                return Result<AllergyStatusView>.Failure(StatusConflict);
             }
 
-            await SaveAllergyStatusAsync(s, access, patientId, patient.Value.AllergyStatus, status);
-            var logError = await accessLog.WriteAsync(s, access, patientId, MedicalAccessLog.AllergyStatus);
-            return logError is null ? Result<AllergyStatusView>.Success(new AllergyStatusView(status)) : Result<AllergyStatusView>.Failure(logError);
+            await SaveAllergyStatusAsync(s, access, patientId, patient.AllergyStatus, status);
+            return Result<AllergyStatusView>.Success(new AllergyStatusView(status));
         }, ct);
     }
 
@@ -204,11 +182,9 @@ public sealed class AllergyService(Db db, TimeProvider clock, MedicalAccessLog a
     private async Task<Result<AllergyView>> ChangeAsync(MedicalAccess access, Guid patientId, Func<DbSession, Task<Result<Guid>>> change, CancellationToken ct)
     {
         var actor = access.Actor;
-        var consentNeeded = await settings.GetAsync(PharmacySettings.RequireConsentForMedicalData, actor.OrganizationId, null, ct);
-        var result = await db.TransactAsync(async s =>
+        var result = await records.ChangeAsync(access, patientId, MedicalAccessLog.Allergies, async (s, patient) =>
         {
-            var patient = await LockForMedicalChangeAsync(s, actor, patientId, consentNeeded);
-            var changed = patient.IsSuccess ? await change(s) : Result<Guid>.Failure(patient.Error!);
+            var changed = await change(s);
             if (!changed.IsSuccess)
             {
                 return Result<AllergyView>.Failure(changed.Error!);
@@ -216,22 +192,11 @@ public sealed class AllergyService(Db db, TimeProvider clock, MedicalAccessLog a
 
             var hasActive = await s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM patients.patient_allergies WHERE organization_id = @o AND patient_id = @p AND status = 'Active')",
                 ("o", actor.OrganizationId), ("p", patientId));
-            var before = patient.Value!.AllergyStatus;
+            var before = patient.AllergyStatus;
             await SaveAllergyStatusAsync(s, access, patientId, before, hasActive ? "HasAllergies" : before == "HasAllergies" ? "Unknown" : before);
-
-            var saved = await FindAsync(s, actor, patientId, changed.Value);
-            var logError = await accessLog.WriteAsync(s, access, patientId, MedicalAccessLog.Allergies);
-            return logError is null ? Result<AllergyView>.Success(saved!) : Result<AllergyView>.Failure(logError);
+            return Result<AllergyView>.Success((await FindAsync(s, actor, patientId, changed.Value))!);
         }, ct);
         return result.IsSuccess ? Result<AllergyView>.Success((await WithNamesAsync(actor.OrganizationId, [result.Value!], ct))[0]) : result;
-    }
-
-    private static async Task<Result<PatientRecord>> LockForMedicalChangeAsync(DbSession s, Actor actor, Guid patientId, bool consentNeeded)
-    {
-        var patient = await PatientRecord.LockForChangeAsync(s, actor.OrganizationId, patientId);
-        return patient.IsSuccess && consentNeeded && await ConsentService.EffectiveAsync(s, actor.OrganizationId, patientId, ConsentService.MedicalDataStorage) != "Granted"
-            ? Result<PatientRecord>.Failure(ConsentRequired)
-            : patient;
     }
 
     private static async Task SaveAllergyStatusAsync(DbSession s, MedicalAccess access, Guid patientId, string before, string after)
@@ -239,13 +204,9 @@ public sealed class AllergyService(Db db, TimeProvider clock, MedicalAccessLog a
         if (before != after)
         {
             await s.ExecuteAsync("UPDATE patients.patients SET allergy_status = @status WHERE organization_id = @o AND id = @p", ("status", after), ("o", access.Actor.OrganizationId), ("p", patientId));
-            await AuditAsync(s, access, patientId, "Patient", patientId, ["allergyStatus"]);
+            await MedicalRecords.AuditAsync(s, access, patientId, "Patient", patientId, ["allergyStatus"]);
         }
     }
-
-    /// <summary>The audit names the changed fields but never holds medical values (FR-07-020).</summary>
-    private static Task AuditAsync(DbSession s, MedicalAccess access, Guid patientId, string entityType, Guid entityId, IEnumerable<string> changedFields)
-        => s.AuditAsync(access.Actor, "PATIENTS.MEDICAL_DATA_CHANGED", entityType, entityId, after: new { patientId, changedFields }, branchId: access.BranchId);
 
     private static async Task<Error?> ExecuteUnlessDuplicateAsync(DbSession s, string sql, params (string, object?)[] parameters)
     {

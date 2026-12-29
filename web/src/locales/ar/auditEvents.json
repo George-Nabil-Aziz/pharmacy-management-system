@@ -139,5 +139,7 @@
   "PRESCRIPTIONS.CONTROLLED_REGISTER_EXPORTED": "تصدير سجل الأدوية الخاضعة للرقابة",
   "SALES.RX_ONLY_SOLD_WITHOUT_PRESCRIPTION": "بيع دواء بروشتة فقط دون روشتة",
   "FINANCE.EXPENSE_CATEGORY_CHANGED": "تغيير بند مصروفات",
-  "FINANCE.DAILY_SUMMARY_REBUILT": "إعادة حساب أرقام الأيام"
+  "FINANCE.DAILY_SUMMARY_REBUILT": "إعادة حساب أرقام الأيام",
+  "CATALOG.ALTERNATIVE_LINKED": "ربط بديل بدواء",
+  "CATALOG.ALTERNATIVE_UNLINKED": "إلغاء ربط بديل"
 }

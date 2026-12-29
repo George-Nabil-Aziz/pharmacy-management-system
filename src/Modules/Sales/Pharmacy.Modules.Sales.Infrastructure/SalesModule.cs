@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Modules.Inventory.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
+using Pharmacy.Modules.Patients.Contracts;
 using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Sales.Contracts;
 using Pharmacy.Modules.Sales.Infrastructure.CashSessions;
@@ -37,6 +38,9 @@ public static class SalesModule
             .AddSingleton<SaleCompletion>()
             .AddSingleton<SaleVoiding>()
             .AddSingleton<SaleQueries>()
+            .AddSingleton<PatientHistory>()
+            .AddSingleton<IPatientDocuments, PatientNamesOnSales>()
+            .AddSingleton<IPatientExportSection, PatientExportSales>()
             .AddSingleton<ReturnQuotes>()
             .AddSingleton<SalesReturns>()
             .AddSingleton<ReturnInspection>()
@@ -48,5 +52,5 @@ public static class SalesModule
             .AddSingleton<IOpenCashSessionCheck, OpenCashSessionCheck>();
 
     public static IEndpointRouteBuilder MapSalesEndpoints(this IEndpointRouteBuilder app)
-        => app.MapCashSessionEndpoints().MapPosEndpoints().MapSaleEndpoints().MapReturnEndpoints();
+        => app.MapCashSessionEndpoints().MapPosEndpoints().MapSaleEndpoints().MapReturnEndpoints().MapPatientHistoryEndpoints();
 }
