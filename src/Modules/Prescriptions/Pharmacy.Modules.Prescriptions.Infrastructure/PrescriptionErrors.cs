@@ -1,4 +1,5 @@
 using Pharmacy.BuildingBlocks.Domain;
+using Pharmacy.Modules.Prescriptions.Contracts;
 
 namespace Pharmacy.Modules.Prescriptions.Infrastructure;
 
@@ -20,6 +21,13 @@ internal static class PrescriptionErrors
     public static readonly Error ItemUnresolved = Unprocessable("ITEM_UNRESOLVED", "Choose a catalog medicine for every item first.");
     public static readonly Error AttachmentRequired = Unprocessable("ATTACHMENT_REQUIRED", "An image of the prescription is required.");
     public static readonly Error ChecklistIncomplete = Unprocessable("CHECKLIST_INCOMPLETE", "Confirm every checklist entry and every item.");
+
+    public static readonly Error OverrideReasonRequired = Unprocessable("OVERRIDE_REASON_REQUIRED", "Give a reason of 10 to 500 characters.")
+        with { FieldErrors = new Dictionary<string, string[]> { ["reason"] = ["PRESCRIPTIONS.OVERRIDE_REASON_REQUIRED"] } };
+
+    /// <summary>422 with the open alerts, as <c>alerts</c>. It is medical data: the check that found them has logged the access.</summary>
+    public static Error AlertOverrideRequired(IReadOnlyList<PrescriptionAlert> open)
+        => Unprocessable("ALERT_OVERRIDE_REQUIRED", "An allergy alert must be acknowledged first.") with { Extensions = new Dictionary<string, object?> { ["alerts"] = open } };
 
     public static readonly Error NotDispensable = Unprocessable("NOT_DISPENSABLE", "The prescription is not verified, or nothing of it can be dispensed.");
     public static readonly Error RegisterRangeTooLarge = Unprocessable("REGISTER_RANGE_TOO_LARGE", "Choose a period of at most 366 days.");

@@ -51,6 +51,13 @@ internal static class WorkflowEndpoints
                 ? http.Reply(await workflow.VerifyAsync(BranchAccess.Of(http, branchId), prescriptionId, body, etag, ct), p => p.ETag)
                 : http.Problem(Errors.PreconditionRequired)).RequirePermission(Verify);
 
+        // Apart from the prescription itself, so that only somebody who decides about it reads the allergies.
+        prescriptions.MapGet("{prescriptionId:guid}/alerts", async (Guid branchId, Guid prescriptionId, HttpContext http, AllergyAlerts alerts, CancellationToken ct)
+            => http.Reply(await alerts.GetAsync(BranchAccess.Of(http, branchId), prescriptionId, ct))).RequirePermission(Verify);
+
+        prescriptions.MapPost("{prescriptionId:guid}/alert-overrides", async (Guid branchId, Guid prescriptionId, AlertOverrideInput body, HttpContext http, AllergyAlerts alerts, CancellationToken ct)
+            => http.ReplyCreated(await alerts.AcknowledgeAsync(BranchAccess.Of(http, branchId), prescriptionId, body, ct), _ => $"/api/v1/branches/{branchId}/prescriptions/{prescriptionId}/alerts")).RequirePermission(Verify);
+
         prescriptions.MapPost("{prescriptionId:guid}/cancel", async (Guid branchId, Guid prescriptionId, CancelRequest body, HttpContext http, PrescriptionWorkflow workflow, CancellationToken ct)
             => http.IfMatch() is { } etag
                 ? http.Reply(await workflow.CancelAsync(BranchAccess.Of(http, branchId), prescriptionId, body.Reason, etag, ct), p => p.ETag)

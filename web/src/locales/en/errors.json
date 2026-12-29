@@ -432,5 +432,7 @@
   "NOTIFICATIONS.MANDATORY_TYPE": "This notification cannot be switched off, and the owner must receive it.",
   "SETTINGS.JOB_NOT_FAILED": "This job has run since, or somebody has already started it again. Reload the page.",
   "SETTINGS.DRILL_IN_FUTURE": "The time cannot be in the future.",
-  "SETTINGS.DRILL_BACKUP_AFTER_DRILL": "The backup must be older than the drill."
+  "SETTINGS.DRILL_BACKUP_AFTER_DRILL": "The backup must be older than the drill.",
+  "PRESCRIPTIONS.OVERRIDE_REASON_REQUIRED": "Give a reason of 10 to 500 characters.",
+  "PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED": "First acknowledge the allergy warning."
 }

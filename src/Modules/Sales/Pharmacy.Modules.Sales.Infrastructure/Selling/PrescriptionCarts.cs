@@ -12,9 +12,10 @@ public sealed record DispensingItem(
     Guid ItemId, int LineNo, Guid MedicineId, string? Dosage, string? Frequency, string? Instructions, int PrescribedQuantityBaseUnits, int DispensedQuantityBaseUnits, int RemainingQuantityBaseUnits,
     bool IsPrescriptionOnly, bool IsControlled, PosMedicine? Medicine, DispensingSuggestion? Suggested, IReadOnlyList<Guid> ApprovedSubstitutes);
 
-/// <param name="Alerts">Always empty until alerts of prescriptions exist (US-08-17); allergies come from <c>allergy-checks</c>.</param>
+/// <param name="Alerts">Allergies of the patient that concern the items, also acknowledged ones (US-08-17). The cart asks <c>allergy-checks</c> again, because it can hold more medicines.</param>
+/// <param name="AllergyCheck"><c>Checked</c>, <c>NoPatient</c> or <c>Unavailable</c>.</param>
 public sealed record DispensingCart(
-    Guid PrescriptionId, string Number, string Status, Guid? PatientId, string? PatientName, string PrescriberName, DateOnly ExpiresOn, IReadOnlyList<DispensingItem> Items, IReadOnlyList<string> Alerts);
+    Guid PrescriptionId, string Number, string Status, Guid? PatientId, string? PatientName, string PrescriberName, DateOnly ExpiresOn, IReadOnlyList<DispensingItem> Items, IReadOnlyList<PrescriptionAlert> Alerts, string AllergyCheck);
 
 /// <summary>Loads what remains of a prescription into the POS (US-06-26-AC1, US-08-12-AC1).</summary>
 public sealed class PrescriptionCarts(IDispensablePrescriptions prescriptions, PosMedicines medicines, TimeProvider clock)
@@ -23,7 +24,7 @@ public sealed class PrescriptionCarts(IDispensablePrescriptions prescriptions, P
     {
         ArgumentNullException.ThrowIfNull(actor);
         var today = new BusinessCalendar(clock).BusinessDateNow(actor.Branches.First(b => b.Id == branchId).TimeZone);
-        var found = await prescriptions.GetAsync(new DispensableQuery(actor.OrganizationId, branchId, actor.UserId, actor.FullName, endpoint, actor.CorrelationId, today), prescriptionId, ct);
+        var found = await prescriptions.GetAsync(new DispensableQuery(actor.OrganizationId, branchId, actor.UserId, actor.FullName, endpoint, actor.CorrelationId, today, actor.Can("patients.medical.read")), prescriptionId, ct);
         if (found.Prescription is not { } p)
         {
             var failure = found.Failure!;
@@ -38,6 +39,6 @@ public sealed class PrescriptionCarts(IDispensablePrescriptions prescriptions, P
                 i.ItemId, i.LineNo, i.MedicineId, i.Dosage, i.Frequency, i.Instructions, i.PrescribedQuantityBaseUnits, i.DispensedQuantityBaseUnits, i.RemainingQuantityBaseUnits,
                 medicine?.RequiresPrescription ?? false, medicine?.IsControlled ?? false, medicine,
                 medicine is null ? null : DispensingSuggestion.Of(i.RemainingQuantityBaseUnits, medicine.SellableQuantity, medicine.PackSize, medicine.AllowSplitPack), []);
-        })], []));
+        })], p.Alerts.Alerts, p.Alerts.Status));
     }
 }

@@ -144,5 +144,7 @@
   "CATALOG.ALTERNATIVE_UNLINKED": "إلغاء ربط بديل",
   "NOTIFICATIONS.RULE_CHANGED": "تغيير من يستلم إشعارًا",
   "SETTINGS.JOB_RETRY_REQUESTED": "طلب إعادة تشغيل مهمة تلقائية",
-  "SETTINGS.RESTORE_DRILL_RECORDED": "تسجيل تجربة استرجاع"
+  "SETTINGS.RESTORE_DRILL_RECORDED": "تسجيل تجربة استرجاع",
+  "PRESCRIPTIONS.ALERT_OVERRIDDEN": "تأكيد الاطلاع على تنبيه حساسية في روشتة",
+  "PRESCRIPTIONS.ALLERGY_CHECK_UNAVAILABLE": "مراجعة روشتة دون فحص الحساسية"
 }

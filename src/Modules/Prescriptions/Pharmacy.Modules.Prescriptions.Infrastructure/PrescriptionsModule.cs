@@ -23,6 +23,8 @@ public static class PrescriptionsModule
             .AddSingleton<PrescriptionItemService>()
             .AddSingleton<PrescriptionService>()
             .AddSingleton<AttachmentService>()
+            .AddSingleton<AllergyAlerts>()
+            .AddSingleton<IAcknowledgedAlerts>(s => s.GetRequiredService<AllergyAlerts>())
             .AddSingleton<PrescriptionWorkflow>()
             .AddSingleton<PrescriptionSearch>()
             .AddSingleton<ControlledRegister>()

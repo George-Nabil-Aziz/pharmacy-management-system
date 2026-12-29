@@ -3,16 +3,24 @@ using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Patients.Contracts;
 using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Prescriptions.Domain;
+using Pharmacy.Modules.Prescriptions.Infrastructure.Workflow;
 
 namespace Pharmacy.Modules.Prescriptions.Infrastructure.Dispensing;
 
 /// <summary>Reads what the POS may dispense (US-08-12-AC1).</summary>
-public sealed class DispensablePrescriptions(Db db, IMedicalAccessLog accessLog, IPatientDirectory patients) : IDispensablePrescriptions
+public sealed class DispensablePrescriptions(Db db, IMedicalAccessLog accessLog, IPatientDirectory patients, AllergyAlerts alerts) : IDispensablePrescriptions
 {
     public async Task<DispensableResult> GetAsync(DispensableQuery query, Guid prescriptionId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         var result = await db.TransactAsync(s => ReadAsync(s, query, prescriptionId), cancellationToken);
+        if (result.Value is { } prescription)
+        {
+            var access = new SaleAccess(query.OrganizationId, query.BranchId, query.UserId, query.UserName, query.Endpoint, query.CorrelationId);
+            var found = await alerts.ReadAsync(access, prescriptionId, query.WithMedicalDetail, cancellationToken);
+            result = found.IsSuccess ? Result<DispensablePrescription>.Success(prescription with { Alerts = found.Value! }) : Result<DispensablePrescription>.Failure(found.Error!);
+        }
+
         return new DispensableResult(result.Value, result.Error is { } e ? new PrescriptionFailure(e.Code, e.Message, e.Kind.ToString()) : null);
     }
 
@@ -20,7 +28,7 @@ public sealed class DispensablePrescriptions(Db db, IMedicalAccessLog accessLog,
     {
         var found = await s.FirstAsync("""
             SELECT id, number, status, patient_id, prescriber_name_snapshot, expires_on FROM prescriptions.prescriptions WHERE organization_id = @o AND branch_id = @b AND id = @id
-            """, r => new DispensablePrescription(r.GetGuid(0), r.GetString(1), r.GetString(2), r.Get<Guid?>("patient_id"), null, r.GetString(4), r.GetFieldValue<DateOnly>(5), []),
+            """, r => new DispensablePrescription(r.GetGuid(0), r.GetString(1), r.GetString(2), r.Get<Guid?>("patient_id"), null, r.GetString(4), r.GetFieldValue<DateOnly>(5), []) { Alerts = new PrescriptionAlerts(PrescriptionAlerts.Unavailable, null, [], 0, []) },
             ("o", query.OrganizationId), ("b", query.BranchId), ("id", id));
         var error = found is null ? PrescriptionErrors.NotFound
             : found.Status == PrescriptionStatus.Expired ? PrescriptionErrors.Expired

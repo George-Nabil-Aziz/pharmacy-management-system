@@ -30,9 +30,11 @@ export interface AllergyCheck {
   canAcknowledge: boolean;
   /** Set when every match is acknowledged by a user who may not do so. */
   requiredOverride: RequiredOverride | null;
+  /** Already acknowledged by a pharmacist on the prescription in the cart (US-08-17); nobody is asked again. */
+  acknowledgedOnPrescription: { medicineId: string; allergyId: string; by: string }[];
 }
 
-const isFor = (a: Acknowledgement, m: AllergyMatch) => a.medicineId === m.medicineId && a.allergyId === m.allergyId;
+const isFor = (a: Pick<Acknowledgement, 'medicineId' | 'allergyId'>, m: AllergyMatch) => a.medicineId === m.medicineId && a.allergyId === m.allergyId;
 
 /**
  * Compares the medicines of the cart with the allergies of its patient (US-07-07). Every request is written to the access log,
@@ -44,17 +46,20 @@ export function useAllergyCheck(branchId: string, cart: Cart, enabled: boolean) 
   const medicineIds = [...new Set(cart.lines.map((l) => l.medicine.id))].sort();
   // Only the approval of somebody else depends on what was chosen.
   const acknowledgements = mayAcknowledge ? [] : cart.acknowledgements;
+  const prescriptionItemIds = cart.lines.flatMap((l) => l.prescription?.itemId ?? []).sort();
   const needed = cart.patient !== null && medicineIds.length > 0;
   const query = useQuery({
-    queryKey: [...posKey(branchId), 'allergies', cart.patient?.id, medicineIds, acknowledgements],
-    queryFn: () => apiFetch<AllergyCheck>(`/branches/${branchId}/patients/${cart.patient!.id}/allergy-checks`, { method: 'POST', body: { medicineIds, acknowledgements } }),
+    queryKey: [...posKey(branchId), 'allergies', cart.patient?.id, medicineIds, prescriptionItemIds, acknowledgements],
+    queryFn: () => apiFetch<AllergyCheck>(`/branches/${branchId}/patients/${cart.patient!.id}/allergy-checks`, { method: 'POST', body: { medicineIds, prescriptionItemIds, acknowledgements } }),
     enabled: enabled && needed,
     staleTime: Infinity,
     gcTime: 0,
     retry: false,
   });
   const check = needed ? query.data : undefined;
-  const open = check?.matches.filter((m) => !cart.acknowledgements.some((a) => isFor(a, m))) ?? [];
+  /** The matches that are settled here, not on the prescription. */
+  const own = check?.matches.filter((m) => !prescribedBy(check, m)) ?? [];
+  const open = own.filter((m) => !cart.acknowledgements.some((a) => isFor(a, m)));
   const approval = useValid(cart.allergyApproval);
   const approved = !check?.requiredOverride || approval?.contextHash === check.requiredOverride.contextHash;
   return {
@@ -63,6 +68,7 @@ export function useAllergyCheck(branchId: string, cart: Cart, enabled: boolean) 
     error: needed ? query.error : null,
     loading: needed && query.isFetching,
     refetch: query.refetch,
+    own,
     open,
     approved,
     /** Nothing about allergies stops the sale. */
@@ -81,6 +87,9 @@ function useValid<T extends { expiresAt: string }>(approval: T | null): T | null
   }, [until]);
   return approval && until > now ? approval : null;
 }
+
+/** Who acknowledged a match on the prescription. */
+export const prescribedBy = (check: AllergyCheck, m: AllergyMatch) => check.acknowledgedOnPrescription.find((a) => isFor(a, m))?.by;
 
 /** What the sale sends about its patient: only the acknowledgements that a match still asks for. */
 export const patientBody = (cart: Cart, check: AllergyCheck | undefined) => ({

@@ -432,5 +432,7 @@
   "NOTIFICATIONS.MANDATORY_TYPE": "لا يمكن إيقاف هذا الإشعار، ويجب أن يصل إلى المالك.",
   "SETTINGS.JOB_NOT_FAILED": "عملت هذه المهمة من جديد، أو طُلب تشغيلها. حدّث الصفحة.",
   "SETTINGS.DRILL_IN_FUTURE": "لا يمكن أن يكون الوقت في المستقبل.",
-  "SETTINGS.DRILL_BACKUP_AFTER_DRILL": "يجب أن تكون النسخة أقدم من التجربة."
+  "SETTINGS.DRILL_BACKUP_AFTER_DRILL": "يجب أن تكون النسخة أقدم من التجربة.",
+  "PRESCRIPTIONS.OVERRIDE_REASON_REQUIRED": "اكتب سببًا من 10 إلى 500 حرف.",
+  "PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED": "أكد الاطلاع على تنبيه الحساسية أولًا."
 }

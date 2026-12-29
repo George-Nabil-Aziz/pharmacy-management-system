@@ -237,5 +237,20 @@
     "sale": "Invoice",
     "returned": "Returned:",
     "by": "By"
+  },
+  "alerts": {
+    "title": "Allergy warning",
+    "checking": "Comparing with the allergies of the patient…",
+    "disclaimer": "Decision support only. Information depends on recorded patient data and may be incomplete. The pharmacist remains responsible for the dispensing decision.",
+    "none": "No recorded allergy matches these medicines.",
+    "noPatient": "No patient linked — allergy check not performed.",
+    "unavailable": "Allergy check unavailable. Ask the patient about allergies before you go on.",
+    "block": "This pharmacy does not sell a medicine to a patient with an allergy to it. The sale will be refused, also after this acknowledgement.",
+    "acknowledge": "Acknowledge the warning",
+    "acknowledgeOf": "Acknowledge the warning about {{name}}",
+    "acknowledgeHelp": "Write why this medicine may be given in spite of the allergy. The reason is kept with the prescription, and the sale does not ask again.",
+    "acknowledgedBy": "Acknowledged by {{name}}:",
+    "freeText": "Allergies written as text were not compared. Read them in the patient's record: {{number}}",
+    "noIngredients": "No ingredient data, so not checked:"
   }
 }

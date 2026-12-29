@@ -5,6 +5,7 @@ import { apiFetch, withQuery } from '../../api/client';
 import { useCan } from '../../auth/session';
 import { formatDate, formatNumber, toWesternDigits } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
+import { useMedicineNames } from '../../lib/useMedicineNames';
 import type { Cart, PosMedicine, PrescribedLine, Unit } from '../../stores/cart';
 import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
@@ -13,6 +14,8 @@ import { Dialog, DialogActions } from '../../ui/Dialog';
 import { TextField } from '../../ui/Field';
 import { MedicineName } from '../../ui/MedicineName';
 import { QueryView } from '../../ui/QueryView';
+import type { PrescriptionAlert, PrescriptionAlerts } from '../prescriptions/alerts';
+import { AlertText } from '../prescriptions/AlertText';
 import { prescriptionsKey, prescriptionsPath, type PrescriptionListItem } from '../prescriptions/prescriptions';
 import { useStockText } from './pos';
 
@@ -24,6 +27,9 @@ export interface DispensingContext {
   patientName: string | null;
   prescriberName: string;
   expiresOn: string;
+  /** Allergies that concern the items. The cart settles the open ones. */
+  alerts: PrescriptionAlert[];
+  allergyCheck: PrescriptionAlerts['status'];
   items: {
     itemId: string;
     dosage: string | null;
@@ -122,7 +128,12 @@ function Find({ branchId, cart, onChoose, onClose }: { branchId: string; cart: C
 }
 
 function Context({ branchId, id, cart, onAdd, onBack }: { branchId: string; id: string; cart: Cart; onAdd: Props['onAdd']; onBack: () => void }) {
-  const { t } = useTranslation('pos');
+  const { t } = useTranslation(['pos', 'prescriptions']);
+  const medicineName = useMedicineNames();
+  const nameIn = (p: DispensingContext, a: PrescriptionAlert) => {
+    const medicine = p.items.find((i) => i.itemId === a.itemId)?.medicine;
+    return medicine ? medicineName(medicine).primary : '';
+  };
   const format = useFormatSettings();
   const stockText = useStockText();
   const context = useQuery({ queryKey: [...prescriptionsKey(branchId), 'dispensing', id], queryFn: () => apiFetch<DispensingContext>(`${prescriptionsPath(branchId)}/${id}/dispensing-context`), staleTime: 0, gcTime: 0, retry: false });
@@ -145,6 +156,21 @@ function Context({ branchId, id, cart, onAdd, onBack }: { branchId: string; id: 
                 · <bdi>{p.patientName ?? t('prescription.noPatient')}</bdi> · <bdi>{p.prescriberName}</bdi> · {t('prescription.validUntil')} <bdi>{formatDate(p.expiresOn, format)}</bdi>
               </p>
               {otherPatient && <Alert tone="danger">{t('prescription.otherPatient')}</Alert>}
+              {p.allergyCheck === 'NoPatient' && <p className="text-sm text-muted">{t('prescriptions:alerts.noPatient')}</p>}
+              {p.allergyCheck === 'Unavailable' && <Alert tone="warning">{t('prescriptions:alerts.unavailable')}</Alert>}
+              {p.alerts.length > 0 && (
+                <Alert tone="danger">
+                  <p className="font-semibold">{t('prescriptions:alerts.title')}</p>
+                  <ul className="mt-2 space-y-2">
+                    {p.alerts.map((a) => (
+                      <li key={`${a.itemId}${a.alertKey}`}>
+                        <AlertText alert={a} medicine={nameIn(p, a)} />
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-sm">{t('prescriptions:alerts.disclaimer')}</p>
+                </Alert>
+              )}
               <DataTable
                 caption={t('prescription.items')}
                 rows={p.items.map((i) => ({ ...i, id: i.itemId }))}

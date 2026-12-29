@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dayIn } from '../../lib/format';
 import { api, openAs, stubApi } from '../../test/app';
 import type { Attachment, Prescription, PrescriptionItem, PrescriptionListItem, Status } from './prescriptions';
+import type { PrescriptionAlerts } from './alerts';
 import type { Prescriber } from './prescribers';
 
 stubApi();
@@ -42,10 +43,13 @@ const page = <T,>(items: T[], totalCount = items.length) => ({ items, page: 1, p
 
 /** The prescription on the server; tests change it to what the next answer should be. */
 let server: { rx: Prescription; etag: string };
+let alerts: PrescriptionAlerts;
 
 beforeEach(() => {
   server = { rx: draft, etag: '1' };
+  alerts = { status: 'Checked', mode: 'Warn', alerts: [], unmatchedFreeTextAllergyCount: 0, medicinesWithoutIngredients: [] };
   api.on(`GET ${RX}`, () => ({ body: server.rx, etag: server.etag }));
+  api.on(`GET ${RX}/alerts`, () => ({ body: alerts }));
   api.on('GET /prescribers', () => ({ body: page([samir]) }));
   api.on('GET /patients', () => ({ body: page([{ id: 'p1', patientCode: 'PAT-000001', fullName: 'هالة محمود', maskedPhone: '•••••••5678', ageYears: 46, status: 'Active' }]) }));
   api.on('GET /catalog/medicines/search', () => ({ body: { items: [{ id: 'm2', tradeNameEn: 'Augmentin', tradeNameAr: null, strengthText: '1 g', dosageForm: { en: 'Tablet', ar: 'قرص' } }] } }));
@@ -536,6 +540,45 @@ describe('verification', () => {
     api.on(`GET ${RX}/attachments`, () => ({ body: [photo] }));
     expect(await screen.findByRole('checkbox', { name: /match the picture/ }, { timeout: 15_000 })).toBeInTheDocument();
   }, 20_000);
+
+  // US-08-17-AC1, US-08-17-AC2, US-08-17-AC3, US-08-17-AC4
+  it('is not possible before an allergy warning is acknowledged with a reason', async () => {
+    const alert = { itemId: 'i1', medicineId: 'm1', alertKey: 'm1:a1', allergenDescription: 'Amoxicillin', allergenDescriptionAr: 'أموكسيسيلين', severity: 'Severe' as const, reaction: 'Rash', acknowledgement: null };
+    alerts = { ...alerts, alerts: [alert] };
+    await start({ ...pending, items: [amoxil], attachments: [] });
+    expect(await screen.findByText(/^Decision support only. Information depends on recorded patient data/)).toBeInTheDocument();
+    expect(screen.getByText('Amoxil · 500 mg', { selector: 'bdi.font-semibold' }).closest('p')).toHaveTextContent('Amoxil · 500 mg — Amoxicillin · Severe · Rash');
+    for (const name of [/checked Amoxil/, /date can be read/, /right person/]) await tick(name);
+    await userEvent.click(button('Confirm the verification'));
+    expect(screen.getByText('First acknowledge the allergy warning.')).toBeInTheDocument();
+    expect(api.sent(`POST ${RX}/verify`)).toHaveLength(0);
+
+    await userEvent.click(button('Acknowledge the warning about Amoxil · 500 mg'));
+    await userEvent.type(dialog().getByLabelText('Reason'), 'ok');
+    await userEvent.click(dialog().getByRole('button', { name: 'Acknowledge the warning' }));
+    expect(await dialog().findByText('Give a reason of 10 to 500 characters.')).toBeInTheDocument();
+    api.on(`POST ${RX}/alert-overrides`, ({ body }) => ({ status: 201, body: { ...alerts, alerts: [{ ...alert, acknowledgement: { reason: (body as { reason: string }).reason, by: 'سارة عادل', at: '2026-12-24T09:00:00Z' } }] } }));
+    await userEvent.type(dialog().getByLabelText('Reason'), ', she took it before');
+    await userEvent.click(dialog().getByRole('button', { name: 'Acknowledge the warning' }));
+    expect(await screen.findByText('ok, she took it before')).toBeInTheDocument();
+    expect(api.sent(`POST ${RX}/alert-overrides`)[0].body).toEqual({ alertType: 'Allergy', alertKey: 'm1:a1', itemId: 'i1', reason: 'ok, she took it before' });
+    expect(api.sent(`GET ${RX}/alerts`)).toHaveLength(1); // reading is logged
+
+    api.on(`POST ${RX}/verify`, () => ({ body: verified, etag: '3' }));
+    await userEvent.click(button('Confirm the verification'));
+    expect(await screen.findByText('The prescription is verified.')).toBeInTheDocument();
+  });
+
+  // US-08-17 error scenario and edge case
+  it('says in Arabic when allergies were not checked', async () => {
+    alerts = { ...alerts, status: 'Unavailable', mode: null };
+    const { unmount } = open({ ...pending, items: [amoxil], attachments: [] }, pharmacist, `${PAGE}/verify`, 'ar');
+    expect(await screen.findByText(/فحص الحساسية غير متاح/)).toBeInTheDocument();
+    unmount();
+    alerts = { ...alerts, status: 'NoPatient' };
+    open({ ...pending, items: [amoxil], attachments: [], patientId: null, patientName: null }, pharmacist, `${PAGE}/verify`, 'ar');
+    expect(await screen.findByText(/لا يوجد مريض مرتبط/)).toBeInTheDocument();
+  });
 
   // US-08-08-AC7
   it('is not open to a cashier, and reads nothing', async () => {

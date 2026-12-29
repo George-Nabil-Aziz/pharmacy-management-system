@@ -109,7 +109,8 @@ public sealed class SaleCompletion(
         LinkedPatient? linked = null;
         if ((input.PatientId ?? plan?.PatientId) is { } patientId)
         {
-            var link = await patients.LinkAsync(s, actor, sale.Access, patientId, [.. cart.Value!.Items.Select(i => i.Medicine.Id).Distinct()], input.AllergyAcknowledgements ?? [], input.AllergyOverrideId, sale.AllergyAlertMode, saleId);
+            var link = await patients.LinkAsync(s, actor, sale.Access, patientId, [.. cart.Value!.Items.Select(i => i.Medicine.Id).Distinct()], input.AllergyAcknowledgements ?? [], input.AllergyOverrideId, sale.AllergyAlertMode, saleId,
+                [.. cart.Value.Items.Select(i => i.PrescriptionItemId).OfType<Guid>().Distinct()]);
             if (!link.IsSuccess)
             {
                 return Refuse(link.Error!);

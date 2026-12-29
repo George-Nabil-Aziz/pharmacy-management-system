@@ -6,6 +6,7 @@ using Pharmacy.BuildingBlocks.Infrastructure.Files;
 using Pharmacy.BuildingBlocks.Web;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Organization.Contracts;
+using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Prescriptions.Domain;
 using Pharmacy.Modules.Prescriptions.Infrastructure.Attachments;
 
@@ -16,7 +17,7 @@ public sealed record ItemAcknowledgement(Guid ItemId, bool Verified);
 public sealed record VerificationInput(int? ChecklistVersion, VerificationChecklist? Checklist, IReadOnlyList<ItemAcknowledgement?>? ItemAcknowledgements);
 
 /// <summary>Submits, verifies and cancels prescriptions (US-08-07, US-08-08, US-08-10).</summary>
-public sealed class PrescriptionWorkflow(PrescriptionChanges changes, ISettingsReader settings, ICatalogQueries catalog, IMalwareScanner scanner, TimeProvider clock)
+public sealed class PrescriptionWorkflow(PrescriptionChanges changes, AllergyAlerts allergies, ISettingsReader settings, ICatalogQueries catalog, IMalwareScanner scanner, TimeProvider clock)
 {
     private sealed record ActiveItem(Guid Id, Guid? MedicineId);
 
@@ -52,6 +53,14 @@ public sealed class PrescriptionWorkflow(PrescriptionChanges changes, ISettingsR
         ArgumentNullException.ThrowIfNull(input);
         var enforce = await settings.GetAsync(PharmacySettings.EnforcePrescriptionForRxOnly, access.Actor.OrganizationId, access.BranchId, ct);
         var attachmentForAll = await settings.GetAsync(PharmacySettings.RequireAttachmentForVerification, access.Actor.OrganizationId, access.BranchId, ct);
+
+        // Before the transaction, so that a check that fails cannot break it. An allergy recorded since then stops the sale, which checks again.
+        var checkedAlerts = await allergies.ReadAsync(AllergyAlerts.Of(access), id, withDetail: false, ct);
+        if (checkedAlerts.Value is not { } alerts)
+        {
+            return Result<PrescriptionView>.Failure(checkedAlerts.Error!);
+        }
+
         return await changes.RunAsync(access, id, ifMatch, async (s, prescription) =>
         {
             if (prescription.Status != PrescriptionStatus.PendingVerification)
@@ -67,7 +76,8 @@ public sealed class PrescriptionWorkflow(PrescriptionChanges changes, ISettingsR
                 : items.Any(i => i.MedicineId is null) ? PrescriptionErrors.ItemUnresolved
                 : CheckPatient(prescription, classes, enforce)
                     ?? (ItemRequirements.NeedsAttachment(classes, attachmentForAll) && !hasPicture ? PrescriptionErrors.AttachmentRequired : null)
-                    ?? CheckConfirmations(input, items, hasPicture);
+                    ?? CheckConfirmations(input, items, hasPicture)
+                    ?? (alerts.Alerts.Where(a => a.Acknowledgement is null).ToList() is { Count: > 0 } open ? PrescriptionErrors.AlertOverrideRequired(open) : null);
             if (error is not null)
             {
                 return error;
@@ -77,6 +87,11 @@ public sealed class PrescriptionWorkflow(PrescriptionChanges changes, ISettingsR
                 "status = @status, verified_by = @u, verified_at = @now, checklist_version = @version, checklist_acknowledgements = @checklist::jsonb",
                 ("version", input.ChecklistVersion), ("checklist", JsonSerializer.Serialize(input.Checklist, JsonSerializerOptions.Web)));
             await s.AuditAsync(access.Actor, "PRESCRIPTIONS.VERIFIED", "Prescription", id, after: new { itemCount = items.Count, checklistVersion = input.ChecklistVersion }, branchId: access.BranchId);
+            if (alerts.Status == PrescriptionAlerts.Unavailable)
+            {
+                await s.AuditAsync(access.Actor, "PRESCRIPTIONS.ALLERGY_CHECK_UNAVAILABLE", "Prescription", id, branchId: access.BranchId);
+            }
+
             return null;
         }, ct);
     }

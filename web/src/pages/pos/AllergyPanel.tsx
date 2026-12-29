@@ -10,7 +10,7 @@ import { Button } from '../../ui/Button';
 import { SelectField, TextField } from '../../ui/Field';
 import { FormDialog } from '../../ui/FormDialog';
 import { OverrideDialog } from '../../ui/OverrideDialog';
-import { ALLERGY_REASONS, type AllergyMatch, type useAllergyCheck } from './allergyCheck';
+import { ALLERGY_REASONS, prescribedBy, type AllergyMatch, type useAllergyCheck } from './allergyCheck';
 
 interface Props {
   branchId: string;
@@ -26,7 +26,7 @@ export function AllergyPanel({ branchId, cart, allergies, onAcknowledged, onAppr
   const format = useFormatSettings();
   const medicineName = useNameInCart(cart);
   const [dialog, setDialog] = useState<'acknowledge' | 'approve' | null>(null);
-  const { check, open, approved } = allergies;
+  const { check, own, open, approved } = allergies;
   if (!allergies.needed) return null;
   if (allergies.error) {
     return (
@@ -55,12 +55,13 @@ export function AllergyPanel({ branchId, cart, allergies, onAcknowledged, onAppr
             {check.matches.map((m) => (
               <li key={`${m.medicineId}${m.allergyId}`}>
                 <MatchText match={m} medicine={medicineName(m.medicineId)} />
+                {prescribedBy(check, m) && <p className="text-sm">{t('allergy.onPrescription', { name: prescribedBy(check, m) })}</p>}
               </li>
             ))}
           </ul>
           {check.mode === 'Block' ? (
             <p className="mt-2 font-semibold">{t('allergy.blocked')}</p>
-          ) : (
+          ) : own.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-3">
               {open.length === 0 && <p>{approved ? (check.requiredOverride ? t('allergy.approvedBy', { name: cart.allergyApproval!.by }) : t('allergy.acknowledged')) : t('allergy.needsApproval')}</p>}
               <Button variant="secondary" className="text-ink" onClick={() => setDialog('acknowledge')}>
@@ -86,7 +87,7 @@ export function AllergyPanel({ branchId, cart, allergies, onAcknowledged, onAppr
         ) : (
           <div className="text-sm text-muted">{notChecked}</div>
         ))}
-      {dialog === 'acknowledge' && <AcknowledgeDialog cart={cart} matches={check.matches} mayAcknowledge={check.canAcknowledge} onClose={() => setDialog(null)} onSave={onAcknowledged} />}
+      {dialog === 'acknowledge' && <AcknowledgeDialog cart={cart} matches={own} mayAcknowledge={check.canAcknowledge} onClose={() => setDialog(null)} onSave={onAcknowledged} />}
       {dialog === 'approve' && check.requiredOverride && (
         <OverrideDialog
           branchId={branchId}
@@ -99,7 +100,7 @@ export function AllergyPanel({ branchId, cart, allergies, onAcknowledged, onAppr
           }}
         >
           <ul className="list-disc space-y-1 ps-6">
-            {check.matches.map((m) => (
+            {own.map((m) => (
               <li key={`${m.medicineId}${m.allergyId}`}>
                 <MatchText match={m} medicine={medicineName(m.medicineId)} />
                 {': '}

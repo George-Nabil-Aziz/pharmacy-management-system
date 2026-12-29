@@ -163,7 +163,8 @@
       "AllergyRecordIncorrect": "The recorded allergy is wrong",
       "PurchaseForAnotherPerson": "It is for another person",
       "Other": "Other reason"
-    }
+    },
+    "onPrescription": "{{name}} acknowledged this on the prescription."
   },
   "prescription": {
     "open": "Dispense a prescription",

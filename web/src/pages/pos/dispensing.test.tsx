@@ -23,7 +23,7 @@ const amoxil: PosMedicine = {
 const rxOnly: PosMedicine = { ...amoxil, id: 'm2', code: 'M2', tradeNameEn: 'Concor 5mg', tradeNameAr: null, requiresPrescription: true };
 const match: AllergyMatch = { medicineId: 'm1', allergyId: 'a1', ingredientNameEn: 'Amoxicillin', ingredientNameAr: 'أموكسيسيلين', severity: 'Severe', reaction: 'Skin rash', detailRestricted: false };
 const context = {
-  prescriptionId: 'rx1', number: 'CAI01-RX-2026-000001', patientId: 'p1', patientName: 'Mona Adel', prescriberName: 'Dr. Ahmed', expiresOn: '2027-01-20',
+  prescriptionId: 'rx1', number: 'CAI01-RX-2026-000001', patientId: 'p1', patientName: 'Mona Adel', prescriberName: 'Dr. Ahmed', expiresOn: '2027-01-20', alerts: [], allergyCheck: 'Checked',
   items: [
     { itemId: 'i1', dosage: '1 capsule', frequency: 'Twice a day', instructions: null, remainingQuantityBaseUnits: 30, medicine: rxOnly, suggested: { unit: 'Pack', quantity: 2, needsRounding: false } },
     { itemId: 'i2', dosage: null, frequency: null, instructions: null, remainingQuantityBaseUnits: 6, medicine: { ...amoxil, id: 'm3', tradeNameEn: 'Strip 14', packSize: 14, allowSplitPack: false }, suggested: { unit: 'Pack', quantity: 1, needsRounding: true } },
@@ -39,7 +39,7 @@ beforeEach(() => {
   localStorage.removeItem(cartKey('u1', 'b1'));
   forgetCarts();
   vi.stubGlobal('print', vi.fn());
-  check = { mode: 'Warn', allergyStatus: 'Unknown', matches: [], unmatchedFreeTextAllergyCount: 0, medicinesWithoutIngredients: [], canAcknowledge: true, requiredOverride: null };
+  check = { mode: 'Warn', allergyStatus: 'Unknown', matches: [], unmatchedFreeTextAllergyCount: 0, medicinesWithoutIngredients: [], canAcknowledge: true, requiredOverride: null, acknowledgedOnPrescription: [] };
   api.on('GET /branches/b1/cash-sessions/current', () => ({ body: { id: 'c1', userId: 'u1', userName: 'منى', status: 'Open', openedAt: '2026-12-24T08:00:00Z', openingBusinessDate: '2026-12-24', openingFloat: 0 } }));
   api.on('GET /branches/b1/settings', () => ({ body: { items: [{ key: 'EnforcePrescriptionForRxOnly', value: true }] } }));
   api.on(`GET ${POS}/medicines/search`, ({ url }) => ({ body: { items: url.searchParams.get('q')!.startsWith('con') ? [rxOnly] : [amoxil] } }));
@@ -138,6 +138,23 @@ describe('patient of the sale', () => {
 });
 
 describe('allergy alert', () => {
+  // US-08-17-AC1, US-08-17-AC3
+  it('does not ask again for an alert that was acknowledged on the prescription', async () => {
+    const alert = { type: 'Allergy', itemId: 'i1', medicineId: 'm2', alertKey: 'm2:a1', allergenDescription: 'Bisoprolol', allergenDescriptionAr: null, severity: 'Severe', reaction: null, acknowledgement: { reason: 'Confirmed with patient', by: 'Sara Adel', at: '2026-12-24T09:00:00Z' } };
+    api.on('GET /branches/b1/prescriptions/rx1/dispensing-context', () => ({ body: { ...context, alerts: [alert] } }));
+    check.matches = [{ ...match, medicineId: 'm2' }];
+    check.acknowledgedOnPrescription = [{ medicineId: 'm2', allergyId: 'a1', by: 'Sara Adel' }];
+    await open(pharmacist, '/b/b1/pos?prescription=rx1');
+    expect(await dialog().findByRole('alert')).toHaveTextContent('Concor 5mg — Bisoprolol · SevereAcknowledged by Sara Adel: Confirmed with patient');
+    await userEvent.click(dialog().getByRole('button', { name: 'Add to the cart' }));
+    await userEvent.click(button('Remove Strip 14'));
+    expect(await screen.findByText('Sara Adel acknowledged this on the prescription.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Acknowledge the warning' })).not.toBeInTheDocument();
+    expect(api.sent(CHECK).at(-1)!.body).toMatchObject({ medicineIds: ['m2'], prescriptionItemIds: ['i1'] });
+    await pay('100');
+    expect(sale().allergyAcknowledgements).toEqual([]);
+  });
+
   // US-07-07-AC5, AC7, US-06-25-AC3
   it('blocks the payment until the pharmacist gives a reason', async () => {
     check.matches = [match];

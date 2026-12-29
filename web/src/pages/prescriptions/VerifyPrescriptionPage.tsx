@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
-import { apiFetchWithEtag } from '../../api/client';
+import { apiFetchWithEtag, hasCode } from '../../api/client';
 import { useRecord, type Versioned } from '../../lib/useRecord';
 import { Alert, ErrorAlert } from '../../ui/Alert';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -9,10 +9,12 @@ import { SelectField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { Section } from '../../ui/Section';
+import { AlertsSection } from './AlertsSection';
 import { AttachmentViewer } from './AttachmentViewer';
 import { Check } from './Check';
 import { PrescriptionFacts } from './PrescriptionFacts';
 import { isViewable, prescriptionKey, prescriptionsPage, prescriptionsPath, type Prescription, type PrescriptionItem } from './prescriptions';
+import { useAlerts } from './useAlerts';
 import { useAttachmentName } from './useAttachmentName';
 import { useScanProgress } from './useScanProgress';
 import { VerifyItem } from './VerifyItem';
@@ -102,6 +104,7 @@ function Verification({ path, page, record: { data: p, etag }, onSaved, onReload
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
+  const alerts = useAlerts(path, p);
 
   const names = confirmed.etag === etag ? confirmed.names : [];
   const outdated = confirmed.etag !== etag && confirmed.names.length > 0;
@@ -122,8 +125,8 @@ function Verification({ path, page, record: { data: p, etag }, onSaved, onReload
 
   const verify = async () => {
     setTried(true);
-    setFailure(p.items.some((i) => !i.isResolved) ? 'PRESCRIPTIONS.ITEM_UNRESOLVED' : missing.length > 0 ? 'PRESCRIPTIONS.CHECKLIST_INCOMPLETE' : null);
-    if (missing.length > 0) return;
+    setFailure(p.items.some((i) => !i.isResolved) ? 'PRESCRIPTIONS.ITEM_UNRESOLVED' : missing.length > 0 ? 'PRESCRIPTIONS.CHECKLIST_INCOMPLETE' : alerts.open.length > 0 ? 'PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED' : null);
+    if (missing.length > 0 || alerts.open.length > 0) return;
     setBusy(true);
     try {
       const body = {
@@ -136,11 +139,13 @@ function Verification({ path, page, record: { data: p, etag }, onSaved, onReload
     } catch (error) {
       setFailure(error);
       setBusy(false);
+      if (hasCode(error, 'PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED')) void alerts.query.refetch(); // recorded after the page was opened
     }
   };
 
   return (
     <>
+      <AlertsSection prescription={p} alerts={alerts} />
       <Section title={t('items')}>
         <ul className="space-y-4">
           {p.items.map((i) => (

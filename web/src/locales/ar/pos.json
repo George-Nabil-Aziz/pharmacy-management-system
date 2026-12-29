@@ -163,7 +163,8 @@
       "AllergyRecordIncorrect": "الحساسية المسجلة غير صحيحة",
       "PurchaseForAnotherPerson": "الدواء لشخص آخر",
       "Other": "سبب آخر"
-    }
+    },
+    "onPrescription": "أكد {{name}} الاطلاع على ذلك في الروشتة."
   },
   "prescription": {
     "open": "صرف روشتة",
