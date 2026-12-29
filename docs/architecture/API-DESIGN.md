@@ -338,6 +338,7 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 |---|---|---|---|
 | GET, POST, PUT, PATCH, DELETE | `/api/v1/catalog/medicines[/{id}[/{ingredients,barcodes,price,classification,alternatives,...}]]` | `catalog.medicines.*`, `catalog.prices.update` | Key not required; `If-Match` on mutable resources |
 | GET, POST, PUT, DELETE | `/api/v1/catalog/{categories,manufacturers,active-ingredients,dosage-forms,tax-categories}[/{id}]` | `catalog.reference-data.manage`, `settings.organization.manage` | No; `If-Match` where the spec requires |
+| POST | `/api/v1/branches/{branchId}/catalog/shelf-labels` | `catalog.medicines.read` + branch access | No; it changes nothing |
 | GET, PUT, DELETE | `/api/v1/branches/{branchId}/catalog/medicines/{id}/...` | `catalog.medicines.read`, `catalog.prices.update` + branch access | No; `If-Match` on update |
 | POST | `/api/v1/catalog/imports` | `catalog.medicines.import` | **Yes** |
 | GET | `/api/v1/catalog/{imports,exports}/...`, `/api/v1/catalog/medicines/export` | `catalog.medicines.import/export` | No |
@@ -362,6 +363,8 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 | GET, POST, PUT, DELETE | `/api/v1/branches/{branchId}/{purchase-orders,goods-receipts,supplier-invoices,supplier-returns,supplier-payments}/...` | Corresponding `procurement.*` permissions | **Yes for receipt post/reverse, invoice post/cancel, return post, payment create/allocate/reverse, and supplier opening balance** |
 | POST | `/api/v1/branches/{branchId}/purchase-orders/{poId}/{submit,approve,reject,cancel,close}` | `procurement.purchase-orders.*` | No key specified |
 | GET | `/api/v1/{purchase-history,supplier-aging}`, `/api/v1/suppliers/{supplierId}/ledger`, `/api/v1/branches/{branchId}/supplier-aging` | `procurement.receipts.read`, `procurement.supplier-ledger.read`, organization-report scope as specified | No |
+| GET, POST | `/api/v1/branches/{branchId}/purchase-suggestions[/create-orders]` | `procurement.purchase-orders.read`; create: `procurement.purchase-orders.create` | **Yes** for `create-orders` |
+| GET | `/api/v1/branches/{branchId}/supplier-performance`, `/api/v1/suppliers/{supplierId}/performance`, `/api/v1/medicines/{medicineId}/supplier-prices` | `procurement.purchase-orders.read`; prices also `catalog.costs.read` | No |
 | POST | `/api/v1/branches/{branchId}/supplier-aging/export` | `procurement.supplier-ledger.read` + `reports.export` | No |
 
 ### SPEC-06 — Sales & POS

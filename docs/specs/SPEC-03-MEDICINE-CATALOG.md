@@ -172,7 +172,7 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | FR-03-037 | The system shall commit an import as a background job (one active import per organization, else 409 `CATALOG.IMPORT_IN_PROGRESS`), upserting by `matchBy` = `barcode` or `code` (the other key when the cell of the chosen one is empty), in mode `AllOrNothing` (default; no change if any row has an error) or `SkipInvalid`, requiring an `Idempotency-Key`, so that re-importing an identical file yields only `Unchanged` rows and no new history, audit, or event rows for the medicines; reports are retained 30 days. (Amended 2026-12-27: the import runs within its request and answers 202 with the finished job, D-21.) | P1 | BRQ-03 | US-03-15 |
 | FR-03-038 | The system shall export medicines matching the list filters to CSV or XLSX using template-compatible columns, omit cost columns without `catalog.costs.read`, neutralize cells beginning with `=`, `+`, `-`, `@` by prefixing an apostrophe, return the file directly for ≤ 5,000 rows, and run a background job with a 15-minute pre-signed download link for larger exports. (Built 2026-12-28 as CSV, D-21; a private file of the user instead of the link, D-06.) | P1 | BRQ-03 | US-03-16 |
 | FR-03-039 | The system shall generate, on request, an internal EAN-13 barcode for a medicine composed of organization setting `InternalBarcodePrefix` (2 digits, 20–29), a 10-digit organization sequence, and a mod-10 check digit, stored with `Format = Internal`, `Source = Generated`, and guaranteed unique per organization. | P2 | BRQ-03 | US-03-17 |
-| FR-03-040 | The system shall generate a printable PDF of shelf labels for a branch (1–500 medicines, 1–100 copies each, ≤ 2,000 labels) in two templates (38×25 mm and 50×30 mm) showing trade name (en and ar), strength text, dosage form, effective branch pack price, primary barcode (EAN-13 symbology for 13-digit numeric codes, Code 128 otherwise), and print date in the branch time zone. | P2 | BRQ-03, BRQ-13 | US-03-18 |
+| FR-03-040 | The system shall generate printable shelf labels (printed by the browser, which can also save them as PDF; amended 2026-12-29) for a branch (1–500 medicines, 1–100 copies each, ≤ 2,000 labels) in two templates (38×25 mm and 50×30 mm) showing trade name (en and ar), strength text, dosage form, effective branch pack price, primary barcode (EAN-13 symbology for 13-digit numeric codes with a right check digit, Code 128 otherwise), and print date in the branch time zone. | P2 | BRQ-03, BRQ-13 | US-03-18 |
 | FR-03-041 | The catalog shall expose an in-process facade and a REST read endpoint returning, for a (medicine, branch), status, prescription class, `PackSize`, `AllowSplitPack`, base unit names, effective pack and base-unit price, tax category and rate, storage condition, and `DefaultMinStock`, resolvable by medicine id or barcode, always within the caller's organization. | P0 | BRQ-03, BRQ-07 | US-03-19 |
 | FR-03-042 | The system shall update `LastPurchaseCost` (per base unit, `numeric(19,4)`) and `LastPurchaseCostAt` when SPEC-05 posts a goods receipt, by a direct call in the receipt transaction (`ICatalogPurchaseCosts.RecordAsync`), only when the receipt's posting time is later than the stored `LastPurchaseCostAt`, so a repeated or late call changes nothing. | P1 | BRQ-03, BRQ-10 | US-03-19 |
 | FR-03-043 | The system shall publish through the transactional outbox the integration events `MedicineCreated`, `MedicineUpdated`, `MedicineStatusChanged`, `MedicinePriceChanged`, and `MedicineClassificationChanged`, each committed in the same transaction as the change. (Not published in the first release, because no module subscribes to them: price history and audit log record the changes, and the calls are added with the first subscriber, D-13; decision 2026-12-24.) | P1 | BRQ-03 | US-03-19 |
@@ -286,7 +286,7 @@ All tables follow §6 conventions (UUIDv7 `Id`, `OrganizationId`, audit columns,
 
 **CatalogImportJob** (**new entity**) — FileObjectId (source), ReportFileObjectId, Format (`Csv`, `Xlsx`), DryRun bool, MatchBy (`Barcode`, `Code`), Mode (`AllOrNothing`, `SkipInvalid`), CreateMissingReferenceData bool, ConfirmLargePriceChanges bool, Status (`Queued`, `Running`, `Completed`, `CompletedWithErrors`, `Failed`), TotalRows, CreatedCount, UpdatedCount, UnchangedCount, ErrorCount, FileSha256, IdempotencyKey, StartedAt, FinishedAt, ReportExpiresAt (FinishedAt + 30 days).
 
-Sequences: `MED-NNNNNN` codes come from `catalog.medicine_code_counters` (one row per organization, no yearly reset), because `org.document_sequences` is per branch and year. The internal barcode sequence is added with US-03-17.
+Sequences: `MED-NNNNNN` codes come from `catalog.medicine_code_counters` (one row per organization, no yearly reset), because `org.document_sequences` is per branch and year. Generated barcodes take their number from `catalog.internal_barcode_counters` (one row per organization, migration `0008_CatalogInternalBarcodes.sql`). The number is taken in the transaction that stores the barcode, so a refused request takes none; numbers whose code somebody typed or imported before are left out.
 
 **CatalogImportJob as built (2026-12-27):** table `catalog.import_jobs` with the file name, options, status (`Completed`, `CompletedWithErrors`, `Failed`), totals and the names that were missing, and `catalog.import_rows` with outcome, errors and changes of each row. An import runs within its request (D-21), so there is no `Queued` or `Running`. The file itself is not stored: everything that is needed of it is in the report.
 
@@ -300,7 +300,7 @@ Sequences: `MED-NNNNNN` codes come from `catalog.medicine_code_counters` (one ro
 |---|---|---|---|
 | `AllowBranchPriceOverride` | bool | true | — |
 | `PriceChangeConfirmThresholdPercent` | int | 20 | 1–1000 |
-| `InternalBarcodePrefix` | char(2) | `20` | `20`–`29`; added with US-03-17 |
+| `InternalBarcodePrefix` | int | `20` | 20–29; a new value counts for new barcodes, and the sequence goes on |
 
 The default tax category is not a setting: it is the flag `IsDefault` on `TaxCategory` (decision 2026-12-24).
 
@@ -393,7 +393,9 @@ Field-level failures return 400 `COMMON.VALIDATION_FAILED` with per-field codes 
 
 Base path `/api/v1`. Organization from token. Updates of `Medicine`, reference data, and prices require `If-Match`. There is one ETag per medicine, the one of `GET /catalog/medicines/{id}`: every operation on the medicine, its composition, classification, organization price and branch override uses it and renews it. Barcode, status and delete operations and the removal of an override need no `If-Match`.
 
-Shelf labels and generated barcodes are not built. Alternatives and export were built on 2026-12-28: unlinking answers 404 `CATALOG.MEDICINE_NOT_FOUND` when there is no link; without `bidirectional` both directions are linked or unlinked; answers have `disclaimer`. A large export is a background file of SPEC-10 (`GET /api/v1/exports/{id}` and `/{id}/file`) for 24 hours.
+**Generated barcodes and shelf labels (built 2026-12-29, US-03-17, US-03-18).** `POST …/barcodes/generate` has no body and answers like adding a barcode. `POST …/shelf-labels` takes `{ template: "38x25" | "50x30", items: [{ medicineId, copies }] }` and answers with the data of the labels: `template`, `printDate` (date in the branch) and `labels` in the order of the request, each with both names, strength, dosage form, `packPrice` of the branch and the primary `barcode` (null when there is none; the page warns, and the label is printed without). Limits and an inactive medicine answer 422, the latter with `medicineIds`; an empty list, a repeated medicine or a missing number 400. The page `/b/{branchId}/catalog/shelf-labels` draws the barcodes as SVG and sets the paper to the exact size of one label. Bars are whole printer dots of 1/8 mm where they fit; a code too long to be read in the size of the label is printed as text only.
+
+Alternatives and export were built on 2026-12-28: unlinking answers 404 `CATALOG.MEDICINE_NOT_FOUND` when there is no link; without `bidirectional` both directions are linked or unlinked; answers have `disclaimer`. A large export is a background file of SPEC-10 (`GET /api/v1/exports/{id}` and `/{id}/file`) for 24 hours.
 
 | Method | Path | Purpose | Permission | Idempotency |
 |---|---|---|---|---|
@@ -407,7 +409,7 @@ Shelf labels and generated barcodes are not built. Alternatives and export were 
 | POST | `/catalog/medicines/{id}/barcodes` | Add barcode | `catalog.medicines.update` | Not required |
 | DELETE | `/catalog/medicines/{id}/barcodes/{barcodeId}` | Remove barcode | `catalog.medicines.update` | N/A |
 | PUT | `/catalog/medicines/{id}/barcodes/{barcodeId}/primary` | Set primary | `catalog.medicines.update` | N/A |
-| POST | `/catalog/medicines/{id}/barcodes/generate` | Generate internal EAN-13 (P2) | `catalog.medicines.update` | Not required |
+| POST | `/catalog/medicines/{id}/barcodes/generate` | Generate internal EAN-13 | `catalog.medicines.update` | Not required |
 | PUT | `/catalog/medicines/{id}/classification` | Change classification with reason | `catalog.medicines.classify` | Not required |
 | PUT | `/catalog/medicines/{id}/price` | Change organization default price (If-Match) | `catalog.prices.update` + organization-wide scope | Not required |
 | GET | `/catalog/medicines/{id}/price-history` | Price history | `catalog.medicines.read` | N/A |
@@ -438,7 +440,7 @@ Shelf labels and generated barcodes are not built. Alternatives and export were 
 | GET | `/catalog/imports/{jobId}/rows?outcome=&unitPriceStays=&page=&pageSize=` | Rows of the report, page by page; `unitPriceStays=true` gives only the rows with the note of §8.6 | `catalog.medicines.import` | N/A |
 | GET | `/catalog/imports/{jobId}/report` | The whole report as a CSV file, with messages in the language of the request | `catalog.medicines.import` | N/A |
 | POST | `/catalog/medicines/export?format=csv&<filters>` | Export (direct ≤ 5,000 rows, else 202 + background file); POST and CSV only since 2026-12-28 | `catalog.medicines.export` | N/A |
-| POST | `/branches/{branchId}/catalog/shelf-labels` | Shelf-label PDF (P2) | `catalog.medicines.read` + branch access | N/A |
+| POST | `/branches/{branchId}/catalog/shelf-labels` | Data of shelf labels after all checks; the browser prints them | `catalog.medicines.read` + branch access | N/A |
 
 Catalog-specific idempotency: import commit is added to the `Idempotency-Key` required list; same key + same request hash replays the original 202 response and job id; same key + different hash → 422 `COMMON.IDEMPOTENCY_KEY_REUSED`. The hash covers the file and the options, not the body as sent, because a browser separates the parts of an upload with another text each time.
 
@@ -555,7 +557,7 @@ All errors use RFC 9457 Problem Details with `code`, `traceId`, localized `messa
 | NFR-03-004 | Catalog writes are visible to search and lookup immediately after the write transaction commits (no asynchronous index; 0 s lag). |
 | NFR-03-005 | Import dry run of 20,000 rows completes in ≤ 60 s and commit in ≤ 180 s; job progress is updated at least every 1,000 rows. (As built 2026-12-27: 3 s and 36 s within the request, so there is no progress in rows, D-21.) |
 | NFR-03-006 | Export of 50,000 medicines completes in ≤ 60 s. |
-| NFR-03-007 | Shelf-label PDF of 2,000 labels is generated in ≤ 15 s; barcodes print at a module width that the target label template allows, verified by scanning 20 printed samples with a standard 1D scanner (100% read rate). |
+| NFR-03-007 | A sheet of 2,000 shelf labels is ready to print in ≤ 15 s; barcodes print at a module width that the target label template allows, verified by scanning 20 printed samples with a standard 1D scanner (100% read rate). |
 | NFR-03-008 | All catalog UI screens available in Arabic (RTL) and English (LTR); every user-facing error code has `ar` and `en` messages (NFR-G-08 accessibility applies to the POS search component). |
 | NFR-03-009 | Medicine search component is fully operable by keyboard (type, arrow keys, Enter) and accepts barcode-scanner keyboard-wedge input terminated by Enter. |
 

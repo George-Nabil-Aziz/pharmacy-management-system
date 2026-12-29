@@ -48,20 +48,20 @@ Accurate labels connect physical shelf stock with the catalog barcode, names, pa
 - Selected medicines are Active and have catalog details.
 
 ## Acceptance Criteria
-### US-03-18-AC1: Generate requested label PDF
+### US-03-18-AC1: Generate requested labels
 - **Given** 1–500 distinct Active medicines with 1–100 copies each and no more than 2,000 labels total
 - **When** the caller requests either supported template size
-- **Then** a PDF is generated with English/Arabic trade names, strength, dosage form, effective Branch pack price, primary barcode, and print date in the Branch time zone.
+- **Then** the labels are ready to print in the exact size of the template, one on each page, with English/Arabic trade names, strength, dosage form, effective Branch pack price, primary barcode, and print date in the Branch time zone. (amended 2026-12-29: the browser prints the labels and can save them as PDF; a PDF library on the server would need its own shaping of Arabic text)
 
 ### US-03-18-AC2: Choose barcode rendering and effective price
 - **Given** a 13-digit numeric primary barcode or another valid barcode and a Branch override
 - **When** labels are rendered
-- **Then** EAN-13 symbology is used only for 13-digit numeric codes, Code 128 otherwise, and the effective price uses the override when present.
+- **Then** EAN-13 symbology is used only for 13-digit numeric codes with a right check digit, Code 128 otherwise, and the effective price uses the override when present. (amended 2026-12-29: EAN-13 cannot show a wrong check digit, and such a code may be stored as Internal)
 
 ### US-03-18-AC3: Reject invalid scope and excessive labels
 - **Given** an out-of-assignment Branch, inactive medicine, or a request exceeding 500 medicines or 2,000 labels
 - **When** labels are requested
-- **Then** Branch access returns 403 `IDENTITY.PERMISSION_DENIED`; inactive items or limits return their specified 422 errors and no PDF is issued. (amended 2026-12-24: common error codes)
+- **Then** Branch access returns 403 `IDENTITY.PERMISSION_DENIED`; inactive items or limits return their specified 422 errors and no labels are given. (amended 2026-12-24: common error codes)
 
 ### US-03-18-AC4: Conceal another Organization's Branch or medicine
 - **Given** a Branch or medicine id from another Organization

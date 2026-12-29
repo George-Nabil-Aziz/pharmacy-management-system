@@ -457,6 +457,7 @@ This table is the registry (`SettingsRegistry`) as of 2026-12-24. A key that is 
 | `LowStockNotificationsEnabled`, `ExpiryNotificationsEnabled` | Branch | `true` | bool | SPEC-10 |
 | `AllowBranchPriceOverride` | Organization | `true` | bool | SPEC-03 |
 | `PriceChangeConfirmThresholdPercent` | Organization | `20` | 1–1000 | SPEC-03 |
+| `InternalBarcodePrefix` | Organization | `20` | 20–29 | SPEC-03 |
 | `NearExpiryThresholdDays` | OrgWithBranchOverride | `90` | 1–730 | SPEC-02/04 |
 | `DoNotSellWindowDays` | OrgWithBranchOverride | `0` | 0–365, ≤ near-expiry threshold in every branch | SPEC-02/04 |
 | `AdjustmentApprovalThresholdAmount` | OrgWithBranchOverride | `1000.00` | 0–10,000,000 | SPEC-02/04 |

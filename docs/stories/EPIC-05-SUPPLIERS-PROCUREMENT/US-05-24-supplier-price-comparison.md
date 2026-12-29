@@ -59,7 +59,7 @@ Supports SPEC-05's Future procure-to-pay scope while preserving branch-level inv
 - **Then** the specified error is returned and no partial stock, ledger, prescription, or document change remains.
 
 ### US-05-24-AC3: Permission denied
-- **Given** procurement.purchase-orders.read lacks the required permission or is assigned only to another Branch
+- **Given** a user without `procurement.purchase-orders.read` or `catalog.costs.read` or is assigned only to another Branch
 - **When** the user calls the branch-scoped endpoint
 - **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`; no protected data or change is returned. (amended 2026-12-24: common error codes)
 
@@ -72,7 +72,7 @@ Supports SPEC-05's Future procure-to-pay scope while preserving branch-level inv
 - Apply SPEC-05 validation rules for FR-05-054; quantities use integer packs or base units as stated per field.
 
 ## Authorization Rules
-- Require procurement.purchase-orders.read.
+- Require procurement.purchase-orders.read and catalog.costs.read, because every figure is a cost (amended 2026-12-29).
 - Backend enforces token organization and branch assignment; RLS is not replaced by UI filtering.
 
 ## Error Scenarios
