@@ -55,7 +55,7 @@ Adds the SPEC-08 post-MVP capability without weakening pharmacist verification o
 - **Then** verifier starts refill: status Verified, RefillsUsed=1, CurrentFillNumber=1, remaining resets to 30; audit and history record action.
 
 ### US-08-19-AC2: Validation and negative case
-- **Given** OFF, non-FullyDispensed, expired, or RefillsUsed=RefillsAllowed (2) is rejected and quantities unchanged
+- **Given** OFF, non-FullyDispensed, expired, RefillsUsed=RefillsAllowed (2), or a prescription with a controlled medicine is rejected and quantities unchanged (amended 2026-12-29: controlled medicines, safe choice until REG-01 and REG-02 are answered)
 - **When** the system validates the request at the required state transition
 - **Then** the specified error is returned and no partial stock, ledger, prescription, or document change remains.
 
@@ -80,11 +80,13 @@ Adds the SPEC-08 post-MVP capability without weakening pharmacist verification o
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Invalid input / prohibited state | 422 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION` or the specific validation code listed in FR-08-045 |
+| Not fully dispensed | 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION` (amended 2026-12-29: 409 as everywhere in the module) |
+| Setting OFF / no refill left / past the last valid day / controlled medicine | 422 `PRESCRIPTIONS.REFILLS_DISABLED` / `NO_REFILLS_REMAINING` / `EXPIRED` / `REFILL_CONTROLLED` |
 | Missing permission or branch assignment | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Record belongs to another Organization | 404 `PRESCRIPTIONS.NOT_FOUND` |
 
 ## Edge Cases
+- A void of a sale of an earlier fill changes only the records of that fill (2026-12-29).
 - Any failed sale/dispensing validation rolls back the complete sale operation per BR-G-19.
 - No patient clinical text is written to logs; provider test adapters use synthetic data only.
 

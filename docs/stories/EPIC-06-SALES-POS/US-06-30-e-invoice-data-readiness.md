@@ -79,6 +79,8 @@ Avoids a costly data backfill if e-invoice/e-receipt submission becomes required
 | Other organization | 404 `COMMON.NOT_FOUND` |
 
 ## Edge Cases
+- The snapshot has no buyer, prescription, card data or free text (2026-12-29, REG-04).
+- A sale from before the snapshots has none, and is not filled in later: names and rates of that day would have to be guessed (2026-12-29).
 - Voided sale: snapshot retained; status reflects void for any future submission logic.
 - Mandatory fields may change after REG-07; a new schema version is added without rewriting stored snapshots.
 

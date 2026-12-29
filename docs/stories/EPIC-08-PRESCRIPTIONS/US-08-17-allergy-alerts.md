@@ -33,7 +33,7 @@ Reuses patient allergy data (SPEC-07) as decision support; the pharmacist remain
 ### US-08-17-AC2: Acknowledgement required before verify/dispense
 - **Given** the open alert from AC1
 - **When** the pharmacist verifies, or completes a sale linked to I1, without acknowledgement
-- **Then** the response is 422 `PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED`.
+- **Then** the verification answers 422 `PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED`, and the sale 422 `PATIENTS.ALLERGY_ACKNOWLEDGEMENT_REQUIRED`. (amended 2026-12-29: a sale checks all its medicines for allergies already, US-07-07. It keeps its code, and an acknowledgement at the POS counts as well, so nobody is asked twice)
 
 ### US-08-17-AC3: Acknowledge with reason
 - **Given** the open alert
@@ -54,10 +54,11 @@ Reuses patient allergy data (SPEC-07) as decision support; the pharmacist remain
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Unacknowledged alert at verify/dispense | 422 `PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED` |
+| Unacknowledged alert at verify | 422 `PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED` |
+| Unacknowledged alert in the sale | 422 `PATIENTS.ALLERGY_ACKNOWLEDGEMENT_REQUIRED` (amended 2026-12-29) |
 | Reason < 10 chars | 422 `PRESCRIPTIONS.OVERRIDE_REASON_REQUIRED` |
 | No permission | 403 `IDENTITY.PERMISSION_DENIED` |
-| SPEC-07 check unavailable | Banner "Allergy check unavailable"; not blocking; event audited |
+| SPEC-07 check unavailable | Banner "Allergy check unavailable"; not blocking for the verification; event audited. A sale is not completed without the check (US-07-07, amended 2026-12-29) |
 
 ## Edge Cases
 - Prescription without patient → no allergy check; UI states "No patient linked — allergy check not performed".

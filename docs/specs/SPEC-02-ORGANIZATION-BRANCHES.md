@@ -285,6 +285,9 @@ There is one settings registry and one settings API for all modules, both descri
 | `Currency` | string | `EGP` only (read-only in v1) | `EGP` | This spec |
 | `TransferApproverScope` | enum | `Source`, `Destination`, `Either` | `Source` (OD-02-05) | This spec (BR-02-014); the key is added with stock transfers (D-17) |
 | `EnforcePrescriptionForRxOnly` | bool | — | true | SPEC-08 (BR-G-21, REG-01) |
+| `AllowGenericSubstitution` | bool | — | false | SPEC-08 (REG-08) |
+| `RequireConsentForSubstitution` | bool | — | true | SPEC-08 |
+| `AllowPrescriptionRefills` | bool | — | false | SPEC-08 (REG-01) |
 | `AllowDirectRestockOnReturn` | bool | — | false | SPEC-06 (REG-11) |
 
 New setting keys introduced by this spec: `ReceiptFooterAr`, `ReceiptFooterEn`, `PricesIncludeTax`, `TransfersOutEnabled`, `TransfersInEnabled`, `AdjustmentApprovalThresholdAmount`, `NearExpiryThresholdDays`, `DoNotSellWindowDays`, `DefaultLanguage`, `Currency`, `TransferApproverScope`.

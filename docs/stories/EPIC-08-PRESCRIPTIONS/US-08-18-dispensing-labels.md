@@ -28,7 +28,7 @@ Reduces dosing errors at home and supports bilingual patients (BRQ-13).
 ### US-08-18-AC1: Bilingual labels generated
 - **Given** sale S with 2 dispensing lines for patient "منى عادل" (Mona Adel)
 - **When** a user with `prescriptions.prescriptions.read` calls `GET .../sales/{S}/dispensing-labels?lang=both`
-- **Then** the response is 200 `application/pdf` with 2 labels sized 50×30 mm, each containing patient name, medicine name and strength, dosage, frequency, route, instructions, quantity, dispensing date, prescription number, branch name and phone, with the Arabic block rendered right-to-left.
+- **Then** the response is 200 with the data of 2 labels, which the web application prints in 50×30 mm, also into a PDF (amended 2026-12-29: Arabic text needs shaping, which the browser does for receipts already), each containing patient name, medicine name and strength, dosage, frequency, route, instructions, quantity, dispensing date, prescription number, branch name and phone, with the Arabic block rendered right-to-left.
 
 ### US-08-18-AC2: Labels for a prescription without patient
 - **Given** a dispensing sale whose prescription has no patient
@@ -65,6 +65,8 @@ Reduces dosing errors at home and supports bilingual patients (BRQ-13).
 | Voided sale | 409 `PRESCRIPTIONS.INVALID_STATUS_TRANSITION` |
 
 ## Edge Cases
+- One medicine of a prescription item is one label, also when the sale has two lines for it because its batches have different prices (2026-12-29).
+- A label for a substitute names the prescribed medicine too, and the page asks to compare the dose (2026-12-29).
 - Text longer than label space is truncated with an ellipsis and the full instructions are printed on a continuation label.
 - Medicine and instruction text are printed as recorded; the system does not generate or translate dosing instructions.
 

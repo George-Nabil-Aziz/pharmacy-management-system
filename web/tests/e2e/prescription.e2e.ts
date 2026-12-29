@@ -1,4 +1,4 @@
-import { cash, expect, figure, ingredient, line, medicine, ok, openDrawer, patient, PICTURE, prescriptionById, registerOf, saleById, stock, test, traces, trySale, verifiedPrescription, type Counter, type Medicine } from './counter.ts';
+import { cash, expect, figure, ingredient, line, medicine, ok, openDrawer, patient, PICTURE, prescriptionById, recordAllergy, registerOf, saleById, stock, test, traces, trySale, verifiedPrescription, type Counter, type Medicine } from './counter.ts';
 import { Journey, ownerToken, unique, lastName } from './pharmacy.ts';
 
 // CS-04, US-08-03-AC2, US-08-12-AC2, US-06-25-AC3, US-06-27-AC2, US-06-27-AC3, US-07-07-AC5; the second visit is on the same day
@@ -9,7 +9,7 @@ test('E2E-11 a prescription with a picture is registered, verified and dispensed
     batches: [{ number: 'B1', expires: 200, units: 35 }, { number: 'B2', expires: 400, units: 100 }],
   });
   const [pharmacist, second] = [await journey.user('PHARMACIST'), await journey.user('PHARMACIST')];
-  const person = await patient(pharmacist, substance);
+  const person = await patient(pharmacist);
   const drawer = await openDrawer(pharmacist);
   await openDrawer(second);
   await journey.signIn(pharmacist.email);
@@ -48,6 +48,9 @@ test('E2E-11 a prescription with a picture is registered, verified and dispensed
   await journey.button('prescriptions:verify.confirm').click();
   await expect(journey.text('prescriptions:messages.verified')).toBeVisible();
   expect((await prescriptionById(id)).status).toBe('Verified');
+
+  // She tells about her allergy after the verification, so it is asked at the counter (E2E-60 has one that is known before).
+  await recordAllergy(pharmacist, person.id, substance);
 
   // First visit: the patient takes 30 of the 60 tablets.
   const itemId = prescription.items[0].id;

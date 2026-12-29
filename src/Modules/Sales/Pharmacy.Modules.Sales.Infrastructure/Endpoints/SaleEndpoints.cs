@@ -35,7 +35,7 @@ public static class SaleEndpoints
             return found.IsSuccess ? found.Value!.ToResult() : http.Problem(found.Error!);
         }).RequirePermission(Read);
 
-        sales.MapGet("{saleId:guid}/invoice-snapshot", async (Guid branchId, Guid saleId, HttpContext http, InvoiceSnapshots snapshots, CancellationToken ct)
+        sales.MapGet("{saleId:guid}/einvoice-snapshot", async (Guid branchId, Guid saleId, HttpContext http, InvoiceSnapshots snapshots, CancellationToken ct)
             => http.Reply(await snapshots.OfSaleAsync(http.Actor(), branchId, saleId, ct))).RequirePermission(Read);
 
         // The URL of SPEC-08. The sale has the medicines that were given and the patient; Prescriptions adds the doses and logs the access.

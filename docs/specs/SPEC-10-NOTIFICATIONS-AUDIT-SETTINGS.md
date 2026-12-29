@@ -402,6 +402,10 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 53 | `PRESCRIPTIONS.DISPENSED` | SPEC-08 | Dispensing event | prescription item id, sale line id, batch id, quantity, pharmacist id | PHI |
 | 54 | `PRESCRIPTIONS.CONTROLLED_DISPENSED` | SPEC-08 | Controlled-medicine dispensing (REG-02) | as #53 + register entry id | PHI |
 | 54a | `PRESCRIPTIONS.CONTROLLED_REGISTER_EXPORTED` | SPEC-08 | Register of controlled medicines exported | branch id, period, medicine id?, format, row count | PHI |
+| 54c | `PRESCRIPTIONS.ALERT_OVERRIDDEN` | SPEC-08 | Allergy alert of a prescription acknowledged (US-08-17) | prescription id, item id, alert type and key; never the reason | PHI |
+| 54d | `PRESCRIPTIONS.ALLERGY_CHECK_UNAVAILABLE` | SPEC-08 | Prescription verified although the allergies could not be checked | prescription id | PHI |
+| 54e | `PRESCRIPTIONS.SUBSTITUTED` | SPEC-08 | Substitute approved (US-08-16) | prescription id, item id, substitution id, both medicines and quantities, reason code, consent, whether the catalog lists it | PHI |
+| 54f | `PRESCRIPTIONS.REFILL_STARTED` | SPEC-08 | Refill started (US-08-19) | prescription id, fill number, refills allowed | PHI |
 | 54b | `SALES.RX_ONLY_SOLD_WITHOUT_PRESCRIPTION` | SPEC-08 | Prescription-only line sold without a prescription while `EnforcePrescriptionForRxOnly` is off (FR-08-035) | sale id, invoice number, sale line id, medicine id, quantity | PHI |
 | 55 | `PRESCRIPTIONS.OCR_SUGGESTION_ACCEPTED` | SPEC-08 | Pharmacist accepts/edits OCR suggestions | extraction id, fields accepted/modified/rejected counts | PHI |
 | 56 | `SETTINGS.ORGANIZATION_SETTING_CHANGED` / `SETTINGS.BRANCH_SETTING_CHANGED` | SPEC-10 | Settings change | key, before, after, branch id? | CFG |
@@ -447,6 +451,9 @@ This table is the registry (`SettingsRegistry`) as of 2026-12-24. A key that is 
 | `ReceiptLanguage` | Branch | `ar` | `ar`, `en` | SPEC-06 |
 | `ReceiptFooterAr`, `ReceiptFooterEn` | Branch | empty | ≤ 500 characters | SPEC-02 |
 | `EnforcePrescriptionForRxOnly` | Organization | `true` | bool | SPEC-08 |
+| `AllowGenericSubstitution` | Organization | `false` | bool | SPEC-08 |
+| `RequireConsentForSubstitution` | Organization | `true` | bool | SPEC-08 |
+| `AllowPrescriptionRefills` | Organization | `false` | bool | SPEC-08 |
 | `PrescriptionValidityDays` | Organization | `30` | 1–365 | SPEC-08 |
 | `PrescriptionAttachmentMaxSizeMb`, `PrescriptionAttachmentMaxCount` | Organization | `10` | 1–20 | SPEC-08 |
 | `RequireAttachmentForVerification` | Organization | `false` | bool | SPEC-08 |
@@ -478,6 +485,9 @@ Scope: `Organization` (organization only), `Branch` (branch only; default from r
 | `TimeFormat` | Organization | enum `H12`,`H24` | `H12` | — | SPEC-10 | `settings.organization.manage` |
 | `MedicineNameDisplay` | Organization | enum `EnglishPrimary`,`UiLanguagePrimary` | `EnglishPrimary` | — | SPEC-10 | `settings.organization.manage` |
 | `EnforcePrescriptionForRxOnly` | Organization | bool | `true` | REG-01 | SPEC-08 | `settings.organization.manage` |
+| `AllowGenericSubstitution` | Organization | bool | `false` | REG-08 | SPEC-08 | `settings.organization.manage` |
+| `RequireConsentForSubstitution` | Organization | bool | `true` | REG-08 | SPEC-08 | `settings.organization.manage` |
+| `AllowPrescriptionRefills` | Organization | bool | `false` | REG-01 | SPEC-08 | `settings.organization.manage` |
 | `AllowDirectRestockOnReturn` | Organization | bool | `false` | REG-11 | SPEC-06 | `settings.organization.manage` |
 | `ReturnWindowDays` | Organization | int | `14` (proposed; SPEC-06 authoritative) | 0–365 | SPEC-06 | `settings.organization.manage` |
 | `CashVarianceNotificationThreshold` | OrgWithBranchOverride | money `numeric(19,2)` | `0.00` | 0.00–100000.00 | SPEC-06 / SPEC-10 | org: `settings.organization.manage`; branch: `settings.branch.manage` |

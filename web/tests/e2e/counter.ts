@@ -214,11 +214,13 @@ export interface Patient {
 export async function patient(pharmacist: User, allergyTo?: string): Promise<Patient> {
   const name = `Mona ${lastName()}`;
   const { id } = await ok<{ id: string }>(pharmacist.token, 'POST', '!/patients', { fullName: name, mobilePhone: `010${unique().slice(1)}` });
-  if (allergyTo) {
-    await ok(pharmacist.token, 'POST', `!/patients/${id}/consents`, { purpose: 'MedicalDataStorage', status: 'Granted', method: 'Verbal' });
-    await ok(pharmacist.token, 'POST', `!/patients/${id}/allergies`, { activeIngredientId: allergyTo, severity: 'Severe', source: 'PatientReported', reaction: 'Rash' });
-  }
+  if (allergyTo) await recordAllergy(pharmacist, id, allergyTo);
   return { id, name };
+}
+
+export async function recordAllergy(pharmacist: User, patientId: string, allergyTo: string): Promise<void> {
+  await ok(pharmacist.token, 'POST', `!/patients/${patientId}/consents`, { purpose: 'MedicalDataStorage', status: 'Granted', method: 'Verbal' });
+  await ok(pharmacist.token, 'POST', `!/patients/${patientId}/allergies`, { activeIngredientId: allergyTo, severity: 'Severe', source: 'PatientReported', reaction: 'Rash' });
 }
 
 /** The smallest picture there is. */
@@ -228,6 +230,7 @@ export interface Prescription {
   id: string;
   number: string;
   status: string;
+  refillsUsed: number;
   expiresOn: string;
   prescriptionDate: string;
   prescriberId: string;

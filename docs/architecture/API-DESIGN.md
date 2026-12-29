@@ -389,7 +389,8 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 |---|---|---|---|
 | GET, POST, PATCH, DELETE | `/api/v1/branches/{branchId}/prescriptions[/{id}[/{items,attachments,...}]]` | `prescriptions.prescriptions.*`, `prescriptions.prescribers.manage` | Optional key on creation/upload; ETag for mutable-resource actions |
 | POST | `/api/v1/branches/{branchId}/sales` and `/sales/{saleId}/void` | Sales + prescription dispensing permissions | **Yes** (SPEC-06 contract) |
-| POST | `/api/v1/branches/{branchId}/prescriptions/{id}/{alert-overrides,refills}`; attachment OCR/URL routes | `prescriptions.*` permissions | Optional or no key per action |
+| POST | `/api/v1/branches/{branchId}/prescriptions/{id}/{alert-overrides,refills}`, `…/items/{itemId}/substitutions` (as built 2026-12-29); attachment OCR routes | `prescriptions.prescriptions.verify` | No; refills and substitutions need the ETag |
+| GET | `/api/v1/branches/{branchId}/prescriptions/{id}/alerts`; `/api/v1/branches/{branchId}/sales/{saleId}/dispensing-labels` (as built 2026-12-29) | `prescriptions.prescriptions.verify`; `prescriptions.prescriptions.read` | No |
 | GET | `/api/v1/branches/{branchId}/controlled-register`, `/api/v1/patients/{patientId}/prescriptions` | `prescriptions.controlled-register.read` / prescription + medical read | No |
 
 ### SPEC-09 — Finance & Reporting

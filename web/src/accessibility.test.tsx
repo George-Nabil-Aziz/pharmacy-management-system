@@ -68,6 +68,12 @@ function stubData() {
   const aging = { supplier, openingBalance: 0, notDue: 5, days1To30: 0, days31To60: 0, days61To90: 0, over90: 0, unappliedCredits: 0, balance: 5, overdue: 0 };
   api.on('GET /suppliers/s1', () => ({ body: supplier, etag: '"1"' }));
   api.on('GET /suppliers/s1/ledger', () => ({ body: { openingBalance: 0, totalDebit: 0, totalCredit: 5, closingBalance: 5, hasEntries: true, nextCursor: null, items: [{ id: 'e1', businessDate: '2026-12-24', type: 'Invoice', branchId: 'b1', branchName: 'Main', documentId: 'i1', number: 'A-1', debit: 0, credit: 5, balance: 5 }] } }));
+  api.on('GET /branches/b1/sales/s1/dispensing-labels', () => ({
+    body: {
+      saleId: 's1', invoiceNumber: 'CAI01-INV-2026-000001', language: 'both', widthMm: 50, heightMm: 30, patientName: 'منى عادل', dispensedOn: '2026-12-24', branchNameAr: 'الفرع الرئيسي', branchNameEn: null, branchPhone: null,
+      labels: [{ itemId: 'i1', medicineId: 'm1', medicineNameEn: 'Amoxil', medicineNameAr: null, strengthText: '500 mg', insteadOf: { nameEn: 'Augmentin', nameAr: null, strengthText: null }, dosage: '1', frequency: null, route: 'Oral', instructions: 'x '.repeat(200), quantityBaseUnits: 10, baseUnitNameEn: 'capsule', baseUnitNameAr: null, prescriptionNumber: 'CAI01-RX-2026-000001' }],
+    },
+  }));
   api.on('GET /branches/b1/supplier-payments', all([payment]));
   api.on('GET /branches/b1/supplier-payments/p1', () => ({ body: payment }));
   api.on('GET /branches/b1/suppliers/s1/open-invoices', () => ({ body: { items: [{ id: 'i1', number: 'CAI01-SINV-2026-000001', supplierInvoiceNumber: 'A-1', dueDate: '2026-12-01', isOverdue: true, outstandingAmount: 5, proposedAmount: 0 }], totalOutstanding: 5, balance: 5, unallocatedPayments: 0 } }));
@@ -106,7 +112,7 @@ function stubData() {
 // Selling, receiving and dispensing are added here with their screens.
 const PAGES = [
   '/', '/settings/account', '/notifications', '/audit', '/audit/activity', '/audit/chain', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
-  '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles', '/settings/roles/new', '/two-step',
+  '/b/b1/sales/s1/labels', '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles', '/settings/roles/new', '/two-step',
   '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
   '/b/b1/inventory/stocktakes', '/b/b1/inventory/stocktakes/new', '/b/b1/inventory/stocktakes/t1', '/b/b1/inventory/stocktakes/t2',
   '/suppliers/s1', '/b/b1/procurement/supplier-payments', '/b/b1/procurement/supplier-payments/new?supplierId=s1', '/b/b1/procurement/supplier-payments/p1', '/b/b1/reports/supplier-aging', '/exports', '/b/b1/expenses', '/b/b1/expenses/new', '/b/b1/expenses/e1', '/expense-categories', '/b/b1/reports/expenses', '/b/b1/reports/figures', '/b/b1/reports/analysis', '/b/b1/reports/returns', '/b/b1/reports/tax', '/b/b1/reports/losses', '/b/b1/reports/operating-summary',

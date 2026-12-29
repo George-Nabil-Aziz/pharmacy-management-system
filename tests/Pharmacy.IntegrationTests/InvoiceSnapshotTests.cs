@@ -14,7 +14,7 @@ public sealed class InvoiceSnapshotTests(TestPharmacy pharmacy) : InventoryTest(
         await base.DisposeAsync();
     }
 
-    private static Task<ApiResponse> OfSaleAsync(TestUser user, Guid sale) => user.GetAsync(user.Pharmacy.Url($"/{sale}/invoice-snapshot"));
+    private static Task<ApiResponse> OfSaleAsync(TestUser user, Guid sale) => user.GetAsync(user.Pharmacy.Url($"/{sale}/einvoice-snapshot"));
 
     private static decimal Money(JsonElement element, string property) => element.GetProperty(property).GetDecimal();
 
@@ -92,7 +92,7 @@ public sealed class InvoiceSnapshotTests(TestPharmacy pharmacy) : InventoryTest(
             await FluentActions.Awaiting(() => Pharmacy.ExecuteAsync(sql)).Should().ThrowAsync<Npgsql.PostgresException>(sql);
         }
 
-        (await Pharmacy.Owner.SendAsync(HttpMethod.Put, Pharmacy.Url($"/{sold.Id}/invoice-snapshot"), new { })).Status.Should().Be(405);
+        (await Pharmacy.Owner.SendAsync(HttpMethod.Put, Pharmacy.Url($"/{sold.Id}/einvoice-snapshot"), new { })).Status.Should().Be(405);
         (await Pharmacy.VoidAsync(Pharmacy.Owner, sold.Id)).Status.Should().Be(200);
         var after = await OfSaleAsync(drawer.User, sold.Id);
         (after["documentStatus"].GetString(), after["content"].GetRawText()).Should().Be(("Voided", before["content"].GetRawText()));
@@ -109,7 +109,7 @@ public sealed class InvoiceSnapshotTests(TestPharmacy pharmacy) : InventoryTest(
 
         var done = Completed(await drawer.ReturnAsync(sold.Id, [sold.Back(10)], reason: "Zzsecret changed her mind"));
 
-        var stored = await drawer.User.GetAsync(Pharmacy.ReturnUrl($"/{done.Id}/invoice-snapshot"));
+        var stored = await drawer.User.GetAsync(Pharmacy.ReturnUrl($"/{done.Id}/einvoice-snapshot"));
         stored.Status.Should().Be(200, stored.Text);
         (stored["documentType"].GetString(), stored["documentNumber"].GetString(), stored["eInvoiceStatus"].GetString(), stored["originalSnapshotId"].GetGuid()).Should().Be(("SalesReturn", done["returnNumber"].GetString(), "NotApplicable", original.Id));
         var content = stored["content"];
@@ -133,7 +133,7 @@ public sealed class InvoiceSnapshotTests(TestPharmacy pharmacy) : InventoryTest(
             """);
         var waiting = await drawer.ReturnAsync(sold.Id, [sold.Back(10)]);
         waiting["status"].GetString().Should().Be("PendingApproval", waiting.Text);
-        foreach (var url in new[] { Pharmacy.Url($"/{sold.Id}/invoice-snapshot"), Pharmacy.ReturnUrl($"/{waiting.Id}/invoice-snapshot") })
+        foreach (var url in new[] { Pharmacy.Url($"/{sold.Id}/einvoice-snapshot"), Pharmacy.ReturnUrl($"/{waiting.Id}/einvoice-snapshot") })
         {
             var missing = await drawer.User.GetAsync(url);
             (missing.Status, missing.Code).Should().Be((404, "COMMON.NOT_FOUND"));
@@ -142,7 +142,7 @@ public sealed class InvoiceSnapshotTests(TestPharmacy pharmacy) : InventoryTest(
         await manager.SoldAsync(2000, Line(medicine)); // cash for the refund
         (await manager.ApproveAsync(waiting.Id)).Status.Should().Be(200);
 
-        var stored = await drawer.User.GetAsync(Pharmacy.ReturnUrl($"/{waiting.Id}/invoice-snapshot"));
+        var stored = await drawer.User.GetAsync(Pharmacy.ReturnUrl($"/{waiting.Id}/einvoice-snapshot"));
         (stored.Status, stored.Body.IsNull("originalSnapshotId"), stored["content"].GetProperty("original").Text("documentNumber")).Should().Be((200, true, sold["invoiceNumber"].GetString()));
     }
 
@@ -152,8 +152,8 @@ public sealed class InvoiceSnapshotTests(TestPharmacy pharmacy) : InventoryTest(
         var sold = await (await Pharmacy.DrawerAsync()).SoldAsync(10, Line(await Pharmacy.InStockAsync(100)));
 
         (await OfSaleAsync(await Pharmacy.UserAsync(SystemRoles.Inventory), sold.Id)).Code.Should().Be("IDENTITY.PERMISSION_DENIED");
-        (await (await Pharmacy.UserAsync(SystemRoles.Cashier)).GetAsync(Pharmacy.Url($"/{sold.Id}/invoice-snapshot").Replace(Pharmacy.BranchId.ToString(), Pharmacy.OtherBranchId.ToString(), StringComparison.Ordinal)))
+        (await (await Pharmacy.UserAsync(SystemRoles.Cashier)).GetAsync(Pharmacy.Url($"/{sold.Id}/einvoice-snapshot").Replace(Pharmacy.BranchId.ToString(), Pharmacy.OtherBranchId.ToString(), StringComparison.Ordinal)))
             .Code.Should().Be("IDENTITY.BRANCH_ACCESS_DENIED");
-        (await Pharmacy.Owner.GetAsync(Pharmacy.Url($"/{sold.Id}/invoice-snapshot").Replace(Pharmacy.BranchId.ToString(), Pharmacy.OtherBranchId.ToString(), StringComparison.Ordinal))).Code.Should().Be("COMMON.NOT_FOUND");
+        (await Pharmacy.Owner.GetAsync(Pharmacy.Url($"/{sold.Id}/einvoice-snapshot").Replace(Pharmacy.BranchId.ToString(), Pharmacy.OtherBranchId.ToString(), StringComparison.Ordinal))).Code.Should().Be("COMMON.NOT_FOUND");
     }
 }

@@ -61,6 +61,7 @@ Supports real counter situations (customer-selected box, damaged outer pack of F
 
 ## Edge Cases
 - Explicit batch with `SellingPriceOverride` → line priced at the override (BR-06-033).
+- The reason is needed for every explicit batch, also for the first to expire (2026-12-29).
 - GS1-scanned batch (US-06-02) can pre-fill the picker; selection still requires the permission when not FEFO (OD-06-09).
 
 ## Testing Notes

@@ -247,7 +247,14 @@ Schema `prescriptions`. All tables carry `Id uuid` (UUIDv7), `OrganizationId`, a
 
 Settings in the SPEC-10 registry in the first release: `PrescriptionValidityDays`, `PrescriptionAttachmentMaxSizeMb`, `PrescriptionAttachmentMaxCount`, `RequireAttachmentForVerification` and `EnforcePrescriptionForRxOnly`. Notes, dosage and instructions are stored as plain text, for the reasons and with the protection described in SPEC-07 §8.
 
-Settings that come with their feature: `AllowGenericSubstitution`, `RequireConsentForSubstitution`, `AllowPrescriptionRefills`, `OcrEnabled`, `OcrLowConfidenceThreshold` (0.50–0.99, default 0.80), `DrugInteractionChecksEnabled`, `DispensingLabelSize` (default `50x30mm`). `EnforcePrescriptionForRxOnly` is canonical (BR-G-21).
+Added on 2026-12-29: `AllowGenericSubstitution` (default OFF, REG-08), `RequireConsentForSubstitution` (default ON) and `AllowPrescriptionRefills` (default OFF, REG-01). Settings that come with their feature: `OcrEnabled`, `OcrLowConfidenceThreshold` (0.50–0.99, default 0.80), `DrugInteractionChecksEnabled`, `DispensingLabelSize` (default `50x30mm`). `EnforcePrescriptionForRxOnly` is canonical (BR-G-21).
+
+**As built on 2026-12-29 (US-08-16 to US-08-19).**
+
+- `Prescription` has `refills_allowed` and `refills_used`. The number of the present fill equals `refills_used`, so it is not stored; answers have it as `currentFillNumber`. The quantities of the items are those of the present fill.
+- `DispensingRecord.medicine_id` is the dispensed medicine; `prescribed_medicine_id` and `substitution_id` stand beside it. Quantity and rounding excess are units of the dispensed medicine.
+- `PrescriptionItemSubstitution` also has the fill, the rest of the item that it replaces (`item_quantity_base_units`), what was dispensed of it, and a generated column with what that counts on the item: rounded down while it is active, up once it ended. One active row for each item (unique index). A row never changes except for these values and its end.
+- `PrescriptionAlertOverride` has patient, medicine and allergy beside the key, and no severity or source: severity belongs to SPEC-07, and sources come with interactions (US-08-22). One row for each item and alert; the first acknowledgement stays. The anonymization of the patient clears the reasons here and the texts of substitutions.
 
 Indexes (minimum): `prescriptions(OrganizationId, BranchId, Status, PrescriptionDate desc)`, `prescriptions(OrganizationId, PatientId)`, `prescription_items(PrescriptionId)`, `dispensing_records(PrescriptionItemId)`, `dispensing_records(SaleId)`, `controlled_medicine_register_entries(OrganizationId, BranchId, BusinessDate, EntryNumber)`, `prescribers(OrganizationId, NormalizedName)`.
 
@@ -303,7 +310,7 @@ Sale line contract extension (owned by SPEC-06, consumed here):
 | VR-08-034 | Sale line Rx-only / controlled | Valid `prescriptionItemId` required per FR-08-035/036 | `PRESCRIPTIONS.PRESCRIPTION_REQUIRED` |
 | VR-08-035 | Dispensing: open alerts | No unacknowledged allergy alert / unoverridden Contraindicated/Major interaction | `PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED` |
 | VR-08-036 | Substitution | Feature ON; substitute active and ≠ prescribed; reason valid; consent true when required | `PRESCRIPTIONS.SUBSTITUTION_DISABLED` / `PRESCRIPTIONS.SUBSTITUTION_INVALID` / `PRESCRIPTIONS.SUBSTITUTION_REASON_REQUIRED` / `PRESCRIPTIONS.CONSENT_REQUIRED` |
-| VR-08-037 | Refill | Feature ON; `RefillsUsed < RefillsAllowed`; `RefillsAllowed` 0–11 | `PRESCRIPTIONS.REFILLS_DISABLED` / `PRESCRIPTIONS.NO_REFILLS_REMAINING` |
+| VR-08-037 | Refill | Feature ON; `RefillsUsed < RefillsAllowed`; `RefillsAllowed` 0–11 | `PRESCRIPTIONS.REFILLS_DISABLED` / `PRESCRIPTIONS.NO_REFILLS_REMAINING`; a controlled medicine: `PRESCRIPTIONS.REFILL_CONTROLLED` (2026-12-29) |
 | VR-08-038 | OCR request | Feature ON; attachment `Clean`; prescription editable | `PRESCRIPTIONS.FEATURE_DISABLED` / `PRESCRIPTIONS.OCR_SOURCE_INVALID` |
 | VR-08-039 | OCR field decision | Field decision currently `Pending` | `PRESCRIPTIONS.OCR_FIELD_ALREADY_DECIDED` |
 | VR-08-040 | Controlled register query | `to − from ≤ 366` days, `from ≤ to` | `PRESCRIPTIONS.REGISTER_RANGE_TOO_LARGE` |
@@ -347,11 +354,12 @@ Base: `/api/v1`. Branch-scoped paths prefixed with `/branches/{branchId}`. All m
 | GET | `/branches/{branchId}/prescriptions/{id}/dispensing-context` | Items, remaining quantities, prices, stock and suggested quantity for the POS; served by Sales (2026-12-25) | `prescriptions.dispense` | n/a |
 | POST | `/branches/{branchId}/sales` (SPEC-06) | Sale completion incl. dispensing | `sales.pos.sell` + `prescriptions.dispense` (+ `prescriptions.controlled.dispense`) | **Required** |
 | POST | `/branches/{branchId}/sales/{saleId}/void` (SPEC-06) | Void incl. dispensing reversal | `sales.sales.void` | **Required** |
-| GET | `/branches/{branchId}/sales/{saleId}/dispensing-labels?lang=ar\|en\|both` | Labels PDF (P2) | `prescriptions.prescriptions.read` | n/a |
-| POST | `/branches/{branchId}/prescriptions/{id}/items/{itemId}/substitutions` | Record substitution (P2) | `prescriptions.prescriptions.verify` | If-Match |
-| POST | `/branches/{branchId}/prescriptions/{id}/alert-overrides` | Acknowledge allergy / override interaction | `prescriptions.prescriptions.verify` (Allergy) / `prescriptions.interactions.override` (Interaction) | Optional `Idempotency-Key` |
+| GET | `/branches/{branchId}/sales/{saleId}/dispensing-labels?lang=ar\|en\|both` | Data of the labels, which the web app prints (2026-12-29); served by Sales; access-logged | `prescriptions.prescriptions.read` | n/a |
+| POST | `/branches/{branchId}/prescriptions/{id}/items/{itemId}/substitutions` | Record substitution (2026-12-29); 201 with the substitution and the new ETag | `prescriptions.prescriptions.verify` | If-Match |
+| GET | `/branches/{branchId}/prescriptions/{id}/alerts` | Allergy alerts of items and substitutes with their acknowledgements: `status` (`Checked`, `NoPatient`, `Unavailable`), `mode`, `alerts`; access-logged (2026-12-29) | `prescriptions.prescriptions.verify` | n/a |
+| POST | `/branches/{branchId}/prescriptions/{id}/alert-overrides` | Acknowledge allergy (2026-12-29; answers 201 with all alerts; the same alert again changes nothing) / override interaction | `prescriptions.prescriptions.verify` (Allergy) / `prescriptions.interactions.override` (Interaction) | Optional `Idempotency-Key` |
 | GET | `/branches/{branchId}/prescriptions/{id}/interaction-check` | Run/return interaction check (P3) | `prescriptions.prescriptions.read` | n/a |
-| POST | `/branches/{branchId}/prescriptions/{id}/refills` | Start refill (P2) | `prescriptions.prescriptions.verify` | If-Match |
+| POST | `/branches/{branchId}/prescriptions/{id}/refills` | Start refill (2026-12-29) | `prescriptions.prescriptions.verify` | If-Match |
 | POST | `/branches/{branchId}/prescriptions/{id}/attachments/{attachmentId}/ocr` | Request OCR (P3) | `prescriptions.prescriptions.create` | Optional `Idempotency-Key` |
 | GET | `/branches/{branchId}/prescriptions/{id}/ocr-extractions/{extractionId}` | Read OCR suggestions | `prescriptions.prescriptions.read` | n/a |
 | POST | `/branches/{branchId}/prescriptions/{id}/ocr-extractions/{extractionId}/fields/{fieldKey}/decision` | Accept / edit / reject a suggestion | `prescriptions.prescriptions.create` | If-Match |
@@ -501,7 +509,8 @@ Dispensing errors raised inside sale completion abort the whole sale transaction
 5. Only the minimum fields needed are sent to providers (attachment image for OCR; ingredient identifiers only — no patient identifiers — for interaction checks).
 6. Controlled register entries snapshot patient and prescriber names; access requires a dedicated permission, exports are audited, and every answer writes one access log entry per patient in it (2026-12-25).
 7. Audit entries are written in the same transaction as the change (BR-G-16); the hash chain is deferred (D-11).
-8. No feature in this module is presented as diagnosis, prescribing, or clinical approval; alert screens carry the disclaimer: "Decision support only. Information depends on the configured reference source and may be incomplete. The pharmacist remains responsible for the dispensing decision."
+8. Allergies of a prescription are read only by who verifies or dispenses (2026-12-29); the prescription itself, which a cashier may read, does not show them. The audit entry of an acknowledgement or a substitution has no free text.
+9. No feature in this module is presented as diagnosis, prescribing, or clinical approval; alert screens carry the disclaimer: "Decision support only. Information depends on the configured reference source and may be incomplete. The pharmacist remains responsible for the dispensing decision."
 
 ## 18. Testing Considerations
 
@@ -524,10 +533,10 @@ Dispensing errors raised inside sale completion abort the whole sale transaction
 | OD-08-05 | Malware scanning engine (self-hosted vs managed service). | **Resolved 2026-12-24:** ClamAV on the own server (OD-G-01); without one files are `NotScanned` |
 | OD-08-06 | OCR provider selection, data location, processor terms (REG-10, REG-04). | OCR disabled |
 | OD-08-07 | Licensed drug interaction source and mapping of catalog ingredients to source codes (REG-09). | Interaction checks disabled |
-| OD-08-08 | Dispensing label sizes and printer support beyond 50×30 mm PDF. | 50×30 mm PDF |
+| OD-08-08 | Dispensing label sizes and printer support beyond 50×30 mm. | 50×30 mm, printed by the browser |
 | OD-08-09 | Acceptance of pack-rounding excess (< 1 pack) when split packs are not allowed. | Allowed with reason `PackRounding` |
 | OD-08-10 | Restrict `prescriptions.controlled.dispense` to users flagged as licensed pharmacists in SPEC-01 (REG-08). | Permission-based only; seeded to `PHARMACIST` |
-| OD-08-11 | Refill semantics: maximum refills, minimum interval between fills, whether refills extend validity (REG-01). | Max 11, no interval, validity not extended |
+| OD-08-11 | Refill semantics: maximum refills, minimum interval between fills, whether refills extend validity (REG-01). | Max 11, no interval, validity not extended; never with a controlled medicine (2026-12-29) |
 | OD-08-12 | Whether the prescription number must be gapless. | Unique per branch per year, gaps allowed |
 
 ## 20. Regulatory Review Items

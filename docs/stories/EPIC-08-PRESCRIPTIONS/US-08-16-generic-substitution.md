@@ -80,6 +80,8 @@ Avoids lost sales and patient return visits when the prescribed brand is unavail
 ## Edge Cases
 - Recording a new substitution deactivates the previous active one for the item.
 - Remaining is decremented proportionally: dispensed substitute units × (item remaining at substitution ÷ substitute quantity), rounded down to an integer; the item is fully dispensed when the substitute quantity is fully dispensed.
+- The prescribed medicine can still be dispensed while a substitution is active. A unit of it that was begun with the substitute counts as given, so both together never exceed the prescribed quantity (2026-12-29).
+- A substitution also ends when the prescription is edited or refilled (2026-12-29).
 - A controlled substitute triggers patient/attachment requirements and register entries.
 
 ## Testing Notes
