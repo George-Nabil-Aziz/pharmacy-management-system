@@ -56,6 +56,26 @@ public sealed class AnalyticsTests : IAsyncLifetime
         (await _pharmacy.Owner.ReportAsync("analytics/abc?from=2026-10-01&to=2026-10-02")).Items().Should().BeEmpty();
     }
 
+    [Fact] // US-09-22-AC1, FR-09-049: more was returned of one medicine than sold
+    public async Task Returns_do_not_push_the_best_sellers_into_class_C()
+    {
+        var (a, b, c) = (await MedicineAsync(90), await MedicineAsync(20), await MedicineAsync(30));
+        _pharmacy.SetClock("2026-11-05T10:00:00");
+        var before = await _drawer.SoldAsync(30, Line(c));
+        _pharmacy.SetClock("2026-11-09T10:00:00");
+        await _drawer.SoldAsync(90, Line(a));
+        await _drawer.SoldAsync(20, Line(b));
+        Completed(await _drawer.ReturnAsync(before.Id, [before.Back(1)]));
+
+        var report = await _pharmacy.Owner.ReportAsync("analytics/abc?from=2026-11-09&to=2026-11-09");
+
+        report.Items().Select(r => (Medicine(r), r.GetProperty("netSales").GetDecimal(), r.GetProperty("class").GetString())).Should().Equal((a, 90m, "B"), (b, 20m, "C"), (c, -30m, "C"));
+        report.Items()[0].Numbers("share", "cumulativeShare").Should().Equal(81.82m, 81.82m);
+        report.Items()[1].Numbers("share", "cumulativeShare").Should().Equal(18.18m, 100m);
+        report.Items()[2].Numbers("share", "cumulativeShare").Should().OnlyContain(n => n == null);
+        report["totals"].GetProperty("netSales").GetDecimal().Should().Be(80, "the total is that of the sales analysis");
+    }
+
     [Fact] // US-09-22-AC1, FR-09-050, TS-09-111: the figures of the daily sales, a year apart
     public async Task The_trend_compares_with_the_same_dates_of_the_year_before()
     {
@@ -138,6 +158,7 @@ public sealed class AnalyticsTests : IAsyncLifetime
         foreach (var (report, field, code) in new[]
         {
             ("analytics/abc", "from", "REPORTS.INVALID_DATE_RANGE"), ("analytics/abc?from=2026-11-02&to=2026-11-01", "from", "REPORTS.INVALID_DATE_RANGE"),
+            ("analytics/sales-trend?from=0001-01-01&to=0001-01-02", "from", "REPORTS.INVALID_DATE_RANGE"), ("sales/daily?from=1999-12-31&to=2000-01-01", "from", "REPORTS.INVALID_DATE_RANGE"),
             ("analytics/sales-trend?preset=Today&granularity=year", "granularity", "REPORTS.INVALID_ANALYTICS_PARAMETER"),
             ("analytics/slow-moving?slowMovingDays=29", "slowMovingDays", "REPORTS.INVALID_ANALYTICS_PARAMETER"), ("analytics/slow-moving?slowMovingDays=366", "slowMovingDays", "REPORTS.INVALID_ANALYTICS_PARAMETER"),
             ("analytics/expiry-forecast?days=0", "days", "REPORTS.INVALID_EXPIRY_WINDOW"),
@@ -149,6 +170,8 @@ public sealed class AnalyticsTests : IAsyncLifetime
         (await _pharmacy.Owner.GetAsync(_pharmacy.ReportUrl("analytics/abc?from=2024-01-01&to=2025-06-01"))).Code.Should().Be("REPORTS.RANGE_REQUIRES_EXPORT");
         var export = await _pharmacy.Owner.PostAsync("/api/v1/report-exports", new { reportType = "analytics/abc", branchId = _pharmacy.BranchId, format = "csv", parameters = new { from = "2024-01-01", to = "2025-06-01" } });
         export.Status.Should().Be(202, export.Text);
+        var tooOld = await _pharmacy.Owner.PostAsync("/api/v1/report-exports", new { reportType = "analytics/sales-trend", branchId = _pharmacy.BranchId, format = "csv", parameters = new { from = "0001-01-01", to = "0001-01-02" } });
+        tooOld.FieldError("from").Should().Be("REPORTS.INVALID_DATE_RANGE", "it is refused before it is queued");
     }
 
     [Fact] // US-09-22-AC3, TS-09-113: costs only for who may read them

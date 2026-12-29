@@ -353,6 +353,8 @@ Every open decision has a default that the documentation and stories already fol
 | **2026-12-29** | **R-6: old notifications follow the present rights.** A user sees a notification only when they could receive it today; list, count, digest and messages to open pages use one condition. Nothing is deleted, so a mistake with a role costs nothing. For types about several kinds of documents the permission of the kind is stored | R-6, BR-10-008 |
 | **2026-12-29** | **The forecast shares the sales of a medicine among its batches,** the first to expire first. Two batches of 100 that expire together, with 100 sales until then, lose 100 and not 0 | US-09-22, FR-09-050 |
 | **2026-12-29** | **ABC analysis and sales trend need `reports.finance.read`,** as US-09-22-AC3 says and not `reports.sales.read` as in the table of SPEC-09 §10. They contain no costs. The first medicine is B or C when it alone brings more than 80%, because its own share counts (FR-09-049 as written) | US-09-22-AC3, FR-09-049 |
+| **2026-12-29** | **Shares of the ABC analysis are of the positive net sales only.** A medicine with more returns than sales has no share and is C. With sales of 90 and 20 and returns of 30, the shares are 82% and 18%, and not 113% of 80 | US-09-22-AC1, FR-09-049 |
+| **2026-12-29** | **One digest for each user and local date,** remembered by the date and not by the time. A later time chosen on the same day counts from the next day | US-10-15, FR-10-035 |
 
 ## 3. Global open decisions
 

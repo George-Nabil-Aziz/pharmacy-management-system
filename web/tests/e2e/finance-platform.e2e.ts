@@ -1,10 +1,10 @@
 import pg from 'pg';
 import { expect, line, medicine, ok, openDrawer, reportOf, sell, send, test } from './counter.ts';
-import { DATABASE, OWNER, PASSWORD, postgres } from './environment.ts';
+import { DATABASE, postgres } from './environment.ts';
 import { branchId, ownerToken, unique } from './pharmacy.ts';
 
 /** Far above every amount of the other journeys, which record expenses at the same time. */
-const LIMIT = 900_000;
+const LIMIT = 90_000;
 
 async function setThreshold(value: string | null): Promise<void> {
   const token = await ownerToken();
@@ -20,7 +20,7 @@ test('E2E-70 a large expense waits: the drawer pays and the report counts it onl
   const number = unique();
   const dialog = page.getByRole('dialog');
   await ok(await ownerToken(), 'POST', '!/expense-categories', { nameAr: `أجهزة ${number}`, nameEn: `Equipment ${number}` });
-  const drawer = await openDrawer(manager, LIMIT + 50_000);
+  const drawer = await openDrawer(manager, LIMIT + 5_000);
   await setThreshold(`${LIMIT}.00`);
   try {
     await journey.signIn(manager.email);
@@ -34,7 +34,7 @@ test('E2E-70 a large expense waits: the drawer pays and the report counts it onl
     await journey.button('expenses:record').click();
     await expect(journey.text('expenses:waitingOwn')).toBeVisible();
     await expect(journey.button('expenses:approve')).toHaveCount(0);
-    expect(await reportOf(drawer)).toMatchObject({ expensePayouts: 0, expectedCash: LIMIT + 50_000 });
+    expect(await reportOf(drawer)).toMatchObject({ expensePayouts: 0, expectedCash: LIMIT + 5_000 });
     await journey.button('navigation:signOut').click();
 
     // The accountant is told, opens the expense from the notification and approves it.
@@ -45,7 +45,7 @@ test('E2E-70 a large expense waits: the drawer pays and the report counts it onl
     await journey.button('expenses:approve').click();
     await journey.button('expenses:approve', dialog).click();
     await expect(journey.text('expenses:messages.approved')).toBeVisible();
-    expect(await reportOf(drawer)).toMatchObject({ expensePayouts: LIMIT, expectedCash: 50_000 });
+    expect(await reportOf(drawer)).toMatchObject({ expensePayouts: LIMIT, expectedCash: 5_000 });
     const report = await ok<{ items: { entry: { description: string }; amount: number }[] }>(accountant.token, 'GET', '/reports/expenses?preset=Today&pageSize=100');
     expect(report.items.filter((i) => i.entry.description.endsWith(number)).map((i) => i.amount)).toEqual([LIMIT]);
   } finally {
@@ -86,7 +86,7 @@ test('E2E-71 the owner finds suspicious voids, chooses a daily digest, and sees 
     await client.end();
   }
 
-  await journey.signIn(OWNER.email, PASSWORD);
+  await journey.signIn((await journey.user('OWNER')).email);
   await journey.menu('suspicious').click();
   const finding = page.getByRole('row').filter({ hasText: cashier.fullName }).filter({ hasText: journey.t('audit:suspicious.rules.ExcessiveVoids') });
   await expect(async () => {

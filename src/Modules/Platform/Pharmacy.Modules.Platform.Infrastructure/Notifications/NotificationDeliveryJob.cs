@@ -22,6 +22,10 @@ public sealed class NotificationDeliveryJob(
 
     private readonly string _publicUrl = configuration["App:PublicUrl"] ?? "";
 
+    /// <param name="Date">The local date of the digest; there is one for each.</param>
+    /// <param name="At">It has everything that came until then.</param>
+    private sealed record Due(DateOnly Date, DateTimeOffset At);
+
     private sealed record Item(Guid NotificationId, Guid UserId, string Type, Guid? BranchId, string? Permission, bool Wanted);
 
     public string Name => "platform.notification-delivery";
@@ -54,9 +58,9 @@ public sealed class NotificationDeliveryJob(
             }
 
             var due = await DueAsync(organizationId, [.. open.Where(o => o.Digest && active.ContainsKey(o.User)).Select(o => active[o.User])], cancellationToken);
-            foreach (var (user, at) in due)
+            foreach (var (user, last) in due)
             {
-                await MakeDigestAsync(organizationId, user, at, emailsOn, cancellationToken);
+                await MakeDigestAsync(organizationId, user, last, emailsOn, cancellationToken);
             }
         }
     }
@@ -86,18 +90,20 @@ public sealed class NotificationDeliveryJob(
     /// Everything that came until the time of the digest, also when the server was off for days. What comes later waits for the next one. No
     /// digest without an item (FR-10-035).
     /// </summary>
-    private Task<Result> MakeDigestAsync(Guid organizationId, UserInfo user, DateTimeOffset due, bool emailsOn, CancellationToken ct) => db.TransactAsync(async s =>
+    private Task<Result> MakeDigestAsync(Guid organizationId, UserInfo user, Due due, bool emailsOn, CancellationToken ct) => db.TransactAsync(async s =>
     {
-        // One digest a day, also when two servers work for a moment or an item is committed late.
+        // One digest for each local date, also when two servers work for a moment, an item is committed late, or somebody chooses a later time. This
+        // is known before anything is taken: the items of a digest that is not made would be lost.
+        string Key(DateOnly date) => $"{user.Id}:{date.ToString("O", CultureInfo.InvariantCulture)}";
         await s.ExecuteAsync("SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))", ("key", $"digest:{user.Id}"));
-        if (await s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM platform.notifications n JOIN platform.notification_recipients r ON r.notification_id = n.id WHERE r.organization_id = @o AND r.user_id = @u AND n.type = @t AND n.created_at >= @due)",
-            ("o", organizationId), ("u", user.Id), ("t", NotificationType.Digest), ("due", due)))
+        if (await s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM platform.notifications WHERE organization_id = @o AND type = @t AND event_key BETWEEN @first AND @last)",
+            ("o", organizationId), ("t", NotificationType.Digest), ("first", Key(due.Date)), ("last", Key(DateOnly.MaxValue))))
         {
             return Result.Success();
         }
 
         var digest = Guid.CreateVersion7();
-        var items = await TakeAsync(s, "r.user_id = @u AND r.waits_for_digest AND r.created_at <= @due", "waits_for_digest = false, wants_email = false", ("o", organizationId), ("u", user.Id), ("due", due), ("n", int.MaxValue));
+        var items = await TakeAsync(s, "r.user_id = @u AND r.waits_for_digest AND r.created_at <= @due", "waits_for_digest = false, wants_email = false", ("o", organizationId), ("u", user.Id), ("due", due.At), ("n", int.MaxValue));
         var seen = items.FindAll(i => Sees(user, i)); // the others stay hidden, as everything that the user may not see any more (R-6)
         if (seen.Count == 0)
         {
@@ -110,7 +116,7 @@ public sealed class NotificationDeliveryJob(
         {
             ["itemCount"] = seen.Count,
             ["types"] = ByType(seen).Select(t => new { type = t.Route.Type, count = t.Count }),
-        }, "NotificationDigest", digest, RecipientUserId: user.Id), s.Ct);
+        }, "NotificationDigest", digest, RecipientUserId: user.Id, EventKey: Key(due.Date)), s.Ct);
         foreach (var (contact, wanted) in emailsOn ? await WantedAsync(s, organizationId, seen.FindAll(i => i.Wanted), ct) : [])
         {
             await NotificationEmails.QueueDigestAsync(s, organizationId, contact, ByType(wanted), digest, _publicUrl, clock.GetUtcNow().UtcDateTime);
@@ -140,24 +146,29 @@ public sealed class NotificationDeliveryJob(
     }
 
     /// <summary>The last planned time of each user's digest: that of their only branch, or else that of the organization.</summary>
-    private async Task<List<(UserInfo User, DateTimeOffset At)>> DueAsync(Guid organizationId, List<UserInfo> people, CancellationToken ct)
+    private async Task<List<(UserInfo User, Due Last)>> DueAsync(Guid organizationId, List<UserInfo> people, CancellationToken ct)
     {
         if (people.Count == 0 || await branches.ListAsync(organizationId, ct) is not { Count: > 0 } all)
         {
             return [];
         }
 
-        var due = new List<(UserInfo, DateTimeOffset)>();
+        var due = new List<(UserInfo, Due)>();
         foreach (var group in people.GroupBy(u => u.OnlyBranch(all)))
         {
             var time = TimeOnly.ParseExact(await settings.GetAsync(PharmacySettings.DigestLocalTime, organizationId, group.Key, ct), "HH:mm", CultureInfo.InvariantCulture);
             var zone = TimeZoneInfo.FindSystemTimeZoneById(all.FirstOrDefault(b => b.Id == group.Key)?.TimeZone ?? all[0].TimeZone);
-            var now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime;
-            var planned = now.Date + time.ToTimeSpan();
-            planned = planned > now ? planned.AddDays(-1) : planned;
-            due.AddRange(group.Select(u => (u, new DateTimeOffset(planned, zone.GetUtcOffset(planned)).ToUniversalTime())));
+            var now = clock.GetUtcNow();
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+            var last = new Due(today, InstantOf(today.ToDateTime(time), zone));
+            last = last.At > now ? new Due(today.AddDays(-1), InstantOf(today.AddDays(-1).ToDateTime(time), zone)) : last;
+            due.AddRange(group.Select(u => (u, last)));
         }
 
         return due;
     }
+
+    /// <summary>When the clocks change: the first of two equal times, and for a time that does not exist as much later as the clocks move.</summary>
+    private static DateTimeOffset InstantOf(DateTime local, TimeZoneInfo zone)
+        => new DateTimeOffset(local, zone.IsAmbiguousTime(local) ? zone.GetAmbiguousTimeOffsets(local).Max() : zone.GetUtcOffset(local)).ToUniversalTime();
 }

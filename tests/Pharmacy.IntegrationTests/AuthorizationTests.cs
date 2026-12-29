@@ -18,7 +18,7 @@ public sealed partial class AuthorizationTests(TestPharmacy pharmacy) : IClassFi
         "POST /api/v1/auth/login", "POST /api/v1/auth/login/mfa", "POST /api/v1/auth/refresh",
         "POST /api/v1/auth/logout", // ends only the session whose cookie or token is presented; 204 without either (US-01-04-AC2)
         "POST /api/v1/auth/password/forgot", "POST /api/v1/auth/password/reset",
-        "POST /api/v1/auth/invitations/validate", "POST /api/v1/auth/invitations/accept",
+        "POST /api/v1/auth/invitations/validate", "POST /api/v1/auth/invitations/accept", "POST /api/v1/auth/email/confirm",
     };
 
     [GeneratedRegex(@"\{[^}]*\}")]

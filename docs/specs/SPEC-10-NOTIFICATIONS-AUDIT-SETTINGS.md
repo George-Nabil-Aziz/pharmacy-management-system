@@ -576,7 +576,7 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 
 ### 8.9 Suspicious activity (as built 2026-12-29, US-10-07)
 
-The job `platform.suspicious-activity` evaluates each business date one hour after it has ended in every branch, makes up for up to 31 missed dates, and starts with yesterday. Tables: `platform.suspicious_activity_runs` (one row for each date) and `suspicious_activity_findings`. Evaluating a date again gives the same rows; an entry that came late corrects them, and nothing is notified twice.
+The job `platform.suspicious-activity` evaluates each business date one hour after it has ended in every branch, makes up for up to 31 missed dates, and starts with yesterday. Tables: `platform.suspicious_activity_runs` (one row for each date) and `suspicious_activity_findings`. The job evaluates each date once and never comes back to it, so an entry that is written later than an hour after the end of its date is not in the findings; entries are written at the moment of the act, so this needs a transaction that runs for an hour. When a run was interrupted, the same date is evaluated from the beginning: the same entries give the same rows, and nothing is notified twice.
 
 | Finding | Rule | Belongs to |
 |---|---|---|
@@ -594,7 +594,7 @@ A count equal to the threshold is not a finding. Voids and discounts hold the id
 - **An e-mail is written only when** the setting `EmailNotificationsEnabled` is on, a mail server is configured, the address is confirmed, the user has not refused the type, may still see the notification and has not read it yet. While e-mails are off, nothing is kept for later.
 - **An e-mail has no names, amounts, quantities or patient data:** only the title of the type, for a digest the number of each type, and a link. The details are behind the sign-in.
 - **Confirmed address:** `identity.users.email_confirmed_at`. Any link that was sent to the address and used confirms it: invitation, forgotten password, or the new link from "My account" (24 hours, once). An address cannot be changed.
-- **Digest:** notifications of a type with `DailyDigest` are stored at once but are not shown, counted or sent to open pages. At `DigestLocalTime` everything that came until then becomes one `DIGEST`; its link shows the notifications themselves (`GET /notifications?digest=`). A day without items has no digest, and there is at most one for each user and day. The time is that of the only branch of the user or the pharmacy, otherwise that of the organization. Mandatory types are always told at once.
+- **Digest:** notifications of a type with `DailyDigest` are stored at once but are not shown, counted or sent to open pages. At `DigestLocalTime` everything that came until then becomes one `DIGEST`; its link shows the notifications themselves (`GET /notifications?digest=`). A day without items has no digest, and there is at most one for each user and local date, also when somebody chooses a later time that day; what comes after it is in the next one. When the clocks change, the first of two equal times counts, and a time that does not exist moves forward. The time is that of the only branch of the user or the pharmacy, otherwise that of the organization. Mandatory types are always told at once.
 
 ## 9. Validation Rules
 

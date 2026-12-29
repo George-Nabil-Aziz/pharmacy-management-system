@@ -10,7 +10,7 @@ using Pharmacy.Modules.Platform.Domain;
 namespace Pharmacy.Modules.Platform.Infrastructure.Audit;
 
 /// <summary>
-/// Evaluates one business date (US-10-07, FR-10-017). Doing it again gives the same findings, only corrects them when an entry came late, and
+/// Evaluates one business date (US-10-07, FR-10-017). The job does each date once; doing it again gives the findings of all entries that exist then, and
 /// tells the owners once.
 /// </summary>
 public sealed class SuspiciousActivityEvaluator(Db db, ISignInHistory signIns, IUserDirectory users, IBranchDirectory branches, ISettingsReader settings, IDomainEventPublisher events, TimeProvider clock)

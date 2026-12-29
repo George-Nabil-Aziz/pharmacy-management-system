@@ -28,6 +28,7 @@ public sealed class NotificationDeliveryTests(TestPharmacy pharmacy) : IClassFix
         pharmacy.Factory.Clock.Now = null;
         await pharmacy.ExecuteAsync("DELETE FROM platform.notification_rules; DELETE FROM platform.notification_recipients; DELETE FROM platform.notifications; DELETE FROM platform.emails");
         await pharmacy.SetAsync(Settings, "EmailNotificationsEnabled", true);
+        await pharmacy.SetAsync(Settings, "DigestLocalTime", "08:00");
     }
 
     public Task DisposeAsync()
@@ -174,6 +175,53 @@ public sealed class NotificationDeliveryTests(TestPharmacy pharmacy) : IClassFix
         await DeliverAsync();
         (await ListAsync(both)).Single().GetProperty("parameters").GetProperty("itemCount").GetInt32().Should().Be(1);
         (await pharmacy.Owner.DeleteAsync($"/api/v1/branches/{pharmacy.BranchId}/settings/DigestLocalTime")).Status.Should().Be(204);
+    }
+
+    [Theory] // US-10-15-AC1, FR-10-035: one digest for each local date, also when the clocks change (Cairo: end of 28 October and 30 April 2027)
+    [InlineData("23:15", "2027-10-28T20:14:00", "2027-10-28T20:15:00", "2027-10-28T21:20:00", "2027-10-29T21:15:00")] // 23:15 comes twice: the first one counts
+    [InlineData("00:15", "2027-04-29T22:14:00", "2027-04-29T22:15:00", "2027-04-29T22:50:00", "2027-04-30T21:15:00")] // 00:15 does not exist: 01:15 instead
+    public async Task There_is_one_digest_a_day_when_the_clocks_change(string time, string before, string due, string later, string nextDay)
+    {
+        await pharmacy.SetAsync(Settings, "DigestLocalTime", time);
+        var keeper = await KeeperAsync();
+        await RuleAsync("LOW_STOCK", "DailyDigest", InApp);
+        async Task<int> DigestsAt(string now, bool tell = false)
+        {
+            pharmacy.SetClock(now);
+            await DeliverAsync();
+            if (tell) await TellAsync();
+            return (await ListAsync(keeper)).Count;
+        }
+
+        pharmacy.SetClock("2027-04-20T10:00:00");
+        await DeliverAsync();
+        pharmacy.SetClock(before);
+        await TellAsync();
+        (await DigestsAt(before)).Should().Be(0);
+        (await DigestsAt(due, tell: true)).Should().Be(1);
+        (await DigestsAt(later, tell: true)).Should().Be(1);
+        (await DigestsAt(later)).Should().Be(1);
+        (await DigestsAt(nextDay)).Should().Be(2);
+        (await ListAsync(keeper))[0].GetProperty("parameters").GetProperty("itemCount").GetInt32().Should().Be(2, "nothing is lost");
+    }
+
+    [Fact] // US-10-15-AC1, FR-10-035
+    public async Task A_later_time_makes_no_second_digest_on_the_same_day()
+    {
+        var keeper = await KeeperAsync();
+        await RuleAsync("LOW_STOCK", "DailyDigest", InApp);
+        pharmacy.SetClock("2027-03-10T05:00:00");
+        await TellAsync();
+        pharmacy.SetClock("2027-03-10T06:00:00"); // 08:00
+        await DeliverAsync();
+        await TellAsync();
+        await pharmacy.SetAsync(Settings, "DigestLocalTime", "10:00");
+        foreach (var (now, digests) in new[] { ("2027-03-10T07:30:00", 1), ("2027-03-10T08:00:00", 1), ("2027-03-11T07:59:00", 1), ("2027-03-11T08:00:00", 2) })
+        {
+            pharmacy.SetClock(now);
+            await DeliverAsync();
+            (await ListAsync(keeper)).Should().HaveCount(digests, now);
+        }
     }
 
     [Fact] // US-10-15-AC2, TS-10-079, VR-10-019
