@@ -10,9 +10,9 @@ namespace Pharmacy.Modules.Finance.Infrastructure.Reports;
 
 /// <param name="ReportType">The path of the report below <c>/reports</c>, for example <c>sales/daily</c>.</param>
 /// <param name="BranchId">Null for all branches of the user together.</param>
-/// <param name="Parameters">The parameters of its address.</param>
+/// <param name="Parameters">The parameters of its address. One that is null counts as missing.</param>
 /// <param name="Format"><c>csv</c>.</param>
-public sealed record ReportExportRequest(string? ReportType, Guid? BranchId, Dictionary<string, string>? Parameters, string? Format);
+public sealed record ReportExportRequest(string? ReportType, Guid? BranchId, Dictionary<string, string?>? Parameters, string? Format);
 
 /// <summary>What is stored with the export: also which branches the requester could see, because a file without a branch holds the figures of all of them.</summary>
 internal sealed record StoredReport(string ReportType, Dictionary<string, string> Parameters, bool AllBranches, Guid[] Branches);
@@ -40,7 +40,7 @@ public sealed class ReportExports(Db db, FileExports exports, IEnumerable<IRepor
             return Result<FileExportView>.Failure(denied);
         }
 
-        var parameters = (request.Parameters ?? []).Where(p => p.Key is not ("format" or "page" or "pageSize")).ToDictionary();
+        var parameters = (request.Parameters ?? []).Where(p => p.Value is not null && p.Key is not ("format" or "page" or "pageSize")).ToDictionary(p => p.Key, p => p.Value!);
         var check = await report.LoadAsync(new ReportCall(actor, request.BranchId, parameters, ReportMode.Check), ct);
         if (!check.IsSuccess)
         {

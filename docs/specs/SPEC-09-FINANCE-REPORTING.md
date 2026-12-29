@@ -347,7 +347,7 @@ Revenue 480.00 ≠ gross profit 140.00 ≠ net cash flow −656.00 ≠ inventory
 
 ### 8.1 Entities owned by Finance (`finance` schema)
 
-> **As built (2026-12-28), US-09-14 and US-09-15:** `0001_FinanceExpenses` creates `expense_categories`, `expenses` and `expense_attachments`. `Expense.Status` is `Approved` or `Reversed`; the approval states, columns and endpoints come with US-09-16 (P2). An expense keeps the names of its users as they were. A trigger refuses every change except one reversal. Attachments hold the id, type and size of the file; when a malware scanner is configured, a file is checked before it is accepted, and refused with 503 `FINANCE.ATTACHMENT_NOT_CHECKED` when there is no answer. The cash of a drawer is written by Sales (`IExpenseCash`) in the same transaction: `ExpensePayout` from the own open session of the user, `ExpensePayoutReversal` into the own open session of the user who reverses. The closed session that paid never changes.
+> **As built (2026-12-28), US-09-14 and US-09-15:** `0001_FinanceExpenses` creates `expense_categories`, `expenses` and `expense_attachments`. `Expense.Status` is `Approved` or `Reversed`; the approval states, columns and endpoints come with US-09-16 (P2). An expense keeps the names of its users as they were. A trigger refuses every change except one reversal. Attachments hold the id, type, size and SHA-256 of the file (`0003_FinanceAttachmentHash`; the backup needs it), and a file that is gone from the storage answers 503 `FINANCE.ATTACHMENT_UNAVAILABLE`; when a malware scanner is configured, a file is checked before it is accepted, and refused with 503 `FINANCE.ATTACHMENT_NOT_CHECKED` when there is no answer. The cash of a drawer is written by Sales (`IExpenseCash`) in the same transaction: `ExpensePayout` from the own open session of the user, `ExpensePayoutReversal` into the own open session of the user who reverses. The closed session that paid never changes.
 
 **`ExpenseCategory`** (org-level master data): `Id`, `OrganizationId`, `NameAr` (1–100), `NameEn` (1–100), `IsActive`, `DeactivatedAt`, audit columns, `RowVersion`. Unique (OrganizationId, lower(NameAr)) and (OrganizationId, lower(NameEn)).
 
@@ -575,7 +575,7 @@ Amended 2026-12-24: wrong parameters (the 400 row) answer `COMMON.VALIDATION_FAI
 | NFR-09-002 | Dashboard (branch) p95 ≤ 1 s; organization dashboard for 50 branches p95 ≤ 2 s. |
 | NFR-09-003 | `DailyBranchSummary` reflects a committed event within 60 s at p95 and 5 min at p99. |
 | NFR-09-004 | Nightly reconciliation for 50 branches × 7 business days completes in ≤ 30 min. |
-| NFR-09-005 | Background export starts within 60 s of request at p95; 1,000,000-row CSV completes ≤ 10 min; 1,000,000-row XLSX ≤ 15 min; 5,000-row PDF ≤ 2 min. |
+| NFR-09-005 | Background export starts within 60 s of request at p95; 1,000,000-row CSV completes ≤ 10 min; 1,000,000-row XLSX ≤ 15 min; 5,000-row PDF ≤ 2 min. As built (2026-12-29): a query of a background file may take 10 minutes; whoever needs more gets no file and no second attempt. |
 | NFR-09-006 | Reconciliation rules RC-01…RC-09: 0.00 difference on 100% of branches in the nightly job and in automated tests. |
 | NFR-09-007 | Interactive report queries are read-only with a 30 s statement timeout; with 10 concurrent report requests per branch, sale completion stays within NFR-G-02. |
 | NFR-09-008 | Report labels, column headers, PDF exports, and number/date formatting available in `ar` (RTL) and `en`; CSV numeric values always use Western digits and `.` decimal. |

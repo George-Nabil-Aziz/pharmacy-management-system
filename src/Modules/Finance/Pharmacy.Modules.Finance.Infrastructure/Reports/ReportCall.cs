@@ -32,7 +32,7 @@ public sealed class ReportCall(Actor actor, Guid? branchId, IReadOnlyDictionary<
     public List<(string Field, string Code)> Errors { get; } = [];
 
     /// <summary>Null when it is missing or empty.</summary>
-    public string? Text(string name) => parameters.TryGetValue(name, out var value) && value.Length > 0 ? value : null;
+    public string? Text(string name) => parameters.GetValueOrDefault(name) is { Length: > 0 } value ? value : null;
 
     public DateOnly? Date(string name)
     {

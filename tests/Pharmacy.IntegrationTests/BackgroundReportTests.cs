@@ -1,8 +1,14 @@
 using System.Globalization;
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Pharmacy.BuildingBlocks.Domain;
+using Pharmacy.BuildingBlocks.Infrastructure.Exports;
+using Pharmacy.BuildingBlocks.Infrastructure.Jobs;
 using Pharmacy.Modules.Identity.Domain;
+using Pharmacy.Modules.Identity.Infrastructure;
 using static Pharmacy.IntegrationTests.ReportData;
 using static Pharmacy.IntegrationTests.SaleData;
 
@@ -96,6 +102,59 @@ public sealed class BackgroundReportTests(TestPharmacy pharmacy) : IClassFixture
         }
 
         (await pharmacy.ScalarAsync<long>("SELECT count(*) FROM platform.file_exports")).Should().Be(before);
+    }
+
+    [Fact] // VR-09-002, API-DESIGN §4: null is the same as no value
+    public async Task A_parameter_without_a_value_counts_as_missing()
+    {
+        var manager = await pharmacy.UserAsync(SystemRoles.Manager);
+        pharmacy.SetClock("2026-07-01T10:00:00");
+        (await RequestAsync(manager, "sales/daily", new { from = (string?)null })).FieldError("from").Should().Be("REPORTS.INVALID_DATE_RANGE");
+
+        var (state, _) = await DownloadAsync(manager, await RequestAsync(manager, "sales/daily", new { from = (string?)null, preset = "Today", lang = (string?)null }));
+
+        state["fileName"].GetString().Should().Contain("2026-07-01");
+        (await pharmacy.ScalarAsync<string>("SELECT (parameters -> 'parameters')::text FROM platform.file_exports WHERE id = @id", ("id", state.Id))).Should().NotContain("null");
+    }
+
+    [Theory] // NFR-09-005, NFR-09-007: the page gives up early, its background file does not. The reports read tables of other modules.
+    [InlineData("sales/daily", "sales.sales")]
+    [InlineData("purchases", "procurement.goods_receipts")]
+    [InlineData("inventory/valuation", "inventory.batch_balances")]
+    public async Task A_report_that_is_too_slow_for_the_page_is_finished_in_the_background(string report, string table)
+    {
+        // One second instead of the 30 of every ordinary query.
+        await using var host = pharmacy.Factory.WithWebHostBuilder(b => b.UseSetting("ConnectionStrings:Default", pharmacy.ConnectionString + ";Command Timeout=1"));
+        var manager = await pharmacy.UserAsync(SystemRoles.Manager);
+        object parameters = report.StartsWith("inventory", StringComparison.Ordinal) ? new { } : new { preset = "Today" };
+        var requested = await RequestAsync(manager, report, parameters);
+        requested.Status.Should().Be(202, requested.Text);
+        var session = await pharmacy.ScalarAsync<Guid>("SELECT id FROM identity.sessions WHERE user_id = @u LIMIT 1", ("u", manager.Id));
+        using var client = host.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", host.Services.GetRequiredService<TokenService>().CreateAccessToken(manager.Id, pharmacy.OrganizationId, session));
+
+        async Task WhileSlowAsync(Func<Task> work)
+        {
+            await using var connection = new NpgsqlConnection(pharmacy.ConnectionString);
+            await connection.OpenAsync();
+            await using var transaction = await connection.BeginTransactionAsync();
+#pragma warning disable CA2100 // The names of the tables are above.
+            await using (var hold = new NpgsqlCommand($"LOCK TABLE {table} IN ACCESS EXCLUSIVE MODE", connection, transaction)) await hold.ExecuteNonQueryAsync();
+#pragma warning restore CA2100
+            var running = work();
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            await transaction.CommitAsync();
+            await running;
+        }
+
+        var url = new Uri(pharmacy.ReportUrl(report + (report.StartsWith("inventory", StringComparison.Ordinal) ? "" : "?preset=Today")), UriKind.Relative);
+        (await client.GetAsync(url)).EnsureSuccessStatusCode(); // the first request of a host is slow by itself
+        ApiResponse? page = null;
+        await WhileSlowAsync(async () => page = await TestUser.ReadAsync(await client.GetAsync(url)));
+        page!.Code.Should().Be("REPORTS.QUERY_TIMEOUT");
+
+        await WhileSlowAsync(() => host.Services.GetServices<IBackgroundJob>().OfType<FileExportJob>().Single().RunAsync(CancellationToken.None));
+        (await pharmacy.ScalarAsync<string>("SELECT status || ' ' || attempts FROM platform.file_exports WHERE id = @id", ("id", requested.Id))).Should().Be("Completed 1");
     }
 
     [Fact] // US-09-19-AC3, TS-09-101, SPEC-09 §11 rule 4; another organization: D-03
