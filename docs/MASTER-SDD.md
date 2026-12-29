@@ -11,41 +11,56 @@
 
 ---
 
-## 0. State of the System (2026-12-28)
+## 0. State of the System
 
-**Read this section first.** The sections after it describe the complete design, with parts that are deferred or not built. Where they differ from this section, this section says what runs today.
+**State of 2026-12-29. Read this section first.** The sections after it describe the complete design, with parts that are deferred or not built. Where they differ from this section, this section says what runs today.
 
 ### 0.1 What is built
 
 One pharmacy with one branch, on a server without Docker ([ADR-011](architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)): one ASP.NET Core process, one PostgreSQL database, one folder for files, and a web application in Arabic and English with light and dark theme.
 
+The first release, V1.1 (purchasing), V1.2 (stock control), V1.3 (security) and V1.4 (reports, expenses, patient record) are on `main`. Of 223 stories, 177 are built: 132 of the first release and 45 of V1.
+
+<!-- V1 NOTIFICATIONS: when work/v1-notifications is merged, delete the next paragraph, write "181 are built: 132 of the first release and 49 of V1" above, and add the four features to row 10. -->
+**Being finished:** the last four stories of V1, on branch `work/v1-notifications`: notifications about operations (US-10-10), rules for who receives them (US-10-11), delivery at once (US-10-12), and the page with the state of the server, its jobs and backups (US-10-24). Until they are merged, open pages ask for new notifications every minute.
+
 | Module | Built | Not built |
 |---|---|---|
-| 01 Identity | Sign-in, sessions, password rules and reset, invitations, users, six system roles, manager override at the POS | Custom roles, two-step sign-in (V1.3); self-signup, platform administrators |
+| 01 Identity | Sign-in, sessions, password rules and reset, invitations, users, six system roles, custom roles, two-step sign-in, manager override at the POS | Self-signup, platform administrators |
 | 02 Organization | Profile, branch, settings, document numbers | Second branch, transfer policy, support access |
-| 03 Catalog | Medicines, barcodes, prices, reference data, search, import from CSV | Alternatives, export (V1.4); internal barcodes, shelf labels |
-| 04 Inventory | Batches, ledger, FEFO, opening balances and their import, adjustments, write-offs, expiry, low stock, reconciliation, valuation, reserved stock of supplier returns | Stocktakes, quarantine and recall (V1.2); transfers between branches |
-| 05 Procurement | Suppliers, goods receipts; **V1.1:** purchase orders with approval, receiving against them, supplier invoices compared with order and receipt, supplier returns, payments, supplier account, aging | Purchasing suggestions, supplier performance, price comparison |
-| 06 Sales | POS, cash sessions, discounts, split payments, receipts, voids, returns with inspection, refunds | Loyalty points, e-invoice data |
-| 07 Patients | Profile, consent, allergies and their alert at the POS, access log | Conditions, notes, history, privacy tools (V1.4) |
-| 08 Prescriptions | Registration with images and malware scan, verification, full and partial dispensing, controlled-medicine register | Refills, substitution, labels, OCR, interaction checks |
-| 09 Finance | Daily sales, gross profit, valuation, near-expiry, cash session report, supplier aging, CSV export | Expenses, other reports, dashboards, background exports (V1.4) |
-| 10 Platform | Audit log and search, notifications, preferences, e-mail queue, background jobs | Hash chain, audit export, action log (V1.3); notification rules, real-time delivery, health page (V1.4) |
+| 03 Catalog | Medicines, barcodes, prices, reference data, search, import from and export to CSV, alternatives | Internal barcodes, shelf labels |
+| 04 Inventory | Batches, ledger, FEFO, opening balances and their import, adjustments, write-offs, stocktakes, quarantine and recall, expiry, low stock, reconciliation, valuation | Transfers between branches |
+| 05 Procurement | Suppliers, purchase orders with approval, goods receipts, supplier invoices compared with order and receipt, supplier returns, payments, supplier account, aging | Purchasing suggestions, supplier performance, price comparison |
+| 06 Sales | POS, cash sessions, discounts, split payments, receipts, voids, returns with inspection, refunds | Choice of the batch at the POS, loyalty points, e-invoice data |
+| 07 Patients | Profile, consent, allergies and their alert at the POS, access log, conditions, notes, history of medicines and prescriptions, national ID (off by default), copy of the data, anonymization | Timeline, finding and merging duplicates |
+| 08 Prescriptions | Registration with images and malware scan, verification, full and partial dispensing, controlled-medicine register | Refills, substitution, allergy alert at verification, labels, OCR, interaction checks |
+| 09 Finance | Dashboard; reports of sales, profit, returns, tax, purchases, losses, stock value today and on a past day, near expiry, cash sessions, supplier aging, operating summary, comparison of branches; stored daily figures; expenses with payout from the drawer; CSV files, long ones in the background | Approval of large expenses, ABC and other analytics |
+| 10 Platform | Audit log with search, hash chain and export, log of requests, notifications, preferences, e-mail queue, background jobs | Suspicious-activity reports, announcements, notifications by e-mail, reminders to customers |
 
-Of 223 stories, 146 are built: 132 of the first release and 14 of V1.1. 35 stories of V1 and 42 future stories are left. [STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) shows the test of every criterion.
+[STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) shows the test of every criterion, [DEFERRED-SCOPE.md](roadmap/DEFERRED-SCOPE.md) §5 the criteria of built stories that a decision left out.
 
-### 0.2 What comes next
+### 0.2 What is left after V1
+
+42 stories, all with the release "Future" in [RELEASE-PLAN.md](roadmap/RELEASE-PLAN.md) §6. "V2" means a choice from them; nothing is chosen yet.
+
+| Group | Stories | Why not now |
+|---|---|---|
+| Second pharmacy business (8) | US-01-01, US-01-20, US-02-02, US-02-03, US-02-14, US-02-15, US-02-16, US-10-25 | There is one pharmacy (D-01 to D-03). Row-level security and the isolation tests must exist **before** a second business is added |
+| Second branch (9) | US-02-11, US-02-12, US-02-13, US-04-19 to US-04-22, US-04-27, US-04-28 | The pharmacy has one branch (D-17) |
+| More features (25) | US-03-17, US-03-18, US-05-22 to US-05-24, US-06-15, US-06-28 to US-06-30, US-07-12, US-07-14, US-07-15, US-08-16 to US-08-22, US-09-16, US-09-22, US-10-07, US-10-14 to US-10-16 | Priority P2 or P3. Some need a licensed data source, a legal answer or a provider first ([ADVANCED-FEATURES.md](ADVANCED-FEATURES.md)) |
+
+Simpler technical choices that can be replaced later (outbox, S3 storage, Hangfire, Docker, OpenTelemetry, XLSX files, load tests) are in DEFERRED-SCOPE §2 with the reason and the steps.
+
+### 0.3 What comes next
 
 | Step | Content | Where |
 |---|---|---|
-| Go-live | Real server, restore of a backup, devices, trial by the pharmacist, legal answers. Needs people, not code | [GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md) |
-| V1.2 | Stocktakes; quarantine and recall of batches. Recommended next | [RELEASE-PLAN.md](roadmap/RELEASE-PLAN.md) §5 |
-| V1.3 | Custom roles, two-step sign-in, stronger audit | same |
-| V1.4 | Expenses, more reports, patient history and privacy tools, notification rules | same |
+| Go-live | Real server, restore of a backup, devices, trial by the pharmacist, legal answers. Needs people and the real server more than code | [GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md) |
+| V2 | The owner chooses stories from the table above | [RELEASE-PLAN.md](roadmap/RELEASE-PLAN.md) §6 |
 
 Small known limits: [OWNER-QUESTIONS-REVIEW.md](roadmap/OWNER-QUESTIONS-REVIEW.md) §2. To continue the work in a new conversation: [CONTINUE-PROMPT.md](CONTINUE-PROMPT.md).
 
-### 0.3 How it is built
+### 0.4 How it is built
 
 [SYSTEM-ARCHITECTURE.md](architecture/SYSTEM-ARCHITECTURE.md) §0 (modules, requests, jobs, tests, web application), [IMPLEMENTATION-CONVENTIONS.md](IMPLEMENTATION-CONVENTIONS.md) (how to write code here), [DEFERRED-SCOPE.md](roadmap/DEFERRED-SCOPE.md) (what was left out and how to add it), [ASSUMPTIONS-AND-OPEN-DECISIONS.md](ASSUMPTIONS-AND-OPEN-DECISIONS.md) §2 (every decision and its reason).
 

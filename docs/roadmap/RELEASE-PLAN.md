@@ -23,6 +23,8 @@
 
 Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implementation including tests. It excludes Phase 0 foundation, hardening, and contingency (see the roadmap).
 
+**State on 2026-12-29:** the code of R1 is complete and not installed in the pharmacy yet; the exit gate (§7) is open. The parts of V1 have their state in §5. Nothing of Future is started. The purposes in the table are those of 2026-11-10; what one pharmacy with one branch does not need moved to Future (§3).
+
 ## 2. Release assignment rules
 
 1. A story is **MVP** when the epic README marks it MVP. The READMEs applied the MVP definition below.
@@ -57,7 +59,7 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
   - controlled-medicine register;
   - reversal on void.
 - **Reports:** daily sales, gross profit, current valuation, near-expiry, Z-report, CSV export.
-- **Platform:** audit pipeline with hash chain and search; in-app low-stock and expiry notifications; settings; language, theme and localization.
+- **Platform:** audit pipeline with search (the hash chain moved to V1, §3); in-app low-stock and expiry notifications; settings; language, theme and localization.
 
 **Explicitly not in MVP:**
 - offline POS;
@@ -86,7 +88,7 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 | US-01-18, US-01-19 MFA | Future (P2) | V1 | Security control for Owner/Manager accounts before multi-tenant SaaS onboarding |
 | US-07-16, US-07-17 Patient export / anonymize | Future (P2) | V1 | Data-subject rights likely required (REG-04); also needed to honor deletion requests without hard deletes |
 
-> **Scope decision 2026-11-11:** the first release serves **one pharmacy** on a server without containers. Items removed or simplified are recorded, with the steps to add them back, in [DEFERRED-SCOPE.md](DEFERRED-SCOPE.md) and [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md). D-17 is decided (single branch: transfers, branch deactivation, transfer policy and cross-branch reporting moved to Future). D-18 is decided: patients and prescriptions are part of the first release (Phase 6). The V1.2 "multi-branch" increment below is therefore Future work.
+> **Scope decision 2026-11-11:** the first release serves **one pharmacy** on a server without containers. Items removed or simplified are recorded, with the steps to add them back, in [DEFERRED-SCOPE.md](DEFERRED-SCOPE.md) and [ADR-011](../architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md). D-17 is decided (single branch: transfers, branch deactivation, transfer policy and cross-branch reporting moved to Future). D-18 is decided: patients and prescriptions are part of the first release (Phase 6). What several branches need is therefore Future work, and not part of the V1 increments in §5.
 
 ## 4. MVP scope (R1)
 
@@ -285,14 +287,15 @@ Effort uses XS = 0.5, S = 1, M = 2.5, L = 4.5 ideal developer-days for implement
 
 <!-- END:V1 -->
 
-V1 is delivered in four increments. The list was corrected on 2026-12-28: stories that moved to Future (§6) with the decisions for one pharmacy and one branch are no longer part of an increment. 35 stories are left.
+V1 is delivered in four increments. The list was corrected on 2026-12-28: stories that moved to Future (§6) with the decisions for one pharmacy and one branch are no longer part of an increment.
 
-| Increment | Theme | Content |
-|---|---|---|
-| V1.1 | Procurement completion | Purchase orders, receiving against PO (CS-03), supplier invoices and matching, supplier returns, payments, ledger, aging. **Built 2026-12-28** |
-| V1.2 | Stock control | Stocktakes, quarantine and recall (US-04-17, US-04-23…25). **Not started; recommended next** |
-| V1.3 | Security | Custom roles, MFA, audit hash chain, audit export, API action log (US-01-09, US-01-18, US-01-19, US-10-03, US-10-05, US-10-06). Not started |
-| V1.4 | Reporting, privacy & real-time | Remaining finance reports, projections, background exports, dashboards, patient history/timeline/privacy tools, export/anonymize, SignalR real-time, notification rules, catalog export and alternatives (US-03-13, US-03-16, US-07-08…11, US-07-13, US-07-16, US-07-17, US-09-02, US-09-04, US-09-06, US-09-09, US-09-11, US-09-12, US-09-14, US-09-15, US-09-17, US-09-19…21, US-10-10…12, US-10-24). Not started |
+| Increment | Theme | Content | State |
+|---|---|---|---|
+| V1.1 | Procurement completion | Purchase orders, receiving against PO (CS-03), supplier invoices and matching, supplier returns, payments, ledger, aging (US-05-09…21, US-09-13) | **Built 2026-12-28** |
+| V1.2 | Stock control | Stocktakes, quarantine and recall (US-04-17, US-04-23…25) | **Built 2026-12-28** |
+| V1.3 | Security | Custom roles, two-step sign-in, audit hash chain, audit export, API action log (US-01-09, US-01-18, US-01-19, US-10-03, US-10-05, US-10-06) | **Built 2026-12-28** |
+| V1.4 | Reporting and privacy | Finance reports, stored daily figures, background exports, dashboard, expenses (US-09-02, US-09-04, US-09-06, US-09-09, US-09-11, US-09-12, US-09-14, US-09-15, US-09-17, US-09-19…21); patient record, privacy tools, copy of the data, anonymization (US-07-08…11, US-07-13, US-07-16, US-07-17); alternatives and catalog export (US-03-13, US-03-16) | **Built 2026-12-29** |
+| V1.4 | Notifications and operations | Notifications about operations, notification rules, real-time delivery, server health with jobs and backups (US-10-10…12, US-10-24) | **Being finished** on branch `work/v1-notifications` |
 
 ## 6. Future scope
 

@@ -1,10 +1,10 @@
 # Pharmacy Management System
 
-Pharmacy management system for one pharmacy in Egypt: medicine catalog, batch inventory with FEFO and expiry control, purchasing, POS sales and returns, patients and prescriptions, reports, audit, Arabic/English.
+Pharmacy management system for one pharmacy in Egypt: medicine catalog, batch inventory with FEFO and expiry control, stocktakes, purchasing, POS sales and returns, patients and prescriptions, expenses and reports, audit, Arabic/English.
 
 **Stack:** ASP.NET Core (.NET 10) modular monolith with Clean Architecture, plain SQL on Npgsql (EF Core only for the organization settings), PostgreSQL, React + TypeScript + Vite, Tailwind, i18next (Arabic RTL / English), Zustand, TanStack Query.
 
-**Status (2026-12-28):** the code of the first release and of V1.1 (purchase orders, supplier invoices, returns, payments and accounts) is complete. Open: the installation on the real server and the trial ([go-live checklist](docs/operations/GO-LIVE-CHECKLIST.md)), and V1.2 to V1.4 ([what is built and what comes next](docs/MASTER-SDD.md#0-state-of-the-system-2026-12-28)). To continue the work: [docs/CONTINUE-PROMPT.md](docs/CONTINUE-PROMPT.md). Scope of the first release: one pharmacy, one branch, no Docker. See [docs/README.md](docs/README.md) and [docs/roadmap/DEFERRED-SCOPE.md](docs/roadmap/DEFERRED-SCOPE.md).
+**Status (2026-12-29):** the code of the first release and of V1 (purchasing on account, stocktakes and recall, custom roles and two-step sign-in, expenses and reports, the full patient record) is complete, except the last four stories about notifications and server health, which are being finished on branch `work/v1-notifications`. Open: the installation on the real server and the trial ([go-live checklist](docs/operations/GO-LIVE-CHECKLIST.md)). What is built and what comes next: [MASTER-SDD §0](docs/MASTER-SDD.md#0-state-of-the-system). To continue the work: [docs/CONTINUE-PROMPT.md](docs/CONTINUE-PROMPT.md). Scope: one pharmacy, one branch, no Docker. See [docs/README.md](docs/README.md) and [docs/roadmap/DEFERRED-SCOPE.md](docs/roadmap/DEFERRED-SCOPE.md).
 
 ## Requirements
 
@@ -24,6 +24,8 @@ powershell -ExecutionPolicy Bypass -File scripts/dev/run.ps1 all
 # Or one part at a time: db | api | web
 powershell -ExecutionPolicy Bypass -File scripts/dev/run.ps1 db
 ```
+
+After a pull that changed `web/package-lock.json`, run `npm ci` in `web`: the scripts install packages only when there are none, or not at all.
 
 Stop the database with `npm run stop` in `tools/db-local`.
 
