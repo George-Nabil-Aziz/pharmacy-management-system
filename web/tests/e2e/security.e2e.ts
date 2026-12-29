@@ -74,7 +74,9 @@ test('US-01-18 and US-01-19 two-step sign-in: turn it on, use it, lose the telep
   await freshStep(page);
   await journey.field('auth:mfa.code').fill(authenticatorCode(secret));
   await journey.button('auth:mfa.turnOn').click();
-  const codes = await page.getByRole('list', { name: journey.t('auth:mfa.recoveryTitle') }).getByRole('listitem').allInnerTexts();
+  const recovery = page.getByRole('list', { name: journey.t('auth:mfa.recoveryTitle') }).getByRole('listitem');
+  await expect(recovery).toHaveCount(10); // allInnerTexts does not wait for the answer of the server
+  const codes = await recovery.allInnerTexts();
   expect(codes).toHaveLength(10);
   await journey.button('auth:mfa.kept').click();
   await expect(journey.text('auth:mfa.on')).toBeVisible();
@@ -124,6 +126,7 @@ test('US-10-03, US-10-05 and US-10-06 the owner reads what users did, saves the 
 
   await journey.menu('audit').click();
   await journey.link('audit:activity.title').click();
+  await expect(page.getByRole('heading', { level: 1, name: journey.t('audit:activity.title') })).toBeVisible(); // the page before it has a field of the same name
   await journey.field('audit:actor').selectOption({ label: cashier.fullName });
   await expect(page).toHaveURL(/[?&]userId=/); // the filter is in the address before the page is loaded again
   await expect(async () => {
@@ -145,8 +148,8 @@ test('US-10-03, US-10-05 and US-10-06 the owner reads what users did, saves the 
   const start = journey.button('audit:chain.start');
   await expect(start).toBeEnabled({ timeout: 90_000 }); // the run in the other language may be checking
   await start.click();
-  const newest = page.getByRole('row').nth(1);
-  await expect(newest).toContainText(journey.t('audit:chain.results.Passed'), { timeout: 90_000 });
+  const own = page.getByRole('row').filter({ hasText: owner.fullName }); // another journey may start a newer one
+  await expect(own).toContainText(journey.t('audit:chain.results.Passed'), { timeout: 90_000 });
   const { items } = await api<{ items: { result: string }[] }>(await ownerToken(), 'GET', '/audit/chain/verifications');
   expect(items.filter((v) => v.result === 'Failed')).toEqual([]);
 });
