@@ -41,6 +41,12 @@ public static class PatientEndpoints
         patients.MapPost("", async (PatientInput body, HttpContext http, PatientService service, CancellationToken ct)
             => http.ReplyCreated(await service.CreateAsync(http.Actor(), body, ct), p => $"/api/v1/patients/{p.Id}", p => p.ETag)).RequirePermission(Manage);
 
+        patients.MapGet("duplicate-candidates", async (int? page, int? pageSize, HttpContext http, PatientDuplicates duplicates, CancellationToken ct) =>
+        {
+            var paging = Paging.From(page, pageSize);
+            return paging.IsSuccess ? (await duplicates.ListAsync(http.Actor(), paging.Value!, ct)).ToResult() : http.Problem(paging.Error!);
+        }).RequirePermission("patients.profiles.merge");
+
         patients.MapGet("{patientId:guid}", async (Guid patientId, HttpContext http, PatientService service, CancellationToken ct)
             => http.Reply(await service.GetAsync(http.Actor(), patientId, ct), p => p.ETag)).RequirePermission(Read);
 

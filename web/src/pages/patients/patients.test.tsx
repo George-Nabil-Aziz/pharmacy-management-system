@@ -103,6 +103,53 @@ describe('patient form', () => {
   });
 });
 
+describe('possible duplicates', () => {
+  const candidate = { id: 'p9', patientCode: 'PAT-000009', fullName: 'Hala Mahmoud', maskedPhone: '•••••••5678', ageYears: 46 };
+  const duplicate = () => ({ status: 409, body: { code: 'PATIENTS.POSSIBLE_DUPLICATE', candidates: [candidate] } });
+
+  // US-07-14-AC1, AC2
+  it('shows who is like the new patient, and adds somebody else only with the values that were compared', async () => {
+    serve();
+    api.on('POST /patients', duplicate);
+    openAs('/patients/new', { permissions: pharmacist });
+    await userEvent.type(await screen.findByLabelText('Full name'), 'Hala');
+    await userEvent.type(screen.getByLabelText('Mobile number'), '01012345678');
+    await userEvent.click(screen.getByRole('button', { name: 'Add the patient' }));
+    expect(await screen.findByText('Hala Mahmoud')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('registered already');
+    expect(screen.getByText('PAT-000009')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the file' })).toHaveAttribute('href', '/patients/p9');
+    expect(api.sent('POST /patients')[0].body).not.toHaveProperty('confirmNotDuplicate');
+
+    await userEvent.type(screen.getByLabelText('Full name'), ' Mahmoud');
+    await userEvent.click(screen.getByRole('button', { name: 'It is somebody else, add the patient' }));
+    await waitFor(() => expect(api.sent('POST /patients')).toHaveLength(2));
+    expect(api.sent('POST /patients')[1].body).not.toHaveProperty('confirmNotDuplicate');
+
+    api.on('POST /patients', () => ({ status: 201, body: patient }));
+    await userEvent.click(await screen.findByRole('button', { name: 'It is somebody else, add the patient' }));
+    await screen.findByText('The patient was added.');
+    expect(api.sent('POST /patients')[2].body).toMatchObject({ fullName: 'Hala Mahmoud', confirmNotDuplicate: true });
+  });
+
+  // US-07-14-AC4, AC5
+  it('lists the pairs with their reasons for who may merge', async () => {
+    serve();
+    api.on('GET /patients/duplicate-candidates', () => ({ body: { items: [{ first: { ...candidate, status: 'Active' }, second: { ...candidate, id: 'p1', fullName: 'هالة محمود', status: 'Active' }, matchReasons: ['SamePhone', 'SameNameAndBirthYear'] }], page: 1, pageSize: 25, totalCount: 1 } }));
+    openAs('/patients', { permissions: [...pharmacist, 'patients.profiles.merge'] });
+    await userEvent.click(await screen.findByRole('link', { name: 'Possible duplicates' }));
+    expect(await screen.findByText('Same phone, Same name and year of birth')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /هالة محمود/ })).toHaveAttribute('href', '/patients/p1');
+  });
+
+  it('does not offer the list to others', async () => {
+    serve();
+    openAs('/patients', { permissions: pharmacist });
+    await screen.findByRole('link', { name: 'Add a patient' });
+    expect(screen.queryByRole('link', { name: 'Possible duplicates' })).not.toBeInTheDocument();
+  });
+});
+
 describe('unsaved patient', () => {
   const leave = () => userEvent.click(screen.getByRole('link', { name: 'Cancel' }));
 

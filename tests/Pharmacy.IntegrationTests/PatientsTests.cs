@@ -17,6 +17,7 @@ public sealed class PatientsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         var body = JsonSerializer.SerializeToNode(more ?? new { })!.AsObject();
         body["fullName"] = name;
         body["mobilePhone"] = phone;
+        body["confirmNotDuplicate"] = true; // the warning has its own tests
         var response = await pharmacy.Owner.PostAsync(Url, body);
         response.Status.Should().Be(201, response.Text);
         return response;

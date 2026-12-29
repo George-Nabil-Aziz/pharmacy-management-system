@@ -61,6 +61,23 @@
   "inactiveSince": "This file is inactive since {{date}}. Reason:",
   "anonymizedPatient": "Anonymized patient",
   "anonymizedSince": "This patient was anonymized on {{date}}. The data cannot be brought back and the file cannot be changed.",
+  "duplicates": {
+    "title": "Possible duplicates",
+    "listHelp": "Patients with the same phone, or with the same name and year of birth. A family often shares one phone, so compare before you decide.",
+    "empty": "No patient seems to be registered twice.",
+    "first": "Patient",
+    "second": "May be the same as",
+    "reason": "Why",
+    "reasons": {
+      "SamePhone": "Same phone",
+      "SameNameAndBirthYear": "Same name and year of birth"
+    },
+    "years": "{{years}} years",
+    "help": "If it is the same person, use the file that exists, so that allergies and history stay together. If it is a relative with the same phone, add the patient.",
+    "confirm": "It is somebody else, add the patient",
+    "open": "Open the file",
+    "use": "Use this patient"
+  },
   "requests": {
     "title": "Requests of the patient about their data",
     "help": "When the patient asks for a copy of their data or to be forgotten.",

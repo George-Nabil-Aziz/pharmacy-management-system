@@ -16,7 +16,7 @@ internal static class PrescriptionData
     public static string Prescriptions(this TestPharmacy pharmacy, Guid? branchId = null) => $"/api/v1/branches/{branchId ?? pharmacy.BranchId}/prescriptions";
 
     public static async Task<Guid> PatientAsync(this TestPharmacy pharmacy, string name = "Mona Patient")
-        => (await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = name, mobilePhone = "01012345678" })).Id;
+        => (await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = name, mobilePhone = "01012345678", confirmNotDuplicate = true })).Id;
 
     public static async Task<Guid> MedicineIdAsync(this TestPharmacy pharmacy, string prescriptionClass = "OTC", int packSize = 20)
         => (await pharmacy.MedicineAsync(new { prescriptionClass, packSize })).Id;

@@ -18,6 +18,7 @@ public static class PatientsModule
             .AddSingleton<NationalIdProtector>()
             .AddSingleton<PatientAnonymization>()
             .AddSingleton<PatientSearch>()
+            .AddSingleton<PatientDuplicates>()
             .AddSingleton<ConsentService>()
             .AddSingleton<IPatientConsents>(sp => sp.GetRequiredService<ConsentService>())
             .AddSingleton<MedicalAccessLog>()

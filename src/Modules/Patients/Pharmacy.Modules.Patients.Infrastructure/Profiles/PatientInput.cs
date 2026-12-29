@@ -17,6 +17,9 @@ public sealed record PatientInput(
     string? Gender,
     string? NationalId)
 {
+    /// <summary>Only for a creation: the user saw the patients who are like this one, and it is somebody else (US-07-14-AC2).</summary>
+    public bool? ConfirmNotDuplicate { get; init; }
+
     /// <summary>The trimmed and normalized profile, or every field error (VR-07-001…008).</summary>
     /// <param name="collectNationalId">The setting <c>CollectNationalId</c>.</param>
     internal Result<PatientProfile> Validate(DateOnly today, bool collectNationalId)

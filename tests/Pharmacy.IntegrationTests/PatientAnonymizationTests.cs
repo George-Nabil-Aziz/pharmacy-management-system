@@ -19,7 +19,7 @@ public sealed class PatientAnonymizationTests(TestPharmacy pharmacy) : IClassFix
 
     private static string Url(Guid patient, string path = "") => $"/api/v1/patients/{patient}{path}";
 
-    private async Task<ApiResponse> CreateAsync(string name = Name) => await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = name, mobilePhone = Phone });
+    private async Task<ApiResponse> CreateAsync(string name = Name) => await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = name, mobilePhone = Phone, confirmNotDuplicate = true });
 
     private Task<ApiResponse> AnonymizeAsync(ApiResponse patient, string? code = null, string? reason = "Patient erasure request", string? key = null, TestUser? by = null)
         => (by ?? pharmacy.Owner).PostAsync(Url(patient.Id, "/anonymize"), new { confirmationCode = code ?? patient["patientCode"].GetString(), reason }, key: key ?? CashDrawer.NewKey());
@@ -200,7 +200,7 @@ public sealed class PatientAnonymizationTests(TestPharmacy pharmacy) : IClassFix
         (refused.Status, refused.Code).Should().Be((400, "COMMON.VALIDATION_FAILED"));
         refused.FieldError("confirmationCode").Should().Be("PATIENTS.ANONYMIZE_CONFIRMATION_MISMATCH");
         refused.FieldError("reason").Should().Be("PATIENTS.REASON_REQUIRED");
-        var known = await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = "Samira Adel Mansour", mobilePhone = Phone, email = "samira@example.eg" });
+        var known = await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = "Samira Adel Mansour", mobilePhone = Phone, email = "samira@example.eg", confirmNotDuplicate = true });
         foreach (var (who, reason) in new[]
         {
             (patient, $"Asked by {Name.ToUpperInvariant()} herself"), (patient, $"She called from {Phone}"), (known, "Mansour, Samira asked for it"), (known, "Mail from SAMIRA@example.eg"),

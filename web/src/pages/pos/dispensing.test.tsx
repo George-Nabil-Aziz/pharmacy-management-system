@@ -126,6 +126,19 @@ describe('patient of the sale', () => {
     expect(screen.queryByText('Mona Adel')).not.toBeInTheDocument();
   });
 
+  // US-07-14-AC1: at the counter the patient who exists is one click away
+  it('links the patient who is registered already instead of a second one', async () => {
+    api.on('POST /patients', () => ({ status: 409, body: { code: 'PATIENTS.POSSIBLE_DUPLICATE', candidates: [{ id: 'p1', patientCode: 'PAT-000001', fullName: 'Mona Adel', maskedPhone: '•••5678', ageYears: null }] } }));
+    await open(cashier);
+    await userEvent.click(button('New patient'));
+    await userEvent.type(dialog().getByLabelText('Full name'), 'Mona');
+    await userEvent.type(dialog().getByLabelText('Mobile number'), '01012345678');
+    await userEvent.click(dialog().getByRole('button', { name: 'Add the patient' }));
+    await userEvent.click(await dialog().findByRole('button', { name: 'Use this patient' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Patient' })).getByText('Mona Adel')).toBeInTheDocument();
+  });
+
   // US-07-06-AC5, US-06-25-AC2: selling needs neither the patient nor the permission
   it('shows no quick creation without the permission', async () => {
     await open(cashier.filter((p) => p !== 'patients.profiles.manage'));

@@ -35,6 +35,7 @@ public sealed class PatientExportTests(TestPharmacy pharmacy) : IClassFixture<Te
     {
         var body = JsonSerializer.SerializeToNode(more ?? new { })!.AsObject();
         (body["fullName"], body["mobilePhone"]) = (name, "01012345678");
+        body["confirmNotDuplicate"] = true;
         var patient = await pharmacy.Owner.PostAsync("/api/v1/patients", body);
         (await pharmacy.Owner.PostAsync($"/api/v1/patients/{patient.Id}/consents", new { purpose = "MedicalDataStorage", status = "Granted", method = "Verbal", note = "At the counter" })).Status.Should().Be(201);
         return patient;

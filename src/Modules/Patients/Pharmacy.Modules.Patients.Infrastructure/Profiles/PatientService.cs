@@ -111,6 +111,15 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
                 ON CONFLICT (organization_id) DO UPDATE SET last_value = patient_counters.last_value + 1
                 RETURNING last_value
                 """, ("o", actor.OrganizationId));
+
+            // After the counter: its row makes creations wait for each other, so two people who register the same patient at the same moment are warned too.
+            var today = Today(actor, clock);
+            var duplicate = await PatientDuplicates.FindAsync(s, actor.OrganizationId, valid.Value!, today);
+            if (duplicate is not null && input.ConfirmNotDuplicate is not true)
+            {
+                return Result<PatientView>.Failure(duplicate);
+            }
+
             await SaveAsync(s, """
                 INSERT INTO patients.patients (id, organization_id, patient_code, full_name, name_normalized, mobile_phone_e164, email, address_line,
                     date_of_birth, birth_year, gender, created_at, created_by, updated_at, updated_by)
@@ -121,7 +130,7 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
                 return Result<PatientView>.Failure(notSaved);
             }
 
-            await AuditAsync(s, actor, id, valid.Value.Fields().Where(f => f.Value is not null).Select(f => f.Key).Concat(valid.Value.NationalId?.Value is null ? [] : ["nationalId"]), created: true);
+            await AuditAsync(s, actor, id, valid.Value.Fields().Where(f => f.Value is not null).Select(f => f.Key).Concat(valid.Value.NationalId?.Value is null ? [] : ["nationalId"]), created: true, duplicateWarningOverridden: duplicate is not null);
             var created = await ReadAsync(s, actor, id, collect);
             return Result<PatientView>.Success(created.Value! with { AllergyStatus = "Unknown" });
         }, ct);
@@ -220,8 +229,8 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
     }
 
     /// <summary>The audit names the changed fields but never holds their values (US-07-01-AC5).</summary>
-    private static Task AuditAsync(DbSession s, Actor actor, Guid patientId, IEnumerable<string> changedFields, bool created = false)
-        => s.AuditAsync(actor, "PATIENTS.PROFILE_CHANGED", "Patient", patientId, after: new { created, changedFields });
+    private static Task AuditAsync(DbSession s, Actor actor, Guid patientId, IEnumerable<string> changedFields, bool created = false, bool duplicateWarningOverridden = false)
+        => s.AuditAsync(actor, "PATIENTS.PROFILE_CHANGED", "Patient", patientId, after: duplicateWarningOverridden ? new { created, changedFields, duplicateWarningOverridden } : (object)new { created, changedFields });
 
     private Task<int> SaveAsync(DbSession s, string sql, Actor actor, Guid id, PatientProfile p, params (string, object?)[] more)
         => s.ExecuteAsync(sql, [("id", id), ("o", actor.OrganizationId), ("name", p.FullName), ("normalized", SearchText.Normalize(p.FullName)), ("phone", p.MobilePhone),
