@@ -11,6 +11,23 @@ beforeEach(async () => {
   useSession.setState({ me: { permissions: ['catalog.medicines.read'], branches: [{ id: 'b1', name: 'Main', isDefault: true }] } as unknown as Me });
 });
 
+// US-09-19, US-10-05, US-03-16, US-07-16: the page lists the files of all four
+it.each([
+  ['reports.export', true],
+  ['audit.logs.export', true],
+  ['catalog.medicines.export', true],
+  ['patients.data.export', true],
+  ['catalog.medicines.read', false],
+])('shows the own files with %s: %s', (permission, shown) => {
+  useSession.setState({ me: { permissions: [permission], branches: [] } as unknown as Me });
+  render(
+    <MemoryRouter>
+      <Menu />
+    </MemoryRouter>,
+  );
+  expect(screen.queryAllByRole('link', { name: 'My files' })).toHaveLength(shown ? 1 : 0);
+});
+
 // On a phone the whole menu would fill the screen before the page begins. Wide screens ignore the button (md: classes).
 it('opens and closes on a small screen', async () => {
   render(

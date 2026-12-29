@@ -349,7 +349,7 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 | GET, PATCH, PUT, POST | `/api/v1/branches/{branchId}/inventory/{stock,batches,movements,medicines/{medicineId}/stock-card,fefo-preview,low-stock,near-expiry}` | `inventory.stock.read`, `inventory.batches.*`, `inventory.movements.read` | No; `If-Match` for mutable batch metadata |
 | POST | `/api/v1/branches/{branchId}/inventory/batches/{id}/{quarantine,release}` | `inventory.batches.quarantine` | No; a repeated step gets 409 |
 | POST | `/api/v1/inventory/recalls` | `inventory.batches.quarantine` + org-wide scope | **Yes** |
-| GET, POST, PUT | `/api/v1/branches/{branchId}/inventory/stocktakes[/{id}[/start,/submit,/cancel,/lines[/{lineId}],/return-for-recount,/approve]]`, `…/lines/{lineId}/unit-cost` (as built 2026-12-28) | `inventory.stocktakes.manage`; `inventory.stocktakes.approve` for the last two actions and the cost. Without it the answers have no expected quantity, difference or cost | **Yes for `approve`**; `If-Match` for the other changes of the status, none for single lines |
+| GET, POST, PUT | `/api/v1/branches/{branchId}/inventory/stocktakes[/{id}[/start,/submit,/cancel,/lines[/{lineId}],/return-for-recount,/approve]]`, `…/lines/{lineId}/unit-cost` (as built 2026-12-28) | `inventory.stocktakes.manage`; `inventory.stocktakes.approve` for the last two actions and the cost; `GET` with one of the two. Without `.approve` the answers have no expected quantity, difference or cost | **Yes for `approve`**; `If-Match` for the other changes of the status, none for single lines |
 | GET, POST, PUT, DELETE (drafts) | `/api/v1/branches/{branchId}/inventory/{opening-balances,adjustments,write-offs,transfers,stocktakes}` and their action routes | Corresponding `inventory.*` permissions | **Yes for posting/submit/approve/dispatch/receive actions explicitly marked required in SPEC-04**; draft writes otherwise not required |
 | GET, POST, PUT | `/api/v1/branches/{branchId}/inventory/{reorder-settings,valuation}`; `/api/v1/inventory/{valuation-snapshots,reconciliation-runs,medicines/{medicineId}/branch-availability,rebalancing-suggestions}` | `inventory.stock.read`, `reports.inventory.read`, or named `inventory.*` permission | No; a second reconciliation run at the same time gets 409. `PUT reorder-settings/{medicineId}` needs `If-Match` when the setting exists. `valuation-snapshots`, `branch-availability` and `rebalancing-suggestions` are not built (amended 2026-12-24) |
 | POST | `/api/v1/branches/{branchId}/inventory/medicines/{medicineId}/stock-card/export` | `inventory.movements.read` + `reports.export` | No |
@@ -399,9 +399,12 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 | GET | `/api/v1/branches/{branchId}/reports/...`, `/api/v1/reports/...`, `/api/v1/dashboard` | `reports.sales.read`, `reports.inventory.read`, `reports.finance.read`, `reports.organization.read` as specified | No |
 | GET | `/api/v1/branches/{branchId}/reports/{sales/daily,profit,cash-reconciliation,inventory/valuation,inventory/near-expiry}` (as built 2026-12-24; answer `{ meta, items, totals, page, pageSize, totalCount }`, or a CSV file with `format=csv`) | `reports.sales.read`; `reports.finance.read` (profit, cash); `reports.inventory.read` (inventory); CSV also `reports.export` | No |
 | GET | `/api/v1/branches/{branchId}/reports/cash-sessions/{sessionId}` (as built 2026-12-24; the report of SPEC-06) | own closed session: `sales.cash-sessions.open-close`; others: `sales.cash-sessions.manage` or `reports.finance.read` | No |
-| POST, GET | `/api/v1/report-exports[/{exportId}[/{download}]]` | `reports.export` + report permission; requester only for status/download | Optional key on request |
+| GET | `/api/v1/branches/{branchId}/reports/{sales/analysis,sales/returns,inventory/losses,inventory/roll-forward,purchases,tax-summary,operating-summary}` (as built 2026-12-28; same answer) | `reports.sales.read` (sales); `reports.inventory.read` (roll-forward); `reports.finance.read` (the others); CSV also `reports.export` | No |
+| GET | `/api/v1/reports/{operating-summary,branch-comparison}` (as built 2026-12-28; the branches of the user) | `reports.organization.read` and `reports.finance.read` | No |
+| GET | `/api/v1/branches/{branchId}/dashboard`, `/api/v1/dashboard` (as built 2026-12-28) | the permission of each tile; `reports.organization.read` for all branches | No |
+| GET, POST | `/api/v1/branches/{branchId}/reports/projections[/rebuild]` | `reports.projections.manage` | **Yes** for rebuild |
+| POST | `/api/v1/report-exports` (state and file: `/api/v1/exports`, §13; amended 2026-12-28) | `reports.export` + report permission | No |
 | GET, POST, PUT | `/api/v1/expense-categories[/{id}]`, `/api/v1/branches/{branchId}/expenses[/{expenseId}/...]` | `finance.expenses.manage`, `finance.cash.manage`, `finance.expenses.approve` | **Yes** for expense create/reverse/approve/reject; ETag on category rename |
-| POST | `/api/v1/branches/{branchId}/reports/projections/rebuild` | `reports.projections.manage` | **Yes** |
 
 ### SPEC-10 — Notifications, Audit & Settings
 
@@ -538,13 +541,13 @@ Field codes of SPEC-03: `CATALOG.CODE_INVALID`, `CATALOG.PRICE_INVALID`, `CATALO
 | `REPORTS.INVALID_DATE_RANGE`, `REPORTS.INVALID_PRESET`, `REPORTS.INVALID_GROUP_BY`, `REPORTS.INVALID_PAGINATION`, `REPORTS.INVALID_EXPIRY_WINDOW`, `REPORTS.UNSUPPORTED_FORMAT`, `REPORTS.UNKNOWN_REPORT_TYPE`, `REPORTS.INVALID_ANALYTICS_PARAMETER`, `REPORTS.FUTURE_DATE_NOT_ALLOWED`, `REPORTS.REBUILD_RANGE_INVALID` | 400 | Invalid report parameters. |
 | `REPORTS.RANGE_REQUIRES_EXPORT`, `REPORTS.DATE_RANGE_TOO_LARGE`, `REPORTS.PDF_ROW_LIMIT_EXCEEDED`, `REPORTS.EXPORT_ROW_LIMIT_EXCEEDED`, `FINANCE.EXPENSE_CATEGORY_NAME_INVALID`, `FINANCE.EXPENSE_CATEGORY_NAME_DUPLICATE`, `FINANCE.EXPENSE_AMOUNT_INVALID`, `FINANCE.EXPENSE_CATEGORY_INACTIVE`, `FINANCE.EXPENSE_DATE_OUT_OF_RANGE`, `FINANCE.EXPENSE_PAYMENT_INVALID`, `FINANCE.EXPENSE_FIELD_INVALID`, `FINANCE.ATTACHMENT_INVALID`, `FINANCE.ATTACHMENT_LIMIT_EXCEEDED`, `FINANCE.CASH_SESSION_NOT_OPEN`, `FINANCE.INSUFFICIENT_DRAWER_CASH`, `FINANCE.EXPENSE_NOT_REVERSIBLE`, `FINANCE.EXPENSE_NOT_PENDING`, `FINANCE.EXPENSE_SELF_APPROVAL_FORBIDDEN`, `COMMON.IDEMPOTENCY_KEY_REUSED` | 422 | Report limit, expense/attachment validation or state, or idempotency mismatch. |
 | `IDENTITY.PERMISSION_DENIED`, `IDENTITY.BRANCH_ACCESS_DENIED` | 403 | Permission or branch scope denied. |
-| `REPORTS.CASH_SESSION_NOT_FOUND`, `REPORTS.EXPORT_NOT_FOUND`, `FINANCE.EXPENSE_NOT_FOUND`, `FINANCE.EXPENSE_CATEGORY_NOT_FOUND`, `COMMON.NOT_FOUND` | 404 | Missing or cross-organization resource. |
-| `REPORTS.EXPORT_NOT_READY`, `REPORTS.PROJECTION_REBUILD_IN_PROGRESS` | 409 | Export not complete or rebuild already active. |
-| `REPORTS.EXPORT_EXPIRED` | 410 | Export has expired. |
+| `REPORTS.CASH_SESSION_NOT_FOUND`, `FINANCE.EXPENSE_NOT_FOUND`, `FINANCE.EXPENSE_CATEGORY_NOT_FOUND`, `COMMON.NOT_FOUND` | 404 | Missing or cross-organization resource. |
+| `EXPORTS.NOT_READY`, `EXPORTS.FAILED`, `REPORTS.PROJECTION_REBUILD_IN_PROGRESS` | 409 | Export not complete or rebuild already active. |
+| `EXPORTS.EXPIRED` | 410 | Export has expired. |
 | `COMMON.CONCURRENCY_CONFLICT` | 412 | Stale ETag. |
-| `REPORTS.TOO_MANY_CONCURRENT_EXPORTS` | 429 | More than three queued/running exports. |
-| `REPORTS.QUERY_TIMEOUT` | 503 | Interactive query timed out; use export. |
-| `REPORTS.EXPORT_PERMISSION_REVOKED`, `REPORTS.EXPORT_GENERATION_FAILED` | Job failure code | Background export failure; exposed through job status, not synchronous request. |
+| `EXPORTS.TOO_MANY` | 429 | More than three queued/running exports. |
+| `REPORTS.QUERY_TIMEOUT` | 503 | Interactive query took more than 30 s; use a background file, whose queries may take 10 minutes each. |
+| `EXPORTS.PERMISSION_REVOKED`, `EXPORTS.GENERATION_FAILED` | Job failure code | Background export failure; exposed through job status, not synchronous request. |
 
 ### SPEC-10 — Notifications, Audit & Settings
 

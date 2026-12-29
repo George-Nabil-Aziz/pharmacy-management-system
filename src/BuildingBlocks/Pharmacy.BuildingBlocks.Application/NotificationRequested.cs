@@ -59,6 +59,8 @@ public static class NotificationType
     /// <summary>Parameters: supplierCount, businessDate.</summary>
     public const string PayablesDriftDetected = "PAYABLES_DRIFT_DETECTED";
 
+    /// <summary>Parameters: dayCount, businessDate.</summary>
+    public const string FiguresDriftDetected = "FIGURES_DRIFT_DETECTED";
     /// <summary>The audit log was changed outside the application, or is no longer sealed. Parameters: sequence ("-" without one).</summary>
     public const string AuditChainIntegrityFailure = "AUDIT_CHAIN_INTEGRITY_FAILURE";
 

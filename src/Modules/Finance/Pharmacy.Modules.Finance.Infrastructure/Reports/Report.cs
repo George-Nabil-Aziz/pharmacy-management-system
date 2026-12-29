@@ -5,16 +5,6 @@ using Pharmacy.Modules.Inventory.Contracts;
 
 namespace Pharmacy.Modules.Finance.Infrastructure.Reports;
 
-/// <summary>Query parameters of every report (US-09-01, US-09-18).</summary>
-/// <param name="Sort">The key of a column, with <c>-</c> for descending.</param>
-/// <param name="Format"><c>json</c> (default) or <c>csv</c>, which has all rows and needs <c>reports.export</c>.</param>
-/// <param name="Lang">Language of the CSV headers: <c>ar</c> or <c>en</c> (default).</param>
-public sealed record ReportQuery(string? Preset, DateOnly? From, DateOnly? To, string? Sort, int? Page, int? PageSize, string? Format, string? Lang)
-{
-    /// <summary>The date of a report that shows how things stood on one day; without it today. Only such a report reads it from the request.</summary>
-    public DateOnly? AsOf { get; init; }
-}
-
 /// <param name="Branch">Null for all branches together, which only the supplier aging allows.</param>
 /// <param name="Today">The current business date of the branch.</param>
 /// <param name="Period">For a report of one day only that day; for a report of the present stock today.</param>
@@ -41,7 +31,12 @@ public sealed record ReportResult<TRow>(IReadOnlyList<TRow> Rows, object Totals,
     public ReportResult(IReadOnlyList<TRow> rows, TRow totals) : this(rows, totals, [new("Total", "الإجمالي", totals)])
     {
     }
+
+    /// <summary>The last line of the file: how the figures are to be read.</summary>
+    public ReportNote? Note { get; init; }
 }
+
+public sealed record ReportNote(string En, string Ar);
 
 /// <param name="Name">For the metadata, the audit log and the name of the file.</param>
 /// <param name="OfPeriod">False for a report of the present stock, which takes no dates, and for one with <paramref name="OfOneDay"/>.</param>

@@ -25,9 +25,10 @@ flowchart LR
 | `update.ps1` | Checksum, stop, backup, migrate, start, health check. After a failure the version before runs again. `-BackTo` goes back to an installed version; the last three stay |
 | `backup.ps1` | Database and uploaded files together, with the rows of every table counted in the same snapshot, checksums and retention. Its result goes into `platform.backup_runs`, which the owner sees in the application |
 | `restore.ps1` | Into a new database and a new folder only, and compares every count and total. `-GoLive` lets the application use them |
-| `status.ps1` | Services, backup age, disk space, jobs, stock differences, e-mails, errors in the log. Exit code 1 on any problem |
+| `status.ps1` | Services, backup age, disk space, jobs, stock differences, e-mails, settings that were changed and not applied, errors in the log. Exit code 1 on any problem |
 | `reset-owner-password.ps1` | A temporary password for an owner who cannot sign in; also turns off their two-step sign-in |
-| `add-mfa-key.ps1` | The key for two-step sign-in, for a server that was installed without one |
+| `apply-settings.ps1` | Gives changed settings to the version that runs and starts it again; each version reads only the copy in its own folder. When it does not start, the settings from before come back |
+| `add-keys.ps1` | The keys for two-step sign-in and national IDs, for a server that was installed without them. Refuses when the database has data of a key that is gone |
 
 - **Way back after a migration.** The database is never turned back. Every migration script is one transaction, so a failed one leaves nothing, but the scripts of the same release that ran before it stay. The version before must work with them (§7); no test checks this rule. When it does not, the way back is the backup that `update.ps1` made while the application was stopped, and what was entered since is lost.
 - **Account of the application.** One login owns the database and also runs the migrations; it is no administrator of PostgreSQL. Separate roles come with D-02. The audit log is protected by triggers.
@@ -229,6 +230,7 @@ The local PostgreSQL bootstrap creates separate migration-owner and application 
 | `ConnectionStrings:Default` | yes | PostgreSQL 17 or later |
 | `Auth:SigningKeyPem` | yes, outside development | ES256 private key for access tokens |
 | `Auth:MfaKey` | for two-step sign-in | 32 random bytes in base64; encrypts what the authenticators share with the server. Without it the feature is off. Losing it: RUNBOOK, "Lost key of two-step sign-in" |
+| `Encryption:NationalIdKey` | for national IDs | 32 random bytes in base64; encrypts the national IDs of patients. Losing it: RUNBOOK, "The key for national IDs" |
 | `Files:RootPath` | yes | Private folder for uploaded files, absolute or relative to the application folder. Not inside a folder the web server publishes |
 | `App:PublicUrl` | when e-mail is set up | Address of the web application, start of the links in e-mails |
 | `Email:SmtpHost`, `Email:SmtpPort`, `Email:UseTls`, `Email:SmtpUser`, `Email:SmtpPassword`, `Email:From` | no | Mail server (SPEC-10 §8.8). Without `Email:SmtpHost` e-mails stay queued |
@@ -297,7 +299,7 @@ Optional (OD-G-01, 2026-12-24): use it when the server can carry it. The start-u
 2. In `clamd.conf` set `TCPSocket 3310`, `TCPAddr 127.0.0.1` and `AlertExceedsMax yes`. Leave `StreamMaxLength` at its default of 100M; it must not be below the largest attachment (20 MB). Without `AlertExceedsMax` clamd answers "OK" for a file that it did not check completely.
 3. Load the signatures with `freshclam`, then run it at least once a day: on Windows as a scheduled task, on Debian by its service.
 4. Start clamd. Windows: `clamd --install-service`, then `net start clamd` ([services](https://docs.clamav.net/manual/Usage/Services.html)); set the service to start automatically. Debian: `systemctl enable --now clamav-daemon`; if its systemd socket unit is active, the TCP address belongs there.
-5. Set `MalwareScanner:Host`, restart the application, and do the manual check below.
+5. Set `MalwareScanner:Host`, run `apply-settings.ps1` (RUNBOOK, "Change a setting"), and do the manual check below.
 
 The protocol of clamd has no password and no encryption. Keep it on the same computer and never open its port in the firewall. While clamd is down, new pictures cannot be opened and fail after 10 minutes, and controlled medicines cannot be verified. The log then says "The malware scanner does not answer".
 
@@ -389,7 +391,7 @@ Production data protection target (NFR-G-05):
 
 - Take a PostgreSQL base backup at least daily and archive WAL continuously to support point-in-time recovery. Alert if WAL archive freshness reaches 10 minutes; the recovery point objective is **RPO ≤15 minutes**.
 - Retain encrypted base backups and WAL for at least 35 days. Keep an encrypted, access-controlled off-site copy in an approved location, separate from the primary failure domain.
-- The folder `Files:RootPath` holds the prescription pictures. Back it up together with the database: first the database, then the folder, so that every file the database knows is in the backup (2026-12-24).
+- The folder `Files:RootPath` holds the prescription pictures and the receipts of expenses. Back it up together with the database: first the database, then the folder, so that every file the database knows is in the backup (2026-12-24). A new table that names stored files must be added to `backup.ps1` and needs a SHA-256 of each file; `BackupCoverageTests` fails otherwise. The files of background exports are left out, because they are made again on request (2026-12-29).
 - Back up object storage consistently with database metadata (versioning or equivalent protection). Restore object storage to a point at least as recent as the selected database PITR point, then run file-object reconciliation.
 - Test a full restore monthly and record restore point, measured RPO, measured RTO, data-integrity results, and approver. **RTO ≤4 hours** is the target; alert/escalate any failed or over-target drill.
 - Protect backup credentials separately from application credentials. The backup role is replication/backup-only and cannot bypass application tenant policy to serve API requests.

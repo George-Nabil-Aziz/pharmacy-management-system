@@ -52,6 +52,7 @@ export function SupplierAgingPage() {
     <ReportTable<SupplierAging>
       branchId={branchId}
       path={all ? '/supplier-aging' : `/branches/${branchId}/supplier-aging`}
+      ofBranch={!all}
       report="supplier-aging"
       title={t('aging.title')}
       help={t('aging.help')}

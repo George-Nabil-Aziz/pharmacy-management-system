@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
-import { useActiveBranch, useSession } from '../auth/session';
+import { holds, useActiveBranch, useSession } from '../auth/session';
 import { GROUPS, NAVIGATION, type NavigationItem } from './navigation';
 
 /** The menu entries the user may open, in their groups. On a small screen a button opens them, so that the page comes first. */
@@ -11,7 +11,7 @@ export function Menu() {
   const branch = useActiveBranch();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
-  const items = NAVIGATION.filter((i) => (!i.permission || permissions.includes(i.permission)) && (branch || !i.path.includes(':branchId')));
+  const items = NAVIGATION.filter((i) => (!i.permission || holds(permissions, i.permission)) && (branch || !i.path.includes(':branchId')));
   const groups = GROUPS.map((name) => ({ name, items: items.filter((i) => i.group === name) })).filter((g) => g.items.length > 0);
   return (
     <nav aria-label={t('menu')} className="border-line p-3 md:w-56 md:border-e print:hidden">

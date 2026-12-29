@@ -1,6 +1,4 @@
-using Microsoft.AspNetCore.Http;
-using Pharmacy.BuildingBlocks.Web;
-using Pharmacy.BuildingBlocks.Web.Authorization;
+using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.Modules.Procurement.Contracts;
 
 namespace Pharmacy.Modules.Finance.Infrastructure.Reports;
@@ -14,7 +12,7 @@ public sealed record AgingRow(
     SupplierRef? Supplier, decimal OpeningBalance, decimal NotDue, decimal Days1To30, decimal Days31To60, decimal Days61To90, decimal Over90, decimal UnappliedCredits, decimal Balance, decimal Overdue);
 
 /// <summary>What the pharmacy owes each supplier on a date, by how long it is overdue (US-05-21, US-09-13).</summary>
-public sealed class SupplierAgingReport(ReportRunner reports, ISupplierAging aging)
+public sealed class SupplierAgingReport(ReportRunner reports, ISupplierAging aging) : IReport
 {
     private static readonly ReportDefinition<AgingRow> Definition = new("supplier-aging", false,
     [
@@ -32,17 +30,12 @@ public sealed class SupplierAgingReport(ReportRunner reports, ISupplierAging agi
         new("overdue", "Overdue", "إجمالي المتأخر", r => r.Overdue),
     ], OfOneDay: true);
 
-    /// <summary>All branches together: the endpoint asks for <c>reports.organization.read</c>, and the user needs the scope of all branches, too (BR-02-015).</summary>
-    /// <param name="permission">What the report needs for one branch.</param>
-    public Task<IResult> RunForAllBranchesAsync(HttpContext http, string permission, ReportQuery query, CancellationToken ct)
-    {
-        var actor = http.Actor();
-        return actor.AllBranches && actor.Can(permission) ? RunAsync(http, null, query, ct) : Task.FromResult(http.Problem(ReportErrors.AllBranchesDenied));
-    }
+    public static ReportInfo About { get; } = new("supplier-aging", "reports.finance.read") { OfOrganization = true };
 
-    /// <param name="branchId">Null for all branches together.</param>
-    public Task<IResult> RunAsync(HttpContext http, Guid? branchId, ReportQuery query, CancellationToken ct)
-        => reports.RunAsync(http, branchId, query, Definition, [], async (scope, token) =>
+    public ReportInfo Info => About;
+
+    public Task<Result<LoadedReport>> LoadAsync(ReportCall call, CancellationToken ct)
+        => reports.LoadAsync(call, Definition, async (scope, token) =>
         {
             List<AgingRow> rows = [.. (await aging.GetAsync(scope.OrganizationId, scope.Branch, scope.Period.To, token)).Select(r => new AgingRow(
                 new SupplierRef(r.SupplierId, r.Code, r.NameAr, r.NameEn), r.OpeningBalance, r.NotDue, r.Days1To30, r.Days31To60, r.Days61To90, r.Over90, r.UnappliedCredits, r.Balance,

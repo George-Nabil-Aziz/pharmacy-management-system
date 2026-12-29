@@ -27,6 +27,8 @@ export async function otherPages(token: string): Promise<Record<string, string>>
   const medicine = await createMedicine({ packSize: 20, price: { packPrice: 100 }, prescriptionClass: 'OTC' });
   await stockUp(medicine.id);
   const { sessionId, saleId } = await sell(token, medicine.id, 100);
+  const category = await api<{ id: string }>(token, 'POST', '/expense-categories', { nameAr: `إيجار ${medicine.id}`, nameEn: `Rent ${medicine.id}` });
+  const expense = await api<{ id: string }>(token, 'POST', `/branches/${branch}/expenses`, { expenseCategoryId: category.id, amount: 1200, expenseDate: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), paymentMethod: 'BankTransfer', paymentSource: 'External', description: 'Rent of the month' }, key());
   const patient = await api<{ id: string }>(token, 'POST', '/patients', { fullName: 'منى أحمد', mobilePhone: '01012345678' });
   await api(token, 'POST', `/patients/${patient.id}/consents`, { purpose: 'MedicalDataStorage', status: 'Granted', method: 'Verbal' });
   const prescription = await api<{ id: string }>(token, 'POST', `/branches/${branch}/prescriptions`, {
@@ -58,5 +60,20 @@ export async function otherPages(token: string): Promise<Record<string, string>>
     cashDifferences: `${b}/reports/cash-sessions`,
     stockValue: `${b}/reports/stock`,
     expiringStock: `${b}/reports/expiry`,
+    salesAnalysis: `${b}/reports/analysis`,
+    returnsReport: `${b}/reports/returns`,
+    operatingSummary: `${b}/reports/operating-summary`,
+    expensesReport: `${b}/reports/expenses`,
+    taxSummary: `${b}/reports/tax`,
+    purchasesReport: `${b}/reports/purchases`,
+    losses: `${b}/reports/losses`,
+    stockChanges: `${b}/reports/stock-changes`,
+    branchComparison: '/reports/branches',
+    figures: `${b}/reports/figures`,
+    files: '/exports',
+    expenses: `${b}/expenses`,
+    newExpense: `${b}/expenses/new`,
+    expense: `${b}/expenses/${expense.id}`,
+    expenseCategories: '/expense-categories',
   };
 }

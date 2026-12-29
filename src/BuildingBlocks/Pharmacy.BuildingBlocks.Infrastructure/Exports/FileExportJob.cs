@@ -17,10 +17,11 @@ public sealed partial class FileExportJob(Db db, FileExports exports, IFileStora
 {
     public const int MaxAttempts = 3;
 
+    /// <summary>For one query of a file (NFR-09-005). Whoever needs more gets no file: the other jobs wait meanwhile.</summary>
+    public static readonly TimeSpan MaxQueryTime = TimeSpan.FromMinutes(10);
+
     /// <summary>A run takes no further export after this time, because the other jobs wait for it.</summary>
     private static readonly TimeSpan MaxRun = TimeSpan.FromMinutes(1);
-
-    private const long LockKey = 9017_0006;
 
     public string Name => "platform.file-exports";
 
@@ -28,47 +29,40 @@ public sealed partial class FileExportJob(Db db, FileExports exports, IFileStora
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        await using var guard = await db.OpenAsync(cancellationToken);
-        if (!await guard.ScalarAsync<bool>("SELECT pg_try_advisory_lock(@k)", ("k", LockKey)))
+        await using var alone = await DatabaseLock.TryAsync(db, Name, cancellationToken);
+        if (alone is null)
         {
             return;
         }
 
-        try
+        var started = Stopwatch.StartNew();
+        var failures = new List<Exception>();
+        foreach (var export in await OpenExportsAsync(cancellationToken))
         {
-            var started = Stopwatch.StartNew();
-            var failures = new List<Exception>();
-            foreach (var export in await OpenExportsAsync(cancellationToken))
+            if (started.Elapsed > MaxRun)
             {
-                if (started.Elapsed > MaxRun)
-                {
-                    break;
-                }
-
-                try
-                {
-                    if (await MakeAsync(export, cancellationToken) is { } failure)
-                    {
-                        failures.Add(failure);
-                    }
-                }
-#pragma warning disable CA1031 // One export that cannot even be marked as failed must not keep all others waiting.
-                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
-#pragma warning restore CA1031
-                {
-                    failures.Add(ex);
-                }
+                break;
             }
 
-            await DeleteExpiredAsync(cancellationToken);
-            if (failures.Count > 0)
+            try
             {
-                throw new AggregateException("Some exports could not be made.", failures); // recorded with the run of the job
+                if (await MakeAsync(export, cancellationToken) is { } failure)
+                {
+                    failures.Add(failure);
+                }
+            }
+#pragma warning disable CA1031 // One export that cannot even be marked as failed must not keep all others waiting.
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+#pragma warning restore CA1031
+            {
+                failures.Add(ex);
             }
         }
-        finally
+
+        await DeleteExpiredAsync(cancellationToken);
+        if (failures.Count > 0)
         {
-            await new DbSession(guard.Connection, null, ownsConnection: false, CancellationToken.None).ExecuteAsync("SELECT pg_advisory_unlock(@k)", ("k", LockKey));
+            throw new AggregateException("Some exports could not be made.", failures); // recorded with the run of the job
         }
     }
 
@@ -111,10 +105,15 @@ public sealed partial class FileExportJob(Db db, FileExports exports, IFileStora
                 ("f", file), ("now", clock.GetUtcNow()), ("o", export.OrganizationId), ("id", export.Id));
         }
 
+        var working = Stopwatch.StartNew();
         try
         {
             Result<ExportedFile>? written = null;
-            var size = await files.SaveAsync(file, async output => written = await exports.KindOf(export).WriteAsync(actor, export, output, ct), ct);
+            var size = await files.SaveAsync(file, async output =>
+            {
+                using var slowQueries = Db.AllowSlowQueries(MaxQueryTime);
+                written = await exports.KindOf(export).WriteAsync(actor, export, output, ct);
+            }, ct);
             if (!written!.IsSuccess)
             {
                 await files.DeleteAsync(file, ct);
@@ -131,7 +130,7 @@ public sealed partial class FileExportJob(Db db, FileExports exports, IFileStora
         {
             LogFailed(logger, ex, export.Id, export.Kind, export.Attempts + 1);
             await files.DeleteAsync(file, ct);
-            if (export.Attempts + 1 >= MaxAttempts)
+            if (export.Attempts + 1 >= MaxAttempts || working.Elapsed >= MaxQueryTime) // it would take as long again, and keep the other jobs waiting
             {
                 await FailAsync(export, actor, "EXPORTS.GENERATION_FAILED", ct);
             }

@@ -18,7 +18,7 @@ const closed: CashSession = {
   ...session, status: 'Closed', refusedCounts: 2,
   closing: { type: 'Normal', closedAt: '2026-12-24T16:00:00Z', closedByName: 'منى عادل', countedCash: 1824, denominations: [{ denomination: 200, count: 9 }], expectedCash: 1826.03, variance: -2.03, varianceNote: null, forceCloseReason: null },
 };
-const report = (s: CashSession): CashReport => ({ type: s.closing ? 'Z' : 'X', session: s, openingFloat: 500, cashSales: 1326.03, cashVoids: 0, cashRefunds: 0, cashIn: 0, cashOut: 0, expectedCash: 1826.03,
+const report = (s: CashSession): CashReport => ({ type: s.closing ? 'Z' : 'X', session: s, openingFloat: 500, cashSales: 1326.03, cashVoids: 0, cashRefunds: 0, cashIn: 0, cashOut: 0, expensePayouts: 0, expensePayoutReversals: 0, expectedCash: 1826.03,
   sales: { saleCount: 14, grossAmount: 1490.03, discountAmount: 50, taxes: [{ ratePercent: 14, netAmount: 285.71, taxAmount: 40, returnedNetAmount: 20, returnedTaxAmount: 2.8 }, { ratePercent: 0, netAmount: 1114.32, taxAmount: 0, returnedNetAmount: 0, returnedTaxAmount: 0 }], totalAmount: 1440.03, voidCount: 1, voidAmount: 50, returnCount: 2, returnTotalAmount: 70, netSalesAmount: 1201.75, payments: [{ method: 'Cash', received: 1326.03, voided: 0, refunded: 0 }, { method: 'Card', received: 114, voided: 0, refunded: 0 }] },
 });
 

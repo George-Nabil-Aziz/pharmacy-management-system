@@ -86,7 +86,7 @@ public sealed class AuthorizationMiddleware(RequestDelegate next)
             branchId = parsed;
         }
 
-        if (policy is null || (policy.Permission is not null && !actor.Can(policy.Permission)))
+        if (policy is null || !policy.Allows(actor.Can))
         {
             return new Error("IDENTITY.PERMISSION_DENIED", "You do not have permission to do this.", ErrorKind.Forbidden);
         }

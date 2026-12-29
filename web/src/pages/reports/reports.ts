@@ -3,6 +3,11 @@ import { useEntityPath } from '../../lib/useEntityPath';
 import type { Page } from '../../ui/DataTable';
 
 export const PRESETS = ['Today', 'Yesterday', 'Last7Days', 'Last30Days', 'ThisWeek', 'LastWeek', 'ThisMonth', 'LastMonth', 'ThisQuarter', 'ThisYear', 'LastYear'] as const;
+export const ANALYSIS_GROUPS = ['medicine', 'category', 'cashier', 'hourOfDay', 'paymentMethod'] as const;
+export const DISPOSITIONS = ['PendingInspection', 'Restocked', 'Discarded'] as const;
+export const LOSS_TYPES = ['WriteOffDamaged', 'WriteOffExpired', 'DiscardedReturn', 'StocktakeVariance'] as const;
+/** Of a new calculation of the daily figures. */
+export const REBUILD_STATUSES = ['Queued', 'Running', 'Completed', 'Failed'] as const;
 export const STOCK_CLASSES = ['Sellable', 'DoNotSellWindow', 'Expired', 'Quarantined'] as const;
 
 /** Answer of every report. `totals` belongs to all rows that match the filters, not only to this page. */

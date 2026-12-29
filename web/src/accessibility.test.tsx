@@ -20,6 +20,7 @@ const PERMISSIONS = ['catalog.medicines.import',
   'prescriptions.prescriptions.read', 'prescriptions.prescriptions.create', 'sales.cash-sessions.open-close', 'sales.cash-sessions.manage',
   'inventory.stock.read', 'inventory.batches.read', 'inventory.batches.update-metadata', 'inventory.movements.read', 'inventory.reorder-settings.manage', 'inventory.reconciliation.read', 'inventory.batches.quarantine', 'inventory.stocktakes.manage', 'inventory.stocktakes.approve', 'reports.inventory.read', 'reports.export',
   'procurement.supplier-ledger.read', 'procurement.supplier-ledger.manage', 'procurement.supplier-payments.create', 'procurement.supplier-payments.reverse',
+  'finance.expenses.manage', 'finance.cash.manage', 'reports.finance.read', 'reports.sales.read', 'reports.projections.manage',
 ];
 
 /** WCAG 2.2 A and AA. Contrast needs a real layout, which jsdom does not have; contrast.test.ts calculates it. */
@@ -71,6 +72,22 @@ function stubData() {
   api.on('GET /branches/b1/supplier-payments/p1', () => ({ body: payment }));
   api.on('GET /branches/b1/suppliers/s1/open-invoices', () => ({ body: { items: [{ id: 'i1', number: 'CAI01-SINV-2026-000001', supplierInvoiceNumber: 'A-1', dueDate: '2026-12-01', isOverdue: true, outstandingAmount: 5, proposedAmount: 0 }], totalOutstanding: 5, balance: 5, unallocatedPayments: 0 } }));
   api.on('GET /branches/b1/supplier-aging', () => ({ body: { items: [aging], totals: { ...aging, supplier: null }, page: 1, pageSize: 25, totalCount: 1, meta: { report: 'supplier-aging', businessDate: '2026-12-24', asOf: '2026-12-24', currency: 'EGP', dataAsOf: '2026-12-24T10:00:00Z' } } }));
+  const category = { id: 'ec1', nameAr: 'كهرباء', nameEn: 'Electricity', isActive: true, eTag: '"1"' };
+  const expense = { id: 'e1', category, amount: 5, expenseDate: '2026-12-24', paymentMethod: 'Cash', paymentSource: 'CashDrawer', cashSessionId: 's1', description: 'Bill', referenceNumber: null, status: 'Approved', recordedAt: '2026-12-24T10:00:00Z', recordedByName: 'Mona', attachments: [{ id: 'f1', contentType: 'image/png', sizeBytes: 9, createdAt: '2026-12-24T10:00:00Z' }] };
+  const meta = { report: 'x', businessDate: '2026-12-24', from: '2026-12-01', to: '2026-12-24', currency: 'EGP', dataAsOf: '2026-12-24T10:00:00Z' };
+  const report = (name: string, items: object[], totals: object) => api.on(`GET /branches/b1/reports/${name}`, () => ({ body: { items, totals, page: 1, pageSize: 25, totalCount: items.length, meta } }));
+  api.on('GET /expense-categories', () => ({ body: { items: [category] } }));
+  api.on('GET /branches/b1/expenses', all([expense]));
+  api.on('GET /branches/b1/expenses/e1', () => ({ body: expense }));
+  report('expenses', [{ entry: { ...expense, expenseId: 'e1', kind: 'Expense', businessDate: '2026-12-24', byName: 'Mona' }, category, count: 1, amount: 5 }], { count: 1, amount: 5, categories: [] });
+  const medicine = { id: 'm1', code: 'M1', nameEn: 'Panadol', nameAr: 'بنادول' };
+  report('sales/analysis', [{ medicine, quantitySold: 1, quantityPacks: 1, saleCount: 1, grossSales: 1, discounts: 0, salesReturns: 0, netSales: 1, share: 100 }], { quantitySold: 1, saleCount: 1, grossSales: 1, discounts: 0, salesReturns: 0, netSales: 1, share: 100 });
+  report('sales/returns', [], { returnRatePct: null });
+  report('tax-summary', [], { netTaxCollected: 0, inputTax: [], inputTaxTotal: 0 });
+  report('inventory/losses', [], { quantity: 0, costValue: 0, types: [] });
+  report('operating-summary', [{ line: 'netSales', amount: 5 }], {});
+  api.on('GET /branches/b1/dashboard', () => ({ body: { businessDate: '2026-12-24', currency: 'EGP', dataAsOf: '2026-12-24T10:00:00Z', sales: { netSales: 1, saleCount: 1, averageBasket: 1, trend: [{ businessDate: '2026-12-24', netSales: 1 }] }, expiry: { expired: 1, nearExpiry: 1 } } }));
+  api.on('GET /branches/b1/reports/projections', () => ({ body: { updatedUntil: '2026-12-24T10:00:00Z', lastNightCheck: '2026-12-24', rebuild: null, differences: [{ businessDate: '2026-12-23', metric: 'netSales', stored: 1, calculated: 2, foundAt: '2026-12-24T00:00:00Z' }] } }));
   const stocktake = {
     id: 't1', type: 'Cycle', number: 'CAI01-STK-2026-000001', status: 'PendingApproval', note: null, round: 1, recountReason: null, lineCount: 2, openCount: 0, excludedCount: 1, createdAt: '2026-12-24T10:00:00Z', createdBy: 'u2',
     startedAt: '2026-12-24T10:00:00Z', startedBy: 'u2', submittedAt: '2026-12-24T12:00:00Z', submittedBy: 'u2', needsAnotherPerson: false, medicines: [m], categoryIds: [], totals: { lines: 1, surplus: 0, shortage: -6, withoutCost: 1 },
@@ -92,7 +109,7 @@ const PAGES = [
   '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles', '/settings/roles/new', '/two-step',
   '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
   '/b/b1/inventory/stocktakes', '/b/b1/inventory/stocktakes/new', '/b/b1/inventory/stocktakes/t1', '/b/b1/inventory/stocktakes/t2',
-  '/suppliers/s1', '/b/b1/procurement/supplier-payments', '/b/b1/procurement/supplier-payments/new?supplierId=s1', '/b/b1/procurement/supplier-payments/p1', '/b/b1/reports/supplier-aging', '/exports',
+  '/suppliers/s1', '/b/b1/procurement/supplier-payments', '/b/b1/procurement/supplier-payments/new?supplierId=s1', '/b/b1/procurement/supplier-payments/p1', '/b/b1/reports/supplier-aging', '/exports', '/b/b1/expenses', '/b/b1/expenses/new', '/b/b1/expenses/e1', '/expense-categories', '/b/b1/reports/expenses', '/b/b1/reports/figures', '/b/b1/reports/analysis', '/b/b1/reports/returns', '/b/b1/reports/tax', '/b/b1/reports/losses', '/b/b1/reports/operating-summary',
 ];
 
 describe.each(['ar', 'en'] as const)('accessibility in %s (US-10-23, FR-10-051, NFR-G-08)', (language) => {

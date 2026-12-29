@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
-import { formatDate, formatNumber } from '../../lib/format';
+import { dayIn, formatDate, formatNumber } from '../../lib/format';
 import { localName } from '../../lib/localName';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useUrlFilters } from '../../lib/useUrlFilters';
 import type { Column } from '../../ui/DataTable';
-import { SelectField } from '../../ui/Field';
+import { SelectField, TextField } from '../../ui/Field';
 import { MedicineName } from '../../ui/MedicineName';
 import { Facts } from '../../ui/Section';
 import { GroupBy } from './GroupBy';
@@ -18,7 +18,7 @@ type Row = StockValue & { id: string };
 /** The fields of `classes` in the order of STOCK_CLASSES. */
 const FIELDS = ['sellable', 'doNotSellWindow', 'expired', 'quarantined'] as const;
 
-/** What the present stock cost (US-09-08). */
+/** What the present stock cost (US-09-08), or the stock of a day in the past (US-09-09). */
 export function StockValuePage() {
   const { t } = useTranslation('reports');
   const { branchId } = useParams() as { branchId: string };
@@ -26,6 +26,7 @@ export function StockValuePage() {
   const medicine = useMedicineLink();
   const { get, set } = useUrlFilters();
   const groupBy = get('groupBy') || 'batch';
+  const past = get('asOf') !== '' && get('asOf') < dayIn(format.timeZone);
   const byMedicine: Column<Row> = { header: t('groups.medicine'), sort: 'medicineNameEn', cell: (r) => r.medicine && <MedicineName {...medicine(r.medicine)} /> };
   const byCategory: Column<Row> = { header: t('groups.category'), sort: 'categoryNameEn', cell: (r) => r.category && <bdi>{localName(r.category, format.language)}</bdi> };
   const batch: Column<Row>[] = [
@@ -49,19 +50,20 @@ export function StockValuePage() {
       branchId={branchId}
       report="inventory/valuation"
       title={t('stock.title')}
-      help={t('stock.help')}
+      help={past ? t('stock.past') : t('stock.help')}
       ofPeriod={false}
-      filters={['groupBy', 'class']}
+      filters={['groupBy', 'class', 'asOf']}
       rowId={(r) => r.batch?.id ?? r.medicine?.id ?? r.category!.id}
       columns={columns}
       summary={(totals) =>
         groupBy === 'batch' && totals.classes && <Facts items={FIELDS.map((field, i) => ({ label: t(`classes.${STOCK_CLASSES[i]}`), value: <Amount value={totals.classes![field]} /> }))} />
       }
     >
+      <TextField label={t('stock.asOf')} type="date" max={dayIn(format.timeZone)} value={get('asOf') || dayIn(format.timeZone)} onChange={(e) => set({ asOf: e.target.value, class: '' })} />
       <GroupBy options={['batch', 'medicine', 'category']} />
       <SelectField label={t('stock.class')} value={get('class')} onChange={(e) => set({ class: e.target.value })}>
         <option value="">{t('common:all')}</option>
-        {STOCK_CLASSES.map((c) => (
+        {STOCK_CLASSES.filter((c) => !past || c === 'Sellable' || c === 'Expired').map((c) => (
           <option key={c} value={c}>
             {t(`classes.${c}`)}
           </option>

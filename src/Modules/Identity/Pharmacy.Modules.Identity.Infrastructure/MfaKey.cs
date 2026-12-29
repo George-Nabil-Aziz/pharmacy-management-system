@@ -95,6 +95,6 @@ public sealed partial class MfaKey
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Two-step sign-in is OFF: Auth:MfaKey is not configured. scripts/server/add-mfa-key.ps1 adds a key")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Two-step sign-in is OFF: Auth:MfaKey is not configured. scripts/server/add-keys.ps1 adds a key")]
     private static partial void LogOff(ILogger logger);
 }

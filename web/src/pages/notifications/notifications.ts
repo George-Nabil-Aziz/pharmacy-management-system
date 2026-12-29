@@ -49,6 +49,7 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   PO_RECEIVED: 'orderReceived',
   ADJUSTMENT_PENDING_APPROVAL: 'adjustmentPendingApproval',
   PAYABLES_DRIFT_DETECTED: 'payablesDriftDetected',
+  FIGURES_DRIFT_DETECTED: 'figuresDriftDetected',
   AUDIT_CHAIN_INTEGRITY_FAILURE: 'auditChainFailure',
   BACKGROUND_JOB_FAILING: 'backgroundJobFailing',
   EXPORT_READY: 'exportReady',

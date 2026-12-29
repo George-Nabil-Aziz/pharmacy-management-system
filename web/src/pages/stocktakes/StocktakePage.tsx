@@ -46,6 +46,7 @@ function Detail({ branchId, record: { data: s, etag }, onReload, onRefresh, onSa
   const { t } = useTranslation('stocktakes');
   const format = useFormatSettings();
   const isApprover = useCan('inventory.stocktakes.approve');
+  const canCount = useCan('inventory.stocktakes.manage');
   const userName = useUserNames();
   const queries = useQueryClient();
   const keyFor = useIdempotencyKey();
@@ -104,13 +105,13 @@ function Detail({ branchId, record: { data: s, etag }, onReload, onRefresh, onSa
   return (
     <>
       <PageHeader title={title} description={<StocktakeStatus status={s.status} />}>
-        {isRunning && (
+        {isRunning && canCount && (
           <Button variant="secondary" onClick={() => open('cancel')}>
             {t('cancel.open')}
           </Button>
         )}
-        {s.status === 'Draft' && <Button onClick={() => open('start')}>{t('start.open')}</Button>}
-        {s.status === 'Counting' && <Button onClick={() => open('submit')}>{t('submit.open')}</Button>}
+        {s.status === 'Draft' && canCount && <Button onClick={() => open('start')}>{t('start.open')}</Button>}
+        {s.status === 'Counting' && canCount && <Button onClick={() => open('submit')}>{t('submit.open')}</Button>}
         {isPending && isApprover && (
           <Button variant="secondary" disabled={selected.length === 0} onClick={() => open('return')}>
             {t('recount.open', { count: formatNumber(selected.length, format) })}
@@ -122,7 +123,7 @@ function Detail({ branchId, record: { data: s, etag }, onReload, onRefresh, onSa
         {done && <Alert>{t(`messages.${done}`)}</Alert>}
         <ErrorAlert error={failure} />
         <NamedLines error={failure} />
-        {s.status === 'Draft' && <Alert>{t('draftHelp')}</Alert>}
+        {s.status === 'Draft' && canCount && <Alert>{t('draftHelp')}</Alert>}
         {s.status === 'Counting' && s.round > 1 && (
           <Alert tone="warning">
             <p>{t('recount.wanted', { reason: s.recountReason ?? '' })}</p>
@@ -162,6 +163,7 @@ function Detail({ branchId, record: { data: s, etag }, onReload, onRefresh, onSa
           branchId={branchId}
           stocktake={s}
           isApprover={isApprover}
+          canCount={canCount}
           selected={isPending && isApprover ? selected : null}
           onSelect={setSelected}
           onChanged={() => Promise.all([linesChanged(), onRefresh()])}

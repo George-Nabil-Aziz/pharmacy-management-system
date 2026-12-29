@@ -45,6 +45,7 @@ public static class NotificationRoutes
         new("PO_RECEIVED", "orderReceived", "Information", "procurement.purchase-orders.read", ["MANAGER", "ACCOUNTANT"], ["orderNumber", "receiptNumber", "supplierName"]),
         new("ADJUSTMENT_PENDING_APPROVAL", "adjustmentPendingApproval", "Warning", "inventory.adjustments.approve", ["MANAGER", "OWNER"], ["userName", "documentKind", "documentNumber"]) { OtherPermissions = ["inventory.write-offs.approve", "inventory.stocktakes.approve"] },
         new("PAYABLES_DRIFT_DETECTED", "payablesDriftDetected", "Critical", "procurement.supplier-ledger.read", ["OWNER", "MANAGER", "ACCOUNTANT"], ["supplierCount", "businessDate"]),
+        new("FIGURES_DRIFT_DETECTED", "figuresDriftDetected", "Critical", "reports.projections.manage", ["OWNER"], ["dayCount", "businessDate"]),
         new("AUDIT_CHAIN_INTEGRITY_FAILURE", "auditChainFailure", "Critical", "audit.chain.verify", ["OWNER"], ["sequence"]) { IsMandatory = true, HasBranch = false },
         new("BACKGROUND_JOB_FAILING", "backgroundJobFailing", "Critical", "settings.operations.read", ["OWNER"], ["jobName", "failureCount"]) { IsMandatory = true, HasBranch = false },
         new("EXPORT_READY", "exportReady", "Information", "notifications.read", [], ["exportKind", "fileName"]) { HasBranch = false },

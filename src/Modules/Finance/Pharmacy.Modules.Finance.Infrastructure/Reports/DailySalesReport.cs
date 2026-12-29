@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Http;
+using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.Modules.Finance.Domain;
 using Pharmacy.Modules.Sales.Contracts;
 
@@ -23,7 +23,7 @@ public sealed record DailySalesRow(
 }
 
 /// <summary>Sales for each business date (US-09-03).</summary>
-public sealed class DailySalesReport(ReportRunner reports, ISalesReporting sales)
+public sealed class DailySalesReport(ReportRunner reports, ISalesReporting sales) : IReport
 {
     private const string Cash = "Cash";
     private const string Card = "Card";
@@ -46,8 +46,11 @@ public sealed class DailySalesReport(ReportRunner reports, ISalesReporting sales
         new("voidedAmount", "Voided amount", "قيمة الملغى", r => r.VoidedAmount),
     ]);
 
-    public Task<IResult> RunAsync(HttpContext http, Guid branchId, ReportQuery query, CancellationToken ct)
-        => reports.RunAsync(http, branchId, query, Definition, [], LoadAsync, ct);
+    public static ReportInfo About { get; } = new("sales/daily", "reports.sales.read");
+
+    public ReportInfo Info => About;
+
+    public Task<Result<LoadedReport>> LoadAsync(ReportCall call, CancellationToken ct) => reports.LoadAsync(call, Definition, LoadAsync, ct);
 
     private async Task<ReportResult<DailySalesRow>> LoadAsync(ReportScope scope, CancellationToken ct)
     {

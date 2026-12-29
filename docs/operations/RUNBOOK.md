@@ -23,6 +23,7 @@ cd C:\Pharmacy\scripts
 | "The audit log failed its check" | [Audit log failed its check](#audit-log-failed-its-check) |
 | "Two-step sign-in does not work on this server at the moment" | [Lost key of two-step sign-in](#lost-key-of-two-step-sign-in) |
 | `status.ps1` shows a problem | [Daily check](#daily-check) |
+| A setting must change: mail server, malware scanner, a key | [Change a setting](#change-a-setting) |
 | Data is lost or damaged | [Restore](#restore) |
 
 ## Daily check
@@ -45,6 +46,7 @@ cd C:\Pharmacy\scripts
 | … e-mail(s) have waited for more than an hour | Check the internet connection and the mail settings |
 | … error(s) in the log | Look again after an hour. More errors: ask for help, with the file and line named in the message |
 | The audit log cannot be written | [Audit log cannot be written](#audit-log-cannot-be-written) |
+| Settings were changed, but the application does not use them yet | [Change a setting](#change-a-setting). If nobody knows of a change, ask before you apply it: a changed key makes data unreadable |
 | The audit log failed its last check | [Audit log failed its check](#audit-log-failed-its-check) |
 
 ## Start
@@ -70,6 +72,25 @@ Stop-Service PharmacyApi
 ```
 
 PostgreSQL may go on running. To restart the computer you need no preparation beyond this.
+
+## Change a setting
+
+The settings are in `C:\Pharmacy\config\appsettings.Production.json`. **Changing the file and restarting the service is not enough:** every version has its own copy of the settings and reads only that. Do it like this, and tell the staff first, because nobody can work for a moment:
+
+```powershell
+notepad C:\Pharmacy\config\appsettings.Production.json
+.\apply-settings.ps1
+```
+
+"The application uses the changed settings" with the names of the settings is the good end. The values are never shown. Do not change the copies in the folder `releases`.
+
+| Message | What to do |
+|---|---|
+| … cannot be read, or … is not a key | The file has a mistake. Nothing was changed. Correct it and run the script again |
+| … changes. … cannot be read with this one | You put in another key. Right only when you put an **old** key back. Otherwise put the key from before back at once |
+| The application does not start with them | It runs with the settings from before again. The refused file is `config\appsettings.Production.refused-<time>.json` |
+
+Each time the settings from before are kept as `config\appsettings.Production.before-<time>.json`. These files hold passwords and keys as well: delete them when everything works, but not after a change of a key.
 
 ## Update
 
@@ -123,7 +144,7 @@ A failed backup never removes an older one. Until backups work again, everything
 
 ### Lost file
 
-"… uploaded file(s) are missing or damaged" (exit code 2) means that the backup is complete, but a picture is no longer in the folder of the application. The message gives the name of the file. Copy it back from the backup: for the file `01ab…` from `E:\PharmacyBackup\files\01\` to the folder `01` in `Files.RootPath` (see `appsettings.Production.json`). Tell the manager, because somebody or something deleted it.
+"… uploaded file(s) are missing or damaged" (exit code 2) means that the backup is complete, but an uploaded file (a picture of a prescription or a receipt of an expense) is no longer in the folder of the application. The message gives the name of the file. Copy it back from the backup: for the file `01ab…` from `E:\PharmacyBackup\files\01\` to the folder `01` in `Files.RootPath` (see `appsettings.Production.json`). Tell the manager, because somebody or something deleted it.
 
 ### Damaged copy
 
@@ -148,7 +169,7 @@ Use it when data is lost or damaged, or when no version runs. It puts a backup i
 .\restore.ps1 -Backup E:\PharmacyBackup\pharmacy-20261224-231500 -Database pharmacy_20261224 -FilesPath C:\Pharmacy\files_20261224 -GoLive
 ```
 
-6. Sign in, open the last invoice and one prescription with its picture. Write down what must be entered again.
+6. Sign in, open the last invoice, one prescription with its picture and one expense with its receipt. Write down what must be entered again.
 
 The old database and folder stay for examination. The settings from before are kept as `C:\Pharmacy\config\appsettings.Production.before-<time>.json`.
 
@@ -169,9 +190,13 @@ You need the backup disk, the last release package with its `.sha256` file, `cad
 
 1. Install as at the beginning, with `install.ps1`. The definition file may hold any name and a new owner password; the restore replaces them.
 2. Restore the newest backup with `-GoLive` as above.
-3. Everybody signs in again. Enter the mail settings again in `C:\Pharmacy\config\appsettings.Production.json`: settings are not part of a backup, because they hold passwords.
-   When the pharmacy collects national IDs, also put the old `Encryption:NationalIdKey` into this file and restart the service (next section). Without it the numbers cannot be read any more.
-4. Put the old value of `Auth:MfaKey` back into the same file before anybody signs in, and restart `PharmacyApi`. Without it: [Lost key of two-step sign-in](#lost-key-of-two-step-sign-in).
+3. Before anybody signs in, enter the old settings again as in [Change a setting](#change-a-setting); they are not part of a backup, because they hold passwords:
+   - the mail settings (`Email`), and `MalwareScanner:Host` when there is a scanner;
+   - the old `Encryption:NationalIdKey`, when the pharmacy collects national IDs. Without it the numbers cannot be read any more;
+   - the old `Auth:MfaKey`. Without it: [Lost key of two-step sign-in](#lost-key-of-two-step-sign-in).
+
+   Run `.\apply-settings.ps1` once, after all of them.
+4. Everybody signs in again.
 5. Install the certificate of the web server on every computer again.
 
 Until this was done once on a second computer, count it as not proved ([RESTORE-PROOF.md](RESTORE-PROOF.md)).
@@ -181,20 +206,20 @@ Until this was done once on a second computer, count it as not proved ([RESTORE-
 `Encryption:NationalIdKey` in `C:\Pharmacy\config\appsettings.Production.json` encrypts the national IDs of patients. `install.ps1` creates it. It matters only while the setting "Record the national ID of patients" is or was on.
 
 - **Before the setting is switched on:** copy the value on paper or into a password manager, away from the server and from the backup disk. Neither the database nor a backup contains it.
-- **Never change it** while national IDs are stored: they become unreadable, and every try is answered with `PATIENTS.NATIONAL_ID_UNAVAILABLE`. Put the old key back, and they are readable again.
-- **A server that was installed before this setting existed** has no key. Create one and add it to the file, then restart the service:
+- **Never change it** while national IDs are stored: they become unreadable, and every try is answered with `PATIENTS.NATIONAL_ID_UNAVAILABLE`. Put the old key back as in [Change a setting](#change-a-setting), and they are readable again.
+- **A server that was installed before 28 December 2026** has no key. Add it once; the script never replaces an existing one:
 
 ```powershell
-$bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); [Convert]::ToBase64String($bytes)
+.\add-keys.ps1
 ```
 
-```json
-"Encryption": { "NationalIdKey": "the text from above" }
-```
+- **"The key … was not added"** means that the database already has national IDs or secrets of two-step sign-in, but the settings have no key: it was lost. Look for the old one (safe, password manager, `config\appsettings.Production.before-….json`) and put it back as in [Change a setting](#change-a-setting). Only when it is lost for good: `.\add-keys.ps1 -OldKeyIsLost` makes a new one. The old numbers stay unreadable and must be entered again.
 
 ## A patient was anonymized
 
-The owner does this on the page of the patient, and it cannot be undone. Two things are outside the application:
+The owner does this on the page of the patient, and it cannot be undone. Some things stay:
+
+- What somebody typed about the patient in a prescription, in the reason of a cancelled sale or of a return, or in a note at the inspection of returned goods. The same reasons are in the audit log, which nobody can change. The staff should never write names there.
 
 - Backups from before still contain the person until they are deleted (35 days).
 - After a restore of such a backup the patient is there again. Keep a list of the codes of anonymized patients with their dates, without names, away from the server, and repeat the anonymization after a restore.
@@ -259,10 +284,10 @@ The audit log records the reset as an action of the system, by the operator. "Th
 
 `C:\Pharmacy\config\appsettings.Production.json` holds `Auth:MfaKey`. It encrypts what the telephones of the users share with the server. It is not part of a backup. Copy its value once, on paper or into a password safe, away from the server.
 
-A server that was installed before 28 December 2026 has no key; the log says "Two-step sign-in is OFF" at every start. Add one, once:
+A server that was installed before 28 December 2026 has no key; the log says "Two-step sign-in is OFF" at every start. Add one, once; the same script adds a missing key for national IDs:
 
 ```powershell
-.\add-mfa-key.ps1
+.\add-keys.ps1
 ```
 
 The application restarts for a moment. The script never replaces an existing key.
@@ -271,6 +296,6 @@ The application restarts for a moment. The script never replaces an existing key
 
 After a restore on another server, or when somebody changed the setting, everybody with two-step sign-in is refused with "Two-step sign-in does not work on this server at the moment". Nobody is let in with the password alone; that is intended.
 
-1. Do you have the old key? Put it into `Auth:MfaKey` in `C:\Pharmacy\config\appsettings.Production.json` and in the same file in the folder of the running version below `C:\Pharmacy\releases`, then `Restart-Service PharmacyApi`. Everything works again.
-2. No old key: be sure that there is a new one (`.\add-mfa-key.ps1`), then let the owner in with `.\reset-owner-password.ps1` ([Forgotten owner password](#forgotten-owner-password)).
+1. Do you have the old key? Put it into `Auth:MfaKey` as in [Change a setting](#change-a-setting). Everything works again.
+2. No old key: be sure that there is a new one (`.\add-keys.ps1 -OldKeyIsLost`), then let the owner in with `.\reset-owner-password.ps1` ([Forgotten owner password](#forgotten-owner-password)).
 3. The owner opens "Users", then every user with "Two-step sign-in: Yes", and presses "Remove two-step sign-in". Each of them signs in with the password and turns it on again.

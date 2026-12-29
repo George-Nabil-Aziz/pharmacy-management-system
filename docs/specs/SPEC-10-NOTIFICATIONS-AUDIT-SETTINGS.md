@@ -293,6 +293,7 @@ Only the types that are raised exist in the program. Not raised yet: `TRANSFER_*
 | `OCR_EXTRACTION_READY` | SPEC-08: OCR extraction completed or failed | uploading user (explicit) | `prescriptions.prescriptions.read` | Info | 1 per extraction | P1 |
 | `BACKGROUND_JOB_FAILING` | This spec: a job of the server failed 3 times in a row (added 2026-12-29) | OWNER (mandatory) | `settings.operations.read` | Critical | 1 until the job has worked again | P1 |
 | `EXPORT_READY` | This spec / SPEC-09: export file ready (amended 2026-12-28: built for all background files) | requester (explicit) | none beyond requester | Info | 1 per export | P1 |
+| `FIGURES_DRIFT_DETECTED` | The nightly check corrected stored figures of a day (SPEC-09 FR-09-008; added 2026-12-28) | `OWNER` | `reports.projections.manage` | Critical | 1 per branch and night | P1 |
 | `EXPORT_FAILED` | Export file could not be made (added 2026-12-28) | requester (explicit) | none beyond requester | Warning | 1 per export | P1 |
 | `AUDIT_CHAIN_INTEGRITY_FAILURE` | This spec: verification failed | OWNER (mandatory) | `audit.logs.read` | Critical | 1 per verification run | P1 |
 | `SUSPICIOUS_ACTIVITY_DETECTED` | This spec: daily suspicious-activity evaluation | OWNER | `audit.reports.read` | Warning | 1 per org per business date | P2 |
@@ -385,7 +386,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 42b | `SALES.CASH_COUNT_REFUSED` | SPEC-06 | Count of a drawer refused: the difference is above the tolerance and has no note (FR-06-024). Written although the closing is refused | session id, cashier id, counted amount, forced or not; never the expected amount or the difference | FIN |
 | 43 | `SALES.CASH_SESSION_FORCE_CLOSED` | SPEC-06 | Manager force-close | session id, cashier id, reason, variance | FIN |
 | 44 | `FINANCE.CASH_MOVEMENT_RECORDED` | SPEC-09 | Cash in/out | amount, direction, reason, session id | FIN |
-| 45 | `FINANCE.EXPENSE_RECORDED` / `FINANCE.EXPENSE_CHANGED` | SPEC-09 | Expense create/change | expense id, diff | FIN |
+| 45 | `FINANCE.EXPENSE_RECORDED` / `FINANCE.EXPENSE_CHANGED` / `FINANCE.EXPENSE_CATEGORY_CHANGED` / `FINANCE.DAILY_SUMMARY_REBUILT` | SPEC-09 | Expense create; reversal and added file; category created, renamed, activated or deactivated (2026-12-28) | expense id, diff | FIN |
 | 46 | `FINANCE.REPORT_EXPORTED` | SPEC-09 | Report exported | report type, filter, row count | CFG |
 | 47 | `PATIENTS.MEDICAL_DATA_READ` | SPEC-07 / SPEC-10 | Any read returning medical data or prescription content | patient id, sections read | PHI |
 | 48 | `PATIENTS.MEDICAL_DATA_CHANGED` | SPEC-07 | Allergy/condition/history change | patient id, changed field names (no values and no hashes) | PHI |

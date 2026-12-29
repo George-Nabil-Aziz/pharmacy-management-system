@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { apiFetch, withQuery } from '../../api/client';
+import { useCan } from '../../auth/session';
 import { formatDate, formatDateTime, formatNumber } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useUrlFilters } from '../../lib/useUrlFilters';
@@ -18,6 +19,7 @@ export function StocktakesPage() {
   const { t } = useTranslation('stocktakes');
   const { branchId } = useParams() as { branchId: string };
   const format = useFormatSettings();
+  const canCount = useCan('inventory.stocktakes.manage');
   const { get, set } = useUrlFilters();
   const filters = { status: get('status'), page: get('page') };
   const stocktakes = useQuery({
@@ -29,7 +31,7 @@ export function StocktakesPage() {
   return (
     <>
       <PageHeader title={t('title')} description={t('help')}>
-        <ButtonLink to={`${stocktakesPage(branchId)}/new`}>{t('new')}</ButtonLink>
+        {canCount && <ButtonLink to={`${stocktakesPage(branchId)}/new`}>{t('new')}</ButtonLink>}
       </PageHeader>
       <div role="search" className="mb-4 max-w-xs">
         <SelectField label={t('common:status')} value={get('status')} onChange={(e) => set({ status: e.target.value })}>

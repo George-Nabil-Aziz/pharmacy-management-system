@@ -102,6 +102,10 @@
     "title": "Your file could not be made",
     "body": "{{exportKind}}: open your files to see the reason."
   },
+  "figuresDriftDetected": {
+    "title": "Figures of a day were wrong",
+    "body": "The nightly check corrected stored figures. Days: {{dayCount}}, the last one {{businessDate}}. Tell the system administrator."
+  },
   "orderReceived": {
     "title": "Goods of a purchase order arrived",
     "body": "Goods receipt {{receiptNumber}} for order {{orderNumber}} from {{supplierName}} was posted."

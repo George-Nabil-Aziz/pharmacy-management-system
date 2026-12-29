@@ -11,6 +11,27 @@ public sealed class Db(string connectionString)
 {
     private const int MaxAttempts = 3;
 
+    private static readonly AsyncLocal<TimeSpan?> QueryTime = new();
+
+    /// <summary>
+    /// Gives every query more time than the 30 seconds of Npgsql until the result is disposed, for work in the background that nobody
+    /// waits for. It counts for everything this operation calls, also in other modules, and for nothing else at the same time.
+    /// </summary>
+    public static IDisposable AllowSlowQueries(TimeSpan time)
+    {
+        var before = QueryTime.Value;
+        QueryTime.Value = time;
+        return new SlowQueries(before);
+    }
+
+    /// <summary>Seconds; null for the default of the connection.</summary>
+    internal static int? CommandTimeout => (int?)QueryTime.Value?.TotalSeconds;
+
+    private sealed class SlowQueries(TimeSpan? before) : IDisposable
+    {
+        public void Dispose() => QueryTime.Value = before;
+    }
+
     /// <summary>
     /// PostgreSQL accepts 100 connections unless it is configured otherwise, and Npgsql would take all of them. In a rush a request then
     /// waits for a free one instead of failing with "too many clients", and backups and maintenance can still connect.
@@ -164,6 +185,7 @@ public sealed class DbSession : IAsyncDisposable
         foreach (var chunk in statements.Chunk(500))
         {
             await using var batch = new NpgsqlBatch(Connection, Transaction);
+            batch.Timeout = Db.CommandTimeout ?? batch.Timeout;
             foreach (var (sql, parameters) in chunk)
             {
 #pragma warning disable CA2100 // See the class remarks: SQL is constant, values are parameters.
@@ -227,6 +249,7 @@ public sealed class DbSession : IAsyncDisposable
 #pragma warning disable CA2100 // See the class remarks: SQL is constant, values are parameters.
         var command = new NpgsqlCommand(sql, Connection, Transaction);
 #pragma warning restore CA2100
+        command.CommandTimeout = Db.CommandTimeout ?? command.CommandTimeout;
         foreach (var (name, value) in parameters)
         {
             command.Parameters.AddWithValue(name, value ?? DBNull.Value);

@@ -38,7 +38,9 @@ try {
         exit 0
     }
 
-    if (Add-MfaKey $Root) { Write-Host 'A key for two-step sign-in was added to the settings. Keep a copy of Auth:MfaKey in a safe place.' }
+    $missing = Add-MissingKeys $server
+    if ($missing.Added.Count -gt 0) { Write-ServerLog $Root "Added to the settings: $($missing.Added -join ', '). Keep a copy of the value in a safe place." }
+    foreach ($key in $missing.Lost) { Write-ServerLog $Root "$($key.Name) is missing, but the database has $($key.What) that were encrypted with it. They cannot be read until the old key is back; see `"The server itself is lost`" in the runbook. The update goes on." -Failure }
     $new = Add-Release $Root (Get-FullPath $Package)
     $stopped = $true
     Stop-Api $server

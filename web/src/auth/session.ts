@@ -78,7 +78,17 @@ export function useActiveBranch(): Branch | undefined {
   return useSession((s) => s.me?.branches.find((b) => b.isDefault) ?? s.me?.branches[0]);
 }
 
+/** True for those who may also see all their branches together. */
+export function useSeveralBranches(): boolean {
+  return useSession((s) => (s.me?.branches.length ?? 0) > 1 && s.me!.permissions.includes('reports.organization.read'));
+}
+
+/** One permission, or several of which one is enough. */
+export type Permission = string | readonly string[];
+
+export const holds = (held: readonly string[], wanted: Permission) => [wanted].flat().some((p) => held.includes(p));
+
 /** UI gating only; the server checks every request. */
-export function useCan(permission: string): boolean {
-  return useSession((s) => s.me?.permissions.includes(permission) ?? false);
+export function useCan(permission: Permission): boolean {
+  return useSession((s) => holds(s.me?.permissions ?? [], permission));
 }

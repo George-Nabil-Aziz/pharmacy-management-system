@@ -487,6 +487,7 @@ Consumers: SPEC-06, SPEC-08, SPEC-09 (no patient data in finance reports), SPEC-
 - **Encryption:** TLS in transit; storage encryption at rest; application-level encryption for national ID.
 - **Export files:** private folder, sent only to the user who asked, with the permission checked again at every download; deleted after 7 days or when the patient is anonymized (D-06, 2026-12-28).
 - **Images of prescriptions** are not touched by an anonymization and may show the name (OD-07-06, REG-01, REG-05).
+- **Free texts in other documents** are not cleared by an anonymization either: notes of prescriptions, the reason of a voided sale, of a return (also of its refusal or late acceptance) and of a discount, and the note at the inspection of returned goods. Completed documents do not change, and the reasons are also in the sealed audit log. Staff must not write names there.
 - **Anonymization over deletion:** respects BR-G-33/BR-G-34; retention periods pending REG-05.
 - **Consent and legal basis:** pending REG-04; the product does not claim compliance with any data protection law.
 - **Cross-border transfer / data residency** of patient data: pending REG-04 (OD-07-11).

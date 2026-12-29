@@ -11,6 +11,11 @@ public static class Figures
     /// <summary>In percent, or null without positive net sales (BR-09-007): of negative ones a loss would look like a profit.</summary>
     public static decimal? GrossMarginPct(decimal grossProfit, decimal netSales) => netSales <= 0 ? null : Round(grossProfit * 100 / netSales);
 
+    /// <summary>In percent, or null when the whole is not positive.</summary>
+    public static decimal? SharePct(decimal part, decimal whole) => whole <= 0 ? null : Round(part * 100 / whole);
+
+    public static decimal Packs(long baseUnits, int packSize) => Round((decimal)baseUnits / packSize);
+
     /// <summary>What a quantity brings at the price of a pack, as sales calculate it: from the pack price and not from a rounded unit price.</summary>
     public static decimal RetailValue(int baseUnits, decimal packPrice, int packSize) => Round(packPrice * baseUnits / packSize);
 

@@ -555,9 +555,9 @@ Base: `/api/v1`. Branch-scoped routes prefix `/branches/{branchId}`. All mutatin
 | POST | `/branches/{branchId}/inventory/transfers/{id}/dispatch` | Dispatch | `inventory.transfers.dispatch` | Required |
 | POST | `/branches/{branchId}/inventory/transfers/{id}/receipts` | Record receipt | `inventory.transfers.receive` | Required |
 | GET | `/branches/{branchId}/inventory/in-transit` | In-transit inbound/outbound | `inventory.stock.read` | – |
-| GET/POST | `/branches/{branchId}/inventory/stocktakes` | List / create | `inventory.stocktakes.manage` | – |
+| GET/POST | `/branches/{branchId}/inventory/stocktakes` | List / create | `inventory.stocktakes.manage`; reading also with `inventory.stocktakes.approve` (2026-12-29) | – |
 | POST | `/branches/{branchId}/inventory/stocktakes/{id}/start` \| `/submit` \| `/cancel` | Workflow | `inventory.stocktakes.manage` | – (If-Match) |
-| GET/PUT | `/branches/{branchId}/inventory/stocktakes/{id}/lines[/{lineId}]` | Read lines (blind) / record count | `inventory.stocktakes.manage` | – |
+| GET/PUT | `/branches/{branchId}/inventory/stocktakes/{id}/lines[/{lineId}]` | Read lines (blind without `.approve`) / record count | `inventory.stocktakes.manage`; reading also with `inventory.stocktakes.approve` (2026-12-29) | – |
 | POST | `/branches/{branchId}/inventory/stocktakes/{id}/lines` | Add a found batch (added 2026-12-28) | `inventory.stocktakes.manage` | – |
 | PUT | `/branches/{branchId}/inventory/stocktakes/{id}/lines/{lineId}/unit-cost` | Cost of a found batch (added 2026-12-28) | `inventory.stocktakes.approve` | – |
 | POST | `/branches/{branchId}/inventory/stocktakes/{id}/return-for-recount` | Recount | `inventory.stocktakes.approve` | – (If-Match) |

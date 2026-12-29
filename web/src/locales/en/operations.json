@@ -113,6 +113,9 @@
     },
     "sales": {
       "open-session-notice": "Look for cash sessions left open"
+    },
+    "finance": {
+      "daily-summary": "Calculate and check the figures of the days"
     }
   }
 }

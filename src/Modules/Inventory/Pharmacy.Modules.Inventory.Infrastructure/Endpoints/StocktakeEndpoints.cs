@@ -7,7 +7,7 @@ using Pharmacy.Modules.Inventory.Infrastructure.Stocktakes;
 
 namespace Pharmacy.Modules.Inventory.Infrastructure.Endpoints;
 
-/// <summary>Stocktakes of a branch: start, count and approve (US-04-23, US-04-24, US-04-25).</summary>
+/// <summary>Stocktakes of a branch: start, count and approve (US-04-23, US-04-24, US-04-25). Whoever may only approve reads them too.</summary>
 public static class StocktakeEndpoints
 {
     private const string Path = BatchEndpoints.BranchPath + "/stocktakes";
@@ -21,11 +21,11 @@ public static class StocktakeEndpoints
         {
             var page = await queries.ListAsync(http.Actor(), branchId, filter, ct);
             return page.IsSuccess ? page.Value!.ToResult() : http.Problem(page.Error!);
-        }).RequirePermission(Manage);
+        }).RequireEitherPermission(Manage, Approve);
         app.MapPost(Path, async (Guid branchId, StocktakeInput input, HttpContext http, StocktakeService service, CancellationToken ct)
             => http.ReplyCreated(await service.CreateAsync(http.Actor(), branchId, input, ct), d => $"{http.Request.Path}/{d.Id}", d => d.Etag)).RequirePermission(Manage);
         app.MapGet(One, async (Guid branchId, Guid id, HttpContext http, StocktakeQueries queries, CancellationToken ct)
-            => http.Reply(await queries.GetAsync(http.Actor(), branchId, id, ct), d => d.Etag)).RequirePermission(Manage);
+            => http.Reply(await queries.GetAsync(http.Actor(), branchId, id, ct), d => d.Etag)).RequireEitherPermission(Manage, Approve);
         app.MapPost(One + "/start", async (Guid branchId, Guid id, HttpContext http, StocktakeService service, CancellationToken ct)
             => http.Reply(await service.StartAsync(http.Actor(), branchId, id, http.IfMatch(), ct), d => d.Etag)).RequirePermission(Manage);
         app.MapPost(One + "/cancel", async (Guid branchId, Guid id, RejectionRequest body, HttpContext http, StocktakeService service, CancellationToken ct)
@@ -35,7 +35,7 @@ public static class StocktakeEndpoints
         {
             var page = await queries.LinesAsync(http.Actor(), branchId, id, filter, ct);
             return page.IsSuccess ? page.Value!.ToResult() : http.Problem(page.Error!);
-        }).RequirePermission(Manage);
+        }).RequireEitherPermission(Manage, Approve);
         app.MapPost(One + "/lines", async (Guid branchId, Guid id, FoundBatchInput input, HttpContext http, StocktakeCounting counting, CancellationToken ct)
             => http.ReplyCreated(await counting.AddAsync(http.Actor(), branchId, id, input, ct), l => $"{http.Request.Path}/{l.Id}")).RequirePermission(Manage);
         app.MapPut(One + "/lines/{lineId:guid}", async (Guid branchId, Guid id, Guid lineId, CountInput input, HttpContext http, StocktakeCounting counting, CancellationToken ct)

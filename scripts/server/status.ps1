@@ -21,6 +21,8 @@ try {
         foreach ($service in $ApiService, $WebService) { if ("$((Get-Service $service -ErrorAction SilentlyContinue).Status)" -ne 'Running') { $problems.Add("The service $service does not run.") } }
         foreach ($task in 'Pharmacy backup', 'Pharmacy check') { if ("$((Get-ScheduledTask $task -ErrorAction SilentlyContinue).State)" -notin 'Ready', 'Running') { $problems.Add("The scheduled task $task is missing or switched off.") } }
     }
+    $waiting = @(Get-ChangedSettings $server)
+    if ($waiting.Count -gt 0) { $problems.Add("Settings were changed, but the application does not use them yet: $($waiting -join ', '). Run apply-settings.ps1.") }
     if (-not (Test-Api $server)) { $problems.Add("The application does not answer at $($server.Address)/health/live.") }
 
     # Backup: the newest complete one, whatever the task says

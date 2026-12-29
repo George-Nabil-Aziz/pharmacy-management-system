@@ -6,8 +6,7 @@ using static Pharmacy.IntegrationTests.SaleData;
 namespace Pharmacy.IntegrationTests;
 
 /// <summary>
-/// The worked example of SPEC-09 §6.3, made through the API on 2026-11-09. Two events wait for V1: the expense paid from the drawer
-/// (US-09-15), recorded here as cash taken out, which leaves the same expected cash, and the payment of the supplier (US-05-18).
+/// The worked example of SPEC-09 §6.3, made through the API on 2026-11-09.
 /// </summary>
 public sealed class ReferenceDay : IAsyncLifetime
 {
@@ -30,6 +29,9 @@ public sealed class ReferenceDay : IAsyncLifetime
         await Pharmacy.PricesIncludeTaxAsync(false);
         Manager = await Pharmacy.UserAsync(SystemRoles.Manager);
         var (c1, yesterday) = (await Pharmacy.UserAsync(SystemRoles.Cashier), await Pharmacy.UserAsync(SystemRoles.Cashier));
+        // Whoever pays from the own drawer also needs the permissions of expenses.
+        await Pharmacy.ExecuteAsync("INSERT INTO identity.user_roles (organization_id, user_id, role_id) VALUES (@o, @u, @r)", ("o", Pharmacy.OrganizationId), ("u", c1.Id), ("r", await Pharmacy.RoleIdAsync(SystemRoles.Accountant)));
+        Pharmacy.SetClock("2026-11-07T10:00:00"); // the stock is there before the first sale
         A = await MedicineAsync("A", 50, 0);
         B = await MedicineAsync("B", 25, 14);
         var c = await MedicineAsync("C", 20, 0);
@@ -48,8 +50,10 @@ public sealed class ReferenceDay : IAsyncLifetime
         Ok(await Manager.VoidAsync(s3.Id));
         var r1 = Completed(await Drawer.ReturnAsync(s0.Id, [s0.Back(2)])); // E4
         Ok(await Manager.InspectAsync(r1, "Restocked"));
-        Completed(await Drawer.MoveAsync(Manager, "CashOut", 150, "PettyExpense", "Electricity")); // E5
         var inventory = $"/api/v1/branches/{Pharmacy.BranchId}";
+        var category = Completed(await Manager.PostAsync("/api/v1/expense-categories", new { nameAr = "كهرباء", nameEn = "Electricity" })).Id; // E5
+        Completed(await c1.PostAsync($"{inventory}/expenses",
+            new { expenseCategoryId = category, amount = 150, expenseDate = "2026-11-09", paymentMethod = "Cash", paymentSource = "CashDrawer", description = "Electricity" }, key: CashDrawer.NewKey()));
         var writeOff = Completed(await Pharmacy.Owner.PostAsync($"{inventory}/inventory/write-offs", new { type = "Damaged", lines = new[] { new { batchId = batch, quantity = 1, note = "Broken on the shelf" } } })); // E6
         Ok(await Pharmacy.Owner.PostAsync($"{inventory}/inventory/write-offs/{writeOff.Id}/submit", key: CashDrawer.NewKey()))["status"].GetString().Should().Be("Posted");
         var supplier = Completed(await Pharmacy.Owner.PostAsync("/api/v1/suppliers", new { nameEn = "Supplier" })).Id; // E7
@@ -59,6 +63,7 @@ public sealed class ReferenceDay : IAsyncLifetime
             lines = new[] { new { medicineId = c, batchNumber = "C1", expiryDate = "2029-01-01", paidPacks = 20, bonusPacks = 0, unitCostPerPack = 12m, discountPercent = 0m } },
         }));
         Ok(await Pharmacy.Owner.PostAsync($"{inventory}/goods-receipts/{receipt.Id}/post", key: CashDrawer.NewKey()));
+        Completed(await Pharmacy.Owner.PostAsync(Pharmacy.PaymentsUrl(), new { supplierId = supplier, paymentDate = "2026-11-09", method = "BankTransfer", amount = 1000, bankReference = "TR-1" }, key: CashDrawer.NewKey())); // E8
         Pharmacy.SetClock("2026-11-09T16:00:00");
         Ok(await Drawer.CloseAsync(725)); // E9
         Pharmacy.SetClock("2026-11-10T10:00:00");
@@ -139,12 +144,12 @@ public sealed class ReferenceDayTests(ReferenceDay day) : IClassFixture<Referenc
         period["totals"].Numbers(Profit).Should().Equal(580, 480, 70, 410, 170, 29.31m);
     }
 
-    [Fact] // US-09-07-AC1, TS-09-044, without expensePayouts (US-09-15, V1): the 150.00 is in cashOut
+    [Fact] // US-09-07-AC1, TS-09-044, US-09-15-AC1
     public async Task Z_report()
     {
         var z = await day.Manager.ReportAsync($"cash-sessions/{day.Drawer.Id}");
         (z["type"].GetString(), z["final"].GetBoolean()).Should().Be(("Z", true));
-        z.Body.Numbers("openingFloat", "cashSales", "cashVoids", "cashRefunds", "cashIn", "cashOut", "expectedCash").Should().Equal(500, 530, 50, 100, 0, 150, 730);
+        z.Body.Numbers("openingFloat", "cashSales", "cashVoids", "cashRefunds", "cashIn", "cashOut", "expensePayouts", "expectedCash").Should().Equal(500, 530, 50, 100, 0, 0, 150, 730);
         z["session"].GetProperty("closing").Numbers("expectedCash", "countedCash", "variance").Should().Equal(730, 725, -5);
         var sales = z["sales"];
         sales.Numbers("saleCount", "voidCount", "voidAmount", "returnCount", "returnTotalAmount", "netSalesAmount").Should().Equal(2, 1, 50, 1, 100, 480);

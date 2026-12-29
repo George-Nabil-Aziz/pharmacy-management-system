@@ -102,6 +102,10 @@
     "title": "تعذّر تجهيز ملفك",
     "body": "{{exportKind}}: افتح ملفاتك لمعرفة السبب."
   },
+  "figuresDriftDetected": {
+    "title": "أرقام يوم كانت خاطئة",
+    "body": "صحّحت المراجعة الليلية أرقامًا مخزّنة. عدد الأيام: {{dayCount}}، آخرها {{businessDate}}. أبلغ المسؤول الفني."
+  },
   "orderReceived": {
     "title": "وصلت بضاعة أمر شراء",
     "body": "رُحّل إذن الاستلام {{receiptNumber}} على أمر الشراء {{orderNumber}} من المورد {{supplierName}}."

@@ -79,6 +79,7 @@ function Install([string[]]$Arguments, [string]$Password = $DatabasePassword) {
     try { return Run 'install.ps1' $Arguments } finally { $env:PGPASSWORD = $null }
 }
 function Set-Config([string]$File, [scriptblock]$Change) { $path = "$root\config\$File"; $json = Read-Json $path; & $Change $json; Write-Utf8 $path ($json | ConvertTo-Json -Depth 10) }
+function Invoke-Replica([string]$Sql) { Invoke-Admin "SET session_replication_role = replica; $Sql" $id | Out-Null } # rows without the rows they belong to
 function WebVersion { return Get-Content -LiteralPath "$root\web\index.html" -Raw }
 
 try {
@@ -131,44 +132,91 @@ try {
         Assert (-not (Test-Path "$work\second")) 'the second folder was created'
     }
 
-    Check 'two-step sign-in: a new server has a key, and an old one gets it once' {
-        function KeyOf([string]$File) { return (Read-Json $File).Auth.MfaKey }
-        $config = "$root\config\appsettings.Production.json"
-        $key = KeyOf $config
-        Assert ([Convert]::FromBase64String($key).Length -eq 32) 'install.ps1 wrote no key of 32 bytes'
-        AssertRun (Run 'add-mfa-key.ps1' @('-Root', $root)) 0 'there is a key already'
-        Assert ((KeyOf $config) -eq $key) 'the key was replaced'
+    $config = "$root\config\appsettings.Production.json"
+    $released = "$root\releases\1.0.0\appsettings.Production.json"
+    function Remove-Keys { Set-Config 'appsettings.Production.json' { param($s) $s.Auth.PSObject.Properties.Remove('MfaKey'); $s.PSObject.Properties.Remove('Encryption') } }
+    function Test-Used { return (Get-FileHash -LiteralPath $config).Hash -eq (Get-FileHash -LiteralPath $released).Hash }
+    Check 'keys: a new server has both, and an old one gets each once' {
         $before = Read-Json $config
-        Set-Config 'appsettings.Production.json' { param($s) $s.Auth.PSObject.Properties.Remove('MfaKey') }
-        AssertRun (Run 'add-mfa-key.ps1' @('-Root', $root)) 0 'A key for two-step sign-in was added'
-        $added = KeyOf $config
-        Assert ([Convert]::FromBase64String($added).Length -eq 32 -and $added -ne $key) 'no new key was added'
-        Assert ((KeyOf "$root\releases\1.0.0\appsettings.Production.json") -eq $added) 'the running version does not have it'
+        foreach ($key in $before.Auth.MfaKey, $before.Encryption.NationalIdKey) { Assert (Test-Key $key) 'install.ps1 wrote no key of 32 bytes' }
+        Assert ($before.Auth.MfaKey -ne $before.Encryption.NationalIdKey) 'the two keys are the same'
+        AssertRun (Run 'add-keys.ps1' @('-Root', $root)) 0 'the keys are there already'
+        Assert ((Read-Json $config).Auth.MfaKey -eq $before.Auth.MfaKey) 'the key was replaced'
+        Remove-Keys
+        AssertRun (Run 'add-keys.ps1' @('-Root', $root)) 0 'Added: Auth:MfaKey, Encryption:NationalIdKey'
         $after = Read-Json $config
-        foreach ($s in $before, $after) { $s.Auth.PSObject.Properties.Remove('MfaKey') } # its place among the others does not matter
+        foreach ($key in $after.Auth.MfaKey, $after.Encryption.NationalIdKey) { Assert (Test-Key $key) 'a key was not added' }
+        Assert ($after.Auth.MfaKey -ne $before.Auth.MfaKey) 'no new key was made'
+        Assert ((Test-Used) -and (Test-Api (Get-Server $root))) 'the running version does not have them'
+        foreach ($s in $before, $after) { $s.Auth.PSObject.Properties.Remove('MfaKey'); $s.PSObject.Properties.Remove('Encryption') } # their place among the others does not matter
         Assert (($after | ConvertTo-Json -Depth 20) -eq ($before | ConvertTo-Json -Depth 20)) 'other settings were changed'
-        Set-Config 'appsettings.Production.json' { param($s) $s.Auth.PSObject.Properties.Remove('MfaKey') } # update.ps1 adds it below
+    }
+    Check 'settings: a change is used only after apply-settings.ps1, and one that does not work is taken back' {
+        AssertRun (Run 'apply-settings.ps1' @('-Root', $root)) 0 'Nothing to do'
+        $old = (Read-Json $config).Encryption.NationalIdKey
+        $new = New-Key
+        Set-Config 'appsettings.Production.json' { param($s) $s.Encryption.NationalIdKey = $new; $s.Email.SmtpHost = 'mail.test'; $s.Email.SmtpPassword = 'mail-secret-77' }
+        $names = 'Email:SmtpHost, Email:SmtpPassword, Encryption:NationalIdKey'
+        AssertRun (Run 'status.ps1' @('-Root', $root)) 1 "the application does not use them yet: $names"
+        $process = (Get-RehearsalProcess (Get-Server $root)).Id
+        $applied = Run 'apply-settings.ps1' @('-Root', $root)
+        AssertRun $applied 0 "uses the changed settings: $names"
+        AssertRun $applied 0 'Encryption:NationalIdKey changes.'
+        foreach ($secret in $old, $new, 'mail-secret-77') { Assert (-not $applied.Text.Contains($secret)) 'a secret was printed' }
+        Assert ((Test-Used) -and (Read-Json $released).Encryption.NationalIdKey -eq $new) 'the running version does not have them'
+        Assert ((Test-Api (Get-Server $root)) -and (Get-RehearsalProcess (Get-Server $root)).Id -ne $process) 'the application was not started again'
+        Assert (@(Get-ChildItem "$root\config" -Filter '*.before-*.json' | Where-Object { (Read-Json $_.FullName).Encryption.NationalIdKey -eq $old }).Count -eq 1) 'the old key is gone'
+
+        Set-Config 'appsettings.Production.json' { param($s) $s.Encryption.NationalIdKey = $new.Substring(0, 40) }
+        AssertRun (Run 'apply-settings.ps1' @('-Root', $root)) 1 'Encryption:NationalIdKey is not a key'
+        Write-Utf8 $config '{ "Auth": '
+        AssertRun (Run 'apply-settings.ps1' @('-Root', $root)) 1 'cannot be read'
+        Assert ((Read-Json $released).Encryption.NationalIdKey -eq $new) 'a file with a mistake was used'
+        Copy-Item -LiteralPath $released $config -Force
+        Set-Config 'appsettings.Production.json' { param($s) $s.Urls = 'nonsense' }
+        AssertRun (Run 'apply-settings.ps1' @('-Root', $root)) 1 'runs with the settings from before'
+        Assert ((Test-Used) -and (Read-Json $config).Urls -ne 'nonsense' -and (Test-Api (Get-Server $root))) 'the settings from before are not back'
     }
 
     # The real tables, and an uploaded file
     $settings = Read-Json "$root\config\appsettings.Production.json"
-    Check 'install: a new key for national IDs' { Assert ([Convert]::FromBase64String($settings.Encryption.NationalIdKey).Length -eq 32) 'the key must have 32 bytes' }
     $connection = $settings.ConnectionStrings.Default
     $env:ConnectionStrings__Default = $connection; $env:ASPNETCORE_ENVIRONMENT = 'Testing'
     try { Invoke-Program $realHost @('provision', "$work\definition.json") | Out-Null } finally { $env:ConnectionStrings__Default = $null; $env:ASPNETCORE_ENVIRONMENT = $null }
+    Check 'keys: a lost one is not hidden by a new one' {
+        Remove-Keys
+        Invoke-Replica "INSERT INTO identity.user_mfa_factors (user_id, organization_id, encrypted_secret, created_at) VALUES (gen_random_uuid(), gen_random_uuid(), '\x00', now());"
+        $lost = Run 'add-keys.ps1' @('-Root', $root)
+        AssertRun $lost 1 'THE KEY Auth:MfaKey WAS NOT ADDED'
+        AssertRun $lost 1 'Added: Encryption:NationalIdKey.'
+        Assert (-not (Read-Json $config).Auth.MfaKey) 'a key was made'
+        Set-Config 'appsettings.Production.json' { param($s) $s.PSObject.Properties.Remove('Encryption') }
+        Invoke-Replica "DELETE FROM identity.user_mfa_factors; INSERT INTO patients.patients (id, organization_id, patient_code, full_name, name_normalized, mobile_phone_e164, national_id_encrypted, national_id_last4, status, created_at, created_by, updated_at, updated_by) VALUES (gen_random_uuid(), gen_random_uuid(), 'P-1', 'Sample', 'sample', '+201000000000', '\x00', '1234', 'Active', now(), gen_random_uuid(), now(), gen_random_uuid());"
+        AssertRun (Run 'add-keys.ps1' @('-Root', $root)) 1 'THE KEY Encryption:NationalIdKey WAS NOT ADDED'
+        AssertRun (Run 'add-keys.ps1' @('-Root', $root, '-OldKeyIsLost')) 0 'Added: Encryption:NationalIdKey'
+        Invoke-Replica 'DELETE FROM patients.patients;'
+        Remove-Keys # update.ps1 adds them below
+        Get-ChildItem "$root\config" -Filter '*.before-*.json' | Remove-Item # counted below
+    }
     $file = [guid]::NewGuid().ToString('N')
     $stored = "$root\files\$($file.Substring(0, 2))\$file"
     New-Item -ItemType Directory (Split-Path $stored) | Out-Null
     Write-Utf8 $stored 'a picture'
     $hash = (Get-FileHash -LiteralPath $stored).Hash.ToLowerInvariant()
-    Invoke-Admin "SET session_replication_role = replica; INSERT INTO prescriptions.prescription_attachments (id, organization_id, branch_id, prescription_id, file_id, content_type, size_bytes, sha256, uploaded_by, uploaded_at) VALUES (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), '$file', 'image/jpeg', 9, '$hash', gen_random_uuid(), now());" $id | Out-Null
+    Invoke-Replica "INSERT INTO prescriptions.prescription_attachments (id, organization_id, branch_id, prescription_id, file_id, content_type, size_bytes, sha256, uploaded_by, uploaded_at) VALUES (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), '$file', 'image/jpeg', 9, '$hash', gen_random_uuid(), now());"
+    $receipt = [guid]::NewGuid().ToString('N') # of an expense
+    New-Item -ItemType Directory "$root\files\$($receipt.Substring(0, 2))" -Force | Out-Null
+    Write-Utf8 "$root\files\$($receipt.Substring(0, 2))\$receipt" 'a receipt'
+    $receiptHash = (Get-FileHash -LiteralPath "$root\files\$($receipt.Substring(0, 2))\$receipt").Hash.ToLowerInvariant()
+    Invoke-Replica "INSERT INTO finance.expense_attachments (id, organization_id, expense_id, file_id, content_type, size_bytes, sha256, created_at, created_by) VALUES (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), '$receipt', 'image/jpeg', 9, '$receiptHash', now(), gen_random_uuid());"
 
     Check 'backup: database, files, figures and checksums' {
         AssertRun (Run 'backup.ps1' @('-Root', $root)) 0 'complete: database'
         $script:backup = (Get-Backups)[-1].FullName
         $manifest = Read-Json "$backup\backup.json"
-        Assert ($manifest.figures -contains 'rows org.organizations|1' -and $manifest.files -eq 1 -and $manifest.version -eq '1.0.0') "$($manifest | ConvertTo-Json)"
+        Assert ($manifest.figures -contains 'rows org.organizations|1' -and $manifest.files -eq 2 -and $manifest.version -eq '1.0.0') "$($manifest | ConvertTo-Json)"
         Assert ((Get-Content -LiteralPath "$backups\files\$($file.Substring(0, 2))\$file") -eq 'a picture') 'the uploaded file is missing'
+        Assert ((Get-Content -LiteralPath "$backups\files\$($receipt.Substring(0, 2))\$receipt") -eq 'a receipt') 'the receipt of an expense is missing'
         $run = Get-LastRun
         Assert ($run -eq "Succeeded|$(Split-Path $backup -Leaf)|$((Get-Item -LiteralPath "$backup\database.dump").Length)|10|") "the application is told: $run"
     }
@@ -189,10 +237,12 @@ try {
         Assert (@(Select-String -LiteralPath "$root\logs\server.log" -Pattern 'ERROR BACKUP FAILED').Count -ge 3) 'not in the log'
     }
     Check 'backup: a lost file is reported with code 2, and the backup still has it' {
-        Rename-Item -LiteralPath $stored "$file.away"
-        try { AssertRun (Run 'backup.ps1' @('-Root', $root)) 2 'missing or damaged' } finally { Rename-Item -LiteralPath "$stored.away" $file }
-        Assert ((Read-Json "$((Get-Backups)[-1].FullName)\backup.json").files -eq 1) 'the file is not in the backup'
-        Assert ((Get-LastRun) -like 'Succeeded|pharmacy-*|10|1 uploaded file(s) are missing or damaged on the server.') "the application is told: $(Get-LastRun)"
+        foreach ($path in $stored, "$root\files\$($receipt.Substring(0, 2))\$receipt") {
+            Rename-Item -LiteralPath $path "$(Split-Path $path -Leaf).away"
+            try { AssertRun (Run 'backup.ps1' @('-Root', $root)) 2 "First: $(Split-Path $path -Leaf)" } finally { Rename-Item -LiteralPath "$path.away" (Split-Path $path -Leaf) }
+            Assert ((Read-Json "$((Get-Backups)[-1].FullName)\backup.json").files -eq 2) 'the file is not in the backup'
+            Assert ((Get-LastRun) -like 'Succeeded|pharmacy-*|10|1 uploaded file(s) are missing or damaged on the server.') "the application is told: $(Get-LastRun)"
+        }
     }
     Check 'backup: a damaged copy of the same length is found in its turn and copied again' {
         # The names of the parts are in backup.ps1. Files for this turn and the next one, because the turn may change while this runs.
@@ -222,7 +272,7 @@ try {
                 Invoke-Admin "SET session_replication_role = replica; DELETE FROM prescriptions.prescription_attachments WHERE file_id = '$($picture.Name)';" $id | Out-Null
                 Remove-Item -LiteralPath "$root\files\$($picture.Path)", "$backups\files\$($picture.Path)" -Force -ErrorAction SilentlyContinue
             }
-            Get-Backups | Where-Object { (Read-Json "$($_.FullName)\backup.json").files -gt 1 } | Remove-Item -Recurse -Force
+            Get-Backups | Where-Object { (Read-Json "$($_.FullName)\backup.json").files -gt 2 } | Remove-Item -Recurse -Force
         }
     }
     Check 'backup: retention keeps 48 hours, then one a day for 35 days, and always the newest 10' {
@@ -239,8 +289,9 @@ try {
         Get-Backups | Where-Object { -not (Test-Path -LiteralPath "$($_.FullName)\backup.json") } | Remove-Item -Recurse -Force
     }
     Check 'restore: into a new database and folder, with equal figures' {
-        AssertRun (Run 'restore.ps1' @('-Root', $root, '-Backup', $backup, '-Database', "${id}_a", '-FilesPath', "$work\files a")) 0 'all totals equal, 1 files'
+        AssertRun (Run 'restore.ps1' @('-Root', $root, '-Backup', $backup, '-Database', "${id}_a", '-FilesPath', "$work\files a")) 0 'all totals equal, 2 files'
         Assert ((Get-Content -LiteralPath "$work\files a\$($file.Substring(0, 2))\$file") -eq 'a picture') 'the uploaded file was not restored'
+        Assert ((Get-Content -LiteralPath "$work\files a\$($receipt.Substring(0, 2))\$receipt") -eq 'a receipt') 'the receipt was not restored'
     }
     Check 'restore: refuses existing targets, and damaged or incomplete backups before it creates anything' {
         $refused = @{
@@ -265,7 +316,8 @@ try {
     Check 'update: a new version, with a backup before' {
         $before = (Get-Backups).Count
         AssertRun (Run 'update.ps1' @('-Root', $root, '-Package', (New-Package '1.1.0'))) 0 'Version 1.1.0 runs (before: 1.0.0)'
-        Assert ([bool](Read-Json "$root\releases\1.1.0\appsettings.Production.json").Auth.MfaKey) 'the update added no key for two-step sign-in'
+        $keys = Read-Json "$root\releases\1.1.0\appsettings.Production.json"
+        Assert ((Test-Key $keys.Auth.MfaKey) -and (Test-Key $keys.Encryption.NationalIdKey)) 'the update did not add the missing keys'
         Assert ((Get-Backups).Count -eq $before + 1 -and (WebVersion) -eq '1.1.0') 'no backup or no web files'
     }
     Check 'update: after a failed backup, migration or start the version before runs again' {
@@ -305,9 +357,10 @@ try {
         Assert (-not [Security.Cryptography.CngKey]::Exists('')) 'a key without a name was stored'
     }
     Check 'no secret is in the output or in the log' {
+        $now = Read-Json $config
         $password = [regex]::Match($connection, 'Password=([^;]+)').Groups[1].Value
         $text = ($everything -join "`n") + (Get-Content -LiteralPath "$root\logs\server.log" -Raw)
-        foreach ($secret in $password, $DatabasePassword, $ownerPassword, 'PRIVATE KEY') { Assert (-not $text.Contains($secret)) 'a secret was printed' }
+        foreach ($secret in $password, $DatabasePassword, $ownerPassword, $now.Auth.MfaKey, $now.Encryption.NationalIdKey, 'mail-secret-77', 'PRIVATE KEY') { Assert (-not $text.Contains($secret)) 'a secret was printed' }
     }
 }
 finally {
