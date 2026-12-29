@@ -63,6 +63,8 @@
 | E2E-28 | A pharmacist quarantines a batch and releases it; the owner recalls the number, and a delivery with it is refused (added 2026-12-28) | US-04-17, US-05-06 | — |
 | E2E-29 | A manager pays an expense from the own drawer, keeps the receipt and reverses it; the drawer and the expenses report know both (added 2026-12-29) | US-09-14, US-09-15 | — |
 | E2E-30 | The owner starts with the figures of today, finds the same in the reports, and has the file of a long period made in the background (added 2026-12-29) | US-09-04, US-09-19 … US-09-21 | — |
+| E2E-70 | A manager records a large expense from the own drawer; it waits, the accountant opens it from the notification and approves it, and only then the drawer and the report know it (added 2026-12-29) | US-09-16 | — |
+| E2E-71 | The owner finds yesterday's voids of a cashier and opens their audit entries, chooses a daily digest for one kind of notification, and reads the four analyses (added 2026-12-29) | US-10-07, US-10-15, US-09-22 | — |
 
 ### 2.3 Concurrency journey (UI level, release candidate)
 
