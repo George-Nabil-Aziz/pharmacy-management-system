@@ -256,6 +256,26 @@ it('is not in the menu of a cashier', async () => {
   expect(api.sent(`GET ${API}`)).toEqual([]);
 });
 
+// US-04-25-AC8: a custom role that only approves reads everything, and gets nothing that the server refuses
+it('somebody who only approves finds and reads stocktakes but does not count', async () => {
+  const approver = { permissions: ['inventory.stocktakes.approve'] };
+  api.on(`GET ${API}`, () => page([stocktake]));
+  show({}, [{ ...line, countedQuantity: 44, expected: 47, variance: -3 }]);
+  openAs(PAGE, approver);
+  expect(await screen.findByRole('link', { name: 'Stocktakes' })).toBeInTheDocument();
+  await userEvent.click(await screen.findByRole('link', { name: 'CAI01-STK-2026-000001' }));
+  expect(cells((await within(await screen.findByRole('table', { name: 'Batches to count' })).findAllByRole('row'))[1]).slice(3, 6)).toEqual(['44', '47', '-3']);
+  expect(screen.queryByRole('textbox', { name: 'Units of Panadol AB1' })).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Time of the count')).not.toBeInTheDocument();
+  for (const name of ['Finish the count', 'Cancel the stocktake', 'Add a batch', 'Leave out Panadol AB1']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+});
+it('somebody who only approves cannot start a stocktake', async () => {
+  api.on(`GET ${API}`, () => page([stocktake]));
+  openAs(PAGE, { permissions: ['inventory.stocktakes.approve'] });
+  await screen.findByRole('link', { name: 'CAI01-STK-2026-000001' });
+  expect(screen.queryByRole('link', { name: 'New stocktake' })).not.toBeInTheDocument();
+});
+
 // VR-04-018: the time on the wall of the branch, also around a change of the clocks
 it.each([
   ['2026-12-28T09:12', 'Africa/Cairo', '2026-12-28T07:12:00.000Z'],

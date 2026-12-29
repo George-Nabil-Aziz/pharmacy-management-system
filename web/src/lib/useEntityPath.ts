@@ -1,7 +1,7 @@
-import { useActiveBranch, useSession } from '../auth/session';
+import { holds, useActiveBranch, useSession, type Permission } from '../auth/session';
 
 /** Pages of single records by the entity type the server uses. Each new detail page adds its entry. */
-const PAGES: Record<string, { permission: string; path: (id: string, branchId: string) => string }> = {
+const PAGES: Record<string, { permission: Permission; path: (id: string, branchId: string) => string }> = {
   User: { permission: 'identity.users.read', path: (id) => `/settings/users/${id}` },
   Branch: { permission: 'org.branches.read', path: (id) => `/settings/branches/${id}` },
   Organization: { permission: 'org.organization.read', path: () => '/settings/organization' },
@@ -17,7 +17,7 @@ const PAGES: Record<string, { permission: string; path: (id: string, branchId: s
   StockAdjustment: { permission: 'inventory.movements.read', path: (id, branchId) => `/b/${branchId}/inventory/adjustments/${id}` },
   WriteOff: { permission: 'inventory.write-offs.create', path: (id, branchId) => `/b/${branchId}/inventory/write-offs/${id}` },
   OpeningBalance: { permission: 'inventory.opening-balances.manage', path: (id, branchId) => `/b/${branchId}/inventory/opening-balances/${id}` },
-  Stocktake: { permission: 'inventory.stocktakes.manage', path: (id, branchId) => `/b/${branchId}/inventory/stocktakes/${id}` },
+  Stocktake: { permission: ['inventory.stocktakes.manage', 'inventory.stocktakes.approve'], path: (id, branchId) => `/b/${branchId}/inventory/stocktakes/${id}` },
   Patient: { permission: 'patients.profiles.read', path: (id) => `/patients/${id}` },
   Prescription: { permission: 'prescriptions.prescriptions.read', path: (id, branchId) => `/b/${branchId}/prescriptions/${id}` },
   Prescriber: { permission: 'prescriptions.prescriptions.read', path: () => '/prescribers' },
@@ -39,6 +39,6 @@ export function useEntityPath(): (entity: { type: string; id: string } | null, b
   const activeBranch = useActiveBranch();
   return (entity, branchId) => {
     const page = entity && PAGES[entity.type];
-    return page && permissions?.includes(page.permission) ? page.path(entity.id, branchId ?? activeBranch?.id ?? '') : null;
+    return page && holds(permissions ?? [], page.permission) ? page.path(entity.id, branchId ?? activeBranch?.id ?? '') : null;
   };
 }

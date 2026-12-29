@@ -24,6 +24,7 @@ interface Props {
   branchId: string;
   stocktakeId: string;
   line: StocktakeLine;
+  readOnly: boolean;
   /** Name of the line for screen readers. */
   name: string;
   /** When it was counted, for counts typed from paper; reads the field of the page. Null: now. */
@@ -32,7 +33,7 @@ interface Props {
 }
 
 /** The counted units of a line. Enter saves them and goes to the next line (US-04-24-AC2). */
-export function CountCell({ branchId, stocktakeId, line, name, countedAt, onSaved }: Props) {
+export function CountCell({ branchId, stocktakeId, line, readOnly, name, countedAt, onSaved }: Props) {
   const { t } = useTranslation('stocktakes');
   const format = useFormatSettings();
   const errorText = useErrorText();
@@ -41,7 +42,7 @@ export function CountCell({ branchId, stocktakeId, line, name, countedAt, onSave
   const [busy, setBusy] = useState(false);
   const value = text ?? asText(line.countedQuantity);
 
-  if (!line.isOpen) return line.countedQuantity === null ? null : <span className="tabular-nums">{formatNumber(line.countedQuantity, format)}</span>;
+  if (readOnly || !line.isOpen) return line.countedQuantity === null ? null : <span className="tabular-nums">{formatNumber(line.countedQuantity, format)}</span>;
 
   const save = async () => {
     const typed = quantity.safeParse(value);

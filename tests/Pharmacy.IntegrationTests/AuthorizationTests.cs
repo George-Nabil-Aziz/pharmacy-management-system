@@ -52,9 +52,9 @@ public sealed partial class AuthorizationTests(TestPharmacy pharmacy) : IClassFi
 
             var policy = endpoint.Metadata.GetMetadata<AccessPolicy>();
             policy.Should().NotBeNull($"{name} must call RequirePermission or RequireSignedIn");
-            if (policy!.Permission is not null)
+            foreach (var permission in new[] { policy!.Permission, policy.OrPermission }.OfType<string>())
             {
-                PermissionCatalog.OrganizationPermissions.Should().Contain(p => p.Code == policy.Permission, $"{name} uses it");
+                PermissionCatalog.OrganizationPermissions.Should().Contain(p => p.Code == permission, $"{name} uses it");
             }
         }
     }
@@ -89,7 +89,7 @@ public sealed partial class AuthorizationTests(TestPharmacy pharmacy) : IClassFi
         foreach (var role in SystemRoles.All.Select(r => r.Code))
         {
             var user = await pharmacy.UserAsync(role);
-            var denied = endpoints.Where(e => !SystemRoles.PermissionsOf(role).Contains(e.Metadata.GetMetadata<AccessPolicy>()!.Permission!));
+            var denied = endpoints.Where(e => !e.Metadata.GetMetadata<AccessPolicy>()!.Allows(SystemRoles.PermissionsOf(role).Contains));
             await Parallel.ForEachAsync(denied, new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (endpoint, _) =>
             {
                 var response = await user.SendAsync(new HttpMethod(Method(endpoint)), Url(endpoint, pharmacy.BranchId));
@@ -114,10 +114,10 @@ public sealed partial class AuthorizationTests(TestPharmacy pharmacy) : IClassFi
         await Parallel.ForEachAsync(routes, new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (endpoint, _) =>
         {
             var name = $"{Method(endpoint)} {Path(endpoint)}";
-            var permission = endpoint.Metadata.GetMetadata<AccessPolicy>()!.Permission;
+            var allowed = endpoint.Metadata.GetMetadata<AccessPolicy>()!.Allows(SystemRoles.PermissionsOf(role).Contains);
             var other = await user.SendAsync(new HttpMethod(Method(endpoint)), Url(endpoint, pharmacy.OtherBranchId));
             other.Status.Should().Be(403, name);
-            other.Code.Should().Be(permission is null || SystemRoles.PermissionsOf(role).Contains(permission) ? "IDENTITY.BRANCH_ACCESS_DENIED" : "IDENTITY.PERMISSION_DENIED", name);
+            other.Code.Should().Be(allowed ? "IDENTITY.BRANCH_ACCESS_DENIED" : "IDENTITY.PERMISSION_DENIED", name);
 
             var unknown = await user.SendAsync(new HttpMethod(Method(endpoint)), Url(endpoint, Guid.NewGuid()));
             unknown.Status.Should().Be(404, name);

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, type RouteObject } from 'react-router';
 import { Allowed, SignedIn, SignedOut } from './auth/guards';
+import type { Permission } from './auth/session';
 import { AppLayout } from './layout/AppLayout';
 import { RouteError } from './layout/RouteError';
 import { lazyPage } from './lib/lazyPage';
@@ -107,7 +108,7 @@ const BranchComparisonPage = lazyPage(() => import('./pages/reports/BranchCompar
 const ExportsPage = lazyPage(() => import('./pages/exports/ExportsPage'), 'ExportsPage');
 
 /** A page for users with one permission. */
-const only = (permission: string, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
+const only = (permission: Permission, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
 
 export const routes: RouteObject[] = [
   {
@@ -162,9 +163,9 @@ export const routes: RouteObject[] = [
               only('inventory.movements.read', '/b/:branchId/inventory/adjustments/:documentId', <DocumentPage key="adjustments" kind="adjustments" />),
               only('inventory.write-offs.create', '/b/:branchId/inventory/write-offs', <DocumentsPage key="writeOffs" kind="writeOffs" />),
               only('inventory.write-offs.create', '/b/:branchId/inventory/write-offs/:documentId', <DocumentPage key="writeOffs" kind="writeOffs" />),
-              only('inventory.stocktakes.manage', '/b/:branchId/inventory/stocktakes', <StocktakesPage />),
+              only(['inventory.stocktakes.manage', 'inventory.stocktakes.approve'], '/b/:branchId/inventory/stocktakes', <StocktakesPage />),
               only('inventory.stocktakes.manage', '/b/:branchId/inventory/stocktakes/new', <NewStocktakePage />),
-              only('inventory.stocktakes.manage', '/b/:branchId/inventory/stocktakes/:stocktakeId', <StocktakePage />),
+              only(['inventory.stocktakes.manage', 'inventory.stocktakes.approve'], '/b/:branchId/inventory/stocktakes/:stocktakeId', <StocktakePage />),
               only('patients.profiles.read', '/patients', <PatientsPage />),
               only('patients.profiles.manage', '/patients/new', <NewPatientPage />),
               only('patients.profiles.read', '/patients/:patientId', <PatientPage />),

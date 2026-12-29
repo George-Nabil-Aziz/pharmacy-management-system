@@ -1,10 +1,12 @@
+import type { Permission } from '../auth/session';
+
 /** One entry of the main menu; shown only when the user holds the permission. Feature pages add their entry here. */
 export interface NavigationItem {
   /** `:branchId` is replaced with the active branch. */
   path: string;
   /** Key in the navigation file. */
   label: string;
-  permission?: string;
+  permission?: Permission;
   /** Entries of a group are shown together under its title (a key in the navigation file). */
   group?: (typeof GROUPS)[number];
 }
@@ -36,7 +38,7 @@ export const NAVIGATION: NavigationItem[] = [
   { path: '/b/:branchId/stock/reorder-settings', label: 'reorderLevels', permission: 'inventory.reorder-settings.manage', group: 'stock' },
   { path: '/b/:branchId/inventory/adjustments', label: 'stockAdjustments', permission: 'inventory.movements.read', group: 'stock' },
   { path: '/b/:branchId/inventory/write-offs', label: 'writeOffs', permission: 'inventory.write-offs.create', group: 'stock' },
-  { path: '/b/:branchId/inventory/stocktakes', label: 'stocktakes', permission: 'inventory.stocktakes.manage', group: 'stock' },
+  { path: '/b/:branchId/inventory/stocktakes', label: 'stocktakes', permission: ['inventory.stocktakes.manage', 'inventory.stocktakes.approve'], group: 'stock' },
   { path: '/b/:branchId/inventory/opening-balances', label: 'openingBalances', permission: 'inventory.opening-balances.manage', group: 'stock' },
   { path: '/stock/reconciliation', label: 'reconciliation', permission: 'inventory.reconciliation.read', group: 'stock' },
   { path: '/b/:branchId/reports/sales', label: 'dailySales', permission: 'reports.sales.read', group: 'reports' },
@@ -54,7 +56,7 @@ export const NAVIGATION: NavigationItem[] = [
   { path: '/b/:branchId/reports/expiry', label: 'expiringStock', permission: 'reports.inventory.read', group: 'reports' },
   { path: '/b/:branchId/reports/supplier-aging', label: 'supplierAging', permission: 'procurement.supplier-ledger.read', group: 'reports' },
   { path: '/reports/branches', label: 'branchComparison', permission: 'reports.organization.read', group: 'reports' },
-  { path: '/exports', label: 'myFiles', permission: 'reports.export', group: 'reports' },
+  { path: '/exports', label: 'myFiles', permission: ['reports.export', 'audit.logs.export', 'catalog.medicines.export', 'patients.data.export'], group: 'reports' },
   { path: '/catalog/reference-data/categories', label: 'referenceData', permission: 'catalog.reference-data.manage', group: 'administration' },
   { path: '/settings/users', label: 'users', permission: 'identity.users.read', group: 'administration' },
   { path: '/settings/roles', label: 'roles', permission: 'identity.roles.read', group: 'administration' },

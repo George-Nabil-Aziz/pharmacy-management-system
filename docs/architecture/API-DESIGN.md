@@ -349,7 +349,7 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 | GET, PATCH, PUT, POST | `/api/v1/branches/{branchId}/inventory/{stock,batches,movements,medicines/{medicineId}/stock-card,fefo-preview,low-stock,near-expiry}` | `inventory.stock.read`, `inventory.batches.*`, `inventory.movements.read` | No; `If-Match` for mutable batch metadata |
 | POST | `/api/v1/branches/{branchId}/inventory/batches/{id}/{quarantine,release}` | `inventory.batches.quarantine` | No; a repeated step gets 409 |
 | POST | `/api/v1/inventory/recalls` | `inventory.batches.quarantine` + org-wide scope | **Yes** |
-| GET, POST, PUT | `/api/v1/branches/{branchId}/inventory/stocktakes[/{id}[/start,/submit,/cancel,/lines[/{lineId}],/return-for-recount,/approve]]`, `…/lines/{lineId}/unit-cost` (as built 2026-12-28) | `inventory.stocktakes.manage`; `inventory.stocktakes.approve` for the last two actions and the cost. Without it the answers have no expected quantity, difference or cost | **Yes for `approve`**; `If-Match` for the other changes of the status, none for single lines |
+| GET, POST, PUT | `/api/v1/branches/{branchId}/inventory/stocktakes[/{id}[/start,/submit,/cancel,/lines[/{lineId}],/return-for-recount,/approve]]`, `…/lines/{lineId}/unit-cost` (as built 2026-12-28) | `inventory.stocktakes.manage`; `inventory.stocktakes.approve` for the last two actions and the cost; `GET` with one of the two. Without `.approve` the answers have no expected quantity, difference or cost | **Yes for `approve`**; `If-Match` for the other changes of the status, none for single lines |
 | GET, POST, PUT, DELETE (drafts) | `/api/v1/branches/{branchId}/inventory/{opening-balances,adjustments,write-offs,transfers,stocktakes}` and their action routes | Corresponding `inventory.*` permissions | **Yes for posting/submit/approve/dispatch/receive actions explicitly marked required in SPEC-04**; draft writes otherwise not required |
 | GET, POST, PUT | `/api/v1/branches/{branchId}/inventory/{reorder-settings,valuation}`; `/api/v1/inventory/{valuation-snapshots,reconciliation-runs,medicines/{medicineId}/branch-availability,rebalancing-suggestions}` | `inventory.stock.read`, `reports.inventory.read`, or named `inventory.*` permission | No; a second reconciliation run at the same time gets 409. `PUT reorder-settings/{medicineId}` needs `If-Match` when the setting exists. `valuation-snapshots`, `branch-availability` and `rebalancing-suggestions` are not built (amended 2026-12-24) |
 | POST | `/api/v1/branches/{branchId}/inventory/medicines/{medicineId}/stock-card/export` | `inventory.movements.read` + `reports.export` | No |
@@ -546,7 +546,7 @@ Field codes of SPEC-03: `CATALOG.CODE_INVALID`, `CATALOG.PRICE_INVALID`, `CATALO
 | `EXPORTS.EXPIRED` | 410 | Export has expired. |
 | `COMMON.CONCURRENCY_CONFLICT` | 412 | Stale ETag. |
 | `EXPORTS.TOO_MANY` | 429 | More than three queued/running exports. |
-| `REPORTS.QUERY_TIMEOUT` | 503 | Interactive query timed out; use export. |
+| `REPORTS.QUERY_TIMEOUT` | 503 | Interactive query took more than 30 s; use a background file, whose queries may take 10 minutes each. |
 | `EXPORTS.PERMISSION_REVOKED`, `EXPORTS.GENERATION_FAILED` | Job failure code | Background export failure; exposed through job status, not synchronous request. |
 
 ### SPEC-10 — Notifications, Audit & Settings
