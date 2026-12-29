@@ -2,7 +2,7 @@ import { figure, ok, openDrawer, PICTURE, reportOf, expect, test } from './count
 import { unique } from './pharmacy.ts';
 
 // US-09-14-AC1, US-09-15-AC1, AC2, US-09-07-AC1
-test('a manager pays an expense from the own drawer, keeps the receipt, takes it back, and the reports know both', async ({ journey, page }) => {
+test('E2E-29 a manager pays an expense from the own drawer, keeps the receipt, takes it back, and the reports know both', async ({ journey, page }) => {
   const manager = await journey.user('MANAGER');
   const number = unique();
   const [nameAr, nameEn] = [`كهرباء ${number}`, `Electricity ${number}`];

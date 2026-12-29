@@ -108,7 +108,7 @@ test('E2E-15 the reports show the golden figures, on the screen and in the files
 });
 
 // US-09-19-AC1, US-09-20-AC1, US-09-21-AC1, US-09-04-AC2: the numbers of the screens belong together
-test('an owner starts with the figures of today and has the file of a long period made in the background', async ({ journey, page }) => {
+test('E2E-30 an owner starts with the figures of today and has the file of a long period made in the background', async ({ journey, page }) => {
   test.setTimeout(150_000); // the job looks for work every 30 seconds
   const [cashier, owner] = [await journey.user('CASHIER'), await journey.user('OWNER')];
   const m = await medicine({ packSize: 1, packPrice: 40, split: false, batches: [{ number: 'D1', expires: 900, units: 10, cost: 25 }] });
@@ -136,7 +136,8 @@ test('an owner starts with the figures of today and has the file of a long perio
 
   await journey.menu('dailySales').click();
   await journey.field('reports:periodLabel').selectOption('Custom');
-  await journey.field('reports:from').fill(new Date(Date.now() - 800 * 86_400_000).toISOString().slice(0, 10));
+  const cairo = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); // after midnight there it is still yesterday in UTC
+  await journey.field('reports:from').fill(new Date(Date.parse(cairo) - 800 * 86_400_000).toISOString().slice(0, 10));
   await journey.button('reports:inBackground').click();
   await journey.link('exports:open').click();
   const ready = page.getByRole('row').filter({ hasText: journey.t('exports:statuses.Completed') });
