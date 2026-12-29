@@ -53,9 +53,9 @@ public sealed partial class NotificationWriter(IUserDirectory users, Notificatio
 
         var id = Guid.CreateVersion7();
         if (await s.ExecuteAsync("""
-            INSERT INTO platform.notifications (id, organization_id, branch_id, type, parameters, entity_type, entity_id, event_key, created_at)
-            VALUES (@id, @o, @b, @t, @p::jsonb, @et, @ei, @key, @now) ON CONFLICT (organization_id, type, event_key) DO NOTHING
-            """, ("id", id), ("o", e.OrganizationId), ("b", e.BranchId), ("t", e.Type), ("p", JsonSerializer.Serialize(e.Parameters, Json)), ("et", e.EntityType), ("ei", e.EntityId), ("key", e.EventKey), ("now", now)) == 0)
+            INSERT INTO platform.notifications (id, organization_id, branch_id, type, parameters, entity_type, entity_id, event_key, permission, created_at)
+            VALUES (@id, @o, @b, @t, @p::jsonb, @et, @ei, @key, @permission, @now) ON CONFLICT (organization_id, type, event_key) DO NOTHING
+            """, ("id", id), ("o", e.OrganizationId), ("b", e.BranchId), ("t", e.Type), ("p", JsonSerializer.Serialize(e.Parameters, Json)), ("et", e.EntityType), ("ei", e.EntityId), ("key", e.EventKey), ("permission", e.Permission), ("now", now)) == 0)
         {
             return; // this event was told before (FR-10-027)
         }
