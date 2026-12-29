@@ -22,6 +22,9 @@ internal static class SalesErrors
 
     public static readonly Error SnapshotNotFound = new("COMMON.NOT_FOUND", "There is no invoice data for this document.", ErrorKind.NotFound);
 
+    public static readonly Error NothingDispensed = new("PRESCRIPTIONS.NO_DISPENSING_RECORDS", "Nothing of this sale was dispensed for a prescription.", ErrorKind.Unprocessable);
+    public static readonly Error VoidedNoLabels = new("PRESCRIPTIONS.INVALID_STATUS_TRANSITION", "The sale was voided.", ErrorKind.Conflict);
+
     public static readonly Error VoidNotPermitted = new("IDENTITY.PERMISSION_DENIED", "You do not have permission to void a sale. A manager can approve it.", ErrorKind.Forbidden);
     public static readonly Error AcknowledgeNotPermitted = new("IDENTITY.PERMISSION_DENIED", "You do not have permission to acknowledge an allergy alert. A pharmacist can do it.", ErrorKind.Forbidden);
     public static readonly Error ApprovalInvalid = OverrideInvalid with { Message = "The manager approval is for something else or no longer valid." };

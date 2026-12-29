@@ -441,5 +441,6 @@
   "PRESCRIPTIONS.SUBSTITUTION_DISABLED": "Substitutes are turned off in the settings of the pharmacy.",
   "PRESCRIPTIONS.SUBSTITUTION_INVALID": "Choose another active medicine than the prescribed one.",
   "PRESCRIPTIONS.SUBSTITUTION_REASON_REQUIRED": "Explain the reason in 5 to 500 characters.",
-  "PRESCRIPTIONS.CONSENT_REQUIRED": "Confirm that the patient agreed to the other medicine."
+  "PRESCRIPTIONS.CONSENT_REQUIRED": "Confirm that the patient agreed to the other medicine.",
+  "PRESCRIPTIONS.NO_DISPENSING_RECORDS": "Nothing of this sale was dispensed for a prescription, so there are no labels."
 }

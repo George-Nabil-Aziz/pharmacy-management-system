@@ -38,6 +38,13 @@ public static class SaleEndpoints
         sales.MapGet("{saleId:guid}/invoice-snapshot", async (Guid branchId, Guid saleId, HttpContext http, InvoiceSnapshots snapshots, CancellationToken ct)
             => http.Reply(await snapshots.OfSaleAsync(http.Actor(), branchId, saleId, ct))).RequirePermission(Read);
 
+        // The URL of SPEC-08. The sale has the medicines that were given and the patient; Prescriptions adds the doses and logs the access.
+        sales.MapGet("{saleId:guid}/dispensing-labels", async (Guid branchId, Guid saleId, string? lang, HttpContext http, DispensingLabels labels, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            return http.Reply(await labels.GetAsync(http.Actor(), branchId, saleId, lang ?? ServerTexts.Language(http), http.EndpointName(), ct));
+        }).RequirePermission("prescriptions.prescriptions.read");
+
         // Selling is enough to call it: without sales.sales.void the service asks for the approval of a manager.
         sales.MapPost("{saleId:guid}/void", async (Guid branchId, Guid saleId, VoidSaleInput body, HttpContext http, SaleVoiding voiding, CancellationToken ct)
             => http.Reply(await voiding.VoidAsync(http.Actor(), branchId, saleId, body, http.IdempotentRequest(), ct))).RequirePermission("sales.pos.sell").RequireIdempotencyKey();

@@ -68,7 +68,7 @@ beforeEach(() => {
     },
   }));
   api.on('GET /branches/b1/prescriptions/rx1/dispensing-context', () => ({ body: context }));
-  api.on(`POST ${SALES}`, ({ body }) => ({ status: 201, body: { id: 's1', invoiceNumber: 'CAI01-INV-2026-000001', totalAmount: (body as SaleBody).expectedTotal, changeAmount: 0 } }));
+  api.on(`POST ${SALES}`, ({ body }) => ({ status: 201, body: { id: 's1', invoiceNumber: 'CAI01-INV-2026-000001', totalAmount: (body as SaleBody).expectedTotal, changeAmount: 0, lines: (body as SaleBody).lines.map((l) => ({ prescription: l.prescriptionItemId ? { itemId: l.prescriptionItemId } : null })) } }));
 });
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
@@ -150,6 +150,7 @@ describe('approved substitute', () => {
     expect(screen.queryByRole('group', { name: /Concor/ })).not.toBeInTheDocument();
     await pay('100');
     expect(sale().lines).toEqual([expect.objectContaining({ medicineId: 'm1', quantity: 2, prescriptionItemId: 'i1' })]);
+    expect(screen.getByRole('link', { name: 'Dose labels' })).toHaveAttribute('href', '/b/b1/sales/s1/labels');
 
     await userEvent.click(button('Dispense a prescription'));
     await userEvent.type(dialog().getByLabelText('Prescription number'), context.number);

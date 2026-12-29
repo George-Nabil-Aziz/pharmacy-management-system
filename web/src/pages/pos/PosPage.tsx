@@ -19,6 +19,7 @@ import { useErrorText } from '../../ui/useErrorText';
 import { cashKey, useOwnSession, type CashSession } from '../cash/cash';
 import { OpenForm } from '../cash/OwnSession';
 import { prescriptionsKey } from '../prescriptions/prescriptions';
+import { doseLabelsPage } from '../sales/doseLabels';
 import { salesPage, salesPath, type Sale } from '../sales/sales';
 import { useInvoicePrinting } from '../sales/useInvoicePrinting';
 import { patientBody, useAllergyCheck } from './allergyCheck';
@@ -78,13 +79,14 @@ type OpenDialog = { kind: 'payment' | 'approval' | 'saleDiscount' | 'clear' | 'g
 type Message = CartNotice | { kind: 'unknownBarcode'; code: string } | { kind: 'scanIgnored' } | { kind: 'error'; error: unknown };
 
 function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; session: CashSession | null }) {
-  const { t } = useTranslation('pos');
+  const { t } = useTranslation(['pos', 'doseLabels']);
   const format = useFormatSettings();
   const navigate = useNavigate();
   const queries = useQueryClient();
   const nameOf = useMedicineNames();
   const stockText = useStockText();
   const [canDiscount, canLink, canRead, canDispense] = [useCan('sales.discounts.apply'), useCan('catalog.medicines.update'), useCan('sales.sales.read'), useCan('prescriptions.dispense')];
+  const canReadPrescriptions = useCan('prescriptions.prescriptions.read');
   const [mayPick, canReadBatches] = [useCan('inventory.batches.override-fefo'), useCan('inventory.batches.read')];
   const { cart, stored } = useCart();
   const keyFor = useIdempotencyKey();
@@ -357,9 +359,16 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
               {canRead && (
                 <div className="mt-3 space-y-3">
                   <ErrorAlert error={printing.failure} />
-                  <Button variant="secondary" busy={printing.busy} onClick={() => void printing.print(completed.id)}>
-                    {t('completed.print')}
-                  </Button>
+                  <div className="flex flex-wrap gap-3">
+                    <Button variant="secondary" busy={printing.busy} onClick={() => void printing.print(completed.id)}>
+                      {t('completed.print')}
+                    </Button>
+                    {canReadPrescriptions && completed.lines.some((l) => l.prescription) && (
+                      <ButtonLink variant="secondary" to={doseLabelsPage(branchId, completed.id)}>
+                        {t('doseLabels:open')}
+                      </ButtonLink>
+                    )}
+                  </div>
                 </div>
               )}
             </section>

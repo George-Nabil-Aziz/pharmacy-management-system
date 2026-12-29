@@ -67,6 +67,7 @@ const ActivityPage = lazyPage(() => import('./pages/audit/ActivityPage'), 'Activ
 const ChainPage = lazyPage(() => import('./pages/audit/ChainPage'), 'ChainPage');
 const PosPage = lazyPage(() => import('./pages/pos/PosPage'), 'PosPage');
 const SalesPage = lazyPage(() => import('./pages/sales/SalesPage'), 'SalesPage');
+const DoseLabelsPage = lazyPage(() => import('./pages/sales/DoseLabelsPage'), 'DoseLabelsPage');
 const SalePage = lazyPage(() => import('./pages/sales/SalePage'), 'SalePage');
 const NewReturnPage = lazyPage(() => import('./pages/returns/NewReturnPage'), 'NewReturnPage');
 const ReturnsPage = lazyPage(() => import('./pages/returns/ReturnsPage'), 'ReturnsPage');
@@ -181,6 +182,7 @@ export const routes: RouteObject[] = [
               only('sales.pos.sell', '/b/:branchId/pos', <PosPage />),
               only('sales.sales.read', '/b/:branchId/sales', <SalesPage />),
               only('sales.sales.read', '/b/:branchId/sales/:saleId', <SalePage />),
+              only('prescriptions.prescriptions.read', '/b/:branchId/sales/:saleId/labels', <DoseLabelsPage />),
               only('sales.returns.create', '/b/:branchId/sales/:saleId/return', <NewReturnPage />),
               only('sales.sales.read', '/b/:branchId/returns', <ReturnsPage />),
               only('sales.returns.inspect', '/b/:branchId/returns/inspection', <InspectionPage />),

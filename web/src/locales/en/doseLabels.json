@@ -1,0 +1,20 @@
+{
+  "title": "Labels for sale {{number}}",
+  "open": "Dose labels",
+  "back": "Back to the sale",
+  "language": "Language of the labels",
+  "languages": {
+    "ar": "Arabic",
+    "en": "English",
+    "both": "Arabic and English"
+  },
+  "size": "Paper: 50 × 30 mm, one label on each page. The dose is printed as it was registered and is not translated.",
+  "print": "Print the labels",
+  "check": "These medicines were given instead of the prescribed ones. The dose was written for the prescribed medicine: compare it before you hand out the labels.",
+  "patient": "Patient",
+  "quantity": "Quantity",
+  "prescription": "Prescription",
+  "insteadOf": "instead of",
+  "continued": "Continued on the next label",
+  "part": "{{part}} of {{parts}}"
+}

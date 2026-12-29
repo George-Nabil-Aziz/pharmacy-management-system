@@ -34,6 +34,7 @@ public static class PrescriptionsModule
             .AddSingleton<IPatientDocuments, PatientPrescriptionGuard>()
             .AddSingleton<IPatientExportSection, PatientExportPrescriptions>()
             .AddSingleton<IDispensablePrescriptions, DispensablePrescriptions>()
+            .AddSingleton<IPrescribedDoses, PrescribedDoses>()
             .AddSingleton<IBackgroundJob, ExpiryJob>()
             .AddSingleton<IBackgroundJob, AttachmentScanJob>();
 

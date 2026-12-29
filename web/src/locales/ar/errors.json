@@ -441,5 +441,6 @@
   "PRESCRIPTIONS.SUBSTITUTION_DISABLED": "صرف البديل موقوف في إعدادات الصيدلية.",
   "PRESCRIPTIONS.SUBSTITUTION_INVALID": "اختر دواءً نشطًا غير الدواء الموصوف.",
   "PRESCRIPTIONS.SUBSTITUTION_REASON_REQUIRED": "اكتب توضيحًا من 5 إلى 500 حرف.",
-  "PRESCRIPTIONS.CONSENT_REQUIRED": "أكد موافقة المريض على الدواء البديل."
+  "PRESCRIPTIONS.CONSENT_REQUIRED": "أكد موافقة المريض على الدواء البديل.",
+  "PRESCRIPTIONS.NO_DISPENSING_RECORDS": "لم يُصرف شيء من هذه الفاتورة بروشتة، فلا توجد ملصقات."
 }

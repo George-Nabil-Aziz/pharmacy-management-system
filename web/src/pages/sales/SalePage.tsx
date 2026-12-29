@@ -22,6 +22,7 @@ import { showExpiry } from '../receipts/receipts';
 import { returnsPage } from '../returns/returns';
 import { ReturnStatus } from '../returns/ReturnStatus';
 import { FORMATS, salesKey, salesPage, salesPath, type Sale, type SaleLine } from './sales';
+import { doseLabelsPage } from './doseLabels';
 import { SaleStatus } from './SaleStatus';
 import { useInvoicePrinting, type PrintChoice } from './useInvoicePrinting';
 import { VoidDialog } from './VoidDialog';
@@ -34,7 +35,7 @@ export function SalePage() {
 }
 
 function SaleView({ branchId, sale }: { branchId: string; sale: Sale }) {
-  const { t } = useTranslation(['sales', 'returns']);
+  const { t } = useTranslation(['sales', 'returns', 'doseLabels']);
   const format = useFormatSettings();
   const queries = useQueryClient();
   const entityPath = useEntityPath();
@@ -43,7 +44,7 @@ function SaleView({ branchId, sale }: { branchId: string; sale: Sale }) {
   const [choosing, setChoosing] = useState(false);
   const [voiding, setVoiding] = useState(false);
   const [voided, setVoided] = useState(false);
-  const [canSell, canReturn] = [useCan('sales.pos.sell'), useCan('sales.returns.create')];
+  const [canSell, canReturn, canReadPrescriptions] = [useCan('sales.pos.sell'), useCan('sales.returns.create'), useCan('prescriptions.prescriptions.read')];
   const patientPath = sale.patient && entityPath({ type: 'Patient', id: sale.patient.id }, branchId);
   const money = (value: number) => <bdi>{formatMoney(value, format)}</bdi>;
   const time = (value: string) => <bdi>{formatDateTime(value, format)}</bdi>;
@@ -67,6 +68,11 @@ function SaleView({ branchId, sale }: { branchId: string; sale: Sale }) {
           <Button variant="secondary" onClick={() => setChoosing(true)}>
             {t('printAs')}
           </Button>
+          {canReadPrescriptions && !sale.void && sale.lines.some((l) => l.prescription) && (
+            <ButtonLink variant="secondary" to={doseLabelsPage(branchId, sale.id)}>
+              {t('doseLabels:open')}
+            </ButtonLink>
+          )}
           {canReturn && (sale.status === 'Completed' || sale.status === 'PartiallyReturned') && (
             <ButtonLink variant="secondary" to={`${salesPage(branchId)}/${sale.id}/return`}>
               {t('return')}

@@ -39,6 +39,7 @@ public static class SalesModule
             .AddSingleton<SaleVoiding>()
             .AddSingleton<SaleQueries>()
             .AddSingleton<InvoiceSnapshots>()
+            .AddSingleton<DispensingLabels>()
             .AddSingleton<PatientHistory>()
             .AddSingleton<IPatientDocuments, PatientNamesOnSales>()
             .AddSingleton<IPatientExportSection, PatientExportSales>()

@@ -39,8 +39,9 @@ public sealed class InvoiceSnapshotTests(TestPharmacy pharmacy) : InventoryTest(
         (stored["documentType"].GetString(), stored["documentNumber"].GetString(), stored["documentStatus"].GetString(), stored["eInvoiceStatus"].GetString(), stored["schemaVersion"].GetInt32())
             .Should().Be(("Sale", sold["invoiceNumber"].GetString(), "Completed", "NotApplicable", 1));
         var content = stored["content"];
-        (content.Text("currency"), content.Text("businessDate"), content.GetProperty("pricesIncludeTax").GetBoolean(), content.GetProperty("issuedAt").GetDateTimeOffset())
-            .Should().Be(("EGP", sold["businessDate"].GetString(), sold["pricesIncludeTax"].GetBoolean(), sold["completedAt"].GetDateTimeOffset()));
+        (content.Text("currency"), content.Text("businessDate"), content.GetProperty("pricesIncludeTax").GetBoolean())
+            .Should().Be(("EGP", sold["businessDate"].GetString(), sold["pricesIncludeTax"].GetBoolean()));
+        content.GetProperty("issuedAt").GetDateTimeOffset().Should().BeCloseTo(sold["completedAt"].GetDateTimeOffset(), TimeSpan.FromMilliseconds(1), "the database keeps microseconds");
         content.GetProperty("seller").EnumerateObject().Select(p => p.Name).Should().Contain(["nameAr", "taxRegistrationNumber", "commercialRegistrationNumber", "branchNameAr"]);
         foreach (var total in new[] { "grossAmount", "lineDiscountTotal", "invoiceDiscountAmount", "netAmount", "taxAmount", "totalAmount" })
         {
@@ -53,7 +54,8 @@ public sealed class InvoiceSnapshotTests(TestPharmacy pharmacy) : InventoryTest(
         {
             foreach (var field in line.EnumerateObject())
             {
-                field.Value.GetRawText().Should().Be(printed.GetProperty(field.Name).GetRawText(), field.Name);
+                var same = printed.GetProperty(field.Name);
+                (field.Value.ValueKind == JsonValueKind.Number ? field.Value.GetDecimal() == same.GetDecimal() : field.Value.GetRawText() == same.GetRawText()).Should().BeTrue($"{field.Name}: {field.Value} and {same}");
             }
         }
 
