@@ -3,7 +3,7 @@ using System.Data.Common;
 namespace Pharmacy.Modules.Prescriptions.Contracts;
 
 /// <summary>A recorded allergy of the patient that concerns the medicine of an item (US-08-17). Decision support only (BR-08-013).</summary>
-/// <param name="AlertKey">Names the alert in an acknowledgement. Another allergy or another medicine gives another key.</param>
+/// <param name="AlertKey">Names the alert in an acknowledgement. Another allergy, a change of the allergy, or another medicine gives another key.</param>
 /// <param name="AllergenDescription">The active ingredient.</param>
 /// <param name="MatchBasis"><c>ActiveIngredient</c>: exactly the same ingredient.</param>
 /// <param name="Severity">Null, like <paramref name="Reaction"/>, when <paramref name="DetailRestricted"/>: the user may not read medical data.</param>
@@ -12,7 +12,8 @@ public sealed record PrescriptionAlert(
     string Type, Guid ItemId, Guid MedicineId, string AlertKey, string AllergenDescription, string? AllergenDescriptionAr, string MatchBasis, string? Severity, string? Reaction, bool DetailRestricted,
     AlertAcknowledgement? Acknowledgement);
 
-public sealed record AlertAcknowledgement(string Reason, string By, DateTimeOffset At);
+/// <param name="Reason">Free text about the patient, so null when the user may not read medical data.</param>
+public sealed record AlertAcknowledgement(string? Reason, string By, DateTimeOffset At);
 
 /// <param name="Status"><c>Checked</c>, <c>NoPatient</c>, or <c>Unavailable</c> when the allergies could not be compared.</param>
 /// <param name="Mode">The setting <c>AllergyAlertMode</c>. With <c>Block</c> an acknowledged alert still stops the sale. Null without a check.</param>
@@ -29,7 +30,8 @@ public sealed record PrescriptionAlerts(
 }
 
 /// <summary>An alert that somebody who verifies prescriptions acknowledged for an item.</summary>
-public sealed record AcknowledgedAlert(Guid PrescriptionItemId, Guid MedicineId, Guid AllergyId, string Reason, Guid AcknowledgedBy, string AcknowledgedByName, DateTimeOffset AcknowledgedAt);
+/// <param name="AllergyChangedAt">The allergy as it was then. It counts only while the allergy was not changed since.</param>
+public sealed record AcknowledgedAlert(Guid PrescriptionItemId, Guid MedicineId, Guid AllergyId, DateTimeOffset AllergyChangedAt, string Reason, Guid AcknowledgedBy, string AcknowledgedByName, DateTimeOffset AcknowledgedAt);
 
 /// <summary>What was acknowledged on a prescription does not have to be acknowledged again in the sale that dispenses it.</summary>
 public interface IAcknowledgedAlerts

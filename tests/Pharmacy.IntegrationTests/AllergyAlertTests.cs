@@ -132,6 +132,50 @@ public sealed class AllergyAlertTests(TestPharmacy pharmacy) : InventoryTest(pha
         (await StoredAsync(sold.Id)).Should().Be($"Other|{Reason}|{pharmacist.User.Id},PrescriberConfirmed|{pharmacist.User.Id}");
     }
 
+    [Fact] // US-08-17 edge case: an acknowledgement is about the allergy as it was
+    public async Task A_changed_allergy_is_an_open_alert_again_at_the_prescription_and_at_the_counter()
+    {
+        var pharmacist = await Pharmacy.DrawerAsync(SystemRoles.Pharmacist);
+        var (patient, medicine, allergy) = await Pharmacy.AllergicAsync();
+        var rx = await WaitingAsync(patient, medicine);
+        async Task<JsonElement> AlertAsync() => (await pharmacist.User.GetAsync(AlertsUrl(rx.Id)))["alerts"][0];
+        await OverrideAsync(pharmacist.User, rx.Id, await AlertAsync());
+        var url = $"/api/v1/patients/{patient}/allergies";
+        var stored = (await Pharmacy.Owner.GetAsync(url))["items"][0];
+        var changed = await Pharmacy.Owner.PutAsync($"{url}/{allergy}", new { severity = "Mild", source = "PatientReported", reaction = "Anaphylaxis" }, stored.Text("eTag"));
+        changed.Status.Should().Be(200, changed.Text);
+
+        (await AlertAsync()).IsNull("acknowledgement").Should().BeTrue();
+        (await VerifyAsync(pharmacist.User, rx.Id)).Code.Should().Be("PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED");
+        await Pharmacy.SetStatusAsync(rx.Id, "Verified");
+        var check = await pharmacist.User.PostAsync($"/api/v1/branches/{Pharmacy.BranchId}/patients/{patient}/allergy-checks", new { medicineIds = new[] { medicine }, prescriptionItemIds = new[] { rx.ItemId() } });
+        check["acknowledgedOnPrescription"].GetArrayLength().Should().Be(0);
+        (await DispenseAsync(pharmacist, rx, medicine)).Code.Should().Be("PATIENTS.ALLERGY_ACKNOWLEDGEMENT_REQUIRED");
+
+        // Acknowledged again as it is now, it counts again; the first acknowledgement stays stored.
+        (await OverrideAsync(pharmacist.User, rx.Id, await AlertAsync(), "The new reaction was discussed with her")).Status.Should().Be(201);
+        var sold = Completed(await DispenseAsync(pharmacist, rx, medicine));
+        (await StoredAsync(sold.Id)).Should().Be($"Other|The new reaction was discussed with her|{pharmacist.User.Id}");
+        (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM prescriptions.prescription_alert_overrides WHERE prescription_id = @p", ("p", rx.Id))).Should().Be(2);
+    }
+
+    [Fact] // US-07-05: the reason is medical free text
+    public async Task Without_the_permission_for_medical_data_the_reason_is_hidden()
+    {
+        var pharmacist = await Pharmacy.UserAsync(SystemRoles.Pharmacist);
+        var helper = await Pharmacy.CustomUserAsync("prescriptions.dispense", "prescriptions.prescriptions.verify");
+        var (patient, medicine, _) = await Pharmacy.AllergicAsync();
+        var rx = await Pharmacy.VerifiedAsync(patient, PrescriptionData.Item(medicine, 3));
+        await OverrideAsync(pharmacist, rx.Id, (await pharmacist.GetAsync(AlertsUrl(rx.Id)))["alerts"][0]);
+
+        foreach (var answer in new[] { await helper.GetAsync(AlertsUrl(rx.Id)), await helper.GetAsync(Pharmacy.ContextUrl(rx.Id)) })
+        {
+            answer.Status.Should().Be(200, answer.Text);
+            var given = answer["alerts"][0].GetProperty("acknowledgement");
+            (given.IsNull("reason"), given.Text("by"), answer.Text.Contains("zzsecret", StringComparison.Ordinal)).Should().Be((true, "Test PHARMACIST", false));
+        }
+    }
+
     [Fact] // BR-07-010: a pharmacy that blocks such sales blocks them also for an acknowledged prescription
     public async Task Block_stops_the_sale_in_spite_of_an_acknowledgement()
     {

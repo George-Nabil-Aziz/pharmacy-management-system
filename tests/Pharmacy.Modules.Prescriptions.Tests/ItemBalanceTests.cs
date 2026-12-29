@@ -44,28 +44,73 @@ public class ItemBalanceTests
         Item(20, 0, (20, 20, 10, true)).After(0, 10).Active.Should().NotBeNull("it was given completely, and a void must be able to give it back");
     }
 
-    [Fact] // Every order of giving, for all small quantities: never more than prescribed, and never stuck
-    public void Whatever_is_given_in_whichever_order_the_sum_is_exactly_what_was_prescribed()
+    [Fact] // The rounded pack is above the rest only while the packs before it are there
+    public void A_whole_pack_counts_completely_after_a_void()
+    {
+        Item(30, 56).Free.Should().Be(0);
+        (Item(30, 28).Free, Item(30, 28).Remaining).Should().Be((2, 2)); // the first of two packs was voided
+        Item(30, 28, (30, 30, 0, true)).SubstituteUnits.Should().Be(2);
+
+        // 10 are 20 of the substitute, in packs of 14: one is left of two.
+        (Item(10, 0, (10, 20, 14, true)).Free, Item(10, 0, (10, 20, 14, true)).Remaining).Should().Be((3, 3));
+        Item(10, 14, (10, 10, 5, true)).SubstituteUnits.Should().Be(0, "a rounded pack of the prescribed medicine leaves nothing for the substitute");
+
+        // 5 of 15, and two packs for the other 10; then the 5 come back. The patient has 28 of the substitute, which are 14.
+        (Item(15, 0, (10, 20, 28, true)).Free, Item(15, 0, (10, 20, 28, true)).Remaining).Should().Be((1, 1));
+    }
+
+    private sealed record Gift(Guid? Substitution, int Quantity);
+
+    /// <summary>The balance as the database counts it: from what was given and not voided.</summary>
+    private static ItemBalance Count(ItemBalance item, IReadOnlyCollection<Gift> gifts) => item with
+    {
+        Directly = gifts.Where(g => g.Substitution is null).Sum(g => g.Quantity),
+        Substitutions = [.. item.Substitutions.Select(s => s with { Dispensed = gifts.Where(g => g.Substitution == s.Id).Sum(g => g.Quantity) })],
+    };
+
+    [Fact] // Sales with and without whole packs, voids in any order, new decisions: what the patient holds is never too much without a rounded pack
+    public void Whatever_is_given_and_taken_back_in_whichever_order()
     {
         var random = new Random(8_16);
         for (var run = 0; run < 5_000; run++)
         {
             var item = Item(random.Next(1, 40), 0);
-            for (var step = 0; item.Remaining > 0; step++)
+            var gifts = new List<Gift>();
+            decimal Held() => gifts.Where(g => g.Substitution is null).Sum(g => g.Quantity)
+                + item.Substitutions.Sum(s => (decimal)gifts.Where(g => g.Substitution == s.Id).Sum(g => g.Quantity) * s.ItemQuantity / s.Quantity);
+
+            for (var step = 0; step < 40 || item.Remaining > 0; step++)
             {
-                step.Should().BeLessThan(500);
-                if (item.Active is null && item.Free > 0 && random.Next(3) == 0)
+                step.Should().BeLessThan(1_000, "something remains, so something can be given");
+                if (step < 40 && gifts.Count > 0 && random.Next(3) == 0)
                 {
-                    item = item with { Substitutions = [.. item.Substitutions, new SubstitutionBalance(Guid.NewGuid(), Guid.NewGuid(), item.Free, random.Next(1, 40), 0, true)] };
+                    gifts.RemoveAt(random.Next(gifts.Count));
+                    item = Count(item, gifts).Settled();
+                    continue;
                 }
 
-                var units = item.SubstituteUnits;
-                if (units > 0 && random.Next(2) == 0) item = item.After(0, random.Next(1, units + 1));
-                else if (item.Free > 0) item = item.After(random.Next(1, item.Free + 1), 0);
-                else units.Should().BePositive("something remains, so something can be given");
+                if (item.Free > 0 && random.Next(5) == 0)
+                {
+                    item = item with { Substitutions = [.. item.Substitutions.Select(s => s with { IsActive = false }), new SubstitutionBalance(Guid.NewGuid(), Guid.NewGuid(), item.Free, random.Next(1, 40), 0, true)] };
+                }
 
-                (item.Directly + item.Substitutions.Sum(s => (decimal)s.Dispensed * s.ItemQuantity / s.Quantity)).Should().BeLessThanOrEqualTo(item.Prescribed);
-                (item.Directly + item.Substitutions.Sum(s => s.Counted) + item.Remaining).Should().Be(item.Prescribed);
+                var ofSubstitute = item.SubstituteUnits > 0 && (item.Free == 0 || random.Next(2) == 0);
+                var available = ofSubstitute ? item.SubstituteUnits : item.Free;
+                if (available == 0)
+                {
+                    item.Remaining.Should().Be(0, "something remains, so something can be given");
+                    continue;
+                }
+
+                var rounded = random.Next(4) == 0;
+                var quantity = rounded ? available + random.Next(1, 20) : random.Next(1, available + 1);
+                gifts.Add(new Gift(ofSubstitute ? item.Active!.Id : null, quantity));
+                item = item.After(ofSubstitute ? 0 : quantity, ofSubstitute ? quantity : 0);
+                Count(item, gifts).Should().BeEquivalentTo(item, "the calculation of the sale and of the database agree");
+                if (!rounded)
+                {
+                    Held().Should().BeLessThanOrEqualTo(item.Prescribed);
+                }
             }
         }
     }

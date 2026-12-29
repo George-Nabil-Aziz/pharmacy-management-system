@@ -31,7 +31,7 @@ public sealed class PrescribedDoses(Db db, IMedicalAccessLog accessLog, ICatalog
 
             var medicines = await catalog.GetMedicinesAsync(query.OrganizationId, query.BranchId, [.. rows.Select(r => r.MedicineId).Distinct()], s.Transaction, s.Ct);
             return Result<IReadOnlyDictionary<Guid, PrescribedDose>>.Success(rows.ToDictionary(r => r.Id, r => new PrescribedDose(
-                r.Id, r.Number, r.MedicineId, medicines[r.MedicineId].TradeNameEn, medicines[r.MedicineId].TradeNameAr, medicines[r.MedicineId].StrengthText, r.Dosage, r.Frequency, r.Route, r.Instructions)));
+                r.Id, r.Number, r.PatientId, r.MedicineId, medicines[r.MedicineId].TradeNameEn, medicines[r.MedicineId].TradeNameAr, medicines[r.MedicineId].StrengthText, r.Dosage, r.Frequency, r.Route, r.Instructions)));
         }, cancellationToken);
         return new PrescribedDosesResult(result.Value ?? new Dictionary<Guid, PrescribedDose>(), result.Error is { } e ? new PrescriptionFailure(e.Code, e.Message, e.Kind.ToString()) : null);
     }

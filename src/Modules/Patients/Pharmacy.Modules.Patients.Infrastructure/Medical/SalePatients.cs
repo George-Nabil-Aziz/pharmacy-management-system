@@ -19,7 +19,7 @@ public sealed class SalePatients(Db db, MedicalAccessLog accessLog, ICatalogQuer
 
     private static readonly Error NotCheckable = Errors.Validation(("medicineIds", "PATIENTS.INVALID_ALLERGY_CHECK"));
 
-    private sealed record Allergy(Guid Id, Guid? IngredientId, string Severity, string? Reaction);
+    private sealed record Allergy(Guid Id, Guid? IngredientId, string Severity, string? Reaction, DateTimeOffset ChangedAt);
 
     private sealed record Found(IReadOnlyList<AllergyMatch> Matches, int FreeTexts);
 
@@ -78,7 +78,9 @@ public sealed class SalePatients(Db db, MedicalAccessLog accessLog, ICatalogQuer
 
         var matches = (await FindAsync(s, access.OrganizationId, patientId, medicines, withDetail: false)).Matches;
         var given = acknowledgements.OfType<AllergyAcknowledgement>().ToLookup(a => (a.MedicineId, a.AllergyId));
-        var open = mode == Block ? matches : [.. matches.Where(m => !given[(m.MedicineId, m.AllergyId)].Any())];
+        AllergyAcknowledgement? Given(AllergyMatch m) // the one from the prescription first, unless the allergy was changed since
+            => given[(m.MedicineId, m.AllergyId)].Where(a => a.AllergyChangedAt is null || a.AllergyChangedAt == m.ChangedAt).OrderBy(a => a.AllergyChangedAt is null).FirstOrDefault();
+        var open = mode == Block ? matches : [.. matches.Where(m => Given(m) is null)];
         if (open.Count > 0)
         {
             return Refused((mode == Block ? Blocked : AcknowledgementRequired) with { Extensions = new Dictionary<string, object?> { ["patientId"] = patientId, ["matches"] = open } });
@@ -86,8 +88,8 @@ public sealed class SalePatients(Db db, MedicalAccessLog accessLog, ICatalogQuer
 
         return new SalePatientResult(new SalePatient(patientId, patient.Value!.FullName, [.. matches.Select(m =>
         {
-            var reason = given[(m.MedicineId, m.AllergyId)].First();
-            return new AcknowledgedMatch(m.MedicineId, m.AllergyId, m.ActiveIngredientId, reason.ReasonCode!, Text.Clean(reason.ReasonText));
+            var reason = Given(m)!;
+            return new AcknowledgedMatch(m.MedicineId, m.AllergyId, m.ActiveIngredientId, reason.ReasonCode!, Text.Clean(reason.ReasonText), reason.AllergyChangedAt);
         })]), null);
     }
 
@@ -122,14 +124,14 @@ public sealed class SalePatients(Db db, MedicalAccessLog accessLog, ICatalogQuer
 
     private static async Task<Found> FindAsync(DbSession s, Guid organizationId, Guid patientId, IReadOnlyDictionary<Guid, CatalogMedicine> medicines, bool withDetail)
     {
-        var allergies = (await s.QueryAsync("SELECT id, active_ingredient_id, severity, reaction FROM patients.patient_allergies WHERE organization_id = @o AND patient_id = @p AND status = 'Active' ORDER BY recorded_at, id",
-            r => new Allergy(r.GetGuid(0), r.Get<Guid?>("active_ingredient_id"), r.GetString(2), r.Get<string>("reaction")), ("o", organizationId), ("p", patientId))).ToDictionary(a => a.Id);
+        var allergies = (await s.QueryAsync("SELECT id, active_ingredient_id, severity, reaction, updated_at FROM patients.patient_allergies WHERE organization_id = @o AND patient_id = @p AND status = 'Active' ORDER BY recorded_at, id",
+            r => new Allergy(r.GetGuid(0), r.Get<Guid?>("active_ingredient_id"), r.GetString(2), r.Get<string>("reaction"), r.GetFieldValue<DateTimeOffset>(4)), ("o", organizationId), ("p", patientId))).ToDictionary(a => a.Id);
         var pairs = AllergyRules.Match(medicines.Values.Select(m => (m.Id, (IReadOnlyCollection<Guid>)[.. m.ActiveIngredients.Select(i => i.Id)])), [.. allergies.Values.Select(a => (a.Id, a.IngredientId))]);
         return new Found([.. pairs.Select(p =>
         {
             var allergy = allergies[p.AllergyId];
             var ingredient = medicines[p.MedicineId].ActiveIngredients.First(i => i.Id == allergy.IngredientId);
-            return new AllergyMatch(p.MedicineId, p.AllergyId, ingredient.Id, ingredient.NameEn, ingredient.NameAr, withDetail ? allergy.Severity : null, withDetail ? allergy.Reaction : null, !withDetail);
+            return new AllergyMatch(p.MedicineId, p.AllergyId, ingredient.Id, ingredient.NameEn, ingredient.NameAr, withDetail ? allergy.Severity : null, withDetail ? allergy.Reaction : null, !withDetail, allergy.ChangedAt);
         })], allergies.Values.Count(a => a.IngredientId is null));
     }
 

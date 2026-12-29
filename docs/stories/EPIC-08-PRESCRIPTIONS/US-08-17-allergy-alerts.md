@@ -62,7 +62,8 @@ Reuses patient allergy data (SPEC-07) as decision support; the pharmacist remain
 
 ## Edge Cases
 - Prescription without patient → no allergy check; UI states "No patient linked — allergy check not performed".
-- A new allergy recorded after acknowledgement produces a new `alertKey` that requires a new acknowledgement.
+- A new allergy recorded after acknowledgement produces a new `alertKey` that requires a new acknowledgement. So does every change of the allergy, for example a new severity (2026-12-29).
+- Without `patients.medical.read` the reason of an acknowledgement is not shown (2026-12-29).
 - The matching logic and data belong to SPEC-07; this story neither defines nor ships allergen data.
 
 ## Testing Notes

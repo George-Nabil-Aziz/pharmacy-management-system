@@ -10,7 +10,8 @@ export interface PrescriptionAlert {
   /** Null, like the reaction, for users who may not read medical data. */
   severity: (typeof SEVERITIES)[number] | null;
   reaction: string | null;
-  acknowledgement: { reason: string; by: string; at: string } | null;
+  /** The reason is null for users who may not read medical data. */
+  acknowledgement: { reason: string | null; by: string; at: string } | null;
 }
 
 export interface PrescriptionAlerts {

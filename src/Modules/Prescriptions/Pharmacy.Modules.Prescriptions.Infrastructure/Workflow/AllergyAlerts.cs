@@ -19,6 +19,7 @@ public sealed record AlertOverrideInput(string? AlertType, string? AlertKey, Gui
 public sealed partial class AllergyAlerts(Db db, ISalePatients patients, TimeProvider clock, ILogger<AllergyAlerts> logger) : IAcknowledgedAlerts
 {
     private const string Allergy = "Allergy";
+    private const string MedicalDetail = "patients.medical.read";
     private static readonly string[] PatientStates = ["PATIENTS.PATIENT_INACTIVE", "PATIENTS.PATIENT_MERGED", "PATIENTS.PATIENT_ANONYMIZED"];
 
     private sealed record Item(Guid Id, Guid MedicineId);
@@ -26,7 +27,7 @@ public sealed partial class AllergyAlerts(Db db, ISalePatients patients, TimePro
     public Task<Result<PrescriptionAlerts>> GetAsync(BranchAccess access, Guid prescriptionId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(access);
-        return ReadAsync(Of(access), prescriptionId, access.Actor.Can("patients.medical.read"), ct);
+        return ReadAsync(Of(access), prescriptionId, access.Actor.Can(MedicalDetail), ct);
     }
 
     /// <summary>Compares the medicines of the items and their approved substitutes. Fails when there is no such prescription or the access could not be logged. A check that is not possible is a result, because it does not block.</summary>
@@ -83,9 +84,9 @@ public sealed partial class AllergyAlerts(Db db, ISalePatients patients, TimePro
 
         return Result<PrescriptionAlerts>.Success(new PrescriptionAlerts(PrescriptionAlerts.Checked, check.Mode, [.. items.SelectMany(i => check.Matches.Where(m => m.MedicineId == i.MedicineId).Select(m =>
         {
-            var given = acknowledged.FirstOrDefault(a => a.PrescriptionItemId == i.Id && a.MedicineId == m.MedicineId && a.AllergyId == m.AllergyId);
-            return new PrescriptionAlert(Allergy, i.Id, m.MedicineId, AlertKey.Of(m.MedicineId, m.AllergyId), m.IngredientNameEn, m.IngredientNameAr, "ActiveIngredient", m.Severity, m.Reaction, m.DetailRestricted,
-                given is null ? null : new AlertAcknowledgement(given.Reason, given.AcknowledgedByName, given.AcknowledgedAt));
+            var given = acknowledged.FirstOrDefault(a => a.PrescriptionItemId == i.Id && a.MedicineId == m.MedicineId && a.AllergyId == m.AllergyId && a.AllergyChangedAt == m.ChangedAt);
+            return new PrescriptionAlert(Allergy, i.Id, m.MedicineId, AlertKey.Of(m.MedicineId, m.AllergyId, m.ChangedAt), m.IngredientNameEn, m.IngredientNameAr, "ActiveIngredient", m.Severity, m.Reaction, m.DetailRestricted,
+                given is null ? null : new AlertAcknowledgement(withDetail ? given.Reason : null, given.AcknowledgedByName, given.AcknowledgedAt));
         }))], check.UnmatchedFreeTextAllergyCount, check.MedicinesWithoutIngredients));
 
         static Result<PrescriptionAlerts> Without(string status) => Result<PrescriptionAlerts>.Success(new PrescriptionAlerts(status, null, [], 0, []));
@@ -135,25 +136,25 @@ public sealed partial class AllergyAlerts(Db db, ISalePatients patients, TimePro
                 return Result<PrescriptionAlerts>.Failure(prescription.Error ?? PrescriptionErrors.InvalidStatus);
             }
 
-            var (_, allergyId) = AlertKey.Parse(alert.AlertKey);
+            var (_, allergyId, changedAt) = AlertKey.Parse(alert.AlertKey);
             var id = Guid.CreateVersion7();
             var added = await s.ExecuteAsync("""
-                INSERT INTO prescriptions.prescription_alert_overrides (id, organization_id, branch_id, prescription_id, prescription_item_id, alert_type, alert_key, patient_id, medicine_id, patient_allergy_id, reason,
+                INSERT INTO prescriptions.prescription_alert_overrides (id, organization_id, branch_id, prescription_id, prescription_item_id, alert_type, alert_key, patient_id, medicine_id, patient_allergy_id, allergy_changed_at, reason,
                     overridden_by, overridden_by_name, overridden_at)
-                VALUES (@id, @o, @b, @p, @item, 'Allergy', @key, @patient, @medicine, @allergy, @reason, @u, @name, @now)
+                VALUES (@id, @o, @b, @p, @item, 'Allergy', @key, @patient, @medicine, @allergy, @changed, @reason, @u, @name, @now)
                 ON CONFLICT (organization_id, prescription_item_id, alert_type, alert_key) DO NOTHING
                 """, ("id", id), ("o", access.Actor.OrganizationId), ("b", access.BranchId), ("p", prescriptionId), ("item", alert.ItemId), ("key", alert.AlertKey), ("patient", patientId), ("medicine", alert.MedicineId),
-                ("allergy", allergyId), ("reason", reason), ("u", access.Actor.UserId), ("name", access.Actor.FullName), ("now", now));
+                ("allergy", allergyId), ("changed", changedAt), ("reason", reason), ("u", access.Actor.UserId), ("name", access.Actor.FullName), ("now", now));
             if (added > 0)
             {
                 await s.AuditAsync(access.Actor, "PRESCRIPTIONS.ALERT_OVERRIDDEN", "Prescription", prescriptionId, after: new { itemId = alert.ItemId, alertType = Allergy, alert.AlertKey }, branchId: access.BranchId);
             }
 
             // Somebody else can have been faster; then the first acknowledgement counts.
-            var stored = (await FindAsync(s, access.Actor.OrganizationId, access.BranchId, [alert.ItemId])).First(a => a.MedicineId == alert.MedicineId && a.AllergyId == allergyId);
+            var stored = (await FindAsync(s, access.Actor.OrganizationId, access.BranchId, [alert.ItemId])).First(a => a.MedicineId == alert.MedicineId && a.AllergyId == allergyId && a.AllergyChangedAt == changedAt);
             return Result<PrescriptionAlerts>.Success(alerts with
             {
-                Alerts = [.. alerts.Alerts.Select(a => a == alert ? a with { Acknowledgement = new AlertAcknowledgement(stored.Reason, stored.AcknowledgedByName, stored.AcknowledgedAt) } : a)],
+                Alerts = [.. alerts.Alerts.Select(a => a == alert ? a with { Acknowledgement = new AlertAcknowledgement(access.Actor.Can(MedicalDetail) ? stored.Reason : null, stored.AcknowledgedByName, stored.AcknowledgedAt) } : a)],
             });
         }, ct);
     }
@@ -176,9 +177,9 @@ public sealed partial class AllergyAlerts(Db db, ISalePatients patients, TimePro
 
     private static async Task<IReadOnlyList<AcknowledgedAlert>> FindAsync(DbSession s, Guid organizationId, Guid branchId, IReadOnlyCollection<Guid> itemIds)
         => itemIds.Count == 0 ? [] : await s.QueryAsync("""
-            SELECT prescription_item_id, medicine_id, patient_allergy_id, reason, overridden_by, overridden_by_name, overridden_at FROM prescriptions.prescription_alert_overrides
+            SELECT prescription_item_id, medicine_id, patient_allergy_id, allergy_changed_at, reason, overridden_by, overridden_by_name, overridden_at FROM prescriptions.prescription_alert_overrides
             WHERE organization_id = @o AND branch_id = @b AND prescription_item_id = ANY(@items) AND alert_type = 'Allergy' ORDER BY overridden_at, id
-            """, r => new AcknowledgedAlert(r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetGuid(4), r.GetString(5), r.GetFieldValue<DateTimeOffset>(6)),
+            """, r => new AcknowledgedAlert(r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetFieldValue<DateTimeOffset>(3), r.GetString(4), r.GetGuid(5), r.GetString(6), r.GetFieldValue<DateTimeOffset>(7)),
             ("o", organizationId), ("b", branchId), ("items", itemIds.ToArray()));
 
     internal static SaleAccess Of(BranchAccess access)

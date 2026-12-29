@@ -23,7 +23,7 @@ public sealed record AllergyCheckView(
 
 /// <summary>The patient of a sale with somebody who answers for the allergy alerts.</summary>
 /// <param name="AcknowledgedBy">Who answers for the matches that were acknowledged at the POS; null when there are none.</param>
-/// <param name="OnPrescription">The matches that were acknowledged on the prescription, with who did it there.</param>
+/// <param name="OnPrescription">What was acknowledged on the prescriptions of the sale, with who did it there.</param>
 internal sealed record LinkedPatient(SalePatient Patient, Guid? AcknowledgedBy, IReadOnlyList<AcknowledgedAlert> OnPrescription);
 
 /// <summary>Links a patient to a sale and makes sure that somebody who may do so acknowledged the allergy alerts (US-06-25, US-07-07).</summary>
@@ -42,8 +42,8 @@ public sealed class LinkedPatients(ISalePatients patients, IManagerOverrides ove
             return Result<AllergyCheckView>.Failure(result.Failure!.ToError());
         }
 
-        var known = (await prescribed.FindAsync(access.OrganizationId, access.BranchId, input.PrescriptionItemIds ?? [], null, ct)).Where(a => c.Matches.Any(m => IsFor(a, m.MedicineId, m.AllergyId))).DistinctBy(Match).ToList();
-        var open = c.Matches.Where(m => !known.Any(a => IsFor(a, m.MedicineId, m.AllergyId))).ToList();
+        var known = (await prescribed.FindAsync(access.OrganizationId, access.BranchId, input.PrescriptionItemIds ?? [], null, ct)).Where(a => c.Matches.Any(m => IsFor(a, m.MedicineId, m.AllergyId, m.ChangedAt))).DistinctBy(a => (a.MedicineId, a.AllergyId)).ToList();
+        var open = c.Matches.Where(m => !known.Any(a => IsFor(a, m.MedicineId, m.AllergyId, m.ChangedAt))).ToList();
         var given = (input.Acknowledgements ?? []).OfType<AllergyAcknowledgement>().ToLookup(a => (a.MedicineId, a.AllergyId));
         var chosen = open.SelectMany(m => given[(m.MedicineId, m.AllergyId)].Take(1)).ToList();
         var mayAcknowledge = actor.Can(Acknowledge);
@@ -62,16 +62,15 @@ public sealed class LinkedPatients(ISalePatients patients, IManagerOverrides ove
     internal async Task<Result<LinkedPatient>> LinkAsync(
         DbSession s, Actor actor, SaleAccess access, Guid patientId, IReadOnlyCollection<Guid> medicineIds, IReadOnlyList<AllergyAcknowledgement?> acknowledgements, Guid? overrideId, string mode, Guid saleId, IReadOnlyCollection<Guid> itemIds)
     {
-        var known = (await prescribed.FindAsync(access.OrganizationId, access.BranchId, itemIds, s.Transaction, s.Ct)).DistinctBy(Match).ToList();
+        var known = (await prescribed.FindAsync(access.OrganizationId, access.BranchId, itemIds, s.Transaction, s.Ct)).ToList();
         var result = await patients.CheckForSaleAsync(
-            s.Transaction!, access, patientId, medicineIds, [.. acknowledgements, .. known.Select(a => new AllergyAcknowledgement(a.MedicineId, a.AllergyId, OtherReason, a.Reason))], mode, s.Ct);
+            s.Transaction!, access, patientId, medicineIds, [.. acknowledgements, .. known.Select(a => new AllergyAcknowledgement(a.MedicineId, a.AllergyId, OtherReason, a.Reason, a.AllergyChangedAt))], mode, s.Ct);
         if (result.Patient is not { } patient)
         {
             return Result<LinkedPatient>.Failure(result.Failure!.ToError());
         }
 
-        known.RemoveAll(k => !patient.Acknowledged.Any(a => IsFor(k, a.MedicineId, a.AllergyId)));
-        var atPos = patient.Acknowledged.Where(a => !known.Any(k => IsFor(k, a.MedicineId, a.AllergyId))).ToList();
+        var atPos = patient.Acknowledged.Where(a => a.AllergyChangedAt is null).ToList();
         if (atPos.Count == 0 || actor.Can(Acknowledge))
         {
             return Result<LinkedPatient>.Success(new LinkedPatient(patient, atPos.Count > 0 ? actor.UserId : null, known));
@@ -97,15 +96,13 @@ public sealed class LinkedPatients(ISalePatients patients, IManagerOverrides ove
     /// <summary>One acknowledgement for each match on every line with the medicine.</summary>
     internal async Task StoreAsync(DbSession s, SaleAccess access, SaleRows rows, LinkedPatient linked)
     {
-        foreach (var group in linked.Patient.Acknowledged.GroupBy(a => linked.OnPrescription.FirstOrDefault(k => IsFor(k, a.MedicineId, a.AllergyId)) is { } k ? (By: k.AcknowledgedBy, At: k.AcknowledgedAt) : (By: linked.AcknowledgedBy!.Value, At: rows.Sale.CompletedAt)))
+        foreach (var group in linked.Patient.Acknowledged.GroupBy(a => a.AllergyChangedAt is { } changed && linked.OnPrescription.First(k => IsFor(k, a.MedicineId, a.AllergyId, changed)) is var k ? (By: k.AcknowledgedBy, At: k.AcknowledgedAt) : (By: linked.AcknowledgedBy!.Value, At: rows.Sale.CompletedAt)))
         {
-            var matches = group.Select(a => linked.OnPrescription.FirstOrDefault(k => IsFor(k, a.MedicineId, a.AllergyId)) is { } k ? a with { ReasonCode = OtherReason, ReasonText = k.Reason } : a).ToList();
             await patients.AcknowledgeAsync(s.Transaction!, access, rows.Sale.Id, linked.Patient.Id, group.Key.By, group.Key.At,
-                [.. rows.Lines.SelectMany(l => matches.Where(a => a.MedicineId == l.MedicineId).Select(a => new AcknowledgedLine(a, l.Id, l.PrescriptionItemId)))], s.Ct);
+                [.. rows.Lines.SelectMany(l => group.Where(a => a.MedicineId == l.MedicineId).Select(a => new AcknowledgedLine(a, l.Id, l.PrescriptionItemId)))], s.Ct);
         }
     }
 
-    private static (Guid MedicineId, Guid AllergyId) Match(AcknowledgedAlert alert) => (alert.MedicineId, alert.AllergyId);
-
-    private static bool IsFor(AcknowledgedAlert alert, Guid medicineId, Guid allergyId) => Match(alert) == (medicineId, allergyId);
+    private static bool IsFor(AcknowledgedAlert alert, Guid medicineId, Guid allergyId, DateTimeOffset allergyChangedAt)
+        => (alert.MedicineId, alert.AllergyId, alert.AllergyChangedAt) == (medicineId, allergyId, allergyChangedAt);
 }

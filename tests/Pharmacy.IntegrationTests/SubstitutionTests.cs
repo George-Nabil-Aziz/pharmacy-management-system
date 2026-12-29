@@ -228,11 +228,116 @@ public sealed class SubstitutionTests(TestPharmacy pharmacy) : InventoryTest(pha
         (await Pharmacy.RefusedAsync(422, "SALES.PRESCRIPTION_QUANTITY_EXCEEDED", () => pharmacist.SellAsync(20, [rx.Dispense(g, 2)]))).LineError(0).Should().Be("PRESCRIPTIONS.ROUNDING_REASON_REQUIRED");
         var sold = await pharmacist.SoldAsync(20, rx.Dispense(g, 2, rounding: "PackRounding"));
 
-        (await StateAsync(rx)).Should().Be(("FullyDispensed", 10, 0));
+        (await StateAsync(rx)).Should().Be(("FullyDispensed", 14, 0), "both packs count completely, as for the prescribed medicine");
         (await Pharmacy.PrescriptionNowAsync(rx.Id))["dispensingRecords"][0].GetProperty("roundingExcessBaseUnits").GetInt32().Should().Be(8);
         (await Pharmacy.VoidAsync(Pharmacy.Owner, sold.Id)).Status.Should().Be(200);
         (await StateAsync(rx)).Should().Be(("Verified", 0, 10));
         await pharmacist.SoldAsync(10, rx.Dispense(g)); // the substitution is still there
+    }
+
+    private async Task<Guid> WholePacksAsync(int packSize)
+    {
+        var medicine = (await Pharmacy.MedicineAsync(new { packSize, allowSplitPack = false, price = new { packPrice = 10 }, prescriptionClass = "OTC" })).Id;
+        await Pharmacy.BatchAsync(medicine, packSize * 20);
+        return medicine;
+    }
+
+    [Fact] // BR-08-009, FR-08-033: after a void a rounded pack counts completely, for a substitution too
+    public async Task A_substitution_covers_only_what_the_patient_does_not_hold()
+    {
+        var pharmacist = await Pharmacy.DrawerAsync(SystemRoles.Pharmacist);
+        var (m, g) = (await WholePacksAsync(28), await Pharmacy.InStockAsync(100));
+        var rx = await Pharmacy.VerifiedAsync(null, PrescriptionData.Item(m, 30, "BaseUnit"));
+        var first = await pharmacist.SoldAsync(10, rx.Dispense(m));
+        await pharmacist.SoldAsync(10, rx.Dispense(m, rounding: "PackRounding"));
+        (await Pharmacy.VoidAsync(Pharmacy.Owner, first.Id)).Status.Should().Be(200);
+
+        (await SubstituteAsync(rx, g, 2))["itemQuantityBaseUnits"].GetInt32().Should().Be(2);
+        await pharmacist.SoldAsync(2, rx.Dispense(g, 2, "BaseUnit"));
+        (await StateAsync(rx)).Should().Be(("FullyDispensed", 30, 0));
+    }
+
+    [Fact] // The same inside a substitution: 10 of M are 20 of G, in packs of 14
+    public async Task A_rounded_pack_of_the_substitute_counts_completely_after_a_void()
+    {
+        var pharmacist = await Pharmacy.DrawerAsync(SystemRoles.Pharmacist);
+        var (m, g) = (await Pharmacy.InStockAsync(100), await WholePacksAsync(14));
+        var rx = await Pharmacy.VerifiedAsync(null, PrescriptionData.Item(m, 10, "BaseUnit"));
+        await SubstitutedAsync(rx, g, 20);
+        var first = await pharmacist.SoldAsync(10, rx.Dispense(g));
+        await pharmacist.SoldAsync(10, rx.Dispense(g, rounding: "PackRounding"));
+        (await Pharmacy.VoidAsync(Pharmacy.Owner, first.Id)).Status.Should().Be(200);
+
+        (await StateAsync(rx)).Should().Be(("PartiallyDispensed", 7, 3));
+        await Pharmacy.RefusedAsync(422, "SALES.PRESCRIPTION_QUANTITY_EXCEEDED", () => pharmacist.SellAsync(4, [rx.Dispense(m, 4, "BaseUnit")]));
+        await pharmacist.SoldAsync(3, rx.Dispense(m, 3, "BaseUnit"));
+        (await StateAsync(rx)).Should().Be(("FullyDispensed", 10, 0));
+    }
+
+    [Fact] // BR-08-009: what a pack held above the approved quantity is not forgotten when another sale is voided
+    public async Task A_rounded_pack_of_the_substitute_also_covers_what_a_void_gives_back()
+    {
+        var pharmacist = await Pharmacy.DrawerAsync(SystemRoles.Pharmacist);
+        var (m, g) = (await Pharmacy.InStockAsync(100), await WholePacksAsync(14));
+        var rx = await Pharmacy.VerifiedAsync(null, PrescriptionData.Item(m, 15, "BaseUnit"));
+        var first = await pharmacist.SoldAsync(5, rx.Dispense(m, 5, "BaseUnit"));
+        await SubstitutedAsync(rx, g, 20);
+        await pharmacist.SoldAsync(20, rx.Dispense(g, 2, rounding: "PackRounding"));
+
+        (await Pharmacy.VoidAsync(Pharmacy.Owner, first.Id)).Status.Should().Be(200);
+
+        (await StateAsync(rx)).Should().Be(("PartiallyDispensed", 14, 1));
+        await Pharmacy.RefusedAsync(422, "SALES.PRESCRIPTION_QUANTITY_EXCEEDED", () => pharmacist.SellAsync(2, [rx.Dispense(m, 2, "BaseUnit")]));
+        await pharmacist.SoldAsync(1, rx.Dispense(m, 1, "BaseUnit"));
+        (await StateAsync(rx)).Should().Be(("FullyDispensed", 15, 0));
+    }
+
+    [Fact] // US-08-16: a void can leave a begun unit that nobody can complete; it must not keep the item open for ever
+    public async Task A_begun_unit_that_a_void_leaves_counts_as_given()
+    {
+        var pharmacist = await Pharmacy.DrawerAsync(SystemRoles.Pharmacist);
+        var (m, g) = (await Pharmacy.InStockAsync(100), await WholePacksAsync(3));
+        var rx = await Pharmacy.VerifiedAsync(null, PrescriptionData.Item(m, 6, "BaseUnit"));
+        var first = await pharmacist.SoldAsync(3, rx.Dispense(m, 3, "BaseUnit"));
+        await SubstitutedAsync(rx, g, 2); // 2 for the other 3, and a pack has 3: 4.5
+        await pharmacist.SoldAsync(10, rx.Dispense(g, rounding: "PackRounding"));
+
+        (await Pharmacy.VoidAsync(Pharmacy.Owner, first.Id)).Status.Should().Be(200);
+
+        (await StateAsync(rx)).Should().Be(("PartiallyDispensed", 5, 1));
+        (await Pharmacy.PrescriptionNowAsync(rx.Id))["items"][0].GetProperty("substitutions")[0].GetProperty("isActive").GetBoolean().Should().BeFalse();
+        await pharmacist.SoldAsync(1, rx.Dispense(m, 1, "BaseUnit"));
+        (await StateAsync(rx)).Should().Be(("FullyDispensed", 6, 0));
+    }
+
+    [Fact] // FR-08-033: the last pack of the substitute when the prescribed medicine took a part of the rest
+    public async Task A_whole_pack_of_the_substitute_beside_the_prescribed_medicine()
+    {
+        var pharmacist = await Pharmacy.DrawerAsync(SystemRoles.Pharmacist);
+        var (m, g) = (await Pharmacy.InStockAsync(100), await WholePacksAsync(14));
+        var rx = await Pharmacy.VerifiedAsync(null, PrescriptionData.Item(m, 10, "BaseUnit"));
+        await SubstitutedAsync(rx, g, 20);
+        await pharmacist.SoldAsync(5, rx.Dispense(m, 5, "BaseUnit"));
+
+        await pharmacist.SoldAsync(10, rx.Dispense(g, rounding: "PackRounding"));
+
+        var state = await StateAsync(rx);
+        (state.Status, state.Remaining).Should().Be(("FullyDispensed", 0));
+        (await Pharmacy.RefusedAsync(422, "SALES.PRESCRIPTION_QUANTITY_EXCEEDED", () => pharmacist.SellAsync(10, [rx.Dispense(g, rounding: "PackRounding")]))).LineError(0).Should().Be("PRESCRIPTIONS.QUANTITY_EXCEEDS_REMAINING");
+    }
+
+    [Fact] // BR-08-010: something was given, although it is less than one unit of the prescribed medicine
+    public async Task A_part_that_rounds_down_to_nothing_is_a_dispensing()
+    {
+        var pharmacist = await Pharmacy.DrawerAsync(SystemRoles.Pharmacist);
+        var (bottle, tablets) = (await Pharmacy.InStockAsync(100, packSize: 1), await Pharmacy.InStockAsync(100));
+        var rx = await Pharmacy.VerifiedAsync(null, PrescriptionData.Item(bottle, 1, "BaseUnit"));
+        await SubstitutedAsync(rx, tablets, 20);
+
+        var sold = await pharmacist.SoldAsync(19, rx.Dispense(tablets, 19, "BaseUnit"));
+        (await StateAsync(rx)).Should().Be(("PartiallyDispensed", 0, 1));
+        (await Pharmacy.VoidAsync(Pharmacy.Owner, sold.Id)).Status.Should().Be(200);
+        (await StateAsync(rx)).Status.Should().Be("Verified");
     }
 
     [Fact] // FR-08-032, BR-08-009: the prescribed medicine and its substitute at many counters at once

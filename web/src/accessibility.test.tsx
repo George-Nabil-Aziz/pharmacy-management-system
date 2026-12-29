@@ -70,8 +70,8 @@ function stubData() {
   api.on('GET /suppliers/s1/ledger', () => ({ body: { openingBalance: 0, totalDebit: 0, totalCredit: 5, closingBalance: 5, hasEntries: true, nextCursor: null, items: [{ id: 'e1', businessDate: '2026-12-24', type: 'Invoice', branchId: 'b1', branchName: 'Main', documentId: 'i1', number: 'A-1', debit: 0, credit: 5, balance: 5 }] } }));
   api.on('GET /branches/b1/sales/s1/dispensing-labels', () => ({
     body: {
-      saleId: 's1', invoiceNumber: 'CAI01-INV-2026-000001', language: 'both', widthMm: 50, heightMm: 30, patientName: 'منى عادل', dispensedOn: '2026-12-24', branchNameAr: 'الفرع الرئيسي', branchNameEn: null, branchPhone: null,
-      labels: [{ itemId: 'i1', medicineId: 'm1', medicineNameEn: 'Amoxil', medicineNameAr: null, strengthText: '500 mg', insteadOf: { nameEn: 'Augmentin', nameAr: null, strengthText: null }, dosage: '1', frequency: null, route: 'Oral', instructions: 'x '.repeat(200), quantityBaseUnits: 10, baseUnitNameEn: 'capsule', baseUnitNameAr: null, prescriptionNumber: 'CAI01-RX-2026-000001' }],
+      saleId: 's1', invoiceNumber: 'CAI01-INV-2026-000001', language: 'both', widthMm: 50, heightMm: 30, dispensedOn: '2026-12-24', branchNameAr: 'الفرع الرئيسي', branchNameEn: null, branchPhone: null,
+      labels: [{ itemId: 'i1', medicineId: 'm1', medicineNameEn: 'Amoxil', medicineNameAr: null, strengthText: '500 mg', insteadOf: { nameEn: 'Augmentin', nameAr: null, strengthText: null }, dosage: '1', frequency: null, route: 'Oral', instructions: 'x '.repeat(200), quantityBaseUnits: 10, baseUnitNameEn: 'capsule', baseUnitNameAr: null, prescriptionNumber: 'CAI01-RX-2026-000001', patientName: 'منى عادل' }],
     },
   }));
   api.on('GET /branches/b1/supplier-payments', all([payment]));

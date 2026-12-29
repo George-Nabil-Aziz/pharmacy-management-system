@@ -35,13 +35,12 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
             var (taken, excess) = Take(direct, balance.Free);
             var (substitute, substituteExcess) = Take(other, balance.After(taken, 0) is { Active.Id: var still } left && still == balance.Active?.Id ? left.SubstituteUnits : 0);
             var after = balance.After(taken, substitute);
-            planned[item.Id] = new PlannedItem(item.Id, prescriptions[item.PrescriptionId].Number, after.Remaining, item.MedicineId!.Value, excess, other.Count > 0 ? balance.Active!.Id : null, substituteExcess,
-                EndsSubstitution: balance.Active is not null && after.Active is null);
+            planned[item.Id] = new PlannedItem(item.Id, prescriptions[item.PrescriptionId].Number, after.Remaining, item.MedicineId!.Value, excess, other.Count > 0 ? balance.Active!.Id : null, substituteExcess);
         }
 
         return refused.Count > 0 ? new DispensingCheck(null, [.. refused.OrderBy(r => r.CartLine)]) : new DispensingCheck(new DispensingPlan(patient, planned), []);
 
-        // What the lines take of the rest, without the excess of whole packs.
+        // What the lines give, whole packs included, and how much of it is above the rest.
         (int Taken, int Excess) Take(List<LinkedLine> group, int available)
         {
             if (group.Count == 0)
@@ -57,7 +56,7 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
                 return (0, 0);
             }
 
-            return (requested - excess, excess);
+            return (requested, excess);
         }
 
         string? Refusal(LinkedLine line, LockedItem? item)
@@ -111,11 +110,6 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
                 FROM prescriptions.prescription_items i JOIN prescriptions.prescriptions p ON p.organization_id = i.organization_id AND p.id = i.prescription_id WHERE i.organization_id = @o AND i.id = @item
                 """, [.. Who(context), ("id", id), ("item", batch.PrescriptionItemId), ("sale", saleId), ("number", saleNumber), ("line", batch.SaleLineId), ("allocation", batch.SaleLineAllocationId), ("batch", batch.BatchId),
                 ("batchNumber", batch.BatchNumber), ("expiry", batch.ExpiryDate), ("medicine", batch.MedicineId), ("prescribed", prescribed), ("substitution", substitution), ("quantity", batch.QuantityBaseUnits), ("excess", excess)]);
-        }
-
-        foreach (var item in plan.Items.Values.Where(i => i.EndsSubstitution))
-        {
-            await ItemBalances.EndAsync(s, context.OrganizationId, "prescription_item_id", item.PrescriptionItemId, context.At);
         }
 
         await ApplyAsync(s, context, saleId, $"Sale {saleNumber}");
@@ -185,16 +179,17 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
     private static async Task ApplyAsync(DbSession s, DispensingContext context, Guid saleId, string reason)
     {
         await ItemBalances.CountAsync(s, context.OrganizationId, await s.QueryAsync("SELECT DISTINCT prescription_item_id FROM prescriptions.dispensing_records WHERE organization_id = @o AND sale_id = @sale",
-            r => r.GetGuid(0), ("o", context.OrganizationId), ("sale", saleId)));
+            r => r.GetGuid(0), ("o", context.OrganizationId), ("sale", saleId)), context.At);
         var items = await s.QueryAsync("""
-            SELECT p.id, p.status, i.dispensed_quantity_base_units, i.remaining_quantity_base_units
+            SELECT p.id, p.status, i.remaining_quantity_base_units, EXISTS (SELECT 1 FROM prescriptions.dispensing_records r
+                WHERE r.organization_id = @o AND r.prescription_item_id = i.id AND r.fill_number = p.refills_used GROUP BY r.medicine_id HAVING sum(r.quantity_base_units) > 0)
             FROM prescriptions.prescriptions p JOIN prescriptions.prescription_items i ON i.organization_id = p.organization_id AND i.prescription_id = p.id AND NOT i.is_removed
             WHERE p.organization_id = @o AND p.id IN (SELECT prescription_id FROM prescriptions.dispensing_records WHERE organization_id = @o AND sale_id = @sale)
-            """, r => (Id: r.GetGuid(0), Status: r.GetString(1), Dispensed: r.GetInt32(2), Remaining: r.GetInt32(3)), ("o", context.OrganizationId), ("sale", saleId));
+            """, r => (Id: r.GetGuid(0), Status: r.GetString(1), Remaining: r.GetInt32(2), IsDispensed: r.GetBoolean(3)), ("o", context.OrganizationId), ("sale", saleId));
         foreach (var prescription in items.GroupBy(i => (i.Id, i.Status)))
         {
             var (id, before) = prescription.Key;
-            var after = DispensingRules.StatusAfter(before, [.. prescription.Select(i => (i.Dispensed, i.Remaining))]);
+            var after = DispensingRules.StatusAfter(before, [.. prescription.Select(i => (i.IsDispensed, i.Remaining))]);
             await s.ExecuteAsync("UPDATE prescriptions.prescriptions SET status = @status, updated_at = @at, updated_by = @u WHERE organization_id = @o AND id = @id",
                 ("status", after), ("at", context.At), ("u", context.UserId), ("o", context.OrganizationId), ("id", id));
             if (after != before)

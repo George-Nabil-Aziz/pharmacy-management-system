@@ -9,13 +9,13 @@ stubApi();
 const LABELS = '/branches/b1/sales/s1/dispensing-labels';
 const amoxil: DoseLabel = {
   itemId: 'i1', medicineId: 'm1', medicineNameEn: 'Amoxil', medicineNameAr: 'أموكسيل', strengthText: '500 mg', insteadOf: null, dosage: 'كبسولة واحدة', frequency: 'كل 8 ساعات', route: 'Oral', instructions: 'بعد الأكل',
-  quantityBaseUnits: 20, baseUnitNameEn: 'capsule', baseUnitNameAr: 'كبسولة', prescriptionNumber: 'CAI01-RX-2026-000001',
+  quantityBaseUnits: 20, baseUnitNameEn: 'capsule', baseUnitNameAr: 'كبسولة', prescriptionNumber: 'CAI01-RX-2026-000001', patientName: 'منى عادل',
 };
 let sheet: Omit<DoseLabelSheet, 'language'>;
 
 beforeEach(() => {
   sheet = {
-    saleId: 's1', invoiceNumber: 'CAI01-INV-2026-000001', widthMm: 50, heightMm: 30, patientName: 'منى عادل', dispensedOn: '2026-12-29', branchNameAr: 'الفرع الرئيسي', branchNameEn: 'Main branch', branchPhone: '0223456789',
+    saleId: 's1', invoiceNumber: 'CAI01-INV-2026-000001', widthMm: 50, heightMm: 30, dispensedOn: '2026-12-29', branchNameAr: 'الفرع الرئيسي', branchNameEn: 'Main branch', branchPhone: '0223456789',
     labels: [amoxil, { ...amoxil, itemId: 'i2', medicineId: 'm2', medicineNameEn: 'Concor', medicineNameAr: null, strengthText: '5 mg', dosage: '1 tablet', frequency: 'once a day', instructions: null }],
   };
   api.on(`GET ${LABELS}`, ({ url }) => ({ body: { ...sheet, language: url.searchParams.get('lang') } }));
@@ -47,7 +47,7 @@ describe('dose labels', () => {
 
   // US-08-18-AC2, TS-08-103
   it('shows a dash for a prescription without a patient', async () => {
-    sheet = { ...sheet, patientName: null };
+    sheet = { ...sheet, labels: [{ ...amoxil, patientName: null }] };
     start();
     const [first] = await labels();
     expect(first).toHaveTextContent('Patient: —');

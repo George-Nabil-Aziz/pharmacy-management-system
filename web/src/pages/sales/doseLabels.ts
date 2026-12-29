@@ -21,6 +21,8 @@ export interface DoseLabel {
   baseUnitNameEn: string;
   baseUnitNameAr: string | null;
   prescriptionNumber: string;
+  /** Null for a prescription without a patient. */
+  patientName: string | null;
 }
 
 export interface DoseLabelSheet {
@@ -29,7 +31,6 @@ export interface DoseLabelSheet {
   language: LabelLanguage;
   widthMm: number;
   heightMm: number;
-  patientName: string | null;
   dispensedOn: string;
   branchNameAr: string;
   branchNameEn: string | null;

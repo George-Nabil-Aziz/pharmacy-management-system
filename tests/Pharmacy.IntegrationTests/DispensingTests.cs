@@ -174,6 +174,30 @@ public sealed class DispensingTests(TestPharmacy pharmacy) : InventoryTest(pharm
         await pharmacist.SoldAsync(10, rx.Dispense(medicine, rounding: "PackRounding"));
     }
 
+    [Fact] // US-08-12-AC7, US-08-14-AC1, BR-08-009: the patient still holds the rounded pack, although it was excess only because of the voided sale
+    public async Task After_a_void_a_rounded_pack_counts_completely()
+    {
+        var pharmacist = await Pharmacy.DrawerAsync(SystemRoles.Pharmacist);
+        var medicine = (await Pharmacy.MedicineAsync(new { packSize = 28, allowSplitPack = false, price = new { packPrice = 10 }, prescriptionClass = "OTC" })).Id;
+        await Pharmacy.BatchAsync(medicine, 28 * 20);
+        var rx = await Pharmacy.VerifiedAsync(null, PrescriptionData.Item(medicine, 30, "BaseUnit"));
+        var first = await pharmacist.SoldAsync(10, rx.Dispense(medicine));
+        await pharmacist.SoldAsync(10, rx.Dispense(medicine, rounding: "PackRounding"));
+        (await Pharmacy.VoidAsync(Pharmacy.Owner, first.Id)).Status.Should().Be(200);
+        Left(await Pharmacy.PrescriptionNowAsync(rx.Id)).Should().Be((28, 2));
+
+        (await pharmacist.User.GetAsync(Pharmacy.ContextUrl(rx.Id)))["items"][0].GetProperty("suggested").GetRawText().Should().Be("""{"unit":"Pack","quantity":1,"needsRounding":true}""");
+        (await Pharmacy.RefusedAsync(422, "SALES.PRESCRIPTION_QUANTITY_EXCEEDED", () => pharmacist.SellAsync(10, [rx.Dispense(medicine)]))).LineError(0).Should().Be("PRESCRIPTIONS.ROUNDING_REASON_REQUIRED");
+        var third = await pharmacist.SoldAsync(10, rx.Dispense(medicine, rounding: "PackRounding"));
+
+        third["lines"][0].GetProperty("prescription").GetProperty("remainingBaseUnits").GetInt32().Should().Be(0);
+        var full = await Pharmacy.PrescriptionNowAsync(rx.Id);
+        (full["status"].GetString(), Left(full), full["dispensingRecords"].EnumerateArray().Last().GetProperty("roundingExcessBaseUnits").GetInt32()).Should().Be(("FullyDispensed", (56, 0), 26));
+        await pharmacist.ReturnAsync(third.Id, [third.Back(28)]);
+        Left(await Pharmacy.PrescriptionNowAsync(rx.Id)).Should().Be((56, 0), "a return is not undispensing");
+        (await Pharmacy.VoidAsync(Pharmacy.Owner, third.Id)).Code.Should().Be("SALES.SALE_NOT_VOIDABLE");
+    }
+
     [Fact] // US-08-12-AC8, US-06-26-AC5, TS-08-070, FR-08-034
     public async Task The_patient_of_the_prescription_is_the_patient_of_the_sale()
     {
@@ -468,10 +492,11 @@ internal static class DispensingData
                         + (SELECT COALESCE(sum(u.counted_quantity_base_units), 0) FROM prescriptions.prescription_item_substitutions u WHERE u.prescription_item_id = i.id
                         AND u.fill_number = (SELECT p.refills_used FROM prescriptions.prescriptions p WHERE p.id = i.prescription_id))),
                 (SELECT 'substitutions ' || string_agg(u.id::text, ',') FROM prescriptions.prescription_item_substitutions u
-                    WHERE u.dispensed_quantity_base_units <> (SELECT COALESCE(sum(d.quantity_base_units - d.rounding_excess_base_units), 0) FROM prescriptions.dispensing_records d WHERE d.substitution_id = u.id)),
+                    WHERE u.dispensed_quantity_base_units <> (SELECT COALESCE(sum(d.quantity_base_units), 0) FROM prescriptions.dispensing_records d WHERE d.substitution_id = u.id)),
                 (SELECT 'together ' || string_agg(DISTINCT i.id::text, ',') FROM prescriptions.prescription_items i CROSS JOIN generate_series(0, 11) AS f (fill)
                     WHERE (SELECT COALESCE(sum(d.quantity_base_units - d.rounding_excess_base_units), 0) FROM prescriptions.dispensing_records d WHERE d.prescription_item_id = i.id AND d.substitution_id IS NULL AND d.fill_number = f.fill)
-                        + (SELECT COALESCE(sum(ceil(u.dispensed_quantity_base_units::numeric * u.item_quantity_base_units / u.substitute_quantity_base_units)), 0) FROM prescriptions.prescription_item_substitutions u
+                        + (SELECT COALESCE(sum(ceil((SELECT COALESCE(sum(d.quantity_base_units - d.rounding_excess_base_units), 0) FROM prescriptions.dispensing_records d WHERE d.substitution_id = u.id)::numeric
+                                * u.item_quantity_base_units / u.substitute_quantity_base_units)), 0) FROM prescriptions.prescription_item_substitutions u
                             WHERE u.prescription_item_id = i.id AND u.fill_number = f.fill) > i.prescribed_quantity_base_units),
                 (SELECT 'fills ' || string_agg(DISTINCT x.id::text, ',') FROM (SELECT i.id FROM prescriptions.prescription_items i JOIN prescriptions.dispensing_records d ON d.prescription_item_id = i.id AND d.substitution_id IS NULL
                     GROUP BY i.id, d.fill_number, i.prescribed_quantity_base_units HAVING sum(d.quantity_base_units - d.rounding_excess_base_units) NOT BETWEEN 0 AND i.prescribed_quantity_base_units) x),

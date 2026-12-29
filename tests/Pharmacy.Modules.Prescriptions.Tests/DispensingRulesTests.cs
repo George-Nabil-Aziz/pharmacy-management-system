@@ -21,10 +21,10 @@ public class DispensingRulesTests
     [Fact] // BR-08-010, US-08-14-AC1, AC2
     public void The_status_follows_from_the_items()
     {
-        DispensingRules.StatusAfter("Verified", [(10, 0), (30, 0)]).Should().Be("FullyDispensed");
-        DispensingRules.StatusAfter("Verified", [(10, 0), (0, 30)]).Should().Be("PartiallyDispensed");
-        DispensingRules.StatusAfter("FullyDispensed", [(0, 10), (0, 30)]).Should().Be("Verified");
-        DispensingRules.StatusAfter("Expired", [(10, 0)]).Should().Be("Expired");
-        DispensingRules.StatusAfter("Cancelled", [(0, 10)]).Should().Be("Cancelled");
+        DispensingRules.StatusAfter("Verified", [(true, 0), (true, 0)]).Should().Be("FullyDispensed");
+        DispensingRules.StatusAfter("Verified", [(true, 0), (false, 30)]).Should().Be("PartiallyDispensed");
+        DispensingRules.StatusAfter("FullyDispensed", [(false, 10), (false, 30)]).Should().Be("Verified");
+        DispensingRules.StatusAfter("Expired", [(true, 0)]).Should().Be("Expired");
+        DispensingRules.StatusAfter("Cancelled", [(false, 10)]).Should().Be("Cancelled");
     }
 }

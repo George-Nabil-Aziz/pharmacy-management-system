@@ -23,10 +23,13 @@ public static class DispensingRules
     }
 
     /// <param name="current">A cancelled or expired prescription stays what it is (FR-08-037).</param>
-    /// <param name="items">Dispensed and remaining base units of every item that was not removed.</param>
-    public static string StatusAfter(string current, IReadOnlyCollection<(int Dispensed, int Remaining)> items)
+    /// <param name="items">
+    /// Every item that was not removed: whether the patient has anything of it, also when that is less than one unit of the prescribed
+    /// medicine (US-08-16), and what remains.
+    /// </param>
+    public static string StatusAfter(string current, IReadOnlyCollection<(bool IsDispensed, int Remaining)> items)
         => current is PrescriptionStatus.Cancelled or PrescriptionStatus.Expired ? current
             : items.All(i => i.Remaining == 0) ? PrescriptionStatus.FullyDispensed
-            : items.Any(i => i.Dispensed > 0) ? PrescriptionStatus.PartiallyDispensed
+            : items.Any(i => i.IsDispensed) ? PrescriptionStatus.PartiallyDispensed
             : PrescriptionStatus.Verified;
 }

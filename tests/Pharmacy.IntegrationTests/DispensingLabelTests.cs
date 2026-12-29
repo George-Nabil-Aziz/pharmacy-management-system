@@ -32,7 +32,7 @@ public sealed class DispensingLabelTests(TestPharmacy pharmacy) : InventoryTest(
         var sheet = await LabelsAsync(pharmacist.User, sold.Id);
 
         sheet.Status.Should().Be(200, sheet.Text);
-        (sheet["language"].GetString(), sheet["widthMm"].GetInt32(), sheet["heightMm"].GetInt32(), sheet["patientName"].GetString(), sheet["dispensedOn"].GetString()).Should().Be(("both", 50, 30, "منى عادل", today.Iso()));
+        (sheet["language"].GetString(), sheet["widthMm"].GetInt32(), sheet["heightMm"].GetInt32(), sheet["labels"][0].Text("patientName"), sheet["dispensedOn"].GetString()).Should().Be(("both", 50, 30, "منى عادل", today.Iso()));
         sheet["branchNameAr"].GetString().Should().NotBeNullOrEmpty();
         sheet.Body.TryGetProperty("branchPhone", out _).Should().BeTrue();
         var labels = sheet["labels"].EnumerateArray().ToList();
@@ -54,7 +54,21 @@ public sealed class DispensingLabelTests(TestPharmacy pharmacy) : InventoryTest(
 
         var sheet = await LabelsAsync(pharmacist.User, sold.Id, "en");
 
-        (sheet.Status, sheet.Body.IsNull("patientName"), sheet["labels"][0].Text("dosage")).Should().Be((200, true, "قرص واحد"));
+        (sheet.Status, sheet["labels"][0].IsNull("patientName"), sheet["labels"][0].Text("dosage")).Should().Be((200, true, "قرص واحد"));
+    }
+
+    [Fact] // US-08-18-AC2: the patient chosen at the counter is not the patient of the prescription
+    public async Task The_patient_of_the_sale_is_not_printed_for_a_prescription_without_one()
+    {
+        var pharmacist = await Pharmacy.DrawerAsync(SystemRoles.Pharmacist);
+        var (medicine, patient) = (await Pharmacy.InStockAsync(100), await Pharmacy.PatientAsync("Mona Counter"));
+        var (without, with) = (await Pharmacy.VerifiedAsync(null, Dosed(medicine)), await Pharmacy.VerifiedAsync(patient, Dosed(medicine)));
+        var sold = Completed(await pharmacist.User.PostAsync(Pharmacy.Url(), new
+        {
+            cashSessionId = pharmacist.Id, patientId = patient, lines = new[] { without.Dispense(medicine), with.Dispense(medicine) }, payments = new[] { Cash(20) }, expectedTotal = 20,
+        }, key: CashDrawer.NewKey()));
+
+        (await LabelsAsync(pharmacist.User, sold.Id))["labels"].EnumerateArray().Select(l => l.Text("patientName")).Should().Equal(null, "Mona Counter");
     }
 
     [Fact] // US-08-18-AC3, AC5 and the voided sale, TS-08-104

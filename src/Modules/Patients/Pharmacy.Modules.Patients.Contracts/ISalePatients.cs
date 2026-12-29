@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Text.Json.Serialization;
 
 namespace Pharmacy.Modules.Patients.Contracts;
 
@@ -8,12 +9,18 @@ public sealed record SaleAccess(Guid OrganizationId, Guid BranchId, Guid UserId,
 
 /// <summary>Why somebody with <c>patients.allergy-alerts.acknowledge</c> accepts to hand out a medicine in spite of an allergy (BR-07-010).</summary>
 /// <param name="ReasonText">Required for the reason <c>Other</c>.</param>
-public sealed record AllergyAcknowledgement(Guid MedicineId, Guid AllergyId, string? ReasonCode, string? ReasonText);
+/// <param name="AllergyChangedAt">
+/// For an acknowledgement that was given earlier, on a prescription (US-08-17): the allergy as it was then. It counts only while the
+/// allergy was not changed since. Null for one that is given with the sale; a request cannot set it.
+/// </param>
+public sealed record AllergyAcknowledgement(Guid MedicineId, Guid AllergyId, string? ReasonCode, string? ReasonText, [property: JsonIgnore] DateTimeOffset? AllergyChangedAt = null);
 
 /// <summary>A medicine with an ingredient that the patient is allergic to.</summary>
 /// <param name="Severity">Null, like <paramref name="Reaction"/>, when <paramref name="DetailRestricted"/>: the user may not read medical data.</param>
+/// <param name="ChangedAt">When the allergy was last changed, in any of its fields. Not part of an answer.</param>
 public sealed record AllergyMatch(
-    Guid MedicineId, Guid AllergyId, Guid ActiveIngredientId, string IngredientNameEn, string? IngredientNameAr, string? Severity, string? Reaction, bool DetailRestricted);
+    Guid MedicineId, Guid AllergyId, Guid ActiveIngredientId, string IngredientNameEn, string? IngredientNameAr, string? Severity, string? Reaction, bool DetailRestricted,
+    [property: JsonIgnore] DateTimeOffset ChangedAt);
 
 /// <summary>Allergies of a patient that concern some medicines. Decision support only (BR-07-009).</summary>
 /// <param name="Mode">The setting <c>AllergyAlertMode</c>: <c>Warn</c> or <c>Block</c>.</param>
@@ -33,7 +40,7 @@ public sealed record SalePatient(Guid Id, string FullName, IReadOnlyList<Acknowl
 
 public sealed record SalePatientResult(SalePatient? Patient, PatientFailure? Failure);
 
-public sealed record AcknowledgedMatch(Guid MedicineId, Guid AllergyId, Guid ActiveIngredientId, string ReasonCode, string? ReasonText);
+public sealed record AcknowledgedMatch(Guid MedicineId, Guid AllergyId, Guid ActiveIngredientId, string ReasonCode, string? ReasonText, DateTimeOffset? AllergyChangedAt = null);
 
 /// <summary>An acknowledged match on a line of the sale.</summary>
 public sealed record AcknowledgedLine(AcknowledgedMatch Match, Guid SaleLineId, Guid? PrescriptionItemId);

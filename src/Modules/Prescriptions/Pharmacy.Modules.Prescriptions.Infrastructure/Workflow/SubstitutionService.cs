@@ -92,7 +92,7 @@ public sealed class SubstitutionService(Db db, PrescriptionChanges changes, ISet
                 """, ("id", id), ("o", organizationId), ("b", access.BranchId), ("p", prescriptionId), ("item", itemId), ("fill", prescription.RefillsUsed), ("prescribed", original), ("substitute", substitute.Id),
                 ("free", free), ("quantity", input.SubstituteQuantityBaseUnits), ("reason", input.Reason), ("text", input.ReasonText), ("consent", input.PatientConsentObtained ?? false), ("listed", isListed),
                 ("u", access.Actor.UserId), ("name", access.Actor.FullName), ("now", now));
-            await ItemBalances.CountAsync(s, organizationId, [itemId]);
+            await ItemBalances.CountAsync(s, organizationId, [itemId], now);
             await s.ExecuteAsync("UPDATE prescriptions.prescriptions SET updated_at = @now, updated_by = @u WHERE organization_id = @o AND id = @p", ("now", now), ("u", access.Actor.UserId), ("o", organizationId), ("p", prescriptionId));
             await s.AuditAsync(access.Actor, "PRESCRIPTIONS.SUBSTITUTED", "Prescription", prescriptionId, after: new
             {

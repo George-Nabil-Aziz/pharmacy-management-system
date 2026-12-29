@@ -110,7 +110,7 @@ function labelsOf(sheet: DoseLabelSheet, label: DoseLabel, texts: Texts): Label[
       content: (
         <div dir={language === 'ar' ? 'rtl' : 'ltr'} lang={language} className="text-[6pt] leading-[1.2]">
           <p className="flex justify-between gap-1 font-bold">
-            <bdi className="truncate">{sheet.patientName ?? '—'}</bdi>
+            <bdi className="truncate">{label.patientName ?? '—'}</bdi>
             <span className="shrink-0">{texts.t(language, 'part', { part: String(i + 1), parts: String(more.length) })}</span>
           </p>
           <p className="break-words">
@@ -135,7 +135,7 @@ function MainLabel({ sheet, label, texts, continued }: { sheet: DoseLabelSheet; 
   return (
     <div dir={first === 'ar' ? 'rtl' : 'ltr'} lang={first} className="flex h-full flex-col justify-between text-[6pt] leading-[1.2]">
       <p className="truncate">
-        {each((l) => texts.t(l, 'patient'))}: <bdi className="font-bold">{sheet.patientName ?? '—'}</bdi>
+        {each((l) => texts.t(l, 'patient'))}: <bdi className="font-bold">{label.patientName ?? '—'}</bdi>
       </p>
       {languages.map((language) => (
         <div key={language} dir={language === 'ar' ? 'rtl' : 'ltr'} lang={language}>
