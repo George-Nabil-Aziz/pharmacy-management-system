@@ -24,7 +24,7 @@ const PAGES: Record<string, { permission: Permission; path: (id: string, branchI
   Sale: { permission: 'sales.sales.read', path: (id, branchId) => `/b/${branchId}/sales/${id}` },
   SalesReturn: { permission: 'sales.sales.read', path: (id, branchId) => `/b/${branchId}/returns/${id}` },
   CashSession: { permission: 'sales.cash-sessions.open-close', path: (id, branchId) => `/b/${branchId}/cash-sessions/${id}` },
-  Expense: { permission: 'finance.expenses.manage', path: (id, branchId) => `/b/${branchId}/expenses/${id}` },
+  Expense: { permission: ['finance.expenses.manage', 'finance.expenses.approve'], path: (id, branchId) => `/b/${branchId}/expenses/${id}` },
   ExpenseCategory: { permission: 'finance.expenses.manage', path: () => '/expense-categories' },
   DailySummary: { permission: 'reports.projections.manage', path: (id) => `/b/${id}/reports/figures` },
   AuditChainVerification: { permission: 'audit.chain.verify', path: () => '/audit/chain' },

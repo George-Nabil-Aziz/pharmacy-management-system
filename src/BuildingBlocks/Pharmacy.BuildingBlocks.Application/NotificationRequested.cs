@@ -59,6 +59,15 @@ public static class NotificationType
     /// <summary>Parameters: supplierCount, businessDate.</summary>
     public const string PayablesDriftDetected = "PAYABLES_DRIFT_DETECTED";
 
+    /// <summary>A large expense waits. Parameters: userName, amount.</summary>
+    public const string ExpensePendingApproval = "EXPENSE_PENDING_APPROVAL";
+
+    /// <summary>To whoever recorded it only. Parameters: amount.</summary>
+    public const string ExpenseApproved = "EXPENSE_APPROVED";
+
+    /// <summary>To whoever recorded it only. Parameters: amount, reason.</summary>
+    public const string ExpenseRejected = "EXPENSE_REJECTED";
+
     /// <summary>Parameters: dayCount, businessDate.</summary>
     public const string FiguresDriftDetected = "FIGURES_DRIFT_DETECTED";
     /// <summary>The audit log was changed outside the application, or is no longer sealed. Parameters: sequence ("-" without one).</summary>

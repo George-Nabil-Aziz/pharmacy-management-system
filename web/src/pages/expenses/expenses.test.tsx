@@ -14,7 +14,7 @@ const electricity: ExpenseCategory = { id: 'c1', nameAr: 'كهرباء', nameEn:
 const old: ExpenseCategory = { id: 'c2', nameAr: 'قديم', nameEn: 'Old', isActive: false, eTag: '"2"' };
 const expense: Expense = {
   id: 'e1', category: electricity, amount: 150, expenseDate: '2026-11-09', paymentMethod: 'Cash', paymentSource: 'CashDrawer', cashSessionId: 's1', description: 'November bill', referenceNumber: 'E-7', status: 'Approved',
-  recordedAt: '2026-11-09T10:00:00Z', recordedByName: 'منى عادل', attachments: [],
+  recordedAt: '2026-11-09T10:00:00Z', recordedByUserId: 'u1', recordedByName: 'منى عادل', attachments: [],
 };
 const session = { id: 's1', userId: 'u1', status: 'Open' };
 
@@ -126,6 +126,62 @@ describe('expenses', () => {
     await userEvent.upload(choose, new File(['x'], 'x.png', { type: 'image/png' }));
     expect(await screen.findAllByRole('button', { name: /^Receipt/ })).toHaveLength(5);
     expect(screen.queryByLabelText('Choose a file')).not.toBeInTheDocument();
+  });
+});
+
+describe('a large expense', () => {
+  const waiting: Expense = { ...expense, cashSessionId: null, status: 'PendingApproval', recordedByUserId: 'u2', recordedByName: 'Ali Samir' };
+  const approver = { permissions: [...manager.permissions, 'finance.expenses.approve'] };
+
+  // US-09-16-AC1, BR-09-013
+  it('waits: its recorder cannot decide, and it is not called recorded', async () => {
+    serve();
+    api.on(`POST ${LIST}`, () => ({ status: 201, body: { ...waiting, recordedByUserId: 'u1' } }));
+    api.on(`GET ${LIST}/e1`, () => ({ body: { ...waiting, recordedByUserId: 'u1' } }));
+    openAs(`${PAGE}/new`, approver);
+    await fill();
+    await userEvent.click(screen.getByRole('button', { name: 'Record the expense' }));
+    expect(await screen.findByText(/somebody else must approve it/)).toBeInTheDocument();
+    expect(screen.queryByText('The expense was recorded.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve the expense' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reverse the expense' })).not.toBeInTheDocument();
+  });
+
+  // US-09-16-AC1, AC2, FR-09-036
+  it('is approved by somebody else, who learns whose drawer pays and why it cannot', async () => {
+    serve();
+    api.on(`GET ${LIST}/e1`, () => ({ body: waiting }));
+    api.on(`POST ${LIST}/e1/approve`, () => ({ status: 422, body: { code: 'FINANCE.PAYER_SESSION_NOT_OPEN' } }));
+    openAs(`${PAGE}/e1`, approver);
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve the expense' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText(/leaves the open cash drawer of Ali Samir/)).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('button', { name: 'Approve the expense' }));
+    expect(await dialog.findByRole('alert')).toHaveTextContent('no open cash session');
+    api.on(`POST ${LIST}/e1/approve`, () => ({ body: { ...expense, recordedByUserId: 'u2', decision: { at: '2026-11-10T10:00:00Z', byName: 'منى عادل' } } }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Approve the expense' }));
+    expect(await screen.findByText('The expense was approved.')).toBeInTheDocument();
+    const [first, second] = api.sent(`POST ${LIST}/e1/approve`);
+    expect(second.headers.get('Idempotency-Key')).toBe(first.headers.get('Idempotency-Key'));
+  });
+
+  // US-09-16-AC2, AC3
+  it('is rejected with a reason in Arabic, also by somebody who may only decide', async () => {
+    api.on(`GET ${LIST}`, () => ({ body: { items: [waiting], page: 1, pageSize: 25, totalCount: 1 } }));
+    api.on(`GET ${LIST}/e1`, () => ({ body: waiting }));
+    api.on(`POST ${LIST}/e1/reject`, () => ({ body: { ...waiting, status: 'Rejected', decision: { at: '2026-11-10T10:00:00Z', byName: 'منى عادل', reason: 'المبلغ كبير' } } }));
+    openAs(PAGE, { permissions: ['finance.expenses.approve'] }, 'ar');
+    await userEvent.click(await screen.findByRole('link', { name: 'November bill' }));
+    expect(screen.queryByRole('link', { name: 'تسجيل مصروف' })).not.toBeInTheDocument();
+    expect(await screen.findByText('ينتظر الموافقة')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'رفض المصروف' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.type(dialog.getByLabelText('السبب'), 'المبلغ كبير');
+    await userEvent.click(dialog.getByRole('button', { name: 'رفض المصروف' }));
+    expect(await screen.findByText('رُفض المصروف.')).toBeInTheDocument();
+    expect(screen.getByText('المبلغ كبير')).toBeInTheDocument();
+    expect(screen.queryByLabelText('اختر ملفًا')).not.toBeInTheDocument();
+    expect(api.sent(`POST ${LIST}/e1/reject`)[0].body).toEqual({ reason: 'المبلغ كبير' });
   });
 });
 

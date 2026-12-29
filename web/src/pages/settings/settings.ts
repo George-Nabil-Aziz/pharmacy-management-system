@@ -9,6 +9,8 @@ export interface Definition {
   max: number | null;
   maxLength: number | null;
   values: string[] | null;
+  /** It may be left empty: then it limits nothing. */
+  optional?: boolean;
 }
 
 /** What the inputs hold until it is saved: text, or one text for each role. */
@@ -21,7 +23,7 @@ export const AREAS: Record<string, string[]> = {
     'PricesIncludeTax', 'RoleDiscountLimits', 'ManagerOverrideTtlSeconds', 'ReturnWindowDays', 'ReturnApprovalThresholdAmount', 'AllowDirectRestockOnReturn',
     'CashVarianceTolerance', 'AllowBranchPriceOverride', 'PriceChangeConfirmThresholdPercent',
   ],
-  expenses: ['ExpenseBackdateDays'],
+  expenses: ['ExpenseBackdateDays', 'ExpenseApprovalThreshold'],
   security: ['RequireMfaForOwnerAndManager'],
   receipts: ['AutoPrintReceipt', 'DefaultReceiptFormat', 'ReceiptLanguage', 'ReceiptFooterAr', 'ReceiptFooterEn'],
   stock: ['NearExpiryThresholdDays', 'DoNotSellWindowDays', 'MinRemainingShelfLifeDaysOnReceipt', 'AdjustmentApprovalThresholdAmount', 'TransfersOutEnabled', 'TransfersInEnabled'],
@@ -54,6 +56,7 @@ export function parseDraft(d: Definition, draft: Draft): unknown {
     const percents = Object.entries(draft).map(([role, text]) => [role, inRange(number(text, /^\d+(\.\d+)?$/))] as const);
     return percents.some(([, p]) => p === undefined) ? undefined : Object.fromEntries(percents.map(([role, p]) => [role, Number(p)]));
   }
+  if (d.optional && draft.trim() === '') return null;
   switch (d.type) {
     case 'Boolean':
       return draft === 'true';

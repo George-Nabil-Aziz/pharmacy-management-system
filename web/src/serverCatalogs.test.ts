@@ -87,7 +87,7 @@ describe('server lists have names here', () => {
     const input = source('ExpenseInput.cs');
     expect(all(input.split('Methods = [')[1].split(']')[0], /"(\w+)"/g)).toEqual([...EXPENSE_METHODS]);
     expect([input.match(/Drawer = "(\w+)"/)![1], ...all(input.split('Sources = [')[1].split(']')[0], /"(\w+)"/g)]).toEqual([...EXPENSE_SOURCES]);
-    expect(all(source('ExpenseView.cs'), /const string (?:Approved|Reversed) = "(\w+)"/g)).toEqual([...EXPENSE_STATUSES]);
+    expect(all(source('ExpenseView.cs'), /const string (?:Pending|Approved|Rejected|Reversed) = "(\w+)"/g)).toEqual([...EXPENSE_STATUSES]);
     const keys = [...EXPENSE_METHODS.map((m) => `methods.${m}`), ...EXPENSE_SOURCES.map((s) => `sources.${s}`), ...EXPENSE_STATUSES.map((s) => `statuses.${s}`)];
     expect(keys.filter((key) => !i18n.exists(`expenses:${key}`))).toEqual([]);
   });

@@ -37,6 +37,7 @@ public enum SettingType
 }
 
 /// <summary>One entry of the code-defined settings registry (FR-10-037).</summary>
+/// <param name="Optional">The value may be <c>null</c>: what the setting limits is then not limited.</param>
 public sealed partial record SettingDefinition(
     string Key,
     SettingScope Scope,
@@ -45,7 +46,8 @@ public sealed partial record SettingDefinition(
     decimal? Min = null,
     decimal? Max = null,
     int? MaxLength = null,
-    IReadOnlyList<string>? Values = null)
+    IReadOnlyList<string>? Values = null,
+    bool Optional = false)
 {
     [GeneratedRegex(@"^[0-9]{1,17}(\.[0-9]{1,2})?\z")]
     private static partial Regex MoneyPattern();
@@ -59,7 +61,7 @@ public sealed partial record SettingDefinition(
     {
         try
         {
-            return Matches(value);
+            return (Optional && value.ValueKind == JsonValueKind.Null) || Matches(value);
         }
         catch (InvalidOperationException)
         {

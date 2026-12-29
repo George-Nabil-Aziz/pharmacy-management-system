@@ -30,7 +30,9 @@
   },
   "statuses": {
     "Approved": "Recorded",
-    "Reversed": "Reversed"
+    "Reversed": "Reversed",
+    "PendingApproval": "Waiting for approval",
+    "Rejected": "Rejected"
   },
   "drawerHint": "The money leaves your open cash session, in cash.",
   "noSession": "You have no open cash session in this branch.",
@@ -38,14 +40,26 @@
   "noCategories": "There are no categories yet. Add one first, such as rent or electricity.",
   "recordedAt": "Recorded",
   "reversedAt": "Reversed",
+  "approvedAt": "Approved",
+  "rejectedAt": "Rejected",
+  "rejectionReason": "Reason of the rejection",
   "reversalReason": "Reason",
   "returnedTo": "Money returned to",
   "reverse": "Reverse the expense",
   "reverseHelp": "The expense stays on its day, and {{amount}} is taken off the expenses of today.",
   "reverseDrawerHelp": "Put {{amount}} into your drawer. The expense stays on its day, and the amount is taken off the expenses of today.",
+  "waiting": "This expense waits for a decision. It is in no report yet, and nothing was paid from a drawer.",
+  "waitingOwn": "This expense is large, so somebody else must approve it. It is in no report yet, and nothing was paid from your drawer.",
+  "approve": "Approve the expense",
+  "approveHelp": "{{amount}}, recorded by {{name}}, is added to the expenses of its day.",
+  "approveDrawerHelp": "{{amount}} leaves the open cash drawer of {{name}} now, and is added to the expenses of its day.",
+  "reject": "Reject the expense",
+  "rejectHelp": "The expense stays in the list and is never counted. Whoever recorded it is told the reason.",
   "messages": {
     "recorded": "The expense was recorded.",
-    "reversed": "The expense was reversed."
+    "reversed": "The expense was reversed.",
+    "approved": "The expense was approved.",
+    "rejected": "The expense was rejected."
   },
   "files": {
     "title": "Receipts",

@@ -15,7 +15,10 @@ internal static class ExpenseErrors
     public static readonly Error CategoryNotFound = new("FINANCE.EXPENSE_CATEGORY_NOT_FOUND", "The expense category was not found.", ErrorKind.NotFound);
     public static readonly Error CategoryNameDuplicate = new("FINANCE.EXPENSE_CATEGORY_NAME_DUPLICATE", "Another category has this name.", ErrorKind.Conflict);
     public static readonly Error NotFound = new("FINANCE.EXPENSE_NOT_FOUND", "The expense was not found.", ErrorKind.NotFound);
-    public static readonly Error NotReversible = new("FINANCE.EXPENSE_NOT_REVERSIBLE", "The expense was already reversed.", ErrorKind.Unprocessable);
+    public static readonly Error NotReversible = new("FINANCE.EXPENSE_NOT_REVERSIBLE", "Only an expense that counts can be reversed, and only once.", ErrorKind.Unprocessable);
+    public static readonly Error NotPending = new("FINANCE.EXPENSE_NOT_PENDING", "The expense was already approved or rejected.", ErrorKind.Unprocessable);
+    public static readonly Error SelfApproval = new("FINANCE.EXPENSE_SELF_APPROVAL_FORBIDDEN", "Another person has to decide about your expense.", ErrorKind.Forbidden);
+    public static readonly Error PayerSessionNotOpen = new("FINANCE.PAYER_SESSION_NOT_OPEN", "Whoever recorded the expense has no open cash session to pay it from. They open one first.", ErrorKind.Unprocessable);
     public static readonly Error SessionNotOpen = new("FINANCE.CASH_SESSION_NOT_OPEN", "Open your cash session first: the money goes through your drawer.", ErrorKind.Unprocessable);
     public static readonly Error NotEnoughCash = new("FINANCE.INSUFFICIENT_DRAWER_CASH", "There is not that much cash in the drawer.", ErrorKind.Unprocessable);
     public static readonly Error CashDenied = new("IDENTITY.PERMISSION_DENIED", "You do not have permission to take cash from a drawer.", ErrorKind.Forbidden);

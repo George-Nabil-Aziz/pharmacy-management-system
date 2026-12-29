@@ -94,6 +94,18 @@
     "title": "رُفض المرتجع",
     "body": "رُفض مرتجع الفاتورة {{invoiceNumber}} بمبلغ {{amount}}: {{reason}}"
   },
+  "expensePendingApproval": {
+    "title": "مصروف ينتظر الموافقة",
+    "body": "سجّل {{userName}} مصروفًا بمبلغ {{amount}} يحتاج إلى موافقتك."
+  },
+  "expenseApproved": {
+    "title": "تمت الموافقة على المصروف",
+    "body": "تمت الموافقة على مصروفك بمبلغ {{amount}}. إن كان الدفع من درجك فقد حُسب المبلغ مدفوعًا منه: سلّمه الآن."
+  },
+  "expenseRejected": {
+    "title": "رُفض المصروف",
+    "body": "رُفض مصروفك بمبلغ {{amount}}: {{reason}}"
+  },
   "exportReady": {
     "title": "ملفك جاهز",
     "body": "{{exportKind}}: {{fileName}}. نزّله قبل انتهاء مدته."

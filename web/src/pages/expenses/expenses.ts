@@ -7,7 +7,9 @@ import { decimalText } from '../../lib/fields';
 /** As the server has them (ExpenseInput). */
 export const METHODS = ['Cash', 'Card', 'BankTransfer', 'MobileWallet', 'Other'] as const;
 export const SOURCES = ['CashDrawer', 'External'] as const;
-export const STATUSES = ['Approved', 'Reversed'] as const;
+export const STATUSES = ['PendingApproval', 'Approved', 'Rejected', 'Reversed'] as const;
+/** One that waits or was rejected is in no report. */
+export const REPORTED = ['Approved', 'Reversed'] as const;
 export const MAX_ATTACHMENTS = 5;
 export const MAX_SIZE_MB = 10;
 export const REASON = { min: 5, max: 500, code: 'FINANCE.EXPENSE_FIELD_INVALID' };
@@ -33,7 +35,10 @@ export interface Expense {
   referenceNumber: string | null;
   status: (typeof STATUSES)[number];
   recordedAt: string;
+  recordedByUserId: string;
   recordedByName: string;
+  /** The approval or the rejection of one that had to wait. */
+  decision?: { at: string; byName: string; reason?: string };
   reversal?: { at: string; businessDate: string; byName: string; reason: string; cashSessionId: string | null };
   /** Always empty in the list. */
   attachments: { id: string; contentType: string; sizeBytes: number; createdAt: string }[];
@@ -50,8 +55,8 @@ export function useMayTakeCash(): boolean {
 export const expensesPage = (branchId: string) => `/b/${branchId}/expenses`;
 export const expensesKey = (branchId: string) => [['branch', branchId], 'expenses'];
 
-export function useExpenseCategories() {
-  return useQuery({ queryKey: CATEGORIES, queryFn: () => apiFetch<{ items: ExpenseCategory[] }>('/expense-categories'), staleTime: 0 });
+export function useExpenseCategories(enabled = true) {
+  return useQuery({ queryKey: CATEGORIES, queryFn: () => apiFetch<{ items: ExpenseCategory[] }>('/expense-categories'), staleTime: 0, enabled });
 }
 
 const AMOUNT = 'FINANCE.EXPENSE_AMOUNT_INVALID';

@@ -20,7 +20,7 @@ export const NAVIGATION: NavigationItem[] = [
   { path: '/b/:branchId/sales', label: 'sales', permission: 'sales.sales.read' },
   { path: '/b/:branchId/returns', label: 'returns', permission: 'sales.sales.read' },
   { path: '/b/:branchId/cash-sessions', label: 'cashSessions', permission: 'sales.cash-sessions.open-close' },
-  { path: '/b/:branchId/expenses', label: 'expenses', permission: 'finance.expenses.manage' },
+  { path: '/b/:branchId/expenses', label: 'expenses', permission: ['finance.expenses.manage', 'finance.expenses.approve'] },
   { path: '/b/:branchId/prescriptions', label: 'prescriptions', permission: 'prescriptions.prescriptions.read' },
   { path: '/b/:branchId/controlled-register', label: 'controlledRegister', permission: 'prescriptions.controlled-register.read' },
   { path: '/catalog/medicines', label: 'medicines', permission: 'catalog.medicines.read' },

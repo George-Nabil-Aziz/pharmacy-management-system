@@ -94,6 +94,18 @@
     "title": "Return rejected",
     "body": "The return of invoice {{invoiceNumber}} for {{amount}} was rejected: {{reason}}"
   },
+  "expensePendingApproval": {
+    "title": "Expense waiting for approval",
+    "body": "{{userName}} recorded an expense of {{amount}} that needs your approval."
+  },
+  "expenseApproved": {
+    "title": "Expense approved",
+    "body": "Your expense of {{amount}} was approved. If it is paid from your drawer, the drawer now counts the money as paid: hand it over."
+  },
+  "expenseRejected": {
+    "title": "Expense rejected",
+    "body": "Your expense of {{amount}} was rejected: {{reason}}"
+  },
   "exportReady": {
     "title": "Your file is ready",
     "body": "{{exportKind}}: {{fileName}}. Download it before it expires."

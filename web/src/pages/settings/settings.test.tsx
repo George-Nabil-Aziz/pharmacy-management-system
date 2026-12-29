@@ -59,6 +59,25 @@ describe('organization settings', () => {
   });
 });
 
+// US-09-16-AC2: an optional limit can be taken away again, any other setting cannot be empty
+it('an empty text removes an optional limit only', async () => {
+  const limit = { key: 'ExpenseApprovalThreshold', type: 'Money', ...limits, min: 0, optional: true };
+  api.on('GET /settings/definitions', () => ({ body: [...definitions, limit] }));
+  api.on('GET /settings/organization', () => ({ body: { items: [...items, item(limit.key, '500.00', 'Organization', null)] }, etag: '"a"' }));
+  api.on('PATCH /settings/organization', () => ({ body: { items: [...items, item(limit.key, null, 'Organization', null)] }, etag: '"b"' }));
+  openAs('/settings/organization/settings', { permissions: ['settings.organization.manage'] });
+  const [amount, days] = [await screen.findByLabelText('An expense needs approval from'), screen.getByLabelText('A medicine is near its expiry from (days before)')];
+  expect(row('An expense needs approval from').getByText('Not set')).toBeInTheDocument();
+  await userEvent.clear(days);
+  await userEvent.clear(amount);
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('This value is not allowed.')).toBeInTheDocument();
+  await userEvent.type(days, '90');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  expect(api.sent('PATCH /settings/organization')[0].body).toEqual({ values: { ExpenseApprovalThreshold: null } });
+});
+
 describe('unsaved settings', () => {
   const leave = () => userEvent.click(screen.getAllByRole('link', { name: 'Home' })[0]);
 

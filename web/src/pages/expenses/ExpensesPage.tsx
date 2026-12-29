@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { apiFetch, withQuery } from '../../api/client';
+import { useCan } from '../../auth/session';
 import { formatDate, formatMoney } from '../../lib/format';
 import { localName } from '../../lib/localName';
 import { useFormatSettings } from '../../lib/useFormatSettings';
@@ -22,8 +23,9 @@ export function ExpensesPage() {
   const { branchId } = useParams() as { branchId: string };
   const format = useFormatSettings();
   const { get, set } = useUrlFilters();
+  const manages = useCan('finance.expenses.manage');
   const filters = Object.fromEntries(FILTERS.map((name) => [name, get(name)]));
-  const categories = useExpenseCategories();
+  const categories = useExpenseCategories(manages);
   const expenses = useQuery({
     queryKey: [...expensesKey(branchId), 'list', filters],
     queryFn: () => apiFetch<Page<Expense>>(withQuery(expensesPath(branchId), filters)),
@@ -43,13 +45,17 @@ export function ExpensesPage() {
   return (
     <>
       <PageHeader title={t('title')} description={t('help')}>
-        <ButtonLink to="/expense-categories" variant="secondary">
-          {t('categories.title')}
-        </ButtonLink>
-        <ButtonLink to={`${expensesPage(branchId)}/new`}>{t('new')}</ButtonLink>
+        {manages && (
+          <>
+            <ButtonLink to="/expense-categories" variant="secondary">
+              {t('categories.title')}
+            </ButtonLink>
+            <ButtonLink to={`${expensesPage(branchId)}/new`}>{t('new')}</ButtonLink>
+          </>
+        )}
       </PageHeader>
       <div role="search" className="mb-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {choice('categoryId', t('category'), (categories.data?.items ?? []).map((c) => ({ value: c.id, text: localName(c, format.language) })))}
+        {manages && choice('categoryId', t('category'), (categories.data?.items ?? []).map((c) => ({ value: c.id, text: localName(c, format.language) })))}
         {choice('status', t('common:status'), STATUSES.map((s) => ({ value: s, text: t(`statuses.${s}`) })))}
         {choice('paymentSource', t('source'), SOURCES.map((s) => ({ value: s, text: t(`sources.${s}`) })))}
         {choice('paymentMethod', t('method'), METHODS.map((m) => ({ value: m, text: t(`methods.${m}`) })))}

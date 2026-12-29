@@ -9,7 +9,7 @@ import { Badge } from '../../ui/Badge';
 import type { Column } from '../../ui/DataTable';
 import { SelectField } from '../../ui/Field';
 import { Facts } from '../../ui/Section';
-import { METHODS, STATUSES, expensesPage, type Expense } from '../expenses/expenses';
+import { METHODS, REPORTED, expensesPage, type Expense } from '../expenses/expenses';
 import { GroupBy } from './GroupBy';
 import { Amount, ReportTable } from './ReportTable';
 
@@ -89,7 +89,7 @@ export function ExpensesReportPage() {
       summary={(totals) => !byCategory && totals.categories.length > 1 && <Facts items={totals.categories.map((c) => ({ label: localName(c.category, format.language), value: <Amount value={c.amount} /> }))} />}
     >
       <GroupBy options={['expense', 'category']} />
-      {choice('status', t('common:status'), STATUSES, (s) => t(`expenses:statuses.${s}`))}
+      {choice('status', t('common:status'), REPORTED, (s) => t(`expenses:statuses.${s}`))}
       {choice('paymentMethod', t('expenses:method'), METHODS, (m) => t(`expenses:methods.${m}`))}
     </ReportTable>
   );
