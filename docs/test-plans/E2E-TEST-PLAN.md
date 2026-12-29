@@ -60,6 +60,7 @@
 | E2E-25 | MFA enrollment and login for Owner | US-01-18, US-01-19 | — |
 | E2E-50 | A stock document that waits is told to the manager at once and after a break of the connection; the owner changes who receives a kind of notification (added 2026-12-29) | US-10-10, US-10-11, US-10-12 | — |
 | E2E-51 | The owner reads the state of the server and records a restore drill; a manager does not see the page (added 2026-12-29) | US-10-24 | — |
+| E2E-60 | A known allergy is acknowledged at the verification and not asked again; a substitute is approved and sold from a picked batch; labels of 50 × 30 mm with nothing cut off; a refill; the invoice data has no patient (added 2026-12-29) | Pharmacist | US-08-16, US-08-17, US-08-18, US-08-19, US-06-15, US-06-30 | — |
 | E2E-28 | A pharmacist quarantines a batch and releases it; the owner recalls the number, and a delivery with it is refused (added 2026-12-28) | US-04-17, US-05-06 | — |
 | E2E-29 | A manager pays an expense from the own drawer, keeps the receipt and reverses it; the drawer and the expenses report know both (added 2026-12-29) | US-09-14, US-09-15 | — |
 | E2E-30 | The owner starts with the figures of today, finds the same in the reports, and has the file of a long period made in the background (added 2026-12-29) | US-09-04, US-09-19 … US-09-21 | — |
