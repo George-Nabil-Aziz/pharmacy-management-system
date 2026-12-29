@@ -105,7 +105,7 @@ function stubData() {
 
 // Selling, receiving and dispensing are added here with their screens.
 const PAGES = [
-  '/', '/settings/account', '/notifications', '/audit', '/audit/activity', '/audit/chain', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
+  '/', '/settings/account', '/notifications', '/audit', '/audit/activity', '/audit/chain', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/b/b1/catalog/shelf-labels', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
   '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles', '/settings/roles/new', '/two-step',
   '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
   '/b/b1/inventory/stocktakes', '/b/b1/inventory/stocktakes/new', '/b/b1/inventory/stocktakes/t1', '/b/b1/inventory/stocktakes/t2',

@@ -12,11 +12,12 @@ namespace Pharmacy.Modules.Catalog.Infrastructure.Endpoints;
 
 public sealed record ReasonRequest(string? Reason);
 
-/// <summary>Organization price, branch override, history and the effective price of a branch (US-03-07, US-03-08, US-03-19).</summary>
+/// <summary>Organization price, branch override, history and the effective price of a branch (US-03-07, US-03-08, US-03-19), and shelf labels with that price (US-03-18).</summary>
 public static class PriceEndpoints
 {
     private const string Update = "catalog.prices.update";
     private const string BranchPath = "/api/v1/branches/{branchId}/catalog/medicines";
+    private const string LabelPath = "/api/v1/branches/{branchId}/catalog/shelf-labels";
 
     public static IEndpointRouteBuilder MapPriceEndpoints(this IEndpointRouteBuilder app)
     {
@@ -47,6 +48,10 @@ public static class PriceEndpoints
         app.MapGet(BranchPath + "/by-barcode/{code}/effective", async (Guid branchId, string code, HttpContext http, ICatalogQueries catalog, CancellationToken ct)
             => await EffectiveAsync(http, catalog, branchId, await catalog.FindByBarcodeAsync(http.Actor().OrganizationId, code, ct) ?? Guid.Empty, CatalogErrors.BarcodeNotFound, ct))
             .RequirePermission("catalog.medicines.read");
+
+        // Changes nothing; a POST because the list of medicines is too long for an address.
+        app.MapPost(LabelPath, async (Guid branchId, ShelfLabelRequest request, HttpContext http, ShelfLabels labels, CancellationToken ct)
+            => http.Reply(await labels.PrepareAsync(http.Actor(), branchId, request, ct))).RequirePermission("catalog.medicines.read");
         return app;
     }
 

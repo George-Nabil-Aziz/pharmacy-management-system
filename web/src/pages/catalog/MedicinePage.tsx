@@ -105,6 +105,11 @@ function MedicineView({ medicine, version, onReload, onSaved }: MedicineEditing)
             {t('stockCard')}
           </ButtonLink>
         )}
+        {active && branch && (
+          <ButtonLink to={`/b/${branch.id}/catalog/shelf-labels?medicine=${m.id}`} variant="secondary">
+            {t('shelfLabel')}
+          </ButtonLink>
+        )}
         {canUpdate && (
           <ButtonLink to={`${path}/edit`} variant="secondary">
             {t('edit')}

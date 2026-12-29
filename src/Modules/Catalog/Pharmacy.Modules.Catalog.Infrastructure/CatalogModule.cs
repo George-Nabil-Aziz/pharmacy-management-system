@@ -30,6 +30,7 @@ public static class CatalogModule
         .AddSingleton<ImportReports>()
         .AddSingleton<IBackgroundJob, ImportCleanupJob>()
         .AddSingleton<MedicineSearch>()
+        .AddSingleton<ShelfLabels>()
         .AddSingleton<IMedicineSearch>(services => services.GetRequiredService<MedicineSearch>())
         .AddSingleton<MedicineList>()
         .AddSingleton<MedicineLifecycleService>()

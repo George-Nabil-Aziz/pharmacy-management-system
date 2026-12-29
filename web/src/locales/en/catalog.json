@@ -2,6 +2,8 @@
   "title": "Medicines",
   "new": "Add a medicine",
   "import": "Import from a file",
+  "shelfLabels": "Shelf labels",
+  "shelfLabel": "Print a label",
   "export": "Save the list as a file",
   "create": "Add the medicine",
   "stockCard": "Stock card",

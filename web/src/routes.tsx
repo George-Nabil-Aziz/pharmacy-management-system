@@ -33,6 +33,7 @@ const NewMedicinePage = lazyPage(() => import('./pages/catalog/NewMedicinePage')
 const MedicinePage = lazyPage(() => import('./pages/catalog/MedicinePage'), 'MedicinePage');
 const EditMedicinePage = lazyPage(() => import('./pages/catalog/EditMedicinePage'), 'EditMedicinePage');
 const MedicineImportPage = lazyPage(() => import('./pages/catalog/MedicineImportPage'), 'MedicineImportPage');
+const ShelfLabelsPage = lazyPage(() => import('./pages/catalog/ShelfLabelsPage'), 'ShelfLabelsPage');
 const ReferenceDataPage = lazyPage(() => import('./pages/catalog/ReferenceDataPage'), 'ReferenceDataPage');
 const SuppliersPage = lazyPage(() => import('./pages/suppliers/SuppliersPage'), 'SuppliersPage');
 const NewSupplierPage = lazyPage(() => import('./pages/suppliers/SupplierForm'), 'NewSupplierPage');
@@ -141,6 +142,7 @@ export const routes: RouteObject[] = [
               only('catalog.medicines.import', '/catalog/medicines/import', <MedicineImportPage />),
               only('catalog.medicines.read', '/catalog/medicines/:medicineId', <MedicinePage />),
               only('catalog.medicines.update', '/catalog/medicines/:medicineId/edit', <EditMedicinePage />),
+              only('catalog.medicines.read', '/b/:branchId/catalog/shelf-labels', <ShelfLabelsPage />),
               only('catalog.medicines.read', '/catalog/reference-data/:list', <ReferenceDataPage />),
               only('procurement.suppliers.read', '/suppliers', <SuppliersPage />),
               only('procurement.suppliers.manage', '/suppliers/new', <NewSupplierPage />),

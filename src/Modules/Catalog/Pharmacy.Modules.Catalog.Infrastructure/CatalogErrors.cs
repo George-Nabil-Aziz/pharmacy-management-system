@@ -28,7 +28,8 @@ public static class CatalogErrors
     public static readonly Error SearchQueryTooShort = new("CATALOG.SEARCH_QUERY_TOO_SHORT", "Type at least two characters.", ErrorKind.Unprocessable);
     public static readonly Error MedicineHasStock = new("CATALOG.MEDICINE_HAS_STOCK", "The medicine is in stock. Confirm that you want to deactivate it.", ErrorKind.Conflict);
     public static readonly Error MedicineInUse = new("CATALOG.MEDICINE_IN_USE", "The medicine is used in stock or documents. Deactivate it instead.", ErrorKind.Conflict);
-    public static readonly Error MedicineInactive = new("CATALOG.MEDICINE_INACTIVE", "An inactive medicine cannot be linked.", ErrorKind.Unprocessable);
+    public static readonly Error MedicineInactive = new("CATALOG.MEDICINE_INACTIVE", "The medicine is not active.", ErrorKind.Unprocessable);
+    public static readonly Error LabelLimitExceeded = new("CATALOG.LABEL_LIMIT_EXCEEDED", "Print at most 500 medicines, 100 copies of each and 2,000 labels at a time.", ErrorKind.Unprocessable);
     public static readonly Error AlternativeSelfReference = new("CATALOG.ALTERNATIVE_SELF_REFERENCE", "A medicine is not an alternative to itself.", ErrorKind.Unprocessable);
     public static readonly Error AlternativeDuplicate = new("CATALOG.ALTERNATIVE_DUPLICATE", "This alternative is already linked.", ErrorKind.Conflict);
     public static readonly Error AlternativeLimitExceeded = new("CATALOG.ALTERNATIVE_LIMIT_EXCEEDED", "A medicine can have at most 20 alternatives.", ErrorKind.Unprocessable);
