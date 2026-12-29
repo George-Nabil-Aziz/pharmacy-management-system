@@ -37,7 +37,7 @@ interface Props<Row, Totals> {
   children?: ReactNode;
   /** The index tells apart rows that are equal, such as two lines of one document with the same batch. */
   rowId: (row: Row, index: number) => string;
-  columns: (totals: Totals) => Column<Row & { id: string }>[];
+  columns: (totals: Totals, rows: Row[]) => Column<Row & { id: string }>[];
   /** Figures of the whole report that are no column. */
   summary?: (totals: Totals) => ReactNode;
 }
@@ -103,7 +103,7 @@ export function ReportTable<Row extends object, Totals = Row>({ branchId, report
               </p>
             )}
             {summary && <div className="mb-4">{summary(page.totals)}</div>}
-            <DataTable caption={title} rows={page.items.map((row, i) => ({ ...row, id: rowId(row, i) }))} empty={t('empty')} columns={columns(page.totals)} totalLabel={t('total')} sort={get('sort')} onSort={(sort) => set({ sort })} />
+            <DataTable caption={title} rows={page.items.map((row, i) => ({ ...row, id: rowId(row, i) }))} empty={t('empty')} columns={columns(page.totals, page.items)} totalLabel={t('total')} sort={get('sort')} onSort={(sort) => set({ sort })} />
             <Pagination page={page} onPage={(number) => set({ page: String(number) })} />
             <p className="mt-3 text-sm text-muted">{t('asOf', { currency: page.meta.currency, time: formatDateTime(page.meta.dataAsOf, format) })}</p>
           </>

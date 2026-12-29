@@ -49,6 +49,10 @@ const LIMITS = {
   lossesYear: ['PT-09', 'Report: losses, 1 year', { p95: 5000 }],
   rollForwardYear: ['PT-09', 'Report: changes of the stock value, 1 year', { p95: 5000 }],
   valuationPast: ['NFR-04-012', 'Report: valuation of a day 6 months ago', { p95: 5000 }],
+  abcYear: ['PT-09', 'Report: ABC analysis, 1 year', { p95: 5000 }],
+  trendYear: ['PT-09', 'Report: sales by week, 1 year and the year before', { p95: 5000 }],
+  slowMoving: ['PT-09', 'Report: slow-moving stock, 30 days', { p95: 5000 }],
+  expiryForecast: ['PT-09', 'Report: expected expiry loss', { p95: 5000 }],
   zReport: ['PT-10', 'Z-report of a session with 1,000 sales', { p95: 2000 }],
   history: ['PT-11', 'Sales history search', { p95: 500 }],
   patients: ['PT-12', 'Patient search', { p95: 300 }],
@@ -284,6 +288,10 @@ async function run(db) {
   await v1('lossesYear', `reports/inventory/losses?${year}`);
   await v1('rollForwardYear', `reports/inventory/roll-forward?${year}`);
   await v1('valuationPast', `reports/inventory/valuation?asOf=${days(182)}`);
+  await v1('abcYear', `reports/analytics/abc?${year}`);
+  await v1('trendYear', `reports/analytics/sales-trend?${year}&granularity=week`);
+  await v1('slowMoving', 'reports/analytics/slow-moving?slowMovingDays=30');
+  await v1('expiryForecast', 'reports/analytics/expiry-forecast');
   const peak = await one("SELECT cash_session_id AS id FROM sales.sales GROUP BY 1 ORDER BY count(*) FILTER (WHERE cashier_name = 'Perf Peak') DESC LIMIT 1");
   await repeat(20, async () => note('zReport', await user.manager.raw('GET', `${url}/cash-sessions/${peak}/report`)));
 

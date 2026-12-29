@@ -364,6 +364,7 @@
   "REPORTS.INVALID_DATE_RANGE": "اختر تاريخ بداية وتاريخ نهاية لا يسبقه.",
   "REPORTS.INVALID_EXPIRY_WINDOW": "اختر عدد أيام من 1 إلى 730.",
   "REPORTS.INVALID_GROUP_BY": "لا يمكن تجميع هذا التقرير بهذه الطريقة.",
+  "REPORTS.INVALID_ANALYTICS_PARAMETER": "اختر إحدى القيم المعروضة.",
   "REPORTS.INVALID_PAGINATION": "الصفحة أو الترتيب غير صحيح.",
   "REPORTS.INVALID_PRESET": "اختر فترة جاهزة أو تاريخين، وليس الاثنين معًا.",
   "REPORTS.QUERY_TIMEOUT": "استغرق التقرير وقتًا طويلًا. اختر فترة أقصر.",

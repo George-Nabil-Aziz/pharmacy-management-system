@@ -98,6 +98,16 @@ public sealed class SalesAnalysis(Db db, IUserDirectory users) : ISalesAnalysis
             """, r => new OpenCash(r.GetInt32(0), r.GetDecimal(1), r.GetBoolean(2)), ("o", organizationId), ("b", branchId), ("u", exceptUserId)))!;
     }
 
+    public async Task<IReadOnlyDictionary<Guid, DateOnly>> GetLastSaleDatesAsync(Guid organizationId, Guid branchId, IReadOnlyCollection<Guid> medicineIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(medicineIds);
+        await using var s = await db.OpenAsync(cancellationToken);
+        return (await s.QueryAsync("""
+            SELECT l.medicine_id, max(s.business_date) FROM sales.sale_lines l JOIN sales.sales s ON s.id = l.sale_id
+            WHERE l.organization_id = @o AND l.medicine_id = ANY(@medicines) AND s.branch_id = @b AND s.status <> 'Voided' GROUP BY l.medicine_id
+            """, r => (Id: r.GetGuid(0), Date: r.GetFieldValue<DateOnly>(1)), ("o", organizationId), ("b", branchId), ("medicines", medicineIds.ToArray()))).ToDictionary(x => x.Id, x => x.Date);
+    }
+
     public async Task<IReadOnlyList<DateOnly>> GetChangedDatesAsync(Guid organizationId, Guid branchId, string timeZone, DateTimeOffset since, CancellationToken cancellationToken)
     {
         await using var s = await db.OpenAsync(cancellationToken);

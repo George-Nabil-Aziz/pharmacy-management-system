@@ -103,6 +103,10 @@ const ExpensesReportPage = lazyPage(() => import('./pages/reports/ExpensesReport
 const FiguresPage = lazyPage(() => import('./pages/reports/FiguresPage'), 'FiguresPage');
 const SalesAnalysisPage = lazyPage(() => import('./pages/reports/SalesAnalysisPage'), 'SalesAnalysisPage');
 const ReturnsReportPage = lazyPage(() => import('./pages/reports/ReturnsReportPage'), 'ReturnsReportPage');
+const AbcPage = lazyPage(() => import('./pages/reports/AbcPage'), 'AbcPage');
+const SalesTrendPage = lazyPage(() => import('./pages/reports/SalesTrendPage'), 'SalesTrendPage');
+const SlowMovingPage = lazyPage(() => import('./pages/reports/SlowMovingPage'), 'SlowMovingPage');
+const ExpiryForecastPage = lazyPage(() => import('./pages/reports/ExpiryForecastPage'), 'ExpiryForecastPage');
 const OperatingSummaryPage = lazyPage(() => import('./pages/reports/OperatingSummaryPage'), 'OperatingSummaryPage');
 const TaxSummaryPage = lazyPage(() => import('./pages/reports/TaxSummaryPage'), 'TaxSummaryPage');
 const PurchasesReportPage = lazyPage(() => import('./pages/reports/PurchasesReportPage'), 'PurchasesReportPage');
@@ -205,6 +209,10 @@ export const routes: RouteObject[] = [
               only('reports.finance.read', '/b/:branchId/reports/cash-sessions/:sessionId', <ClosedSessionPage />),
               only('reports.sales.read', '/b/:branchId/reports/analysis', <SalesAnalysisPage />),
               only('reports.sales.read', '/b/:branchId/reports/returns', <ReturnsReportPage />),
+              only('reports.finance.read', '/b/:branchId/reports/abc', <AbcPage />),
+              only('reports.finance.read', '/b/:branchId/reports/sales-trend', <SalesTrendPage />),
+              only('reports.inventory.read', '/b/:branchId/reports/slow-moving', <SlowMovingPage />),
+              only('reports.inventory.read', '/b/:branchId/reports/expiry-forecast', <ExpiryForecastPage />),
               only('reports.finance.read', '/b/:branchId/reports/operating-summary', <OperatingSummaryPage />),
               only('reports.finance.read', '/b/:branchId/reports/tax', <TaxSummaryPage />),
               only('reports.finance.read', '/b/:branchId/reports/purchases', <PurchasesReportPage />),

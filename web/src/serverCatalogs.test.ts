@@ -11,7 +11,7 @@ import { FILE_REASONS, MEDICINE_COLUMNS, OUTCOMES } from './pages/catalog/medici
 import { SEVERITIES, SOURCES } from './pages/patients/allergy';
 import { CONDITION_STATUSES } from './pages/patients/condition';
 import { ROUTES, SCAN_STATUSES, STATUSES, UNITS } from './pages/prescriptions/prescriptions';
-import { ANALYSIS_GROUPS, DISPOSITIONS, LOSS_TYPES, PRESETS, REBUILD_STATUSES, STOCK_CLASSES } from './pages/reports/reports';
+import { ANALYSIS_GROUPS, DISPOSITIONS, GRANULARITIES, LOSS_TYPES, PRESETS, REBUILD_STATUSES, STOCK_CLASSES } from './pages/reports/reports';
 import { STATUSES as ORDER_STATUSES } from './pages/purchase-orders/orders';
 import { REASONS as RETURN_REASONS, STATUSES as RETURN_STATUSES } from './pages/supplier-returns/supplierReturns';
 import { INVOICING_STATUSES, STATUSES as RECEIPT_STATUSES } from './pages/receipts/receipts';
@@ -216,6 +216,8 @@ describe('server lists have names here', () => {
     const analysis = source('SalesAnalysisReport.cs');
     const names = Object.fromEntries([...analysis.matchAll(/const string (\w+) = "(\w+)"/g)].map(([, name, value]) => [name, value]));
     expect(['medicine', 'category', names.Cashier, names.Hour, names.PaymentMethod]).toEqual([...ANALYSIS_GROUPS]);
+    expect(all(source('SalesTrendReport.cs').split('Granularities = [')[1].split(']')[0], /"(\w+)"/g)).toEqual([...GRANULARITIES]);
+    expect(GRANULARITIES.filter((g) => !i18n.exists(`reports:trend.granularities.${g}`))).toEqual([]);
     expect(all(source('ReturnsReport.cs').split('Dispositions = [')[1].split(']')[0], /"(\w+)"/g)).toEqual([...DISPOSITIONS]);
     expect(all(source('DailyFiguresReader.cs'), /const string \w+ = "(\w+)"/g).sort()).toEqual([...LOSS_TYPES].sort());
     const lines = all(source('OperatingSummaryReport.cs').split('Lines =')[1].split('];')[0], /\("(\w+)", "/g);

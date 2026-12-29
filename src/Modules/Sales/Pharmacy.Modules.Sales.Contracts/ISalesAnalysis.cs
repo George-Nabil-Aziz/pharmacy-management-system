@@ -52,6 +52,9 @@ public interface ISalesAnalysis
     /// <param name="exceptUserId">The own session of this user is left out: nobody may know the expected cash of the drawer they still have to count.</param>
     Task<OpenCash> GetOpenCashAsync(Guid organizationId, Guid branchId, Guid exceptUserId, CancellationToken cancellationToken);
 
+    /// <summary>The last business date on which each medicine was sold in the branch, however long ago. One that was never sold is missing.</summary>
+    Task<IReadOnlyDictionary<Guid, DateOnly>> GetLastSaleDatesAsync(Guid organizationId, Guid branchId, IReadOnlyCollection<Guid> medicineIds, CancellationToken cancellationToken);
+
     /// <summary>The business dates whose figures changed since this moment: sales, voids, returns, inspections and closed cash sessions.</summary>
     Task<IReadOnlyList<DateOnly>> GetChangedDatesAsync(Guid organizationId, Guid branchId, string timeZone, DateTimeOffset since, CancellationToken cancellationToken);
 }

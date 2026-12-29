@@ -110,7 +110,7 @@ const PAGES = [
   '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles', '/settings/roles/new', '/two-step',
   '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
   '/b/b1/inventory/stocktakes', '/b/b1/inventory/stocktakes/new', '/b/b1/inventory/stocktakes/t1', '/b/b1/inventory/stocktakes/t2',
-  '/suppliers/s1', '/b/b1/procurement/supplier-payments', '/b/b1/procurement/supplier-payments/new?supplierId=s1', '/b/b1/procurement/supplier-payments/p1', '/b/b1/reports/supplier-aging', '/exports', '/b/b1/expenses', '/b/b1/expenses/new', '/b/b1/expenses/e1', '/expense-categories', '/b/b1/reports/expenses', '/b/b1/reports/figures', '/b/b1/reports/analysis', '/b/b1/reports/returns', '/b/b1/reports/tax', '/b/b1/reports/losses', '/b/b1/reports/operating-summary',
+  '/suppliers/s1', '/b/b1/procurement/supplier-payments', '/b/b1/procurement/supplier-payments/new?supplierId=s1', '/b/b1/procurement/supplier-payments/p1', '/b/b1/reports/supplier-aging', '/exports', '/b/b1/expenses', '/b/b1/expenses/new', '/b/b1/expenses/e1', '/expense-categories', '/b/b1/reports/expenses', '/b/b1/reports/figures', '/b/b1/reports/analysis', '/b/b1/reports/returns', '/b/b1/reports/tax', '/b/b1/reports/abc', '/b/b1/reports/sales-trend', '/b/b1/reports/slow-moving', '/b/b1/reports/expiry-forecast', '/b/b1/reports/losses', '/b/b1/reports/operating-summary',
 ];
 
 describe.each(['ar', 'en'] as const)('accessibility in %s (US-10-23, FR-10-051, NFR-G-08)', (language) => {

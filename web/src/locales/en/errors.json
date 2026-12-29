@@ -364,6 +364,7 @@
   "REPORTS.INVALID_DATE_RANGE": "Choose a first date and a last date that is not before it.",
   "REPORTS.INVALID_EXPIRY_WINDOW": "Choose 1 to 730 days.",
   "REPORTS.INVALID_GROUP_BY": "This report cannot be grouped like that.",
+  "REPORTS.INVALID_ANALYTICS_PARAMETER": "Choose one of the offered values.",
   "REPORTS.INVALID_PAGINATION": "The page or the order is not valid.",
   "REPORTS.INVALID_PRESET": "Choose a ready period or two dates, not both.",
   "REPORTS.QUERY_TIMEOUT": "The report took too long. Choose a shorter period.",
