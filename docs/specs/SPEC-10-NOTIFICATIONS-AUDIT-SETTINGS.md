@@ -151,7 +151,7 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | FR-10-014 | The system shall export audit search results asynchronously as CSV (UTF-8 with BOM) or JSON Lines, up to 1,000,000 entries per export, store the file as a `FileObject` downloadable via a pre-signed URL valid for 24 h, record `AUDIT.LOGS_EXPORTED` with the filter used, and notify the requester with an `EXPORT_READY` notification. | P1 | BRQ-12 | US-10-05 |
 | FR-10-015 | The system shall record an `ApiActionLog` entry for every authenticated `POST`, `PUT`, `PATCH`, and `DELETE` API request capturing timestamp, organization, branch (from route), user, HTTP method, route template, response status, duration in ms, correlation id, IP, and user agent, excluding request/response bodies and query string values; entries are written asynchronously in batches with at most 5 s of entries at risk on process crash. | P1 | BRQ-01, BRQ-12 | US-10-06 |
 | FR-10-016 | The system shall provide `GET /api/v1/audit/activity` (permission `audit.logs.read`, same branch scoping as FR-10-013) filtered by user, date range (≤ 31 days), status class, and route template, and shall retain API action logs for 180 days by dropping monthly partitions older than the retention period. | P1 | BRQ-01 | US-10-06 |
-| FR-10-017 | The system shall evaluate suspicious-activity rules daily per branch business date — voids per cashier above `SuspiciousVoidsPerCashierPerDay`, discount overrides per approver or per cashier above `SuspiciousDiscountOverridesPerDay`, successful logins inside the after-hours window (`AuditAfterHoursStart`–`AuditAfterHoursEnd`, branch time zone), and ≥ 5 failed logins for one user within 15 minutes — expose results at `GET /api/v1/audit/reports/suspicious-activity` (permission `audit.reports.read`) with links to source audit entries, and create one `SUSPICIOUS_ACTIVITY_DETECTED` notification per organization per business date when ≥ 1 finding exists. | P2 | BRQ-12 | US-10-07 |
+| FR-10-017 | The system shall evaluate suspicious-activity rules daily per branch business date — voids per cashier above `SuspiciousVoidsPerCashierPerDay`, discount overrides per approver or per cashier above `SuspiciousDiscountOverridesPerDay`, successful logins inside the after-hours window (`AuditAfterHoursStart`–`AuditAfterHoursEnd`, branch time zone), and ≥ 5 failed logins for one user within 15 minutes — expose results at `GET /api/v1/audit/reports/suspicious-activity` (permission `audit.reports.read`) with links to source audit entries, and create one `SUSPICIOUS_ACTIVITY_DETECTED` notification per organization per business date when ≥ 1 finding exists. (built 2026-12-29, §8.9: sign-ins are not in the audit log, BR-10-003, so their findings hold the sign-in records.) | P2 | BRQ-12 | US-10-07 |
 | FR-10-018 | The system shall persist each notification as a `Notification` (type, severity `Info`/`Warning`/`Critical`, organization, branch nullable, title and body localization keys plus parameters, linked entity type and id, dedup key, created at) with one `NotificationRecipient` per recipient user holding status `Unread`, `Read`, or `Dismissed`; notification text shall be rendered in the viewer's language at display time. | P0 | BRQ-11 | US-10-08 |
 | FR-10-019 | The system shall resolve recipients at creation time as users who are `Active`, hold `notifications.read`, are assigned to the notification's branch (or have organization-wide scope), hold the type's required permission (§8.2), and match the effective rule (roles or explicit users) for that type and branch; a notification with zero resolved recipients shall still be persisted and counted in metrics. | P0 | BRQ-11, BRQ-01 | US-10-08 |
 | FR-10-020 | The system shall apply, for every organization, a default rule for each notification type with the default recipient roles listed in §8.2. The defaults live in code (`NotificationRoutes`); the table `platform.notification_rules` holds only what somebody changed (US-10-11, 2026-12-29). | P0 | BRQ-11 | US-10-08 |
@@ -168,8 +168,8 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | FR-10-031 | The client shall reconnect automatically with delays of 0, 2, 10, and 30 s then every 30 s, fetch missed notifications via `GET /api/v1/notifications?since={lastCursor}` after each reconnect, and poll the unread count every 60 s while disconnected. (amended 2026-12-29: with an open line it asks every 5 minutes, because a message can be lost.) | P1 | BRQ-11 | US-10-12 |
 | FR-10-032 | The UI shall show a notification bell with an unread badge (displaying `99+` above 99), a panel with the 20 most recent non-dismissed notifications with mark-read/dismiss/mark-all-read actions and deep links to the related entity, and a full notification page with filters; without SignalR (MVP) the unread count shall refresh every 60 s and on window focus. | P0 | BRQ-11, BRQ-13 | US-10-13 |
 | FR-10-033 | The system shall allow a platform administrator with `notifications.system.manage` to publish `SYSTEM_MAINTENANCE` or `SYSTEM_RELEASE_NOTES` notifications with mandatory Arabic and English text, target all or selected organizations, an optional display window (start/end UTC), and withdraw them; during an active maintenance window all users of targeted organizations shall see a dismissible-per-session banner. | P2 | BRQ-14 | US-10-14 |
-| FR-10-034 | The system shall deliver notifications by email when the effective rule enables the email channel, the organization setting `EmailNotificationsEnabled` is true, and the recipient has a verified email and has not opted out of that type; email content shall exclude patient data, sending shall go through a provider-agnostic interface, and failed sends shall be retried 3 times with 1, 5, and 30 minute delays. | P2 | BRQ-11 | US-10-15 |
-| FR-10-035 | The system shall support delivery mode `DailyDigest` per rule, combining a recipient's notifications of digest-mode types from the previous 24 h into one `DIGEST` notification (and email when enabled) at `DigestLocalTime` in the branch time zone, and sending none when there are zero items. | P2 | BRQ-11 | US-10-15 |
+| FR-10-034 | The system shall deliver notifications by email when the effective rule enables the email channel, the organization setting `EmailNotificationsEnabled` is true, and the recipient has a verified email and has not opted out of that type; email content shall exclude patient data, sending shall go through a provider-agnostic interface, and failed sends shall be retried 3 times with 1, 5, and 30 minute delays. (built 2026-12-29, §8.10) | P2 | BRQ-11 | US-10-15 |
+| FR-10-035 | The system shall support delivery mode `DailyDigest` per rule, combining a recipient's notifications of digest-mode types from the previous 24 h into one `DIGEST` notification (and email when enabled) at `DigestLocalTime` in the branch time zone, and sending none when there are zero items. (built 2026-12-29, §8.10: one digest per user, not per branch) | P2 | BRQ-11 | US-10-15 |
 | FR-10-036 | The system shall send customer refill reminders by SMS or WhatsApp only to patients with an active `PatientConsent` for refill reminders on that channel (SPEC-07), only when `CustomerRemindersEnabled` is true, never between 21:00 and 09:00 branch local time, with an opt-out instruction in every message, logging each attempt in `CustomerNotification`; medicine names are included only when `RefillReminderIncludeMedicineName` is true (REG-04). | P3 | BRQ-08, BRQ-11 | US-10-16 |
 | FR-10-037 | The system shall define every setting in a code-defined registry (§8.4) with key, scope, data type, default, constraints, owner spec, and edit permission, and shall reject writes with unknown keys, wrong types, or values violating constraints. | P0 | BRQ-15 | US-10-17 |
 | FR-10-038 | The system shall resolve each setting's effective value as branch override (for keys whose scope allows branch override) → organization value → registry default, and return the source (`Branch`, `Organization`, `Default`) with each value. | P0 | BRQ-15, BRQ-02 | US-10-17 |
@@ -202,7 +202,7 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | BR-10-005 | Reads of patient medical data and prescription content fail closed if the access audit cannot be recorded. | BR-G-29 |
 | BR-10-006 | Audit diffs never contain secrets or values of medical fields. For medical changes only the names of the changed fields are stored, without hashes, because short values are easily guessed from a hash (amended 2026-12-24, OD-10-04). | NFR-G-10, BRQ-08 |
 | BR-10-007 | Notifications are informational; no business decision (sale, allocation, approval) depends on a notification being delivered or read. | Real-time baseline §7 |
-| BR-10-008 | A user receives a notification only if, at creation time, they could open the linked entity (branch assignment + type's required permission). | BR-G-17 |
+| BR-10-008 | A user receives a notification only if, at creation time, they could open the linked entity (branch assignment + type's required permission). Since 2026-12-29 (R-6) the same counts when it is read: whoever lost the branch or the permission no longer sees it, and sees it again with the right back. | BR-G-17 |
 | BR-10-009 | Notification titles, bodies, and real-time payloads never contain patient names, contact details, or medical data. | BRQ-08, NFR-G-10 |
 | BR-10-010 | At most one `LOW_STOCK` notification per (organization, branch, medicine) is created within any rolling 24 h window. A last one more than 1 h in the future comes from a wrong server clock and does not count. | Owner scope |
 | BR-10-011 | `ADJUSTMENT_PENDING_APPROVAL` is never delivered to the user who submitted the document. | BR-G-28 |
@@ -289,6 +289,8 @@ Only the types that are raised exist in the program. Not raised yet: `TRANSFER_*
 | `ATTACHMENT_INFECTED` | SPEC-08: the malware scan found an infected attachment (added 2026-12-24) | uploading user (explicit) | `prescriptions.prescriptions.read` | Critical | 1 per attachment | P0 |
 | `RETURN_PENDING_APPROVAL` | SPEC-06: sales return saved as `PendingApproval` (US-06-22) | MANAGER, OWNER | `sales.returns.approve` | Warning | 1 per return | P1 |
 | `RETURN_REJECTED` | SPEC-06: sales return rejected (US-06-22) | creator of the return (explicit) | `sales.returns.create` | Warning | 1 per return | P1 |
+| `EXPENSE_PENDING_APPROVAL` **(added 2026-12-29)** | SPEC-09: a large expense waits (US-09-16) | MANAGER, OWNER, ACCOUNTANT, not the recorder | `finance.expenses.approve` | Warning | 1 per expense | P2 |
+| `EXPENSE_APPROVED` / `EXPENSE_REJECTED` **(added 2026-12-29)** | SPEC-09: the decision about it | the recorder (explicit) | `finance.expenses.manage` | Info / Warning | 1 per expense | P2 |
 | `RECONCILIATION_DRIFT_DETECTED` | SPEC-04 nightly reconciliation finds balance ≠ Σ movements | OWNER, MANAGER (mandatory) | `inventory.stock.read` | Critical | 1 per branch per run, only for new differences (amended 2026-12-24) | P1 |
 | `OCR_EXTRACTION_READY` | SPEC-08: OCR extraction completed or failed | uploading user (explicit) | `prescriptions.prescriptions.read` | Info | 1 per extraction | P1 |
 | `BACKGROUND_JOB_FAILING` | This spec: a job of the server failed 3 times in a row (added 2026-12-29) | OWNER (mandatory) | `settings.operations.read` | Critical | 1 until the job has worked again | P1 |
@@ -299,7 +301,7 @@ Only the types that are raised exist in the program. Not raised yet: `TRANSFER_*
 | `SUSPICIOUS_ACTIVITY_DETECTED` | This spec: daily suspicious-activity evaluation | OWNER | `audit.reports.read` | Warning | 1 per org per business date | P2 |
 | `SYSTEM_MAINTENANCE` | Platform administrator | all active users (mandatory) | `notifications.read` | Warning | 1 per announcement | P2 |
 | `SYSTEM_RELEASE_NOTES` | Platform administrator | all active users | `notifications.read` | Info | 1 per announcement | P2 |
-| `DIGEST` | This spec: daily digest | the digest owner | `notifications.read` | Info | 1 per user per branch per day | P2 |
+| `DIGEST` | This spec: daily digest | the digest owner | `notifications.read` | Info | 1 per user per day (amended 2026-12-29); follows the rules of the types inside it and has none of its own | P2 |
 
 Customer channel (not in-app): `REFILL_REMINDER` (P3) — SMS/WhatsApp to consenting patients (FR-10-036).
 
@@ -481,7 +483,7 @@ Scope: `Organization` (organization only), `Branch` (branch only; default from r
 | `AllowDirectRestockOnReturn` | Organization | bool | `false` | REG-11 | SPEC-06 | `settings.organization.manage` |
 | `ReturnWindowDays` | Organization | int | `14` (proposed; SPEC-06 authoritative) | 0–365 | SPEC-06 | `settings.organization.manage` |
 | `CashVarianceNotificationThreshold` | OrgWithBranchOverride | money `numeric(19,2)` | `0.00` | 0.00–100000.00 | SPEC-06 / SPEC-10 | org: `settings.organization.manage`; branch: `settings.branch.manage` |
-| `EmailNotificationsEnabled` | Organization | bool | `false` | P2 | SPEC-10 | `settings.organization.manage` |
+| `EmailNotificationsEnabled` | Organization | bool | `false` | Exists since 2026-12-29 | SPEC-10 | `settings.organization.manage` |
 | `DigestLocalTime` | OrgWithBranchOverride | time `HH:mm` | `08:00` | 00:00–23:59, 15-min steps | SPEC-10 | as above |
 | `SuspiciousVoidsPerCashierPerDay` | Organization | int | `3` | 1–100 | SPEC-10 | `settings.organization.manage` |
 | `SuspiciousDiscountOverridesPerDay` | Organization | int | `5` | 1–100 | SPEC-10 | `settings.organization.manage` |
@@ -539,13 +541,13 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 
 ### 8.8 Outgoing e-mail and background jobs
 
-**E-mail queue.** Identity e-mails (reset link, invitation, notices of a changed password and of a refresh token that was used twice) are written to `platform.emails` in the transaction of the business change and sent by the job `platform.send-emails`. The first release has no other e-mails (FR-10-034 is P2).
+**E-mail queue.** Identity e-mails (reset link, invitation, notices of a changed password and of a refresh token that was used twice) are written to `platform.emails` in the transaction of the business change and sent by the job `platform.send-emails`. Since 2026-12-29 also notifications (§8.10).
 
 | Aspect | Behavior |
 |---|---|
 | Row | Recipient, subject, body, status `Queued`, `Sent` or `Failed`, attempts, next attempt, last error |
 | Sending | Checked every 30 seconds, one after the other; after a failure the rest waits for the next check |
-| Retries | An attempt is counted before sending. Waits 1, 2, 4 … 64, then 120 minutes; `Failed` after 20 attempts, which covers more than 24 hours |
+| Retries | An attempt is counted before sending. Waits 1, 2, 4 … 64, then 120 minutes; `Failed` after 20 attempts, which covers more than 24 hours. An e-mail may have waiting times of its own (`retry_minutes`): notifications 1, 5 and 30 minutes, then `Failed` |
 | Privacy | The body can contain a single-use link, so it is erased as soon as the e-mail is sent or given up |
 | Without SMTP | E-mails stay queued and nothing fails |
 
@@ -572,6 +574,28 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 | `identity.sign-in-cleanup` | 24 hours | SPEC-01 NFR-01-013 |
 | `sales.open-session-notice` | 1 hour | SPEC-06 §13 case 24 |
 
+### 8.9 Suspicious activity (as built 2026-12-29, US-10-07)
+
+The job `platform.suspicious-activity` evaluates each business date one hour after it has ended in every branch, makes up for up to 31 missed dates, and starts with yesterday. Tables: `platform.suspicious_activity_runs` (one row for each date) and `suspicious_activity_findings`. Evaluating a date again gives the same rows; an entry that came late corrects them, and nothing is notified twice.
+
+| Finding | Rule | Belongs to |
+|---|---|---|
+| `ExcessiveVoids` | more than `SuspiciousVoidsPerCashierPerDay` voided sales | the cashier of the sale, whoever voided it, per branch |
+| `ExcessiveDiscountRequests` | more than `SuspiciousDiscountOverridesPerDay` approved discounts above the limit | the cashier who asked, per branch |
+| `ExcessiveDiscountApprovals` | the same number | the person who approved, per branch |
+| `AfterHoursLogin` | a successful sign-in from `AuditAfterHoursStart` until before `AuditAfterHoursEnd` | the user; one finding a day with all of them |
+| `FailedLoginBurst` | 5 or more failures within 15 minutes, also while the account is locked | the user, on the date of the fifth failure |
+
+A count equal to the threshold is not a finding. Voids and discounts hold the ids of their audit entries, and the page opens them. Sign-ins are in `identity.login_attempts` (BR-10-003): their findings hold ids and times, and the page leads to the sign-in history of the user. A sign-in names no branch, so it counts with the hours and the time zone of the only branch of the user or the pharmacy, and otherwise with those of the organization. All times are local, so a change of the clocks moves nothing to another day. The entry `SALES.SALE_VOIDED` has `cashierId` since this date; for older entries the user who voided counts.
+
+### 8.10 Notifications by e-mail and the daily digest (as built 2026-12-29, US-10-15)
+
+- **The rule decides** (US-10-11): `deliveryMode` and `channels`. A request only marks the recipients; the job `platform.notification-delivery` does the rest within half a minute, each step in one transaction.
+- **An e-mail is written only when** the setting `EmailNotificationsEnabled` is on, a mail server is configured, the address is confirmed, the user has not refused the type, may still see the notification and has not read it yet. While e-mails are off, nothing is kept for later.
+- **An e-mail has no names, amounts, quantities or patient data:** only the title of the type, for a digest the number of each type, and a link. The details are behind the sign-in.
+- **Confirmed address:** `identity.users.email_confirmed_at`. Any link that was sent to the address and used confirms it: invitation, forgotten password, or the new link from "My account" (24 hours, once). An address cannot be changed.
+- **Digest:** notifications of a type with `DailyDigest` are stored at once but are not shown, counted or sent to open pages. At `DigestLocalTime` everything that came until then becomes one `DIGEST`; its link shows the notifications themselves (`GET /notifications?digest=`). A day without items has no digest, and there is at most one for each user and day. The time is that of the only branch of the user or the pharmacy, otherwise that of the organization. Mandatory types are always told at once.
+
 ## 9. Validation Rules
 
 | ID | Field / Object | Rule | Error code |
@@ -590,7 +614,7 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 | VR-10-012 | Rule `type` | Exists in type catalog | `NOTIFICATIONS.UNKNOWN_TYPE` |
 | VR-10-013 | Rule `recipientRoles` / `recipientUserIds` | Roles exist in organization; users active, in organization, assigned to the branch (for branch rules); all of them hold the permission of the type. A type to one person takes none | `NOTIFICATIONS.INVALID_RECIPIENT` |
 | VR-10-014 | Rule for mandatory type | `enabled = true` and the role `OWNER` included | `NOTIFICATIONS.MANDATORY_TYPE` |
-| VR-10-015 | Rule `deliveryMode` / `channels` | `Immediate`/`DailyDigest`; channels ⊆ {`InApp`,`Email`}, `InApp` always present | `COMMON.VALIDATION_FAILED` |
+| VR-10-015 | Rule `deliveryMode` / `channels` | `Immediate`/`DailyDigest`; channels ⊆ {`InApp`,`Email`}, `InApp` always present; a mandatory type has no `DailyDigest` (amended 2026-12-29) | `COMMON.VALIDATION_FAILED` |
 | VR-10-016 | System announcement | `titleAr`, `titleEn`, `bodyAr`, `bodyEn` non-empty (title ≤ 120, body ≤ 2,000 chars); `endsAt` > `startsAt` | `NOTIFICATIONS.INVALID_ANNOUNCEMENT` |
 | VR-10-017 | Customer reminder | Active consent for patient + channel | `NOTIFICATIONS.CONSENT_MISSING` |
 | VR-10-018 | Setting key | Exists in registry | `SETTINGS.UNKNOWN_KEY` |
@@ -600,6 +624,8 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 | VR-10-022 | `Currency` change | No posted financial document exists | `SETTINGS.CURRENCY_LOCKED` (409) |
 | VR-10-029 | Settings update body | `values` has at least one key | `COMMON.REQUIRED` |
 | VR-10-030 | `DoNotSellWindowDays` | At most `NearExpiryThresholdDays`, for the organization and in every branch (SPEC-02 VR-02-015) | `ORG.SETTING_CONFLICT` |
+| VR-10-031 | `AuditAfterHoursStart`, `AuditAfterHoursEnd` | `HH:mm`; different, for the organization and in every branch (added 2026-12-29) | `SETTINGS.INVALID_VALUE`, `SETTINGS.TIMES_EQUAL` |
+| VR-10-032 | E-mail opt-outs | Every type exists and can have a rule (added 2026-12-29) | `NOTIFICATIONS.UNKNOWN_TYPE` |
 | VR-10-023 | Settings update | `If-Match` present and current | `COMMON.PRECONDITION_REQUIRED` (428) / `COMMON.CONCURRENCY_CONFLICT` (412) |
 | VR-10-024 | User preference `language` | `ar`, `en`, or null | `SETTINGS.UNSUPPORTED_LANGUAGE` |
 | VR-10-025 | User preference `theme` | `Light`, `Dark`, `System` | `SETTINGS.INVALID_THEME` |
@@ -626,7 +652,9 @@ All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept
 | GET | `/api/v1/branches/{branchId}/notification-rules` | Effective rules for branch | `notifications.rules.manage` | N/A |
 | PUT | `/api/v1/branches/{branchId}/notification-rules/{type}` | Create/update branch override (`If-Match` when updating) | `notifications.rules.manage` | ETag |
 | DELETE | `/api/v1/branches/{branchId}/notification-rules/{type}` | Remove branch override | `notifications.rules.manage` | Natural |
-| GET/PUT | `/api/v1/me/notification-preferences` | Email opt-outs per type (P2) | authenticated (self) | ETag |
+| GET/PUT | `/api/v1/me/notification-preferences` | Email opt-outs per type; address, confirmed or not, and whether the pharmacy sends e-mails (built 2026-12-29) | authenticated (self) | ETag |
+| POST | `/api/v1/me/email-confirmation` | Send a link to the own address, 3 per hour (added 2026-12-29) | authenticated (self) | Natural |
+| POST | `/api/v1/auth/email/confirm` | Use the link `{token}` (added 2026-12-29) | anonymous, 10 per hour and address | Natural |
 | WS | `/hubs/notifications` | SignalR hub, WebSockets only | `notifications.read` | N/A |
 | GET/POST | `/api/v1/platform/system-announcements` | List / publish announcements (P2) | `notifications.system.manage` | N/A |
 | POST | `/api/v1/platform/system-announcements/{id}/withdraw` | Withdraw announcement | `notifications.system.manage` | Natural |
@@ -643,7 +671,7 @@ All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept
 | POST | `/api/v1/audit/chain/verifications` | Start on-demand verification (202); optional body `{ "full": true }` | `audit.chain.verify` | N/A |
 | GET | `/api/v1/audit/chain/verifications` | Verification history | `audit.chain.verify` | N/A |
 | GET | `/api/v1/audit/activity` | API action log search | `audit.logs.read` | N/A |
-| GET | `/api/v1/audit/reports/suspicious-activity` | Suspicious activity report (P2) | `audit.reports.read` | N/A |
+| GET | `/api/v1/audit/reports/suspicious-activity` | Suspicious activity report: `date`, or `from` and `to` at most 31 days apart (built 2026-12-29) | `audit.reports.read` | N/A |
 | GET | `/api/v1/settings/definitions` | Settings registry (keys, types, constraints, localized labels) | authenticated | N/A |
 | GET | `/api/v1/settings/organization` | Effective organization settings | authenticated member | N/A |
 | PATCH | `/api/v1/settings/organization` | Update organization settings (`If-Match`) | `settings.organization.manage` | ETag |

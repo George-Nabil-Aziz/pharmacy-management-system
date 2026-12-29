@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web.Authorization;
 using Pharmacy.Host.Bootstrap;
+using Pharmacy.Modules.Platform.Infrastructure.Audit;
 using static Pharmacy.IntegrationTests.SaleData;
 
 namespace Pharmacy.IntegrationTests;
@@ -302,7 +303,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
        TS-10-057, TS-10-061, TS-10-073); the part about another organization of US-04-07-AC5, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7,
        US-06-16-AC5, US-06-17-AC4, US-06-18-AC5 (their other parts are in AuthorizationTests), US-05-09-AC4, US-05-10-AC4, US-05-11-AC4, US-05-12-AC4 (TS-05-044, TS-05-048, TS-05-052, TS-05-056), US-05-16-AC4, US-05-17-AC4 (TS-05-072, TS-05-076), US-05-13-AC4, US-05-14-AC4, US-05-15-AC4 (TS-05-060, TS-05-064, TS-05-068), and US-08-06-AC5; US-03-14-AC4, US-03-15-AC4 (TS-03-081, TS-03-085);
        US-04-17-AC7, US-04-23-AC6, US-04-24-AC7, US-04-25-AC8 (TS-04-123, TS-04-165, TS-04-172, TS-04-180),
-       US-05-18-AC4, US-05-19-AC4, US-05-20-AC4, US-05-21-AC4, US-09-13-AC4 (TS-05-080, TS-05-084, TS-05-088, TS-05-092, TS-09-078); US-09-14-AC4, US-09-15-AC4 (TS-09-082, TS-09-086); US-09-19-AC4 (TS-09-102), whose file of the other pharmacy is unknown like any other id;
+       US-05-18-AC4, US-05-19-AC4, US-05-20-AC4, US-05-21-AC4, US-09-13-AC4 (TS-05-080, TS-05-084, TS-05-088, TS-05-092, TS-09-078); US-09-14-AC4, US-09-15-AC4, US-09-16-AC4 (TS-09-082, TS-09-086, TS-09-090); US-09-19-AC4 (TS-09-102), whose file of the other pharmacy is unknown like any other id;
        US-07-08-AC7, US-07-09-AC6, US-07-10-AC6, US-07-11-AC4, US-07-13-AC7, US-03-13-AC4, US-07-17-AC8, US-07-16-AC7, US-03-16-AC4 (TS-07-063, TS-07-068, TS-07-074, TS-07-078, TS-07-090, TS-07-115, TS-07-108, TS-03-089) */
     [Fact]
     public async Task Ids_of_another_pharmacy_answer_like_ids_that_nobody_has()
@@ -338,7 +339,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
             """, ("o", Pharmacy.OrganizationId), ("u", two.Outsider.Id))).Should().Be(0);
     }
 
-    [Fact] // US-02-10-AC2, US-03-08-AC4, US-10-11-AC4, US-10-17-AC4, US-10-19-AC4, US-09-01-AC7, US-09-10-AC4, US-09-18-AC4, US-09-02-AC7, US-09-04-AC7, US-09-06-AC5, US-09-09-AC4, US-09-11-AC4, US-09-12-AC4, US-09-17-AC4, US-09-20-AC4, US-09-21-AC4 (TS-09-016, TS-09-030, TS-09-043, TS-09-062, TS-09-070, TS-09-074, TS-09-094, TS-09-106, TS-09-110), TS-02-054, TS-03-057, TS-10-089, TS-10-097
+    [Fact] // US-02-10-AC2, US-03-08-AC4, US-10-11-AC4, US-10-17-AC4, US-10-19-AC4, US-09-01-AC7, US-09-10-AC4, US-09-18-AC4, US-09-02-AC7, US-09-04-AC7, US-09-06-AC5, US-09-09-AC4, US-09-11-AC4, US-09-12-AC4, US-09-17-AC4, US-09-20-AC4, US-09-21-AC4, US-09-22-AC4, US-10-15-AC4 (TS-09-114, TS-10-081; TS-09-016, TS-09-030, TS-09-043, TS-09-062, TS-09-070, TS-09-074, TS-09-094, TS-09-106, TS-09-110), TS-02-054, TS-03-057, TS-10-089, TS-10-097
     public async Task A_branch_of_another_pharmacy_does_not_exist()
     {
         var wrong = new List<string>();
@@ -377,6 +378,27 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         byPatient.Text.Should().NotContain("Hidden");
         (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM sales.sales WHERE cash_session_id = @c", ("c", opened.Id))).Should().Be(0);
         Completed(await Sell(two.OutsiderMedicine, null)); // the same sale without the foreign ids
+    }
+
+    [Fact] // US-10-07-AC5, TS-10-043: each pharmacy finds, tells and reads only its own
+    public async Task Suspicious_activity_belongs_to_its_own_pharmacy()
+    {
+        var cashier = await Pharmacy.UserAsync("CASHIER");
+        for (var i = 0; i < 4; i++)
+        {
+            await Pharmacy.ExecuteAsync("""
+                INSERT INTO platform.audit_logs (id, organization_id, branch_id, actor_user_id, action, entity_type, entity_id, correlation_id, occurred_at) VALUES (gen_random_uuid(), @o, @b, @u, 'SALES.SALE_VOIDED', 'Sale', gen_random_uuid(), 'c', '2025-03-05T10:00:00Z')
+                """, ("o", Pharmacy.OrganizationId), ("b", Pharmacy.BranchId), ("u", cashier.Id));
+        }
+
+        var evaluator = Pharmacy.Factory.Services.GetRequiredService<SuspiciousActivityEvaluator>();
+        await evaluator.EvaluateAsync(Pharmacy.OrganizationId, new DateOnly(2025, 3, 5), CancellationToken.None);
+        await evaluator.EvaluateAsync(await Pharmacy.ScalarAsync<Guid>("SELECT organization_id FROM identity.users WHERE id = @u", ("u", two.Outsider.Id)), new DateOnly(2025, 3, 5), CancellationToken.None);
+
+        const string url = "/api/v1/audit/reports/suspicious-activity?date=2025-03-05";
+        (await Pharmacy.Owner.GetAsync(url))["items"].GetArrayLength().Should().Be(1);
+        (await two.Outsider.GetAsync(url))["items"].GetArrayLength().Should().Be(0);
+        (await Pharmacy.ScalarAsync<long>("SELECT count(*) FROM platform.notification_recipients r JOIN platform.notifications n ON n.id = r.notification_id WHERE n.type = 'SUSPICIOUS_ACTIVITY_DETECTED' AND r.user_id = @u", ("u", two.Outsider.Id))).Should().Be(0);
     }
 
     [Fact] // CS-08 for lists: nothing of the other pharmacy appears, not even an id

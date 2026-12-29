@@ -401,6 +401,7 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 | GET | `/api/v1/branches/{branchId}/reports/cash-sessions/{sessionId}` (as built 2026-12-24; the report of SPEC-06) | own closed session: `sales.cash-sessions.open-close`; others: `sales.cash-sessions.manage` or `reports.finance.read` | No |
 | GET | `/api/v1/branches/{branchId}/reports/{sales/analysis,sales/returns,inventory/losses,inventory/roll-forward,purchases,tax-summary,operating-summary}` (as built 2026-12-28; same answer) | `reports.sales.read` (sales); `reports.inventory.read` (roll-forward); `reports.finance.read` (the others); CSV also `reports.export` | No |
 | GET | `/api/v1/reports/{operating-summary,branch-comparison}` (as built 2026-12-28; the branches of the user) | `reports.organization.read` and `reports.finance.read` | No |
+| GET | `/api/v1/branches/{branchId}/reports/analytics/{abc,sales-trend,slow-moving,expiry-forecast}` (as built 2026-12-29; same answer) | `reports.finance.read` (abc, sales-trend); `reports.inventory.read` (the others); CSV also `reports.export` | No |
 | GET | `/api/v1/branches/{branchId}/dashboard`, `/api/v1/dashboard` (as built 2026-12-28) | the permission of each tile; `reports.organization.read` for all branches | No |
 | GET, POST | `/api/v1/branches/{branchId}/reports/projections[/rebuild]` | `reports.projections.manage` | **Yes** for rebuild |
 | POST | `/api/v1/report-exports` (state and file: `/api/v1/exports`, §13; amended 2026-12-28) | `reports.export` + report permission | No |
@@ -412,6 +413,7 @@ There is no `/settings/patients` or `/settings/prescriptions`: those settings ar
 |---|---|---|---|
 | GET, POST, PUT, DELETE | `/api/v1/notifications`, `/notification-types`, `/notification-rules`, `/branches/{branchId}/notification-rules`, `/me/notification-preferences` | `notifications.read/manage` or authenticated self | No key; reads and notification state transitions are natural |
 | GET, POST | `/api/v1/audit/{event-types,logs,exports,chain/verifications,activity,...}` | `audit.logs.read/export`, `audit.chain.verify`, `audit.reports.read` | No key specified |
+| POST | `/api/v1/me/email-confirmation`, `/api/v1/auth/email/confirm` (as built 2026-12-29) | Authenticated self; the link itself | No |
 | GET, PATCH, PUT, DELETE | `/api/v1/settings/{definitions,organization}`, `/api/v1/branches/{branchId}/settings`, `/api/v1/me/preferences` | Authenticated member, `settings.organization.manage`, `settings.branch.manage` | ETag on updates; natural on removals |
 | GET, POST | `/api/v1/platform/{health,jobs,backups,restore-drills,...}` | `settings.operations.*` or backup service principal | No key unless operation is explicitly deduplicated by tool run id |
 | GET | `/health/live`, `/health/ready`; `WS /hubs/notifications` | Anonymous health; `notifications.read` hub | No |
