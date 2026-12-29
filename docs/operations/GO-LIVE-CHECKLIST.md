@@ -48,7 +48,7 @@
 |---|---|---|---|
 | 4.1 | `scripts/dev/test-all.ps1` passes for the commit named in `version.txt` of the package | Developer | OPEN: for each release |
 | 4.2 | End-to-end journeys pass in Arabic and English | Developer | OPEN |
-| 4.3 | Performance limits are met with the data set of the plan | Developer | OPEN |
+| 4.3 | Performance limits are met with the data set of the plan. Met on the development computer on 2026-12-29 ([PERFORMANCE-RESULTS.md](../test-plans/PERFORMANCE-RESULTS.md)); once more on the server of the pharmacy | Developer | OPEN: on the server |
 | 4.4 | Every row of [SDD-GAPS.md](../roadmap/SDD-GAPS.md) is built, tested or deferred by the owner | Developer and owner | OPEN |
 | 4.5 | Every check of [MANUAL-CHECKS.md](../test-plans/MANUAL-CHECKS.md) passed on the real server | Technician | OPEN |
 

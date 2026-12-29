@@ -1,6 +1,6 @@
 # Performance Results
 
-**Date:** 2026-12-25, again 2026-12-28 · **Covers:** T-9.2, gate G9 at the MVP profile · **Plan:** [PERFORMANCE-TEST-PLAN.md](PERFORMANCE-TEST-PLAN.md) · **Data:** [TEST-DATA-STRATEGY.md](TEST-DATA-STRATEGY.md) §5.1
+**Date:** 2026-12-25, again 2026-12-28 and 2026-12-29 · **Covers:** T-9.2, gate G9 at the MVP profile · **Plan:** [PERFORMANCE-TEST-PLAN.md](PERFORMANCE-TEST-PLAN.md) · **Data:** [TEST-DATA-STRATEGY.md](TEST-DATA-STRATEGY.md) §5.1
 
 **Result: every limit was met on the development computer with the database setting that `install.ps1` makes** (section 4), in the calmest run (other programs at 30 to 45% of the processors). Contention: every assertion held, also the invoice counter (12.4 ms, limit 20).
 
@@ -31,6 +31,28 @@ With the default settings of PostgreSQL, PT-11 missed its limit in every run (se
 
 The stock list is the closest to its limit: watch it on the server of the pharmacy. Since 2026-12-25 its query rounds the value of each batch. Measured in turns, 60 times each, that costs about 2 ms (p50 89 instead of 87), so it does not explain the difference. `contention.mjs` with 20 cashiers: every assertion held but the time of the invoice counter (30.2 ms, limit 20, 42 to 56% other load); no deadlock, no lock timeout, slowest group of sales 128 ms at p95.
 
+**Measured again on 2026-12-29** with all of V1, new data of the same size and ten more operations, on the development computer with the usual office programs open. `--pause 1` is new: a cashier waits 1 second on average before each step (1.3 sales a second, where the plan expects 0.08 for 5 cashiers). Two users in the office read without a pause.
+
+| Operation | Limit p95 ms | Without pauses, before the changes below | Without pauses, after | `--pause 1`, two runs |
+|---|---|---|---|---|
+| POS search / barcode | 300 / 100 | 142 / 40 | 96 / 23 | 43 / 25, 38 / 12 |
+| Quote / sale, 1 to 7 lines | 300 / 800 | 52 / 135 | 32 / 87 | 26 / 72, 19 / 47 |
+| FEFO allocation | 50 | 37 | 33 | **85, missed** / 38 |
+| Stock list | 500 | **795, missed** | **811, missed** | 185 / 147 |
+| Sales history search (PT-11) | 500 | **824, missed** | **546, missed** | 124 / 108 |
+| Dashboard | 1,000 | – | 215 | 417 / 473 |
+| Slowest report of one year | 5,000 | 1,908 | 1,859 | 2,361 / 4,401 |
+| All other limits | | met | met | met |
+| Load of other programs, before / after the run | | 44% / 100% | 39% / 40% | 100% / 29%, 57% / 72% |
+
+- **Result:** at a pace of about 16 times the plan, every limit was met in the second run. In the first one only the FEFO allocation missed its limit. It was repeated alone, 4 times 50 samples: p95 46, 46, 39 and 25 ms. It is the closest to its limit, so watch it on the server.
+- Without any pause (19 and 29 sales a second, more than 200 times the plan) the stock list and the sales history miss their limits on this computer. Alone they take 72 and 11 to 63 ms (p50).
+- The new reports of V1 (sales by medicine and by cashier, returns, purchases, operating summary, tax, losses, changes of the stock value, valuation of a past day) are measured with 20 samples each over one year. The slowest was the report of returns with 4,401 ms at p95 in the last run, when other programs used up to 72%, and 607 ms in the calmest one.
+- **Changed:** a page of the sales history reads the payments of its own 25 sales and not of all pages before it (page 500: 52 to 9 ms in the database). The stock list adds up the values only for the medicines it shows, unless it is sorted by value.
+- `contention.mjs`, 20 cashiers with a pause of 1 second: every assertion held, also the invoice counter (17.7 ms, limit 20), which had missed its limit on 2026-12-28.
+- 1,838 comparisons of the reports with the documents: no difference.
+- `SupplierAgingPerformanceTests` failed now and then because test databases used parallel workers and the server does not (section 4). They have the setting of the server now: the account of a supplier with 50,000 entries takes 32 to 88 ms instead of 63 to 252 (limit 500).
+
 **Import of medicines (NFR-03-005), measured on 2026-12-27** by `CatalogImportPerformanceTests` through the API of the test host (Debug build), with a file of 20,000 rows, 700 ingredients and 300 manufacturers, while other programs kept the computer busy:
 
 | Step | Limit | Time |
@@ -48,6 +70,7 @@ npm ci
 node generate.mjs --build      # builds the Release host, creates the database perf_mvp and checks it: 1 to 2 minutes
 node measure.mjs --full        # all limits of section 3
 node measure.mjs --full --serial   # the same without parallel workers (section 4)
+node measure.mjs --full --serial --pause 1 --seconds 45   # cashiers who wait between their steps
 node contention.mjs            # section 6; with --pause 0 the stress run
 node returns-index.mjs         # section 5
 ```
@@ -190,7 +213,7 @@ Created only for the comparison and dropped again, measured in turns. Time of th
 |---|---|
 | The limits at the volume of V1 (50 branches, 500,000 batches, 20 million movements, 500,000 patients, 1 million prescriptions, 50 million audit entries) | The first release has one branch (D-17). The data sets here are 4 to 380 times smaller |
 | PT-05 as "database time" and with locks | `fefo-preview` was measured over HTTP; it reads and chooses the same batches but does not lock them. The locks are part of the sale and of section 6 |
-| PT-17, PT-19 | Expiry of 100,000 batches is an integration test (`InventoryJobPerformanceTests`). The export of the audit log is V1 |
+| PT-17, PT-19 | Expiry of 100,000 batches is an integration test (`InventoryJobPerformanceTests`). The export of the audit log has no measurement yet |
 | PT-18, effect on sales while it runs | It takes seconds at this volume |
 | PT-20, web application | Needs a browser and a slow network; `docs/test-plans/MANUAL-CHECKS.md` or the end-to-end tests |
 | Soak, spike and stress runs, a separate load generator, the real server | D-16. Repeat section 1 on the server of the pharmacy before go-live |

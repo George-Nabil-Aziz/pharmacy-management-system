@@ -56,4 +56,4 @@ These are limits that were chosen, not defects. The reasons are in [the decision
 | Long files made in the background | One after the other, three unfinished ones per user. A file that needs more than 10 minutes fails; choose a shorter period |
 | Cash on the dashboard | A manager with an open drawer does not see the cash of that drawer in the total. This keeps the count of the drawer blind |
 | Changes of the stock value | The report has a line for rounding, because a batch is rounded as a whole and its movements one by one |
-| Speed with much data | The stored daily figures were not measured with 10,000 sales. This belongs to the performance tests before go-live |
+| Speed with much data | Measured on 2026-12-29 with 111,000 sales of a year on the development computer: every limit was met at a pace far above a real pharmacy. One measurement on the server of the pharmacy is still needed before go-live |

@@ -234,6 +234,14 @@ async function run(db) {
   recording = true;
 
   // Returns and voids of sales that were just made.
+  // Slow cashiers may not have sold the 80 invoices that are returned and voided now.
+  while (sold.length < 80) {
+    const [me, l] = [cashiers[sold.length % CASHIERS], lines(cart(2))];
+    const q = await quoteOf(me, l);
+    const done = await pay(me, l, q.json.totalAmount);
+    if (done.status !== 201) throw new Error(`Sale: ${done.text.slice(0, 300)}`);
+    sold.push({ by: me, sale: done.json });
+  }
   const today0 = sold.filter((s) => s.sale.status === 'Completed').slice(-80);
   await repeat(40, async (i) => {
     const { by, sale } = today0[i];
