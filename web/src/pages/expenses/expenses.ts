@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { apiFetch } from '../../api/client';
+import { useCan } from '../../auth/session';
 import { decimalText } from '../../lib/fields';
 
 /** As the server has them (ExpenseInput). */
@@ -40,6 +41,12 @@ export interface Expense {
 
 export const CATEGORIES = ['org', 'expense-categories'];
 export const expensesPath = (branchId: string) => `/branches/${branchId}/expenses`;
+/** Money comes from the own open drawer and goes back into it, so the user must be able to have one. */
+export function useMayTakeCash(): boolean {
+  const [mayMove, mayOpen] = [useCan('finance.cash.manage'), useCan('sales.cash-sessions.open-close')];
+  return mayMove && mayOpen;
+}
+
 export const expensesPage = (branchId: string) => `/b/${branchId}/expenses`;
 export const expensesKey = (branchId: string) => [['branch', branchId], 'expenses'];
 

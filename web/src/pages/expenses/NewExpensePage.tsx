@@ -2,7 +2,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import { useCan } from '../../auth/session';
 import { dayIn } from '../../lib/format';
 import { localName } from '../../lib/localName';
 import { useApiForm } from '../../lib/useApiForm';
@@ -16,7 +15,7 @@ import { QueryView } from '../../ui/QueryView';
 import { UnsavedWarning } from '../../ui/UnsavedWarning';
 import { cashKey, cashPage, useOwnSession } from '../cash/cash';
 import { useUnconfirmed } from '../pos/useUnconfirmed';
-import { METHODS, SOURCES, expenseBody, expenseSchema, expensesKey, expensesPage, expensesPath, useExpenseCategories, type Expense, type ExpenseCategory, type ExpenseValues } from './expenses';
+import { METHODS, SOURCES, expenseBody, expenseSchema, expensesKey, expensesPage, expensesPath, useExpenseCategories, type Expense, type ExpenseCategory, type ExpenseValues, useMayTakeCash } from './expenses';
 
 /** Records an expense, paid from the own drawer or from elsewhere (US-09-14, US-09-15). */
 export function NewExpensePage() {
@@ -50,7 +49,7 @@ function NewExpense({ branchId, categories, onGivenUp }: { branchId: string; cat
   const format = useFormatSettings();
   const navigate = useNavigate();
   const queries = useQueryClient();
-  const mayTakeCash = useCan('finance.cash.manage');
+  const mayTakeCash = useMayTakeCash();
   const session = useOwnSession(branchId);
   const unconfirmed = useUnconfirmed('expense', branchId, 'new');
   const { waiting, expired } = unconfirmed;
