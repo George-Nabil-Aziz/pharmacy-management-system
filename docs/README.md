@@ -127,9 +127,10 @@ Original owner inputs are kept unchanged: `1. Project Vision.md`, `2. Master SDD
 - [x] Stock ledger, batches, FEFO, stock documents and jobs; goods receipts
 - [x] POS, cash sessions, receipts, history, voids and returns; reports
 - [x] V1.1: purchase orders, supplier invoices, supplier returns, payments, accounts and aging
-- [ ] V1.2 stocktakes, quarantine and recall
-- [ ] V1.3 custom roles, two-step sign-in, stronger audit
-- [ ] V1.4 expenses, more reports, patient history and privacy tools, notification rules
+- [x] V1.2 stocktakes, quarantine and recall
+- [x] V1.3 custom roles, two-step sign-in, stronger audit
+- [x] V1.4 expenses, more reports, patient history and privacy tools
+- [ ] V1.4 notification rules, real-time notifications, server health
 - [ ] Go-live: [operations/GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md)
 
 ### Open items

@@ -23,9 +23,9 @@ All grants with an effect in the first release are decided (section 2 of [the de
 
 | Role | Permission |
 |---|---|
-| `PHARMACIST` | `prescriptions.interactions.override`, `inventory.batches.quarantine`, `inventory.stock.read-other-branches` |
+| `PHARMACIST` | `prescriptions.interactions.override`, `inventory.stock.read-other-branches` |
 | `INVENTORY` | `inventory.stock.read-other-branches` |
-| `ACCOUNTANT` | `catalog.medicines.export`, `finance.expenses.approve`; `reports.organization.read` waits for a second branch |
+| `ACCOUNTANT` | `finance.expenses.approve`; `reports.organization.read` waits for a second branch |
 | `MANAGER` | `finance.expenses.approve`, `notifications.customer.manage` |
 
 The matrix also gives some roles more than the specifications name: `MANAGER` has every inventory, procurement and sales permission (for example opening balances and supplier payments) and `patients.medical.read`; `OWNER` can verify prescriptions and dispense controlled medicines.

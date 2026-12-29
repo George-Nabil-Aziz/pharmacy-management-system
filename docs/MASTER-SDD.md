@@ -364,7 +364,7 @@ The original SDD's critical rules are all covered: e.g., "stock must never becom
 
 ## 8. Cross-Cutting Concerns
 
-> **First release as built (2026-12-24):** this table is the target. What differs now: tenancy is `organization_id` in every query and composite foreign key, without EF filters and RLS (D-02); rights are read from the database on every request, without a cache; the audit log has no hash chain (D-11); files are in a private server folder and are streamed by authorized endpoints (D-06); jobs run in the API process (D-15) and events in the transaction of the change (D-13); notification routing is code, without SignalR (D-09); logs without metrics (D-14); health is `/health/live` only.
+> **First release as built (2026-12-24):** this table is the target. What differs now: tenancy is `organization_id` in every query and composite foreign key, without EF filters and RLS (D-02); rights are read from the database on every request, without a cache; the hash chain of the audit log came with V1.3; files are in a private server folder and are streamed by authorized endpoints (D-06); jobs run in the API process (D-15) and events in the transaction of the change (D-13); notification routing is code, without SignalR (D-09); logs without metrics (D-14); health is `/health/live` only.
 
 | Concern | Design | Reference |
 |---|---|---|
