@@ -33,4 +33,16 @@ public class FiguresTests
 
     [Fact]
     public void Retail_value_comes_from_the_price_of_the_pack() => Figures.RetailValue(10, 10, 3).Should().Be(33.33m, "a rounded unit price would give 33.30");
+
+    [Theory] // US-09-04-AC1, US-09-06-AC1 and their edge cases
+    [InlineData(380, 480, "79.17")]
+    [InlineData(100, 580, "17.24")]
+    [InlineData(-5, 100, "-5.00")]
+    [InlineData(100, 0, null)]
+    [InlineData(100, -20, null)]
+    public void A_share_has_two_decimals_and_none_of_nothing(decimal part, decimal whole, string? percent)
+        => (Figures.SharePct(part, whole)?.ToString(CultureInfo.InvariantCulture)).Should().Be(percent);
+
+    [Fact] // US-09-04 edge case
+    public void Packs_have_two_decimals() => Figures.Packs(10, 3).Should().Be(3.33m);
 }

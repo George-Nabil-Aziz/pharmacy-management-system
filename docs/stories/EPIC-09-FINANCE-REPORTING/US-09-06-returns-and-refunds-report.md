@@ -73,7 +73,7 @@ Returns are a common leakage point; the report ties every refund to its original
 - **Then** the API returns 403 `IDENTITY.BRANCH_ACCESS_DENIED` and 404 `COMMON.NOT_FOUND` (amended 2026-12-24: common error codes)
 
 ## Validation Rules
-- US-09-01 rules; optional filters `disposition` ∈ {`PendingInspection`, `Restocked`, `Discarded`} → else 400 `REPORTS.INVALID_GROUP_BY`.
+- US-09-01 rules; optional filters `disposition` ∈ {`PendingInspection`, `Restocked`, `Discarded`} → else 400 `COMMON.VALUE_INVALID` (amended 2026-12-28).
 
 ## Authorization Rules
 - `reports.sales.read` + branch access.
@@ -81,7 +81,7 @@ Returns are a common leakage point; the report ties every refund to its original
 ## Error Scenarios
 | Scenario | Expected result (HTTP status + error code) |
 |---|---|
-| Invalid disposition filter | 400 `REPORTS.INVALID_GROUP_BY` |
+| Invalid disposition filter | 400 `COMMON.VALUE_INVALID` |
 | No permission / unassigned branch | 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED` |
 | Other organization | 404 `COMMON.NOT_FOUND` |
 

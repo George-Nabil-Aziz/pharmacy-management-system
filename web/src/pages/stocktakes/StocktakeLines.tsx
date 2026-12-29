@@ -26,6 +26,8 @@ interface Props {
   stocktake: Stocktake;
   /** Sees what the system expects. */
   isApprover: boolean;
+  /** May enter and change counts. */
+  canCount: boolean;
   /** The lines that go back to the counters; null while nothing can be returned. */
   selected: string[] | null;
   onSelect: (lineIds: string[]) => void;
@@ -33,7 +35,7 @@ interface Props {
 }
 
 /** The batches to count, with their count, and for approvers with the difference (US-04-24, US-04-25). */
-export function StocktakeLines({ branchId, stocktake: s, isApprover, selected, onSelect, onChanged }: Props) {
+export function StocktakeLines({ branchId, stocktake: s, isApprover, canCount, selected, onSelect, onChanged }: Props) {
   const { t } = useTranslation('stocktakes');
   const format = useFormatSettings();
   const names = useMedicineNames();
@@ -42,6 +44,7 @@ export function StocktakeLines({ branchId, stocktake: s, isApprover, selected, o
   const [dialog, setDialog] = useState<{ kind: 'exclude' | 'cost'; line: StocktakeLine } | { kind: 'found' } | null>(null);
   const [time, setTime] = useState('');
   const isCounting = s.status === 'Counting';
+  const mayChange = isCounting && canCount;
   const filters = { search: get('search'), state: get('state'), page: get('page'), pageSize: 50 };
   const lines = useQuery({
     queryKey: [...stocktakesKey(branchId), 'lines', s.id, filters],
@@ -124,7 +127,7 @@ export function StocktakeLines({ branchId, stocktake: s, isApprover, selected, o
               {l.excludeNote && <bdi className="block text-muted">{l.excludeNote}</bdi>}
             </p>
           )}
-          <CountCell branchId={branchId} stocktakeId={s.id} line={l} name={nameOf(l)} countedAt={() => (time ? momentIn(time, format.timeZone) : null)} onSaved={onChanged} />
+          <CountCell branchId={branchId} stocktakeId={s.id} line={l} readOnly={!canCount} name={nameOf(l)} countedAt={() => (time ? momentIn(time, format.timeZone) : null)} onSaved={onChanged} />
         </>
       ),
     },
@@ -148,7 +151,7 @@ export function StocktakeLines({ branchId, stocktake: s, isApprover, selected, o
           },
         ]
       : []),
-    ...(isCounting
+    ...(mayChange
       ? [
           {
             header: t('actions'),
@@ -166,7 +169,7 @@ export function StocktakeLines({ branchId, stocktake: s, isApprover, selected, o
     <Section
       title={t('lines')}
       actions={
-        isCounting && (
+        mayChange && (
           <Button variant="secondary" onClick={() => setDialog({ kind: 'found' })}>
             {t('found.open')}
           </Button>
@@ -190,7 +193,7 @@ export function StocktakeLines({ branchId, stocktake: s, isApprover, selected, o
             </option>
           ))}
         </SelectField>
-        {isCounting && <TextField type="datetime-local" label={t('countedAt')} hint={t('countedAtHint')} value={time} onChange={(e) => setTime(e.target.value)} />}
+        {mayChange && <TextField type="datetime-local" label={t('countedAt')} hint={t('countedAtHint')} value={time} onChange={(e) => setTime(e.target.value)} />}
       </div>
       <div ref={area}>
         <QueryView query={lines}>

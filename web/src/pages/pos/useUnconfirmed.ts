@@ -33,7 +33,7 @@ function write(name: string, request: Unconfirmed): void {
  * (CS-11). It belongs to one user, one branch and one document (`id`), and stays after a sign-out.
  * Everything else is new and gets a new key, also when it looks the same: two equal cash movements are two.
  */
-export function useUnconfirmed(kind: 'return' | 'cash-movement' | 'supplier-payment', branchId: string, id: string) {
+export function useUnconfirmed(kind: 'return' | 'cash-movement' | 'supplier-payment' | 'expense', branchId: string, id: string) {
   const userId = useSession((s) => s.me!.userId);
   const name = `pms-unconfirmed:${kind}:${userId}:${branchId}:${id}`;
   const [waiting, setWaiting] = useState(() => read(name));

@@ -50,6 +50,8 @@ export function ReportView({ branchId, report, readAt }: { branchId: string; rep
         <Line label={t('cashVoids')}>{money(report.cashVoids)}</Line>
         <Line label={t('cashRefunds')}>{money(report.cashRefunds)}</Line>
         <Line label={t('cashOut')}>{money(report.cashOut)}</Line>
+        <Line label={t('expensePayouts')}>{money(report.expensePayouts)}</Line>
+        {report.expensePayoutReversals > 0 && <Line label={t('expensePayoutReversals')}>{money(report.expensePayoutReversals)}</Line>}
         <Line label={t('expectedCash')} strong>
           {money(report.expectedCash)}
         </Line>

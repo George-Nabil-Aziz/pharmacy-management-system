@@ -249,6 +249,38 @@ public sealed class StocktakeStartTests(TestPharmacy pharmacy) : StocktakeTest(p
     }
 }
 
+/// <summary>US-04-25 with a custom role: whoever only approves reads what is approved, and writes nothing else.</summary>
+public sealed class StocktakeApproverTests(TestPharmacy pharmacy) : StocktakeTest(pharmacy)
+{
+    private static readonly string[] OnlyApprove = ["inventory.stocktakes.approve"];
+
+    [Fact] // US-04-25-AC8, US-04-24-AC1, US-01-09
+    public async Task A_role_that_only_approves_reads_stocktakes_and_changes_no_count()
+    {
+        var role = Ok(await Pharmacy.Owner.PostAsync("/api/v1/roles", new { nameEn = "Approver", nameAr = "معتمد", permissions = OnlyApprove, maxDiscountPercent = (decimal?)null }), 201);
+        var approver = await Pharmacy.UserAsync(SystemRoles.Cashier);
+        await Pharmacy.ExecuteAsync("UPDATE identity.user_roles SET role_id = @r WHERE user_id = @u", ("r", role.Id), ("u", approver.Id));
+        var medicine = await MedicineAsync();
+        var batch = await Pharmacy.BatchAsync(medicine, 50);
+        var stocktake = await StartedAsync(medicine);
+        Ok(await CountAsync(stocktake.Id, batch, 44));
+
+        Answer(await CountAsync(stocktake.Id, batch, 45, user: approver)).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
+        Answer(await AddAsync(stocktake.Id, medicine, "NEW1", 1, user: approver)).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
+        Answer(await SubmitAsync(stocktake.Id, approver)).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
+        Answer(await approver.PostAsync(Stocktakes, new { type = "Full" })).Should().Be((403, "IDENTITY.PERMISSION_DENIED"));
+        Ok(await SubmitAsync(stocktake.Id));
+
+        Ok(await approver.GetAsync(Stocktakes))["items"].EnumerateArray().Select(s => s.GetProperty("id").GetGuid()).Should().Contain(stocktake.Id);
+        Ok(await approver.GetAsync($"{Stocktakes}/{stocktake.Id}"))["totals"].GetProperty("lines").GetInt32().Should().Be(1);
+        (await LinesAsync(stocktake.Id, approver)).Single().GetProperty("variance").GetInt32().Should().Be(-6);
+        Answer(await approver.GetAsync(Stocktakes.Replace(Pharmacy.BranchId.ToString(), Pharmacy.OtherBranchId.ToString(), StringComparison.Ordinal))).Should().Be((403, "IDENTITY.BRANCH_ACCESS_DENIED"));
+        Ok(await ApproveAsync(stocktake.Id, user: approver));
+        (await OnHandAsync(batch)).Should().Be(44);
+        (await LinesAsync(stocktake.Id)).Single().TryGetProperty("variance", out _).Should().BeFalse("the counter still does not see it");
+    }
+}
+
 /// <summary>US-04-24: blind counting, found batches and the submission.</summary>
 public sealed class StocktakeCountTests(TestPharmacy pharmacy) : StocktakeTest(pharmacy)
 {

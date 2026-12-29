@@ -93,5 +93,7 @@
   "card": "مدفوعات البطاقات",
   "cardReceived": "المحصل بالبطاقة",
   "cardVoided": "الملغى",
-  "cardRefunded": "المردود على البطاقات"
+  "cardRefunded": "المردود على البطاقات",
+  "expensePayouts": "مصروفات دُفعت من الدرج",
+  "expensePayoutReversals": "مبالغ مصروفات معكوسة"
 }

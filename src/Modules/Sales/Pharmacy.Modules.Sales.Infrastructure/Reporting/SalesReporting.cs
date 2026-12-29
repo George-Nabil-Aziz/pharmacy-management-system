@@ -55,13 +55,15 @@ public sealed class SalesReporting(Db db) : ISalesReporting
                 FROM sales.sales s JOIN sales.payments p ON p.sale_id = s.id WHERE {InScope} AND s.status <> 'Voided' GROUP BY s.business_date),
             refunded AS (
                 SELECT t.business_date, COALESCE(sum(f.amount) FILTER (WHERE f.method = 'Cash'), 0.00) AS cash_back, COALESCE(sum(f.amount) FILTER (WHERE f.method = 'Card'), 0.00) AS card_back
-                FROM sales.sales_returns t JOIN sales.refunds f ON f.sales_return_id = t.id WHERE {Completed} AND t.business_date BETWEEN @from AND @to GROUP BY t.business_date)
+                FROM sales.sales_returns t JOIN sales.refunds f ON f.sales_return_id = t.id WHERE {Completed} AND t.business_date BETWEEN @from AND @to GROUP BY t.business_date),
+            taken_back AS (
+                SELECT t.business_date, count(*) AS returns FROM sales.sales_returns t WHERE {Completed} AND t.business_date BETWEEN @from AND @to GROUP BY t.business_date)
             SELECT business_date, COALESCE(sales, 0), COALESCE(gross, 0.00), COALESCE(discount, 0.00), COALESCE(returned, 0.00), COALESCE(tax, 0.00), COALESCE(tax_reversed, 0.00),
-                COALESCE(voids, 0), COALESCE(voided, 0.00), COALESCE(cash, 0.00), COALESCE(card, 0.00), COALESCE(cash_back, 0.00), COALESCE(card_back, 0.00)
-            FROM documents FULL JOIN amounts USING (business_date) FULL JOIN paid USING (business_date) FULL JOIN refunded USING (business_date) ORDER BY business_date
+                COALESCE(voids, 0), COALESCE(voided, 0.00), COALESCE(cash, 0.00), COALESCE(card, 0.00), COALESCE(cash_back, 0.00), COALESCE(card_back, 0.00), COALESCE(returns, 0)
+            FROM documents FULL JOIN amounts USING (business_date) FULL JOIN paid USING (business_date) FULL JOIN refunded USING (business_date) FULL JOIN taken_back USING (business_date) ORDER BY business_date
             """,
             r => new SalesDay(r.GetFieldValue<DateOnly>(0), (int)r.GetInt64(1), r.GetDecimal(2), r.GetDecimal(3), r.GetDecimal(4), r.GetDecimal(5), r.GetDecimal(6), (int)r.GetInt64(7), r.GetDecimal(8),
-                [new MethodAmounts(PaymentRules.Cash, r.GetDecimal(9), r.GetDecimal(11)), new MethodAmounts(PaymentRules.Card, r.GetDecimal(10), r.GetDecimal(12))]),
+                [new MethodAmounts(PaymentRules.Cash, r.GetDecimal(9), r.GetDecimal(11)), new MethodAmounts(PaymentRules.Card, r.GetDecimal(10), r.GetDecimal(12))], (int)r.GetInt64(13)),
             Scope(organizationId, branchId, from, to));
     }
 

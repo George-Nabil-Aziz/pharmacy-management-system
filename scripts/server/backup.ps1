@@ -64,7 +64,9 @@ try {
     Invoke-Program (Join-Path $server.pgBin 'pg_dump.exe') @('--no-password', '--format=custom', '--lock-wait-timeout=60s', "--snapshot=$($answer.Result)", "--file=$dump") | Out-Null
     $snapshot.StandardInput.WriteLine($FiguresSql)
     $snapshot.StandardInput.WriteLine('\echo files')
-    $snapshot.StandardInput.WriteLine("SELECT replace(file_id::text, '-', '') || ',' || size_bytes || ',' || sha256 FROM prescriptions.prescription_attachments WHERE file_deleted_at IS NULL ORDER BY 1;")
+    # Every table that names an uploaded file. A forgotten one makes BackupCoverageTests fail. Not platform.file_exports: those files are made again on request.
+    $row = "replace(file_id::text, '-', '') || ',' || size_bytes || ',' || sha256"
+    $snapshot.StandardInput.WriteLine("SELECT $row FROM prescriptions.prescription_attachments WHERE file_deleted_at IS NULL UNION SELECT $row FROM finance.expense_attachments ORDER BY 1;")
     $snapshot.StandardInput.Close()
     $lines = @($snapshot.StandardOutput.ReadToEnd() -split "`r?`n" | Where-Object { $_ })
     $snapshot.WaitForExit()

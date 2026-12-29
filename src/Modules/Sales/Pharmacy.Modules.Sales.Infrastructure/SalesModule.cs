@@ -25,6 +25,8 @@ public static class SalesModule
             .AddSingleton<CashInOut>()
             .AddSingleton<CashSessionCloser>()
             .AddSingleton<CashSessionReports>()
+            .AddSingleton<IExpenseCash, ExpenseCashMovements>()
+            .AddSingleton<ISalesAnalysis, SalesAnalysis>()
             .AddSingleton<ISalesReporting, SalesReporting>()
             .AddSingleton<PosMedicines>()
             .AddSingleton<CartReader>()

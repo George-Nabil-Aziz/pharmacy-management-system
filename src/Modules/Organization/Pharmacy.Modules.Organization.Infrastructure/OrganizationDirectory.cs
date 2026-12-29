@@ -5,6 +5,12 @@ namespace Pharmacy.Modules.Organization.Infrastructure;
 
 public sealed class OrganizationDirectory(Db db) : IOrganizationDirectory
 {
+    public async Task<IReadOnlyList<Guid>> ListIdsAsync(CancellationToken cancellationToken)
+    {
+        await using var s = await db.OpenAsync(cancellationToken);
+        return await s.QueryAsync("SELECT id FROM org.organizations ORDER BY id", r => r.GetGuid(0));
+    }
+
     public async Task<string?> GetNameAsync(Guid organizationId, CancellationToken cancellationToken)
     {
         await using var s = await db.OpenAsync(cancellationToken);

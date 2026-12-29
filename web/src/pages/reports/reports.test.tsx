@@ -76,7 +76,18 @@ describe('daily sales', () => {
   it('explains a period that is too long', async () => {
     api.on(`GET ${API}/sales/daily`, () => ({ status: 422, body: { code: 'REPORTS.RANGE_REQUIRES_EXPORT' } }));
     openAs(`${PAGE}/sales?preset=Custom&from=2024-01-01&to=2026-11-09`, manager);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Choose a shorter period');
+    expect(await screen.findByRole('alert')).toHaveTextContent('choose a shorter period');
+  });
+
+  // US-09-19-AC1: the button is the way out of a period that is too long
+  it('has the file of a long period made in the background', async () => {
+    api.on(`GET ${API}/sales/daily`, () => ({ status: 422, body: { code: 'REPORTS.RANGE_REQUIRES_EXPORT' } }));
+    api.on('POST /report-exports', () => ({ status: 202, body: { id: 'e1', status: 'Queued' } }));
+    openAs(`${PAGE}/sales?preset=Custom&from=2024-01-01&to=2026-11-09`, manager);
+    await userEvent.click(await screen.findByRole('button', { name: 'Make the file in the background' }));
+    expect(await screen.findByText(/The file is being made/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open my files' })).toHaveAttribute('href', '/exports');
+    expect(api.sent('POST /report-exports')[0].body).toEqual({ reportType: 'sales/daily', branchId: 'b1', format: 'csv', parameters: { from: '2024-01-01', to: '2026-11-09', lang: 'en' } });
   });
 });
 
@@ -141,7 +152,7 @@ describe('cash differences', () => {
   // US-09-07-AC5
   it('are listed with what is missing and lead to the report of the session', async () => {
     const z: CashReport = {
-      type: 'Z', openingFloat: 500, cashSales: 530, cashVoids: 50, cashRefunds: 100, cashIn: 0, cashOut: 150, expectedCash: 730,
+      type: 'Z', openingFloat: 500, cashSales: 530, cashVoids: 50, cashRefunds: 100, cashIn: 0, cashOut: 0, expensePayouts: 150, expensePayoutReversals: 0, expectedCash: 730,
       session: {
         id: 'c1', userId: 'u2', userName: 'علي حسن', status: 'Closed', openedAt: session.openedAt, openingBusinessDate: '2026-11-09', openingFloat: 500, refusedCounts: 3,
         closing: { type: 'Normal', closedAt: session.closedAt, closedByName: 'علي حسن', countedCash: 725, denominations: null, expectedCash: 730, variance: -5, varianceNote: null, forceCloseReason: null },
@@ -164,7 +175,7 @@ describe('cash differences', () => {
     // US-09-07-AC1: the figures of the sales are on the report too.
     const report = await screen.findByRole('article', { name: 'Cash closing report (Z)' });
     const figure = (label: string) => within(report).getByText(label).nextElementSibling;
-    for (const [label, text] of [['Expected cash', 'EGP 730.00'], ['Counted cash', 'EGP 725.00'], ['Refunds to customers', 'EGP 100.00'], ['Number of sales', '2'], ['Number of voided sales', '1'], ['Number of returns', '1'], ['Received by card', 'EGP 114.00']]) {
+    for (const [label, text] of [['Expected cash', 'EGP 730.00'], ['Counted cash', 'EGP 725.00'], ['Refunds to customers', 'EGP 100.00'], ['Expenses paid from the drawer', 'EGP 150.00'], ['Number of sales', '2'], ['Number of voided sales', '1'], ['Number of returns', '1'], ['Received by card', 'EGP 114.00']]) {
       expect(figure(label), label).toHaveTextContent(text);
     }
   });
@@ -204,6 +215,21 @@ describe('stock', () => {
     await userEvent.selectOptions(screen.getByLabelText('Expires within'), '30 days');
     await waitFor(() => expect(lastQuery('inventory/near-expiry')).toEqual({ days: '30' }));
   });
+});
+
+// US-09-02-AC5
+it('the owner sees what the nightly check corrected and has a period calculated again', async () => {
+  const state = { updatedUntil: '2026-11-10T08:00:00Z', lastNightCheck: '2026-11-10', differences: [{ businessDate: '2026-11-09', metric: 'grossSales', stored: 590, calculated: 600, foundAt: '2026-11-10T00:10:00Z' }], rebuild: null as object | null };
+  api.on(`GET ${API}/projections`, () => ({ body: state }));
+  api.on(`POST ${API}/projections/rebuild`, () => {
+    state.rebuild = { id: 'r1', from: '2026-11-01', to: '2026-11-09', status: 'Completed', changedDays: 2, requestedAt: '2026-11-10T08:00:00Z', requestedByName: 'Mona' };
+    return { status: 202, body: state.rebuild };
+  });
+  openAs(`${PAGE}/figures`, { permissions: ['reports.projections.manage'] });
+  expect(await screen.findByRole('row', { name: /grossSales/ })).toHaveTextContent('590.00');
+  await userEvent.click(screen.getByRole('button', { name: 'Calculate again' }));
+  expect(await screen.findByText('Days that changed: 2')).toBeInTheDocument();
+  expect(api.sent(`POST ${API}/projections/rebuild`)[0].headers.get('Idempotency-Key')).toBeTruthy();
 });
 
 // US-09-03-AC5, US-09-05-AC6

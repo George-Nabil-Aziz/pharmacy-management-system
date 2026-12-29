@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, type RouteObject } from 'react-router';
 import { Allowed, SignedIn, SignedOut } from './auth/guards';
+import type { Permission } from './auth/session';
 import { AppLayout } from './layout/AppLayout';
 import { RouteError } from './layout/RouteError';
 import { lazyPage } from './lib/lazyPage';
@@ -90,10 +91,24 @@ const ClosedSessionPage = lazyPage(() => import('./pages/reports/ClosedSessionPa
 const StockValuePage = lazyPage(() => import('./pages/reports/StockValuePage'), 'StockValuePage');
 const ExpiringStockPage = lazyPage(() => import('./pages/reports/ExpiringStockPage'), 'ExpiringStockPage');
 const SupplierAgingPage = lazyPage(() => import('./pages/reports/SupplierAgingPage'), 'SupplierAgingPage');
+const ExpensesPage = lazyPage(() => import('./pages/expenses/ExpensesPage'), 'ExpensesPage');
+const NewExpensePage = lazyPage(() => import('./pages/expenses/NewExpensePage'), 'NewExpensePage');
+const ExpensePage = lazyPage(() => import('./pages/expenses/ExpensePage'), 'ExpensePage');
+const ExpenseCategoriesPage = lazyPage(() => import('./pages/expenses/ExpenseCategoriesPage'), 'ExpenseCategoriesPage');
+const ExpensesReportPage = lazyPage(() => import('./pages/reports/ExpensesReportPage'), 'ExpensesReportPage');
+const FiguresPage = lazyPage(() => import('./pages/reports/FiguresPage'), 'FiguresPage');
+const SalesAnalysisPage = lazyPage(() => import('./pages/reports/SalesAnalysisPage'), 'SalesAnalysisPage');
+const ReturnsReportPage = lazyPage(() => import('./pages/reports/ReturnsReportPage'), 'ReturnsReportPage');
+const OperatingSummaryPage = lazyPage(() => import('./pages/reports/OperatingSummaryPage'), 'OperatingSummaryPage');
+const TaxSummaryPage = lazyPage(() => import('./pages/reports/TaxSummaryPage'), 'TaxSummaryPage');
+const PurchasesReportPage = lazyPage(() => import('./pages/reports/PurchasesReportPage'), 'PurchasesReportPage');
+const LossesPage = lazyPage(() => import('./pages/reports/LossesPage'), 'LossesPage');
+const RollForwardPage = lazyPage(() => import('./pages/reports/RollForwardPage'), 'RollForwardPage');
+const BranchComparisonPage = lazyPage(() => import('./pages/reports/BranchComparisonPage'), 'BranchComparisonPage');
 const ExportsPage = lazyPage(() => import('./pages/exports/ExportsPage'), 'ExportsPage');
 
 /** A page for users with one permission. */
-const only = (permission: string, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
+const only = (permission: Permission, path: string, element: ReactNode): RouteObject => ({ element: <Allowed permission={permission} />, children: [{ path, element }] });
 
 export const routes: RouteObject[] = [
   {
@@ -148,9 +163,9 @@ export const routes: RouteObject[] = [
               only('inventory.movements.read', '/b/:branchId/inventory/adjustments/:documentId', <DocumentPage key="adjustments" kind="adjustments" />),
               only('inventory.write-offs.create', '/b/:branchId/inventory/write-offs', <DocumentsPage key="writeOffs" kind="writeOffs" />),
               only('inventory.write-offs.create', '/b/:branchId/inventory/write-offs/:documentId', <DocumentPage key="writeOffs" kind="writeOffs" />),
-              only('inventory.stocktakes.manage', '/b/:branchId/inventory/stocktakes', <StocktakesPage />),
+              only(['inventory.stocktakes.manage', 'inventory.stocktakes.approve'], '/b/:branchId/inventory/stocktakes', <StocktakesPage />),
               only('inventory.stocktakes.manage', '/b/:branchId/inventory/stocktakes/new', <NewStocktakePage />),
-              only('inventory.stocktakes.manage', '/b/:branchId/inventory/stocktakes/:stocktakeId', <StocktakePage />),
+              only(['inventory.stocktakes.manage', 'inventory.stocktakes.approve'], '/b/:branchId/inventory/stocktakes/:stocktakeId', <StocktakePage />),
               only('patients.profiles.read', '/patients', <PatientsPage />),
               only('patients.profiles.manage', '/patients/new', <NewPatientPage />),
               only('patients.profiles.read', '/patients/:patientId', <PatientPage />),
@@ -183,6 +198,20 @@ export const routes: RouteObject[] = [
               only('reports.finance.read', '/b/:branchId/reports/profit', <ProfitPage />),
               only('reports.finance.read', '/b/:branchId/reports/cash-sessions', <CashDifferencesPage />),
               only('reports.finance.read', '/b/:branchId/reports/cash-sessions/:sessionId', <ClosedSessionPage />),
+              only('reports.sales.read', '/b/:branchId/reports/analysis', <SalesAnalysisPage />),
+              only('reports.sales.read', '/b/:branchId/reports/returns', <ReturnsReportPage />),
+              only('reports.finance.read', '/b/:branchId/reports/operating-summary', <OperatingSummaryPage />),
+              only('reports.finance.read', '/b/:branchId/reports/tax', <TaxSummaryPage />),
+              only('reports.finance.read', '/b/:branchId/reports/purchases', <PurchasesReportPage />),
+              only('reports.finance.read', '/b/:branchId/reports/losses', <LossesPage />),
+              only('reports.inventory.read', '/b/:branchId/reports/stock-changes', <RollForwardPage />),
+              only('reports.organization.read', '/reports/branches', <BranchComparisonPage />),
+              only('reports.projections.manage', '/b/:branchId/reports/figures', <FiguresPage />),
+              only('reports.finance.read', '/b/:branchId/reports/expenses', <ExpensesReportPage />),
+              only('finance.expenses.manage', '/b/:branchId/expenses', <ExpensesPage />),
+              only('finance.expenses.manage', '/b/:branchId/expenses/new', <NewExpensePage />),
+              only('finance.expenses.manage', '/b/:branchId/expenses/:expenseId', <ExpensePage />),
+              only('finance.expenses.manage', '/expense-categories', <ExpenseCategoriesPage />),
               only('reports.inventory.read', '/b/:branchId/reports/stock', <StockValuePage />),
               only('reports.inventory.read', '/b/:branchId/reports/expiry', <ExpiringStockPage />),
               only('procurement.supplier-ledger.read', '/b/:branchId/reports/supplier-aging', <SupplierAgingPage />),

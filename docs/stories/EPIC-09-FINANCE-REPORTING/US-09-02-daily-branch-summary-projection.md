@@ -52,22 +52,24 @@ Summary reports (dashboard, branch comparison, trends) become constant-time per 
 ### US-09-02-AC1: Projection reflects events
 - **Given** the reference dataset events are committed
 - **When** the projection processes the resulting integration events
-- **Then** within 60 s the `DailyBranchSummary` row for (`CAI01`, 2026-11-09) has `SaleCount = 2`, `GrossSales = 600.00`, `Discounts = 20.00`, `SalesReturns = 100.00`, `NetSales = 480.00`, `CogsSold = 410.00`, `CogsRestocked = 70.00`, `Cogs = 340.00`, `GrossProfit = 140.00`, `Expenses = 150.00`, `WriteOffLoss = 35.00`, `VoidCount = 1`, `VoidedAmount = 50.00`, and `DailyBranchPaymentSummary` rows Cash (480.00 received / 100.00 refunded) and Card (114.00 / 0.00)
+- **Then** within 60 s the `DailyBranchSummary` row for (`CAI01`, 2026-11-09) has `SaleCount = 2`, `GrossSales = 600.00`, `Discounts = 20.00`, `SalesReturns = 100.00`, `NetSales = 480.00`, `CogsSold = 410.00`, `CogsRestocked = 70.00`, `Cogs = 340.00`, `GrossProfit = 140.00`, `Expenses = 150.00`, `WriteOffLoss = 35.00`, `VoidCount = 1`, `VoidedAmount = 50.00`, and `DailyBranchPaymentSummary` rows Cash (480.00 received / 100.00 refunded) and Card (114.00 / 0.00) (amended 2026-12-28: there are no events (D-13); a job finds the days whose documents changed at every tick of 30 seconds and calculates them again. The amounts per payment method are columns of the same row)
 
 ### US-09-02-AC2: Duplicate and out-of-order events are idempotent
 - **Given** the `SaleCompleted` event for S2 is delivered twice and the `SalesReturnCompleted` event for R1 is delivered before the S1 event
 - **When** all deliveries are processed
-- **Then** the summary row equals the AC1 values exactly and exactly one `ProjectionInboxRecord` exists per event id
+- **Then** the summary row equals the AC1 values exactly and exactly one `ProjectionInboxRecord` exists per event id (amended 2026-12-28: without events there is no inbox; the job may run any number of times, also at once, and gives the same row with the same `Version`)
 
 ### US-09-02-AC3: Late correction recomputes the past date
 - **Given** the AC1 row has `Version = n` and the branch business date has advanced to 2026-11-10
 - **When** sale S2 (business date 2026-11-09, 114.00) is voided at 2026-11-09T22:10:00Z (00:10 Cairo on 2026-11-10)
 - **Then** the 2026-11-09 row is recomputed to `SaleCount = 1`, `GrossSales = 500.00`, `NetSales = 380.00`, `Cogs = 280.00`, `GrossProfit = 100.00`, `Version = n + 1`, `LastRecomputedAt` updated, and the 2026-11-10 row shows `VoidCount = 1`, `VoidedAmount = 114.00`
 
+(amended 2026-12-28: a sale can be voided on its own business date only (BR-06-017), so this void is refused with 409 `SALES.SALE_NOT_VOIDABLE`. What comes late is an expense dated back or a supplier payment dated back: its day is calculated again, `Version` grows by one, and the other days stay as they are)
+
 ### US-09-02-AC4: Nightly reconciliation repairs a discrepancy
 - **Given** a test fixture has set the 2026-11-09 row `NetSales` to 470.00 directly in the database
 - **When** the nightly reconciliation job runs for `CAI01`
-- **Then** the row is corrected to 480.00, the `BackgroundJobRun` records difference 10.00 for metric `netSales` on 2026-11-09, and every user with role `OWNER` receives one notification
+- **Then** the row is corrected to 480.00, the `BackgroundJobRun` records difference 10.00 for metric `netSales` on 2026-11-09, and every user with role `OWNER` receives one notification (amended 2026-12-28: net sales is calculated by the database from the other columns, so the fixture sets `GrossSales` to 590.00; the difference is a row of `finance.daily_summary_differences`)
 
 ### US-09-02-AC5: Manual rebuild
 - **Given** `OWN1` sends `POST /branches/{CAI01}/reports/projections/rebuild` with `from=2026-10-01&to=2026-11-09` and an `Idempotency-Key`

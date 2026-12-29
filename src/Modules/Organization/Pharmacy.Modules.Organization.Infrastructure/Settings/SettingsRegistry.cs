@@ -25,6 +25,7 @@ public static class SettingsRegistry
 
         // SPEC-09: reports
         new SettingDefinition("ReportWeekStartDay", SettingScope.Organization, SettingType.Enum, J("Saturday"), Values: ["Saturday", "Sunday"]),
+        new SettingDefinition("ExpenseBackdateDays", SettingScope.Organization, SettingType.WholeNumber, J(31), Min: 0, Max: 366),
 
         // SPEC-06: sales, returns and tax (regulatory defaults REG-01, REG-06, REG-11)
         new SettingDefinition("PricesIncludeTax", SettingScope.Organization, SettingType.Boolean, J(true)),

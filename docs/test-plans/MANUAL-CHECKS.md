@@ -64,7 +64,7 @@ Covers SECURITY-ARCHITECTURE §10.1, ADR-005 §4.4, US-10-01-AC3.
 
 ## MC-06 E-mails arrive
 
-Covers US-01-06, US-01-11, US-01-03-AC2. Needs `Email:*` and `App:PublicUrl`.
+Covers US-01-06, US-01-11, US-01-03-AC2. Needs `Email:*` and `App:PublicUrl`, applied with `apply-settings.ps1` (RUNBOOK, "Change a setting").
 
 | Step | Expected |
 |---|---|

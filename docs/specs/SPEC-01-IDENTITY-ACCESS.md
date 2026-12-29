@@ -279,7 +279,7 @@ The permission catalog is code (`PermissionCatalog`), as are the system-role gra
 | Setting | Level | Default | Notes |
 |---|---|---|---|
 | `Auth:SigningKeyPem` | Server configuration | none; outside Development the API does not start without it | Private ES256 key of the access tokens (ADR-005, D-12) |
-| `Auth:MfaKey` | Server configuration | none; without it two-step sign-in is off | 32 random bytes in base64: encrypts the TOTP secrets and keys the hashes of the recovery codes (US-01-18). `install.ps1` creates it, `add-mfa-key.ps1` and `update.ps1` add it to an older server |
+| `Auth:MfaKey` | Server configuration | none; without it two-step sign-in is off | 32 random bytes in base64: encrypts the TOTP secrets and keys the hashes of the recovery codes (US-01-18). `install.ps1` creates it, `add-keys.ps1` and `update.ps1` add it to an older server |
 | `App:PublicUrl` | Server configuration | none; required when `Email:SmtpHost` is set | Address of the web application, start of the links in reset and invitation e-mails |
 | `ManagerOverrideTtlSeconds` | Organization setting (SPEC-10 registry, defined by SPEC-06) | `120` (30–600) | FR-01-037 |
 | Lockout: 5 failed attempts, 15 minutes | Constants in code in the first release | 5 / 15 | FR-01-016 |

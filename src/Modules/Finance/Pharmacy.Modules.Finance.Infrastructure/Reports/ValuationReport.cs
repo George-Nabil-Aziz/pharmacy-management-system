@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Http;
+using Pharmacy.BuildingBlocks.Application;
+using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.Modules.Catalog.Contracts;
 using Pharmacy.Modules.Inventory.Contracts;
 
@@ -30,8 +31,8 @@ public sealed record ValuationRow(
         => new(null, medicine, category, batches.Sum(b => (long)b.OnHand), batches.Sum(b => (long)b.Reserved), batches.Sum(b => b.Value) + 0.00m, ClassValues.Of(batches));
 }
 
-/// <summary>What the present stock is worth at the cost of its batches (US-09-08).</summary>
-public sealed class ValuationReport(ReportRunner reports, IStockOnHand stock, ICatalogQueries catalog)
+/// <summary>What the stock is worth at the cost of its batches, now (US-09-08) or at the end of a day in the past (US-09-09).</summary>
+public sealed class ValuationReport(ReportRunner reports, IStockOnHand stock, IStockHistory history, ICatalogQueries catalog, TimeProvider clock) : IReport
 {
     private const string Batch = "batch";
 
@@ -65,17 +66,27 @@ public sealed class ValuationReport(ReportRunner reports, IStockOnHand stock, IC
         [Group.Category] = new("valuation-by-category", false, [.. Group.CategoryColumns<ValuationRow>(r => r.Category), .. Amounts, .. ByClass]),
     };
 
-    /// <param name="groupBy"><c>batch</c> (default), <c>medicine</c> or <c>category</c>.</param>
-    /// <param name="stockClass">Only batches of this class; the totals are then theirs.</param>
-    public Task<IResult> RunAsync(HttpContext http, Guid branchId, ReportQuery query, string? groupBy, string? stockClass, CancellationToken ct)
+    public static ReportInfo About { get; } = new("inventory/valuation", "reports.inventory.read");
+
+    public ReportInfo Info => About;
+
+    /// <summary><c>groupBy</c>: <c>batch</c> (default), <c>medicine</c> or <c>category</c>. <c>class</c>: only batches of this class; the totals are then theirs.
+    /// <c>asOf</c>: a day in the past, for which only <c>Expired</c> and the rest are known (OD-09-04), and nothing was reserved.</summary>
+    public Task<Result<LoadedReport>> LoadAsync(ReportCall call, CancellationToken ct)
     {
-        groupBy ??= Batch;
-        var errors = new List<(string, string)>();
-        if (!Definitions.TryGetValue(groupBy, out var definition)) errors.Add(("groupBy", ReportErrors.InvalidGroupBy));
-        if (stockClass is not null && !ClassValues.Names.Contains(stockClass)) errors.Add(("class", "COMMON.VALUE_INVALID"));
-        return reports.RunAsync(http, branchId, query, definition ?? Definitions[Batch], errors, async (scope, token) =>
+        ArgumentNullException.ThrowIfNull(call);
+        var groupBy = call.Choice("groupBy", Definitions.Keys, ReportErrors.InvalidGroupBy);
+        var stockClass = call.Text("class") is null ? null : call.Choice("class", ClassValues.Names);
+        var past = call.Text("asOf") is not null && call.Date("asOf") is { } asOf && asOf < Today(call) ? asOf : (DateOnly?)null;
+        if (past is not null && stockClass is "DoNotSellWindow" or "Quarantined")
         {
-            var batches = (await stock.GetAsync(scope.OrganizationId, scope.BranchId, token)).Where(b => stockClass is null || b.Class == stockClass).ToList();
+            call.Errors.Add(("class", ReportErrors.ClassNotKnown));
+        }
+
+        var definition = call.Text("asOf") is null ? Definitions[groupBy] : Definitions[groupBy] with { OfOneDay = true };
+        return reports.LoadAsync(call, definition, async (scope, token) =>
+        {
+            var batches = (past is { } date ? await history.GetAsOfAsync(scope.OrganizationId, scope.BranchId, date, token) : await stock.GetAsync(scope.OrganizationId, scope.BranchId, token)).Where(b => stockClass is null || b.Class == stockClass).ToList();
             var medicines = await catalog.GetMedicinesAsync(scope.OrganizationId, scope.BranchId, [.. batches.Select(b => b.MedicineId).Distinct()], null, token);
             IEnumerable<ValuationRow> rows = groupBy switch
             {
@@ -94,4 +105,6 @@ public sealed class ValuationReport(ReportRunner reports, IStockOnHand stock, IC
             return new ReportResult<ValuationRow>([.. rows.OrderBy(r => r.Medicine?.NameEn ?? r.Category!.NameEn, StringComparer.OrdinalIgnoreCase)], totals, lines);
         }, ct);
     }
+
+    private DateOnly Today(ReportCall call) => new BusinessCalendar(clock).BusinessDateNow(call.Actor.Branches.First(b => b.Id == call.BranchId).TimeZone);
 }

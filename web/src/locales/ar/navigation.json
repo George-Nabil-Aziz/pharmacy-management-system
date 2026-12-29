@@ -54,5 +54,16 @@
   "cashDifferences": "فروق الخزينة",
   "stockValue": "قيمة المخزون",
   "expiringStock": "مخزون قارب الانتهاء",
-  "myFiles": "ملفاتي"
+  "myFiles": "ملفاتي",
+  "expenses": "المصروفات",
+  "expensesReport": "تقرير المصروفات",
+  "figures": "أرقام الأيام",
+  "salesAnalysis": "تحليل المبيعات",
+  "returnsReport": "تقرير المرتجعات",
+  "taxSummary": "ملخص الضريبة",
+  "rollForward": "حركة قيمة المخزون",
+  "losses": "خسائر المخزون",
+  "purchasesReport": "تقرير المشتريات",
+  "operatingSummary": "ملخص التشغيل",
+  "branchComparison": "مقارنة الفروع"
 }

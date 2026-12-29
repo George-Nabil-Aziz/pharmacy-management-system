@@ -17,7 +17,7 @@
 | 1.7 | Restart the server: everything starts by itself, `status.ps1` says "Everything is in order" | Technician | OPEN |
 | 1.8 | Web server Caddy: certificate of `caddy\pki\authorities\local\root.crt` installed on every computer; check MC-05. The Caddyfile was never run so far: also check that `logs\web.log` shows `/api/v1/patients?...` after a search for a patient, without the name | Technician | OPEN |
 | 1.9 | The definition file with the temporary password of the owner is deleted, and the owner has changed the password | Technician | OPEN |
-| 1.9a | The value of `Auth:MfaKey` is written down and kept outside the server (RUNBOOK, "Two-step sign-in: the key"). The owner decided whether two-step sign-in is required for owners and managers; **required before the system can be reached from outside** | Technician and owner | OPEN |
+| 1.9a | The values of `Auth:MfaKey` and `Encryption:NationalIdKey` are written down and kept outside the server and away from the backups (RUNBOOK, "Two-step sign-in: the key" and "The key for national IDs"). Without them two-step sign-in and stored national IDs are lost together with the server. The owner decided whether two-step sign-in is required for owners and managers; **required before the system can be reached from outside** | Technician and owner | OPEN |
 | 1.10 | Windows updates and the restart they need are planned outside the opening hours | Technician | OPEN |
 
 ## 2. Backup and restore
@@ -35,7 +35,7 @@
 
 | # | Item | Who | State |
 |---|---|---|---|
-| 3.1 | Mail server: settings entered, check MC-06 passed | Technician | OPEN |
+| 3.1 | Mail server: settings entered and applied with `apply-settings.ps1` (RUNBOOK, "Change a setting"), check MC-06 passed | Technician | OPEN |
 | 3.2 | Malware scanner: the owner decided (OD-G-01) that it is used when the server can carry it. ClamAV installed, check MC-07 passed with a real ClamAV | Technician | OPEN |
 | 3.3 | Barcode scanner: ten boxes from the shelf are found at the till, also with an Arabic keyboard | Cashier with technician | OPEN |
 | 3.4 | Receipt printer 80 mm: receipt in Arabic and English, check MC-02 in [MANUAL-CHECKS.md](../test-plans/MANUAL-CHECKS.md) | Cashier with technician | OPEN |
