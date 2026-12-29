@@ -17,7 +17,7 @@ public sealed class SaleSafetyTests(TestPharmacy pharmacy, ITestOutputHelper out
     private static readonly string[] Written =
     [
         "platform.idempotency_records", "identity.manager_overrides", "inventory.stock_movements", "inventory.batch_balances", "sales.cash_movements", "org.document_sequences",
-        "sales.sales", "sales.sale_lines", "sales.sale_line_allocations", "sales.payments", "platform.audit_logs",
+        "sales.sales", "sales.sale_lines", "sales.sale_line_allocations", "sales.payments", "sales.invoice_snapshots", "platform.audit_logs",
     ];
 
     public new async Task DisposeAsync()

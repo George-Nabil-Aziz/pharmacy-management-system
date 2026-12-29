@@ -219,6 +219,7 @@ public sealed class SalesReturns(
                 approval_override_id = @override, approved_by = @approver, approved_at = CASE WHEN @approver::uuid IS NOT NULL THEN @at END
             WHERE organization_id = @o AND id = @id
             """, ("number", number), ("date", context.BusinessDate), ("at", context.At), ("session", session.Id), ("approver", c.ApprovedBy), ("override", c.ApprovalOverrideId), ("o", actor.OrganizationId), ("id", c.ReturnId));
+        await InvoiceSnapshots.StoreReturnAsync(s, context, sale, c.ReturnId, number);
         // Returns that still wait do not make the sale a returned one.
         await s.ExecuteAsync("""
             UPDATE sales.sales SET status = CASE WHEN (SELECT sum(quantity_base_units) FROM sales.sale_lines WHERE organization_id = @o AND sale_id = @id)

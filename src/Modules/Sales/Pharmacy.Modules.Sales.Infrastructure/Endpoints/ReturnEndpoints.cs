@@ -50,6 +50,9 @@ public static class ReturnEndpoints
         returns.MapGet("{returnId:guid}", async (Guid branchId, Guid returnId, HttpContext http, ReturnQueries queries, CancellationToken ct)
             => http.Reply(await queries.GetAsync(http.Actor(), branchId, returnId, ct))).RequirePermission(Read);
 
+        returns.MapGet("{returnId:guid}/invoice-snapshot", async (Guid branchId, Guid returnId, HttpContext http, InvoiceSnapshots snapshots, CancellationToken ct)
+            => http.Reply(await snapshots.OfReturnAsync(http.Actor(), branchId, returnId, ct))).RequirePermission(Read);
+
         returns.MapPost("{returnId:guid}/approve", async (Guid branchId, Guid returnId, ApproveReturnInput body, HttpContext http, SalesReturns service, CancellationToken ct)
             => http.Reply(await service.ApproveAsync(http.Actor(), branchId, returnId, body, http.IdempotentRequest(), ct))).RequirePermission(Approve).RequireIdempotencyKey();
 

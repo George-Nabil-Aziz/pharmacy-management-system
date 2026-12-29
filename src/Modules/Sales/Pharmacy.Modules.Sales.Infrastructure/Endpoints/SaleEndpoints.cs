@@ -35,6 +35,9 @@ public static class SaleEndpoints
             return found.IsSuccess ? found.Value!.ToResult() : http.Problem(found.Error!);
         }).RequirePermission(Read);
 
+        sales.MapGet("{saleId:guid}/invoice-snapshot", async (Guid branchId, Guid saleId, HttpContext http, InvoiceSnapshots snapshots, CancellationToken ct)
+            => http.Reply(await snapshots.OfSaleAsync(http.Actor(), branchId, saleId, ct))).RequirePermission(Read);
+
         // Selling is enough to call it: without sales.sales.void the service asks for the approval of a manager.
         sales.MapPost("{saleId:guid}/void", async (Guid branchId, Guid saleId, VoidSaleInput body, HttpContext http, SaleVoiding voiding, CancellationToken ct)
             => http.Reply(await voiding.VoidAsync(http.Actor(), branchId, saleId, body, http.IdempotentRequest(), ct))).RequirePermission("sales.pos.sell").RequireIdempotencyKey();

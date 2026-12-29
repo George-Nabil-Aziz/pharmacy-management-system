@@ -164,6 +164,7 @@ public sealed class SaleCompletion(
         // The numbers are the last locks, and nothing can be refused after them: they have no gaps, and other sales wait only for these inserts.
         var number = await numbers.NextAsync(s.Transaction!, context.OrganizationId, branchId, context.BranchCode, "INV", context.BusinessDate.Year, s.Ct);
         await rows.InsertAsync(s, number);
+        await InvoiceSnapshots.StoreSaleAsync(s, rows, number);
         if (linked is not null)
         {
             await patients.StoreAsync(s, sale.Access, rows, linked);
