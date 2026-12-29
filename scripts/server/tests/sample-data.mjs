@@ -1,5 +1,5 @@
 // Fills a freshly installed pharmacy through its API, as a user would: medicines, opening stock, sales, a patient, and
-// prescriptions with pictures. For rehearsals and the proof of the restore, never for a real pharmacy: all names are invented.
+// prescriptions with pictures, and an expense with its receipt. For rehearsals and the proof of the restore, never for a real pharmacy: all names are invented.
 //   node sample-data.mjs <http://127.0.0.1:port> <definition.json> [medicines=60] [sales=40] [pictures=5]
 // The owner gets the password "<temporary password>-x" (the temporary one must be changed).
 import { randomUUID, randomBytes } from 'node:crypto';
@@ -51,4 +51,11 @@ for (let i = 0; i < Number(pictures); i++) {
   form.append('file', new Blob([Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), randomBytes(200000)])], { type: 'image/jpeg' }), 'rx.jpg');
   await call('POST', `${branch}/prescriptions/${prescription.id}/attachments`, null, form);
 }
-console.log(`${medicines} medicines with stock, ${sales} sales, ${pictures} prescriptions with a picture`);
+// Receipts are in another table than the pictures of prescriptions, and the backup must have both.
+const expenseCategoryId = (await call('POST', '/expense-categories', { nameEn: 'Electricity', nameAr: 'كهرباء' })).id;
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+const expense = await call('POST', `${branch}/expenses`, { expenseCategoryId, amount: 150, expenseDate: today, paymentMethod: 'Cash', paymentSource: 'External', description: 'Sample bill' });
+const receipt = new FormData();
+receipt.append('file', new Blob([Buffer.concat([Buffer.from('%PDF-1.7 '), randomBytes(50000)])], { type: 'application/pdf' }), 'bill.pdf');
+await call('POST', `${branch}/expenses/${expense.id}/attachments`, null, receipt);
+console.log(`${medicines} medicines with stock, ${sales} sales, ${pictures} prescriptions with a picture, 1 expense with its receipt`);
