@@ -133,7 +133,8 @@ public sealed class BackgroundReportTests(TestPharmacy pharmacy) : IClassFixture
         using var client = host.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", host.Services.GetRequiredService<TokenService>().CreateAccessToken(manager.Id, pharmacy.OrganizationId, session));
 
-        async Task WhileSlowAsync(Func<Task> work)
+        // Until the work has ended, or for three seconds when it is meant to wait for the table and go on.
+        async Task WhileSlowAsync(Func<Task> work, bool untilItEnds)
         {
             await using var connection = new NpgsqlConnection(pharmacy.ConnectionString);
             await connection.OpenAsync();
@@ -142,7 +143,7 @@ public sealed class BackgroundReportTests(TestPharmacy pharmacy) : IClassFixture
             await using (var hold = new NpgsqlCommand($"LOCK TABLE {table} IN ACCESS EXCLUSIVE MODE", connection, transaction)) await hold.ExecuteNonQueryAsync();
 #pragma warning restore CA2100
             var running = work();
-            await Task.Delay(TimeSpan.FromSeconds(3));
+            await (untilItEnds ? running : Task.Delay(TimeSpan.FromSeconds(3)));
             await transaction.CommitAsync();
             await running;
         }
@@ -150,10 +151,10 @@ public sealed class BackgroundReportTests(TestPharmacy pharmacy) : IClassFixture
         var url = new Uri(pharmacy.ReportUrl(report + (report.StartsWith("inventory", StringComparison.Ordinal) ? "" : "?preset=Today")), UriKind.Relative);
         (await client.GetAsync(url)).EnsureSuccessStatusCode(); // the first request of a host is slow by itself
         ApiResponse? page = null;
-        await WhileSlowAsync(async () => page = await TestUser.ReadAsync(await client.GetAsync(url)));
+        await WhileSlowAsync(async () => page = await TestUser.ReadAsync(await client.GetAsync(url)), untilItEnds: true);
         page!.Code.Should().Be("REPORTS.QUERY_TIMEOUT");
 
-        await WhileSlowAsync(() => host.Services.GetServices<IBackgroundJob>().OfType<FileExportJob>().Single().RunAsync(CancellationToken.None));
+        await WhileSlowAsync(() => host.Services.GetServices<IBackgroundJob>().OfType<FileExportJob>().Single().RunAsync(CancellationToken.None), untilItEnds: false);
         (await pharmacy.ScalarAsync<string>("SELECT status || ' ' || attempts FROM platform.file_exports WHERE id = @id", ("id", requested.Id))).Should().Be("Completed 1");
     }
 
