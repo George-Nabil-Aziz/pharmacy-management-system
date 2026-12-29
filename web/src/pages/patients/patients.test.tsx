@@ -295,7 +295,7 @@ describe('patient page', () => {
     serve();
     openAs('/patients/p1', { permissions: cashier });
     await screen.findByText('Not asked yet');
-    expect(within(screen.getByRole('main')).queryAllByRole('button')).toHaveLength(0);
+    expect(within(screen.getByRole('main')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Show the timeline']);
     expect(screen.queryByText('Allergies')).not.toBeInTheDocument();
   });
 

@@ -264,6 +264,35 @@
     "prescriptions": "Prescriptions",
     "openPrescriptions": "Show the prescriptions"
   },
+  "timeline": {
+    "title": "Timeline",
+    "open": "Show the timeline",
+    "help": "Sales, consents and changes of the details in one list, newest first.",
+    "helpLogged": "Everything that happened with the patient in one list, newest first, medical events included. Your name and the time are recorded each time it is shown.",
+    "show": "Show",
+    "all": "Everything",
+    "empty": "Nothing was recorded yet.",
+    "event": "What happened",
+    "user": "User",
+    "openSale": "open the sale",
+    "reversed": "taken back",
+    "mergedFrom": "From the merged file {{code}}",
+    "types": {
+      "ProfileCreated": "Registered",
+      "ProfileUpdated": "Details changed",
+      "ConsentChanged": "Consent",
+      "Sale": "Sale",
+      "AllergyRecorded": "Allergy recorded",
+      "AllergyStatusChanged": "Status of an allergy changed",
+      "AllergyAlertAcknowledged": "Allergy warning confirmed",
+      "ConditionRecorded": "Chronic condition recorded",
+      "ConditionStatusChanged": "Status of a chronic condition changed",
+      "NoteAdded": "Note added",
+      "PrescriptionRegistered": "Prescription registered",
+      "Dispensing": "Prescription dispensed",
+      "PatientMerged": "Another file merged into this one"
+    }
+  },
   "accessLog": {
     "title": "Who saw the medical data",
     "help": "Shows who opened the medical data of this patient, and when. Opening this log is recorded too.",

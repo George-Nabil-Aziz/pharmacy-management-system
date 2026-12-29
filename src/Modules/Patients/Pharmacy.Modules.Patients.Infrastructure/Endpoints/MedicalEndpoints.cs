@@ -74,6 +74,14 @@ public static class MedicalEndpoints
                 return requested.IsSuccess ? Results.Accepted($"/api/v1/exports/{requested.Value!.Id}", requested.Value) : http.Problem(requested.Error!);
             })).RequirePermission("patients.data.export").RequireIdempotencyKey();
 
+        // Its other types need no medical permission, so they are left out and not refused (US-07-12-AC2).
+        patient.MapGet("timeline", (Guid patientId, string? types, string? cursor, int? limit, HttpContext http, PatientTimeline timeline, CancellationToken ct)
+            => WithAccessAsync(http, async access =>
+            {
+                var page = await timeline.ListAsync(access, patientId, new TimelineQuery(types, cursor, limit), ct);
+                return page.IsSuccess ? page.Value!.ToResult() : http.Problem(page.Error!);
+            })).RequirePermission("patients.profiles.read");
+
         patient.MapGet("access-logs", async (Guid patientId, string? category, Guid? userId, DateTimeOffset? from, DateTimeOffset? to, string? cursor, int? limit, HttpContext http, MedicalAccessLog log, CancellationToken ct)
             => http.Reply(await log.ListAsync(http.Actor(), patientId, new AccessLogQuery(category, userId, from, to, cursor, limit), ct))).RequirePermission("patients.access-logs.read");
 

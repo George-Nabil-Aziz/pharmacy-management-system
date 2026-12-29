@@ -31,6 +31,7 @@ public static class PatientsModule
             .AddSingleton<NoteService>()
             .AddSingleton<IFileExportKind, PatientDataExport>()
             .AddSingleton<PatientDataRequests>()
+            .AddSingleton<PatientTimeline>()
             .AddSingleton<ISalePatients, SalePatients>();
 
     public static IEndpointRouteBuilder MapPatientsEndpoints(this IEndpointRouteBuilder app)

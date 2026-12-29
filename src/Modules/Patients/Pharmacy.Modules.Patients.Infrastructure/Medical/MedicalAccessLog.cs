@@ -36,9 +36,10 @@ public sealed partial class MedicalAccessLog(Db db, IBranchDirectory branches, T
     public const string Notes = "Notes";
     public const string NationalId = "NationalId";
     public const string FullExport = "FullExport";
+    public const string Timeline = "Timeline";
 
     private static readonly string[] Categories =
-        [AllergyStatus, Allergies, Conditions, Notes, MedicalDataCategory.MedicationHistory, MedicalDataCategory.Prescriptions, "Timeline", "Acknowledgements", NationalId, FullExport];
+        [AllergyStatus, Allergies, Conditions, Notes, MedicalDataCategory.MedicationHistory, MedicalDataCategory.Prescriptions, Timeline, "Acknowledgements", NationalId, FullExport];
 
     private static readonly Error Unavailable = new("PATIENTS.ACCESS_LOG_UNAVAILABLE", "Medical data cannot be shown because the access could not be recorded.", ErrorKind.Unavailable);
 

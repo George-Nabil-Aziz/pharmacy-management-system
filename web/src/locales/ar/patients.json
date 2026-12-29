@@ -264,6 +264,35 @@
     "prescriptions": "الروشتات",
     "openPrescriptions": "عرض الروشتات"
   },
+  "timeline": {
+    "title": "سجل التعاملات",
+    "open": "عرض سجل التعاملات",
+    "help": "المبيعات والموافقات وتعديلات البيانات في قائمة واحدة، الأحدث أولًا.",
+    "helpLogged": "كل ما حدث مع المريض في قائمة واحدة، الأحدث أولًا، ومنه الأحداث الطبية. يُسجَّل اسمك والوقت في كل مرة تُعرض فيها.",
+    "show": "عرض",
+    "all": "الكل",
+    "empty": "لم يُسجل شيء بعد.",
+    "event": "ما حدث",
+    "user": "المستخدم",
+    "openSale": "فتح البيع",
+    "reversed": "أُلغي",
+    "mergedFrom": "من الملف المدموج {{code}}",
+    "types": {
+      "ProfileCreated": "تسجيل المريض",
+      "ProfileUpdated": "تعديل البيانات",
+      "ConsentChanged": "موافقة",
+      "Sale": "بيع",
+      "AllergyRecorded": "تسجيل حساسية",
+      "AllergyStatusChanged": "تغيير حالة حساسية",
+      "AllergyAlertAcknowledged": "تأكيد الاطلاع على تنبيه حساسية",
+      "ConditionRecorded": "تسجيل مرض مزمن",
+      "ConditionStatusChanged": "تغيير حالة مرض مزمن",
+      "NoteAdded": "إضافة ملاحظة",
+      "PrescriptionRegistered": "تسجيل وصفة",
+      "Dispensing": "صرف وصفة",
+      "PatientMerged": "دمج ملف آخر في هذا الملف"
+    }
+  },
   "accessLog": {
     "title": "من اطلع على البيانات الطبية",
     "help": "يعرض من فتح البيانات الطبية لهذا المريض ومتى. فتح هذا السجل يُسجَّل أيضًا.",

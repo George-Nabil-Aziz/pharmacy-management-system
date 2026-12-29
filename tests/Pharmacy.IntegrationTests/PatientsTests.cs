@@ -229,7 +229,7 @@ public sealed class PatientsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         foreach (var status in new[] { "Active", "Inactive", "Merged", "Anonymized" })
         {
             patients[status] = (await CreateAsync("Status Test", phone)).Id;
-            remains ??= await pharmacy.SetPatientStatusAsync(patients[status], status);
+            remains = await pharmacy.SetPatientStatusAsync(patients[status], status) ?? remains;
         }
 
         Ids(await pharmacy.Owner.GetAsync($"{Url}?phone={phone}")).Should().BeEquivalentTo([patients["Active"], remains!.Value], "a merged record is not shown, but finds the patient who remains");

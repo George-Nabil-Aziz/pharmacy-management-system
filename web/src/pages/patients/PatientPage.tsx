@@ -28,6 +28,7 @@ import { NationalId } from './NationalId';
 import { Notes } from './Notes';
 import { PATIENTS, REASON, type Patient } from './patients';
 import { PurchaseHistory } from './PurchaseHistory';
+import { Timeline } from './Timeline';
 
 /** One patient: details, consents and, when asked for, medical data and who saw it (US-07-01…05). */
 export function PatientPage() {
@@ -107,6 +108,9 @@ function PatientView({ patient: p, onSaved, onReload }: { patient: Patient; onSa
       </Section>
       {p.mergedRecords && <MergedRecords records={p.mergedRecords} />}
       <Consents patientId={p.id} canRecord={canManage && active} />
+      <OnDemand title={t('timeline.title')} help={t(canReadMedical ? 'timeline.helpLogged' : 'timeline.help')} openLabel={t('timeline.open')}>
+        <Timeline patientId={p.id} />
+      </OnDemand>
       {canReadSales && <PurchaseHistory patientId={p.id} />}
       {canReadMedical && (
         <>
