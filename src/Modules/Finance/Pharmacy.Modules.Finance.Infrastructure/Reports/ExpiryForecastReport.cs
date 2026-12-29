@@ -47,7 +47,8 @@ public sealed class ExpiryForecastReport(ReportRunner reports, IStockOnHand stoc
             foreach (var g in (await stock.GetAsync(o, b, token)).Where(x => x.ExpiryDate > today && x.Class != "Quarantined").GroupBy(x => x.MedicineId)) // each in the order of the expiry
             {
                 var (batches, demand) = (g.ToList(), sold.GetValueOrDefault(g.Key));
-                var unsold = Analytics.UnsoldAtExpiry([.. batches.Select(x => (x.ExpiryDate.DayNumber - today.DayNumber, x.OnHand))], demand);
+                // Nobody buys what may not be sold any more.
+                var unsold = Analytics.UnsoldAtExpiry([.. batches.Select(x => (x.Class == "DoNotSellWindow" ? 0 : x.ExpiryDate.DayNumber - today.DayNumber, x.OnHand))], demand);
                 rows.AddRange(batches.Zip(unsold).Where(x => x.Second > 0 && (days is null || x.First.ExpiryDate <= today.AddDays(days.Value)))
                     .Select(x => new ExpiryForecastRow(new MedicineRef(g.Key, "", "", null), BatchRef.Of(x.First), x.First.ExpiryDate.DayNumber - today.DayNumber, x.First.OnHand, Figures.PerDay(demand, Analytics.DemandDays), x.Second, Figures.Cost(x.Second, x.First.UnitCost))));
             }

@@ -73,6 +73,7 @@ Covers US-01-06, US-01-11, US-01-03-AC2. Needs `Email:*` and `App:PublicUrl`, ap
 | 3. Open the same link again | "The link is not valid any more" |
 | 4. Ask for a new password with "Forgot password" and use the link | As steps 1 to 3. A second e-mail says that the password was changed |
 | 5. Stop the mail server (or give a wrong port), ask for a new password, wait 5 minutes and correct it | The application goes on working. The e-mail arrives after the correction |
+| 6. Only when notifications by e-mail are wanted: turn on `EmailNotificationsEnabled`, choose "also by e-mail" for one kind, confirm the own address under "My account", and cause such a notification (US-10-15) | The e-mail arrives within 2 minutes, without names or amounts; its link opens the notifications |
 
 MC-07 (a real ClamAV) is in [DEPLOYMENT-ARCHITECTURE](../architecture/DEPLOYMENT-ARCHITECTURE.md).
 

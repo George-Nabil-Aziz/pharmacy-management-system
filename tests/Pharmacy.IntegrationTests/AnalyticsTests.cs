@@ -126,6 +126,10 @@ public sealed class AnalyticsTests : IAsyncLifetime
         report["totals"].Numbers("unsoldUnits", "expectedLoss").Should().Equal(101, 242);
         (await _pharmacy.Owner.ReportAsync("analytics/expiry-forecast?days=30")).Items().Should().ContainSingle();
         (await _pharmacy.Owner.CsvAsync("analytics/expiry-forecast?format=csv"))[^1][0].Should().StartWith("An estimate");
+
+        // Within the time in which nothing is sold any more, everything is lost, and the second batch gets the sales of all its days.
+        await _pharmacy.SetAsync("/api/v1/settings/organization", "DoNotSellWindowDays", 30);
+        (await _pharmacy.Owner.ReportAsync("analytics/expiry-forecast"))["totals"].Numbers("unsoldUnits", "expectedLoss").Should().Equal(110, 220);
     }
 
     [Fact] // US-09-22-AC2, TS-09-112, VR-09-029
