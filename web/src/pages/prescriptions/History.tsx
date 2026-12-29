@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime, formatNumber } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { DataTable } from '../../ui/DataTable';
 import { Section } from '../../ui/Section';
@@ -13,6 +13,10 @@ const SYSTEM_REASONS: Record<string, string> = { 'Edited after verification': 'e
 export function History({ changes }: { changes: StatusChange[] }) {
   const { t } = useTranslation('prescriptions');
   const format = useFormatSettings();
+  const reasonText = (reason: string) => {
+    const refill = /^Refill (\d+)$/.exec(reason);
+    return refill ? t('history.reasons.refill', { number: formatNumber(Number(refill[1]), format) }) : reason in SYSTEM_REASONS ? t(`history.reasons.${SYSTEM_REASONS[reason]}`) : reason;
+  };
   return (
     <Section title={t('history.title')}>
       <DataTable
@@ -24,7 +28,7 @@ export function History({ changes }: { changes: StatusChange[] }) {
           { header: t('history.from'), cell: (c) => c.fromStatus && <PrescriptionStatus status={c.fromStatus} /> },
           { header: t('history.to'), cell: (c) => <PrescriptionStatus status={c.toStatus} /> },
           { header: t('history.by'), cell: (c) => <bdi>{c.changedByName ?? t('history.system')}</bdi> },
-          { header: t('common:reason'), cell: (c) => c.reason && <bdi>{c.reason in SYSTEM_REASONS ? t(`history.reasons.${SYSTEM_REASONS[c.reason]}`) : c.reason}</bdi> },
+          { header: t('common:reason'), cell: (c) => c.reason && <bdi>{reasonText(c.reason)}</bdi> },
         ]}
       />
     </Section>

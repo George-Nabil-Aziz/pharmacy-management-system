@@ -61,7 +61,8 @@
     "saved": "Saved.",
     "submitted": "The prescription was sent for verification.",
     "cancelled": "The prescription was cancelled.",
-    "verified": "The prescription is verified."
+    "verified": "The prescription is verified.",
+    "refilled": "The refill was started. The prescription can be dispensed again."
   },
   "waitsForPharmacist": "The prescription is waiting for a pharmacist to verify it.",
   "verifyAgain": "A pharmacist has already verified this prescription. If you change it, it goes back to waiting for verification and cannot be dispensed until it is verified again.",
@@ -185,7 +186,8 @@
     "system": "System",
     "reasons": {
       "edited": "Edited after verification",
-      "expired": "Its validity ended"
+      "expired": "Its validity ended",
+      "refill": "Refill {{number}} started"
     }
   },
   "verify": {
@@ -236,7 +238,10 @@
     "voided": "Sale voided",
     "sale": "Invoice",
     "returned": "Returned:",
-    "by": "By"
+    "by": "By",
+    "fill": "Fill",
+    "firstFill": "First",
+    "refillNumber": "Refill {{number}}"
   },
   "alerts": {
     "title": "Allergy warning",
@@ -252,5 +257,13 @@
     "acknowledgedBy": "Acknowledged by {{name}}:",
     "freeText": "Allergies written as text were not compared. Read them in the patient's record: {{number}}",
     "noIngredients": "No ingredient data, so not checked:"
+  },
+  "refills": {
+    "allowed": "Refills written on the prescription",
+    "allowedHint": "0 to 11. Leave 0 when the doctor wrote none. Prescriptions with controlled medicines are never refilled.",
+    "used": "Refills",
+    "usedOf": "{{used}} used of {{allowed}}",
+    "start": "Start a refill",
+    "help": "Everything on this prescription can be dispensed once more. What was dispensed before stays recorded. Its last valid day does not change."
   }
 }

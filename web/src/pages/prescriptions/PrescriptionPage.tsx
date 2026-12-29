@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { apiFetchWithEtag } from '../../api/client';
 import { useCan } from '../../auth/session';
+import { useOrganizationSetting } from '../../lib/useFormatSettings';
 import { useHistoryMessage } from '../../lib/useHistoryMessage';
 import { useRecord, type Versioned } from '../../lib/useRecord';
 import { Alert } from '../../ui/Alert';
@@ -18,7 +19,7 @@ import { HeaderDialog } from './EditDialogs';
 import { History } from './History';
 import { Items } from './Items';
 import { PrescriptionFacts } from './PrescriptionFacts';
-import { CANCEL_REASON, canCancel, canDispense, canEdit, prescriptionKey, prescriptionsPage, prescriptionsPath, type Prescription } from './prescriptions';
+import { CANCEL_REASON, canCancel, canDispense, canEdit, canRefill, prescriptionKey, prescriptionsPage, prescriptionsPath, type Prescription } from './prescriptions';
 import { PrescriptionStatus } from './PrescriptionStatus';
 import { useScanProgress } from './useScanProgress';
 
@@ -51,7 +52,8 @@ function PrescriptionView({ path, record, version, onSaved, onReload, onChanged 
   const [canCreate, canVerify, mayCancel] = [useCan('prescriptions.prescriptions.create'), useCan('prescriptions.prescriptions.verify'), useCan('prescriptions.prescriptions.cancel')];
   const [maySell, mayUse] = [useCan('sales.pos.sell'), useCan('prescriptions.dispense')];
   const mayDispense = maySell && mayUse;
-  const [open, setOpen] = useState<'edit' | 'submit' | 'cancel' | null>(null);
+  const refills = useOrganizationSetting('AllowPrescriptionRefills', false);
+  const [open, setOpen] = useState<'edit' | 'submit' | 'refill' | 'cancel' | null>(null);
   const [message, setMessage] = useState(useHistoryMessage());
   const editable = canCreate && canEdit(p.status);
   const save = (next: Versioned<Prescription>, done: string) => {
@@ -59,7 +61,7 @@ function PrescriptionView({ path, record, version, onSaved, onReload, onChanged 
     setOpen(null);
     setMessage(done);
   };
-  const act = async (action: 'submit' | 'cancel', done: string, body?: unknown) => save(await apiFetchWithEtag<Prescription>(`${path}/${action}`, { method: 'POST', body, ifMatch: record.etag ?? undefined }), done);
+  const act = async (action: 'submit' | 'refills' | 'cancel', done: string, body?: unknown) => save(await apiFetchWithEtag<Prescription>(`${path}/${action}`, { method: 'POST', body, ifMatch: record.etag ?? undefined }), done);
   const dialog = { onReload, onClose: () => setOpen(null) };
   return (
     <>
@@ -67,6 +69,7 @@ function PrescriptionView({ path, record, version, onSaved, onReload, onChanged 
         {canCreate && p.status === 'Draft' && <Button onClick={() => setOpen('submit')}>{t('submit')}</Button>}
         {canVerify && p.status === 'PendingVerification' && <ButtonLink to={`${prescriptionsPage(p.branchId)}/${p.id}/verify`}>{t('verify.open')}</ButtonLink>}
         {mayDispense && canDispense(p.status) && <ButtonLink to={`/b/${p.branchId}/pos?prescription=${p.id}`}>{t('dispensing.open')}</ButtonLink>}
+        {refills && canVerify && canRefill(p) && <Button onClick={() => setOpen('refill')}>{t('refills.start')}</Button>}
         {mayCancel && canCancel(p.status) && (
           <Button variant="danger" onClick={() => setOpen('cancel')}>
             {t('cancelPrescription')}
@@ -98,6 +101,11 @@ function PrescriptionView({ path, record, version, onSaved, onReload, onChanged 
         <ConfirmDialog title={t('submit')} confirmLabel={t('submit')} onConfirm={() => act('submit', 'submitted')} {...dialog}>
           <p>{t('submitHelp')}</p>
           {p.attachments.length === 0 && <p>{t('submitWithoutPicture')}</p>}
+        </ConfirmDialog>
+      )}
+      {open === 'refill' && (
+        <ConfirmDialog title={t('refills.start')} confirmLabel={t('refills.start')} onConfirm={() => act('refills', 'refilled')} {...dialog}>
+          <p>{t('refills.help')}</p>
         </ConfirmDialog>
       )}
       {open === 'cancel' && (

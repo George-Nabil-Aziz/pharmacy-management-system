@@ -88,7 +88,8 @@
     "TransfersInEnabled": "Allow receiving from other branches",
     "AllowBranchPriceOverride": "Allow a separate price for the branch",
     "PriceChangeConfirmThresholdPercent": "Ask for confirmation when a price changes by more than (%)",
-    "ExpenseBackdateDays": "Expenses may be dated back by (days)"
+    "ExpenseBackdateDays": "Expenses may be dated back by (days)",
+    "AllowPrescriptionRefills": "Allow refills of prescriptions"
   },
   "help": {
     "DefaultLanguage": "Shown to users who have not chosen a language.",
@@ -97,7 +98,8 @@
     "PurchaseOrderApprovalThreshold": "With 0, a second person approves every order.",
     "ExpenseBackdateDays": "With 0, an expense is recorded on its own day only.",
     "CollectNationalId": "Leave this at \"No\" unless the pharmacy needs it, and take legal advice first. The number is stored encrypted; its key is in the settings file of the server and not in a backup.",
-    "AllergyAlertMode": "Warn: somebody with the permission completes the sale after giving a reason. Block: the medicine cannot be sold to this patient."
+    "AllergyAlertMode": "Warn: somebody with the permission completes the sale after giving a reason. Block: the medicine cannot be sold to this patient.",
+    "AllowPrescriptionRefills": "Off until a legal adviser confirms that refills are allowed. Controlled medicines are never refilled."
   },
   "options": {
     "Currency": {

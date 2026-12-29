@@ -117,6 +117,38 @@ public sealed class PrescriptionWorkflow(PrescriptionChanges changes, AllergyAle
         }, ct);
     }
 
+    /// <summary>
+    /// Starts the next fill of a completely dispensed prescription (US-08-19): everything can be dispensed once more, and the records of
+    /// the fills before stay. A prescription with a controlled medicine is never refilled, whatever the setting (safe choice until
+    /// REG-01 and REG-02 are answered); the register also knows medicines that were controlled when they were dispensed.
+    /// </summary>
+    public async Task<Result<PrescriptionView>> StartRefillAsync(BranchAccess access, Guid id, string ifMatch, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(access);
+        var allowed = await settings.GetAsync(PharmacySettings.AllowPrescriptionRefills, access.Actor.OrganizationId, access.BranchId, ct);
+        return await changes.RunAsync(access, id, ifMatch, async (s, prescription) =>
+        {
+            (string, object?)[] key = [("o", access.Actor.OrganizationId), ("p", id)];
+            var error = !allowed ? PrescriptionErrors.RefillsDisabled
+                : prescription.Status != PrescriptionStatus.FullyDispensed ? PrescriptionErrors.InvalidStatus
+                : Validity.IsExpired(prescription.ExpiresOn, access.Today(clock)) ? PrescriptionErrors.Expired
+                : prescription.RefillsUsed >= prescription.RefillsAllowed ? PrescriptionErrors.NoRefillsRemaining
+                : ItemRequirements.HasControlled(await ClassesAsync(s, access, await ActiveItemsAsync(s, access, id)))
+                    || await s.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM prescriptions.controlled_medicine_register_entries WHERE organization_id = @o AND prescription_id = @p)", key) ? PrescriptionErrors.RefillControlled
+                : null;
+            if (error is not null)
+            {
+                return error;
+            }
+
+            var fill = prescription.RefillsUsed + 1;
+            await s.ExecuteAsync("UPDATE prescriptions.prescription_items SET dispensed_quantity_base_units = 0, rounding_excess_base_units = 0 WHERE organization_id = @o AND prescription_id = @p AND NOT is_removed", key);
+            await ChangeStatusAsync(s, access, prescription, PrescriptionStatus.Verified, $"Refill {fill}", "status = @status, refills_used = @fill", ("fill", fill));
+            await s.AuditAsync(access.Actor, "PRESCRIPTIONS.REFILL_STARTED", "Prescription", id, after: new { fillNumber = fill, prescription.RefillsAllowed }, branchId: access.BranchId);
+            return null;
+        }, ct);
+    }
+
     /// <param name="assignments">Constant SQL; <c>@status</c>, <c>@u</c> and <c>@now</c> are available.</param>
     private async Task ChangeStatusAsync(DbSession s, BranchAccess access, PrescriptionRecord prescription, string status, string? reason, string assignments, params (string, object?)[] parameters)
     {

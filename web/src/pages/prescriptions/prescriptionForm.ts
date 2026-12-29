@@ -66,6 +66,7 @@ const headerFields = (timeZone: string, validityDays: number) => ({
     .refine((v) => v <= dayIn(timeZone), 'PRESCRIPTIONS.DATE_IN_FUTURE')
     .refine((v) => v === '' || v >= dayIn(timeZone, -validityDays), 'PRESCRIPTIONS.ALREADY_EXPIRED'),
   notes: z.string(),
+  refillsAllowed: wholeText(0, 11),
 });
 
 export const headerSchema = (timeZone: string, validityDays: number) =>
@@ -77,6 +78,9 @@ export const newPrescriptionSchema = (timeZone: string, validityDays: number) =>
     .object({ ...headerFields(timeZone, validityDays), prescriberKind: z.enum(['known', 'new']), newPrescriber: z.object(prescriberFields), ...itemsSchema.shape })
     .refine((v) => v.prescriberKind === 'new' || v.prescriber !== null, { path: ['prescriber'], message: 'COMMON.REQUIRED', ...always })
     .refine((v) => v.prescriberKind === 'known' || v.newPrescriber.fullName.trim().length >= 2, { path: ['newPrescriber', 'fullName'], message: 'PRESCRIPTIONS.PRESCRIBER_NAME_REQUIRED', ...always });
+
+/** Sent only while the pharmacy allows refills; otherwise the prescription keeps what it has. */
+export const refillsBody = (allowed: boolean, refills: string) => (allowed ? { refillsAllowed: Number(refills) } : {});
 
 /** Names the server uses for fields of these forms. */
 export const SERVER_NAMES = { patientId: 'patient', prescriberId: 'prescriber', prescriber: 'newPrescriber', medicineId: 'medicine' };

@@ -29,6 +29,9 @@ internal static class PrescriptionErrors
     public static Error AlertOverrideRequired(IReadOnlyList<PrescriptionAlert> open)
         => Unprocessable("ALERT_OVERRIDE_REQUIRED", "An allergy alert must be acknowledged first.") with { Extensions = new Dictionary<string, object?> { ["alerts"] = open } };
 
+    public static readonly Error RefillsDisabled = Unprocessable("REFILLS_DISABLED", "This pharmacy does not use refills.");
+    public static readonly Error NoRefillsRemaining = Unprocessable("NO_REFILLS_REMAINING", "Every allowed refill was used.");
+    public static readonly Error RefillControlled = Unprocessable("REFILL_CONTROLLED", "A prescription with a controlled medicine cannot be refilled.");
     public static readonly Error NotDispensable = Unprocessable("NOT_DISPENSABLE", "The prescription is not verified, or nothing of it can be dispensed.");
     public static readonly Error RegisterRangeTooLarge = Unprocessable("REGISTER_RANGE_TOO_LARGE", "Choose a period of at most 366 days.");
 

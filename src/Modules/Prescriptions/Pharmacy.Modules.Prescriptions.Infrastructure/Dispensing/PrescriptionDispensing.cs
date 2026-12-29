@@ -10,7 +10,7 @@ namespace Pharmacy.Modules.Prescriptions.Infrastructure.Dispensing;
 /// <summary>Dispensing as a part of a sale (US-08-12, US-08-14).</summary>
 public sealed class PrescriptionDispensing(ControlledRegister register) : IPrescriptionDispensing
 {
-    private sealed record LockedPrescription(Guid Id, Guid BranchId, string Number, string Status, Guid? PatientId, DateOnly ExpiresOn);
+    private sealed record LockedPrescription(Guid Id, Guid BranchId, string Number, string Status, Guid? PatientId, DateOnly ExpiresOn, int FillNumber);
 
     private sealed record LockedItem(Guid Id, Guid PrescriptionId, Guid? MedicineId, int Remaining, bool IsRemoved);
 
@@ -61,6 +61,9 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
 
                 // The medicine can have become controlled after a prescription without a patient was verified (BR-08-014).
                 : line.IsControlled && prescription.PatientId is null ? PrescriptionErrors.PatientRequired.Code
+
+                // It became controlled after the refill was started, which would have been refused.
+                : line.IsControlled && prescription.FillNumber > 0 ? PrescriptionErrors.RefillControlled.Code
                 : null;
         }
     }
@@ -80,9 +83,9 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
         {
             await s.ExecuteAsync("""
                 INSERT INTO prescriptions.dispensing_records (id, organization_id, branch_id, prescription_id, prescription_item_id, sale_id, sale_number, sale_line_id, sale_line_allocation_id, batch_id, batch_number,
-                    expiry_date, medicine_id, quantity_base_units, rounding_excess_base_units, pharmacist_user_id, pharmacist_name, dispensed_at, business_date)
-                SELECT @id, organization_id, branch_id, prescription_id, id, @sale, @number, @line, @allocation, @batch, @batchNumber, @expiry, @medicine, @quantity, @excess, @u, @name, @at, @date
-                FROM prescriptions.prescription_items WHERE organization_id = @o AND id = @item
+                    expiry_date, medicine_id, quantity_base_units, rounding_excess_base_units, fill_number, pharmacist_user_id, pharmacist_name, dispensed_at, business_date)
+                SELECT @id, i.organization_id, i.branch_id, i.prescription_id, i.id, @sale, @number, @line, @allocation, @batch, @batchNumber, @expiry, @medicine, @quantity, @excess, p.refills_used, @u, @name, @at, @date
+                FROM prescriptions.prescription_items i JOIN prescriptions.prescriptions p ON p.organization_id = i.organization_id AND p.id = i.prescription_id WHERE i.organization_id = @o AND i.id = @item
                 """, [.. Who(context), ("id", id), ("item", batch.PrescriptionItemId), ("sale", saleId), ("number", saleNumber), ("line", batch.SaleLineId), ("allocation", batch.SaleLineAllocationId), ("batch", batch.BatchId),
                 ("batchNumber", batch.BatchNumber), ("expiry", batch.ExpiryDate), ("medicine", batch.MedicineId), ("quantity", batch.QuantityBaseUnits), ("excess", excess)]);
         }
@@ -135,9 +138,9 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
     {
         (string, object?)[] key = [("o", organizationId), ("ids", itemIds)];
         var prescriptions = await s.QueryAsync("""
-            SELECT id, branch_id, number, status, patient_id, expires_on FROM prescriptions.prescriptions
+            SELECT id, branch_id, number, status, patient_id, expires_on, refills_used FROM prescriptions.prescriptions
             WHERE organization_id = @o AND id IN (SELECT prescription_id FROM prescriptions.prescription_items WHERE organization_id = @o AND id = ANY(@ids)) ORDER BY id FOR NO KEY UPDATE
-            """, r => new LockedPrescription(r.Get<Guid>("id"), r.Get<Guid>("branch_id"), r.Get<string>("number")!, r.Get<string>("status")!, r.Get<Guid?>("patient_id"), r.Get<DateOnly>("expires_on")), key);
+            """, r => new LockedPrescription(r.Get<Guid>("id"), r.Get<Guid>("branch_id"), r.Get<string>("number")!, r.Get<string>("status")!, r.Get<Guid?>("patient_id"), r.Get<DateOnly>("expires_on"), r.Get<int>("refills_used")), key);
 
         // A new statement: it sees what the transactions left that the first one waited for.
         var items = await s.QueryAsync("""
@@ -147,14 +150,18 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
         return (prescriptions.ToDictionary(p => p.Id), items.ToDictionary(i => i.Id));
     }
 
-    /// <summary>Adds the new records of the sale to the items (a reversal is negative) and derives the status of the prescriptions.</summary>
+    /// <summary>
+    /// Adds the new records of the sale to the items (a reversal is negative) and derives the status of the prescriptions. The void of
+    /// a sale of an earlier fill changes only the records: the items count the present fill, so nothing of it can be dispensed twice.
+    /// </summary>
     private static async Task ApplyAsync(DbSession s, DispensingContext context, Guid saleId, bool reversal, string reason)
     {
         await s.ExecuteAsync("""
             UPDATE prescriptions.prescription_items i
             SET dispensed_quantity_base_units = i.dispensed_quantity_base_units + d.quantity, rounding_excess_base_units = i.rounding_excess_base_units + d.excess
-            FROM (SELECT prescription_item_id, sum(quantity_base_units)::integer AS quantity, sum(rounding_excess_base_units)::integer AS excess FROM prescriptions.dispensing_records
-                  WHERE organization_id = @o AND sale_id = @sale AND (reverses_dispensing_record_id IS NOT NULL) = @reversal GROUP BY prescription_item_id) d
+            FROM (SELECT r.prescription_item_id, sum(r.quantity_base_units)::integer AS quantity, sum(r.rounding_excess_base_units)::integer AS excess
+                  FROM prescriptions.dispensing_records r JOIN prescriptions.prescriptions p ON p.organization_id = r.organization_id AND p.id = r.prescription_id AND p.refills_used = r.fill_number
+                  WHERE r.organization_id = @o AND r.sale_id = @sale AND (r.reverses_dispensing_record_id IS NOT NULL) = @reversal GROUP BY r.prescription_item_id) d
             WHERE i.organization_id = @o AND i.id = d.prescription_item_id
             """, ("o", context.OrganizationId), ("sale", saleId), ("reversal", reversal));
         var items = await s.QueryAsync("""

@@ -10,7 +10,7 @@ using Pharmacy.Modules.Prescriptions.Infrastructure.Registration;
 namespace Pharmacy.Modules.Prescriptions.Infrastructure;
 
 /// <summary>A prescription that is locked for a change, and the ways to change its status.</summary>
-internal sealed record PrescriptionRecord(Guid Id, string Status, Guid? PatientId, Guid PrescriberId, DateOnly PrescriptionDate, int ValidityDays, DateOnly ExpiresOn, string? Notes, string ETag)
+internal sealed record PrescriptionRecord(Guid Id, string Status, Guid? PatientId, Guid PrescriberId, DateOnly PrescriptionDate, int ValidityDays, DateOnly ExpiresOn, string? Notes, int RefillsAllowed, int RefillsUsed, string ETag)
 {
     /// <summary>
     /// Locks the prescription until the end of the transaction. Every change of a prescription or of its items starts here,
@@ -19,7 +19,7 @@ internal sealed record PrescriptionRecord(Guid Id, string Status, Guid? PatientI
     public static async Task<Result<PrescriptionRecord>> LockAsync(DbSession s, BranchAccess access, Guid id, string? ifMatch)
     {
         var record = await s.FirstAsync("""
-            SELECT id, status, patient_id, prescriber_id, prescription_date, validity_days, expires_on, notes, xmin::text AS etag
+            SELECT id, status, patient_id, prescriber_id, prescription_date, validity_days, expires_on, notes, refills_allowed, refills_used, xmin::text AS etag
             FROM prescriptions.prescriptions WHERE organization_id = @o AND branch_id = @b AND id = @id FOR NO KEY UPDATE
             """, Map, ("o", access.Actor.OrganizationId), ("b", access.BranchId), ("id", id));
         return record is null ? Result<PrescriptionRecord>.Failure(PrescriptionErrors.NotFound)
@@ -27,7 +27,7 @@ internal sealed record PrescriptionRecord(Guid Id, string Status, Guid? PatientI
             : Result<PrescriptionRecord>.Success(record);
     }
 
-    public HeaderInput Header() => new(PatientId, PrescriberId, PrescriptionDate, Notes);
+    public HeaderInput Header() => new(PatientId, PrescriberId, PrescriptionDate, Notes, RefillsAllowed);
 
     /// <summary>Null when header and items may change (FR-08-007).</summary>
     public Error? CheckEditable()
@@ -64,5 +64,5 @@ internal sealed record PrescriptionRecord(Guid Id, string Status, Guid? PatientI
             ("u", userId), ("name", userName), ("now", now), ("reason", reason));
 
     private static PrescriptionRecord Map(NpgsqlDataReader r) => new(r.Get<Guid>("id"), r.Get<string>("status")!, r.Get<Guid?>("patient_id"), r.Get<Guid>("prescriber_id"),
-        r.Get<DateOnly>("prescription_date"), r.Get<int>("validity_days"), r.Get<DateOnly>("expires_on"), r.Get<string>("notes"), r.ETag());
+        r.Get<DateOnly>("prescription_date"), r.Get<int>("validity_days"), r.Get<DateOnly>("expires_on"), r.Get<string>("notes"), r.Get<int>("refills_allowed"), r.Get<int>("refills_used"), r.ETag());
 }

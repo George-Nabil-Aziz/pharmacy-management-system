@@ -31,7 +31,7 @@ const augmentin: PrescriptionItem = {
 const photo: Attachment = { attachmentId: 'a1', contentType: 'image/jpeg', sizeBytes: 3 * 1024 * 1024, scanStatus: 'NotScanned', uploadedAt: '2026-12-24T08:00:00Z', isDuplicate: false };
 const draft: Prescription = {
   id: 'rx1', branchId: 'b1', number: 'CAI01-RX-2026-000001', status: 'Draft', patientId: 'p1', patientName: 'هالة محمود', prescriberId: 'd1', prescriberNameSnapshot: 'Dr. Ahmed Samir', prescriberLicenseSnapshot: '12345',
-  prescriptionDate: dayIn('Africa/Cairo', -2), validityDays: 30, expiresOn: dayIn('Africa/Cairo', 28), notes: null, verifiedAt: null, createdAt: '2026-12-24T07:00:00Z', items: [amoxil], removedItems: [], attachments: [], dispensingRecords: [],
+  prescriptionDate: dayIn('Africa/Cairo', -2), validityDays: 30, expiresOn: dayIn('Africa/Cairo', 28), notes: null, refillsAllowed: 0, refillsUsed: 0, verifiedAt: null, createdAt: '2026-12-24T07:00:00Z', items: [amoxil], removedItems: [], attachments: [], dispensingRecords: [],
   history: [{ fromStatus: null, toStatus: 'Draft', changedByName: 'منى عادل', changedAt: '2026-12-24T07:00:00Z', reason: null }],
 };
 const verified: Prescription = {
@@ -325,6 +325,61 @@ describe('prescription page', () => {
     expect(rows[1]).toHaveTextContent('منى عادل');
     expect(rows[2]).toHaveTextContent('النظام');
     expect(rows[2]).toHaveTextContent('انتهت مدة الصلاحية');
+  });
+});
+
+describe('refills', () => {
+  const dispensed: Prescription = {
+    ...verified, status: 'FullyDispensed', refillsAllowed: 2, items: [{ ...amoxil, dispensedQuantityBaseUnits: 40, remainingQuantityBaseUnits: 0 }],
+    dispensingRecords: [{ id: 'd1', prescriptionItemId: 'i1', saleId: 's1', saleNumber: 'CAI01-INV-2026-000001', batchNumber: 'B1', expiryDate: '2028-01-31', quantityBaseUnits: 40, fillNumber: 0, pharmacistName: 'سارة عادل', dispensedAt: '2026-12-24T10:00:00Z', reversesDispensingRecordId: null, returnNumbers: [] }],
+  };
+  const allow = (value: boolean) => api.on('GET /settings/organization', () => ({ body: { items: [{ key: 'AllowPrescriptionRefills', value, isDefault: false }] } }));
+
+  // US-08-19-AC1
+  it('starts a refill of a completely dispensed prescription and names the fills', async () => {
+    allow(true);
+    open(dispensed, pharmacist);
+    expect(await screen.findByText('0 used of 2')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start a refill' }));
+    api.on(`POST ${RX}/refills`, () => ({ body: { ...dispensed, status: 'Verified', refillsUsed: 1, items: [amoxil], history: [...dispensed.history, { fromStatus: 'FullyDispensed', toStatus: 'Verified', changedByName: 'سارة عادل', changedAt: '2026-12-24T11:00:00Z', reason: 'Refill 1' }] }, etag: '2' }));
+    await userEvent.click(dialog().getByRole('button', { name: 'Start a refill' }));
+    expect(await screen.findByText(/^The refill was started/)).toBeInTheDocument();
+    expect(api.sent(`POST ${RX}/refills`)[0].headers.get('If-Match')).toBe('1');
+    expect(screen.getByText('Refill 1 started')).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Dispensed' })).getByText('First')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start a refill' })).not.toBeInTheDocument();
+  });
+
+  // US-08-19-AC2, US-08-19-AC3
+  it('offers no refill when it is turned off, used up or not allowed for the user', async () => {
+    for (const [on, rx, permissions] of [[false, dispensed, pharmacist], [true, { ...dispensed, refillsUsed: 2 }, pharmacist], [true, { ...dispensed, status: 'PartiallyDispensed' as Status }, pharmacist], [true, dispensed, cashier]] as const) {
+      allow(on);
+      const { unmount } = open(rx, [...permissions]);
+      await screen.findByRole('heading', { name: draft.number });
+      await waitFor(() => expect(api.sent('GET /settings/organization').length).toBeGreaterThan(0));
+      expect(screen.queryByRole('button', { name: 'Start a refill' })).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  // FR-08-045
+  it('registers the number of refills only while they are allowed', async () => {
+    allow(true);
+    open(draft, cashier);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit the details' }));
+    const refills = await dialog().findByLabelText('Refills written on the prescription');
+    await userEvent.clear(refills);
+    await userEvent.type(refills, '12');
+    await userEvent.click(dialog().getByRole('button', { name: 'Save' }));
+    expect(refills).toHaveAccessibleDescription(/outside the allowed limits/);
+    expect(refills).toBeInvalid();
+    expect(api.sent(`PATCH ${RX}`)).toHaveLength(0);
+    await userEvent.clear(refills);
+    await userEvent.type(refills, '3');
+    api.on(`PATCH ${RX}`, () => ({ body: { ...draft, refillsAllowed: 3 }, etag: '2' }));
+    await userEvent.click(dialog().getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('0 used of 3')).toBeInTheDocument();
+    expect(api.sent(`PATCH ${RX}`)[0].body).toMatchObject({ refillsAllowed: 3 });
   });
 });
 
@@ -624,11 +679,11 @@ describe('prescribers', () => {
 });
 
 describe('dispensing', () => {
-  const record = { id: 'd1', prescriptionItemId: 'i1', saleId: 's1', saleNumber: 'CAI01-INV-2026-000001', batchNumber: 'B1', expiryDate: '2027-01-31', quantityBaseUnits: 20, pharmacistName: 'سارة عادل', dispensedAt: '2026-12-24T10:00:00Z', reversesDispensingRecordId: null, returnNumbers: ['CAI01-RET-2026-000001'] };
+  const record = { id: 'd1', prescriptionItemId: 'i1', saleId: 's1', saleNumber: 'CAI01-INV-2026-000001', batchNumber: 'B1', expiryDate: '2027-01-31', quantityBaseUnits: 20, fillNumber: 0, pharmacistName: 'سارة عادل', dispensedAt: '2026-12-24T10:00:00Z', reversesDispensingRecordId: null, returnNumbers: ['CAI01-RET-2026-000001'] };
 
   // US-08-09-AC2, US-08-14-AC1, AC3
   it('lists what was dispensed, returned and taken back', async () => {
-    open({ ...verified, status: 'PartiallyDispensed', dispensingRecords: [record, { ...record, id: 'd2', quantityBaseUnits: -20, reversesDispensingRecordId: 'd1' }] }, [...pharmacist, 'sales.sales.read']);
+    open({ ...verified, status: 'PartiallyDispensed', dispensingRecords: [record, { ...record, id: 'd2', fillNumber: 0, quantityBaseUnits: -20, reversesDispensingRecordId: 'd1' }] }, [...pharmacist, 'sales.sales.read']);
     const table = within(await screen.findByRole('table', { name: 'Dispensed' }));
     const [first, second] = table.getAllByRole('row').slice(1);
     expect(first).toHaveTextContent('B1 · 01/2027');

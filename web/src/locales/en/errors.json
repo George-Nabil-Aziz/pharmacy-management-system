@@ -434,5 +434,8 @@
   "SETTINGS.DRILL_IN_FUTURE": "The time cannot be in the future.",
   "SETTINGS.DRILL_BACKUP_AFTER_DRILL": "The backup must be older than the drill.",
   "PRESCRIPTIONS.OVERRIDE_REASON_REQUIRED": "Give a reason of 10 to 500 characters.",
-  "PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED": "First acknowledge the allergy warning."
+  "PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED": "First acknowledge the allergy warning.",
+  "PRESCRIPTIONS.REFILLS_DISABLED": "Refills are turned off in the settings of the pharmacy.",
+  "PRESCRIPTIONS.NO_REFILLS_REMAINING": "Every refill of this prescription was used.",
+  "PRESCRIPTIONS.REFILL_CONTROLLED": "A prescription with a controlled medicine cannot be refilled. A new prescription is needed."
 }

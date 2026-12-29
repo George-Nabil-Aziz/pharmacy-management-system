@@ -6,7 +6,7 @@ import { useFormatSettings } from '../../lib/useFormatSettings';
 import { DataTable } from '../../ui/DataTable';
 import { Section } from '../../ui/Section';
 import { showExpiry } from '../receipts/receipts';
-import type { Prescription } from './prescriptions';
+import type { DispensingRecord, Prescription } from './prescriptions';
 import { useItemName } from './useItemName';
 
 /** What was dispensed at each visit, and taken back by voided sales (US-08-09-AC2, US-08-14). */
@@ -23,6 +23,9 @@ export function DispensingRecords({ prescription: p }: { prescription: Prescript
         rows={p.dispensingRecords}
         empty=""
         columns={[
+          ...(p.refillsAllowed > 0
+            ? [{ header: t('dispensing.fill'), cell: (r: DispensingRecord) => (r.fillNumber === 0 ? t('dispensing.firstFill') : t('dispensing.refillNumber', { number: formatNumber(r.fillNumber, format) })) }]
+            : []),
           { header: t('history.date'), cell: (r) => <bdi>{formatDateTime(r.dispensedAt, format)}</bdi> },
           {
             header: t('item.medicineColumn'),

@@ -69,6 +69,8 @@ public sealed record PrescriptionView(
     int ValidityDays,
     DateOnly ExpiresOn,
     string? Notes,
+    int RefillsAllowed,
+    int RefillsUsed,
     Guid? VerifiedBy,
     DateTimeOffset? VerifiedAt,
     int? ChecklistVersion,
@@ -80,6 +82,9 @@ public sealed record PrescriptionView(
     [property: JsonIgnore] string ETag)
 {
     public bool LicenseVerified { get; }
+
+    /// <summary>0 is the first dispensing, 1 the first refill. The quantities of the items are those of this fill.</summary>
+    public int CurrentFillNumber => RefillsUsed;
 
     public IReadOnlyList<ItemView> Items { get; init; } = [];
 

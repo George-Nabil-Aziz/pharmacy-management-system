@@ -146,5 +146,6 @@
   "SETTINGS.JOB_RETRY_REQUESTED": "طلب إعادة تشغيل مهمة تلقائية",
   "SETTINGS.RESTORE_DRILL_RECORDED": "تسجيل تجربة استرجاع",
   "PRESCRIPTIONS.ALERT_OVERRIDDEN": "تأكيد الاطلاع على تنبيه حساسية في روشتة",
-  "PRESCRIPTIONS.ALLERGY_CHECK_UNAVAILABLE": "مراجعة روشتة دون فحص الحساسية"
+  "PRESCRIPTIONS.ALLERGY_CHECK_UNAVAILABLE": "مراجعة روشتة دون فحص الحساسية",
+  "PRESCRIPTIONS.REFILL_STARTED": "بدء تكرار صرف روشتة"
 }

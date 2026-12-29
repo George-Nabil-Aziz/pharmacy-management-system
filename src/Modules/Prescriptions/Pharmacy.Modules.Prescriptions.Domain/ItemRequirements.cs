@@ -12,5 +12,7 @@ public static class ItemRequirements
 
     /// <param name="requiredForAll">The setting <c>RequireAttachmentForVerification</c>.</param>
     public static bool NeedsAttachment(IEnumerable<string> prescriptionClasses, bool requiredForAll)
-        => requiredForAll || prescriptionClasses.Contains(Controlled);
+        => requiredForAll || HasControlled(prescriptionClasses);
+
+    public static bool HasControlled(IEnumerable<string> prescriptionClasses) => prescriptionClasses.Contains(Controlled);
 }

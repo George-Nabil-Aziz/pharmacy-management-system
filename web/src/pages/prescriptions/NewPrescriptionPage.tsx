@@ -19,7 +19,7 @@ import { HeaderFields } from './HeaderFields';
 import { ItemFields, type ItemFieldsProps } from './ItemFields';
 import { PrescriberFields } from './PrescriberFields';
 import { prescriberValues } from './prescribers';
-import { emptyItem, itemBody, MAX_ITEMS, newPrescriptionSchema, SERVER_NAMES, type HeaderForm, type ItemsForm } from './prescriptionForm';
+import { emptyItem, itemBody, MAX_ITEMS, newPrescriptionSchema, refillsBody, SERVER_NAMES, type HeaderForm, type ItemsForm } from './prescriptionForm';
 import { prescriptionKey, prescriptionsPage, prescriptionsPath, type Prescription } from './prescriptions';
 
 /** Registers a prescription as a draft (US-08-03, US-08-04). Pictures are added to it on its page. */
@@ -30,11 +30,12 @@ export function NewPrescriptionPage() {
   const queries = useQueryClient();
   const { timeZone } = useFormatSettings();
   const validityDays = useOrganizationSetting('PrescriptionValidityDays', 30);
+  const refills = useOrganizationSetting('AllowPrescriptionRefills', false);
   const idempotencyKey = useIdempotencyKey();
   const unsaved = useRef(false);
   const { field, errorOf, onSubmit, failure, busy, form } = useApiForm(
     newPrescriptionSchema(timeZone, validityDays),
-    { patient: null, prescriberKind: 'known', prescriber: null, newPrescriber: prescriberValues(), prescriptionDate: dayIn(timeZone), notes: '', items: [emptyItem] },
+    { patient: null, prescriberKind: 'known', prescriber: null, newPrescriber: prescriberValues(), prescriptionDate: dayIn(timeZone), notes: '', refillsAllowed: '0', items: [emptyItem] },
     async (v) => {
       const isNew = v.prescriberKind === 'new';
       const body = {
@@ -43,6 +44,7 @@ export function NewPrescriptionPage() {
         prescriber: isNew ? v.newPrescriber : null,
         prescriptionDate: v.prescriptionDate,
         notes: v.notes,
+        ...refillsBody(refills, v.refillsAllowed),
         items: v.items.map(itemBody),
       };
       const created = await apiFetchWithEtag<Prescription>(prescriptionsPath(branchId), { method: 'POST', body, idempotencyKey: idempotencyKey(body) });

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime, formatNumber } from '../../lib/format';
 import { useEntityPath } from '../../lib/useEntityPath';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { Facts } from '../../ui/Section';
@@ -34,6 +34,7 @@ export function PrescriptionFacts({ prescription: p }: { prescription: Prescript
         { label: t('prescriptionDate'), value: <bdi>{formatDate(p.prescriptionDate, format)}</bdi> },
         { label: t('expiresOn'), value: <bdi>{formatDate(p.expiresOn, format)}</bdi> },
         { label: t('createdAt'), value: <bdi>{formatDateTime(p.createdAt, format)}</bdi> },
+        ...(p.refillsAllowed > 0 ? [{ label: t('refills.used'), value: t('refills.usedOf', { used: formatNumber(p.refillsUsed, format), allowed: formatNumber(p.refillsAllowed, format) }) }] : []),
         ...(verification
           ? [
               { label: t('verifiedBy'), value: <bdi>{verification.changedByName}</bdi> },

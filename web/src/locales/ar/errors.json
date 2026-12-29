@@ -434,5 +434,8 @@
   "SETTINGS.DRILL_IN_FUTURE": "لا يمكن أن يكون الوقت في المستقبل.",
   "SETTINGS.DRILL_BACKUP_AFTER_DRILL": "يجب أن تكون النسخة أقدم من التجربة.",
   "PRESCRIPTIONS.OVERRIDE_REASON_REQUIRED": "اكتب سببًا من 10 إلى 500 حرف.",
-  "PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED": "أكد الاطلاع على تنبيه الحساسية أولًا."
+  "PRESCRIPTIONS.ALERT_OVERRIDE_REQUIRED": "أكد الاطلاع على تنبيه الحساسية أولًا.",
+  "PRESCRIPTIONS.REFILLS_DISABLED": "تكرار الصرف موقوف في إعدادات الصيدلية.",
+  "PRESCRIPTIONS.NO_REFILLS_REMAINING": "استُخدمت كل مرات التكرار لهذه الروشتة.",
+  "PRESCRIPTIONS.REFILL_CONTROLLED": "لا يمكن تكرار صرف روشتة بها دواء خاضع للرقابة. يلزم تقديم روشتة جديدة."
 }

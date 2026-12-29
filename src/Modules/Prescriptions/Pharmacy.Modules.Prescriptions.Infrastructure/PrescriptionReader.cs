@@ -96,7 +96,7 @@ public sealed class PrescriptionReader(Db db, IMedicalAccessLog accessLog, IPati
 
     private static PrescriptionView MapHeader(NpgsqlDataReader r) => new(r.Get<Guid>("id"), r.Get<Guid>("branch_id"), r.Get<string>("number")!, r.Get<string>("status")!,
         r.Get<Guid?>("patient_id"), null, r.Get<Guid>("prescriber_id"), r.Get<string>("prescriber_name_snapshot")!, r.Get<string>("prescriber_license_snapshot"),
-        r.Get<DateOnly>("prescription_date"), r.Get<int>("validity_days"), r.Get<DateOnly>("expires_on"), r.Get<string>("notes"),
+        r.Get<DateOnly>("prescription_date"), r.Get<int>("validity_days"), r.Get<DateOnly>("expires_on"), r.Get<string>("notes"), r.Get<int>("refills_allowed"), r.Get<int>("refills_used"),
         r.Get<Guid?>("verified_by"), r.Get<DateTimeOffset?>("verified_at"), r.Get<int?>("checklist_version"),
         r.Get<string>("cancel_reason"), r.Get<Guid?>("cancelled_by"), r.Get<DateTimeOffset?>("cancelled_at"), r.Get<Guid>("created_by"), r.Get<DateTimeOffset>("created_at"), r.ETag());
 

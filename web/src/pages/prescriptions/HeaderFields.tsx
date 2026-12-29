@@ -3,7 +3,7 @@ import { Controller, type Control, type UseFormRegisterReturn } from 'react-hook
 import { useTranslation } from 'react-i18next';
 import { useCan } from '../../auth/session';
 import { dayIn } from '../../lib/format';
-import { useFormatSettings } from '../../lib/useFormatSettings';
+import { useFormatSettings, useOrganizationSetting } from '../../lib/useFormatSettings';
 import { Combobox } from '../../ui/Combobox';
 import { TextAreaField, TextField } from '../../ui/Field';
 import { NewTabLink } from '../catalog/NewTabLink';
@@ -29,6 +29,7 @@ interface Props {
 export function HeaderFields({ control, field, errorOf, validityDays, newPrescriber, children }: Props) {
   const { t } = useTranslation('prescriptions');
   const { timeZone } = useFormatSettings();
+  const refills = useOrganizationSetting('AllowPrescriptionRefills', false);
   const canAddPatients = useCan('patients.profiles.manage');
   return (
     <div className="grid items-start gap-4 sm:grid-cols-2">
@@ -53,6 +54,7 @@ export function HeaderFields({ control, field, errorOf, validityDays, newPrescri
           render={({ field: f }) => <Combobox ref={f.ref} label={t('prescriber')} hint={t('prescriberHint')} error={errorOf('prescriber')} value={f.value} onChange={f.onChange} {...prescriberChoices} />}
         />
       )}
+      {refills && <TextField label={t('refills.allowed')} hint={t('refills.allowedHint')} dir="ltr" inputMode="numeric" maxLength={2} {...field('refillsAllowed')} />}
       <div className="sm:col-span-2">
         <TextAreaField label={t('notes')} dir="auto" maxLength={1000} {...field('notes')} />
       </div>

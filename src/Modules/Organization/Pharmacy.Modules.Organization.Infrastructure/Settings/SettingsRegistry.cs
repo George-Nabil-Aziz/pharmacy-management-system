@@ -57,6 +57,7 @@ public static class SettingsRegistry
         new SettingDefinition("PrescriptionAttachmentMaxSizeMb", SettingScope.Organization, SettingType.WholeNumber, J(10), Min: 1, Max: 20),
         new SettingDefinition("PrescriptionAttachmentMaxCount", SettingScope.Organization, SettingType.WholeNumber, J(10), Min: 1, Max: 20),
         new SettingDefinition("RequireAttachmentForVerification", SettingScope.Organization, SettingType.Boolean, J(false)),
+        new SettingDefinition("AllowPrescriptionRefills", SettingScope.Organization, SettingType.Boolean, J(false)), // REG-01
 
         // SPEC-07: patients
         new SettingDefinition("RequireConsentForMedicalData", SettingScope.Organization, SettingType.Boolean, J(true)),

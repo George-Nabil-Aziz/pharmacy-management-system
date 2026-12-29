@@ -3,14 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { apiFetch, apiFetchWithEtag } from '../../api/client';
 import { asText } from '../../lib/fields';
 import { useApiForm } from '../../lib/useApiForm';
-import { useFormatSettings } from '../../lib/useFormatSettings';
+import { useFormatSettings, useOrganizationSetting } from '../../lib/useFormatSettings';
 import type { Versioned } from '../../lib/useRecord';
 import { Alert } from '../../ui/Alert';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { FormDialog } from '../../ui/FormDialog';
 import { HeaderFields } from './HeaderFields';
 import { ItemFields } from './ItemFields';
-import { emptyItem, headerSchema, itemBody, ITEM_SERVER_NAMES, itemsSchema, itemValues, SERVER_NAMES } from './prescriptionForm';
+import { emptyItem, headerSchema, itemBody, ITEM_SERVER_NAMES, itemsSchema, itemValues, refillsBody, SERVER_NAMES } from './prescriptionForm';
 import type { Prescription, PrescriptionItem, Status } from './prescriptions';
 import { useItemName } from './useItemName';
 
@@ -32,6 +32,7 @@ function VerifyAgainWarning({ status }: { status: Status }) {
 export function HeaderDialog({ path, record, onSaved, onReload, onClose }: Props & { onSaved: (record: Versioned<Prescription>) => void }) {
   const { t } = useTranslation('prescriptions');
   const { timeZone } = useFormatSettings();
+  const refills = useOrganizationSetting('AllowPrescriptionRefills', false);
   const [{ data: p, etag }] = useState(record); // what the user is editing, even when the page reads a newer version meanwhile
   const { field, errorOf, onSubmit, failure, busy, form } = useApiForm(
     headerSchema(timeZone, p.validityDays),
@@ -40,9 +41,10 @@ export function HeaderDialog({ path, record, onSaved, onReload, onClose }: Props
       prescriber: { id: p.prescriberId, label: p.prescriberNameSnapshot },
       prescriptionDate: p.prescriptionDate,
       notes: asText(p.notes),
+      refillsAllowed: asText(p.refillsAllowed),
     },
-    async ({ patient, prescriber, prescriptionDate, notes }) => {
-      const body = { patientId: patient?.id ?? null, prescriberId: prescriber?.id, prescriptionDate, notes };
+    async ({ patient, prescriber, prescriptionDate, notes, refillsAllowed }) => {
+      const body = { patientId: patient?.id ?? null, prescriberId: prescriber?.id, prescriptionDate, notes, ...refillsBody(refills, refillsAllowed) };
       onSaved(await apiFetchWithEtag<Prescription>(path, { method: 'PATCH', body, ifMatch: etag ?? undefined }));
     },
     SERVER_NAMES,

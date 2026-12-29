@@ -146,5 +146,6 @@
   "SETTINGS.JOB_RETRY_REQUESTED": "Automatic job started again",
   "SETTINGS.RESTORE_DRILL_RECORDED": "Restore drill recorded",
   "PRESCRIPTIONS.ALERT_OVERRIDDEN": "Allergy warning of a prescription acknowledged",
-  "PRESCRIPTIONS.ALLERGY_CHECK_UNAVAILABLE": "Prescription verified without an allergy check"
+  "PRESCRIPTIONS.ALLERGY_CHECK_UNAVAILABLE": "Prescription verified without an allergy check",
+  "PRESCRIPTIONS.REFILL_STARTED": "Refill of a prescription started"
 }

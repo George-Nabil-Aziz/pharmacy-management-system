@@ -63,6 +63,7 @@ export interface DispensingRecord {
   batchNumber: string;
   expiryDate: string;
   quantityBaseUnits: number;
+  fillNumber: number;
   pharmacistName: string;
   dispensedAt: string;
   reversesDispensingRecordId: string | null;
@@ -94,6 +95,9 @@ export interface Prescription {
   /** The last valid day. */
   expiresOn: string;
   notes: string | null;
+  refillsAllowed: number;
+  /** Also the number of the present fill: 0 is the first dispensing. The quantities of the items are those of this fill. */
+  refillsUsed: number;
   /** Null again after an edit: the prescription then has to be verified again. */
   verifiedAt: string | null;
   createdAt: string;
@@ -114,6 +118,7 @@ export const prescriptionKey = (branchId: string, id: string) => [...prescriptio
 export const canEdit = (status: Status) => status === 'Draft' || status === 'PendingVerification' || status === 'Verified';
 export const canCancel = (status: Status) => canEdit(status) || status === 'PartiallyDispensed';
 export const canDispense = (status: Status) => status === 'Verified' || status === 'PartiallyDispensed';
+export const canRefill = (p: Prescription) => p.status === 'FullyDispensed' && p.refillsUsed < p.refillsAllowed;
 export const canAttach = (status: Status) => status !== 'Cancelled' && status !== 'Expired';
 export const canRemoveAttachment = (status: Status) => status === 'Draft' || status === 'PendingVerification';
 export const isViewable = (a: Attachment) => a.scanStatus === 'Clean' || a.scanStatus === 'NotScanned';
