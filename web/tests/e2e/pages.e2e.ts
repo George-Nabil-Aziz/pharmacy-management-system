@@ -25,7 +25,8 @@ for (const [screen, viewport] of Object.entries(SCREENS)) {
       await page.goto(url);
       await expect(journey.button('navigation:signOut'), name).toBeVisible();
       await expect(page.getByRole('main').getByRole('heading', { level: 1 }), name).toBeVisible();
-      await expect(page.locator('[aria-busy=true]'), name).toHaveCount(0);
+      // Not a button: it is busy while an action runs, for example a check of the audit log that another journey started.
+      await expect(page.locator('[aria-busy=true]:not(button)'), name).toHaveCount(0);
       await expect(page.getByRole('main').getByText(journey.t('common:loading'), { exact: true }), name).toHaveCount(0);
       await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined); // only for the picture
       const found = await page.evaluate(() => {
