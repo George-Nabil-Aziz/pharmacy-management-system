@@ -7,6 +7,7 @@ import { useActiveBranch, useCan, useSession } from '../auth/session';
 import { usePreferences, type Theme } from '../stores/preferences';
 import { Button } from '../ui/Button';
 import { Loading } from '../ui/QueryView';
+import { UnsavedQuestion } from '../ui/UnsavedWarning';
 import { LanguageButton } from './LanguageButton';
 import { Menu } from './Menu';
 import { NotificationBell } from './NotificationBell';
@@ -61,6 +62,7 @@ export function AppLayout() {
           <Suspense fallback={<Loading />}>{branch ? <Outlet /> : <p>{t('noBranch')}</p>}</Suspense>
         </main>
       </div>
+      <UnsavedQuestion />
     </div>
   );
 }

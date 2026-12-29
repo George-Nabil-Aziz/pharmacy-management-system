@@ -11,6 +11,7 @@ import { ErrorAlert } from '../../ui/Alert';
 import { Button, ButtonLink } from '../../ui/Button';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
+import { UnsavedForm } from '../../ui/UnsavedWarning';
 import { MEDICINES, type Medicine } from './catalog';
 import { MedicineFields, MedicineLists } from './MedicineFields';
 import { medicineBody, medicineSchema, medicineValues, SERVER_NAMES } from './medicineForm';
@@ -54,10 +55,11 @@ function EditMedicineForm({ record: { data, etag }, lists, onReload }: Props) {
   const manufacturer = useWatch({ control: form.control, name: 'manufacturer' });
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-4xl">
+      <UnsavedForm unsaved={form.formState.isDirty && !busy} />
       <p className="mb-6 text-lg">
         <bdi>{primary}</bdi>
       </p>
-      <MedicineFields field={field} register={register} lists={lists} current={data} manufacturer={manufacturer} onManufacturer={(choice) => form.setValue('manufacturer', choice)} />
+      <MedicineFields field={field} register={register} lists={lists} current={data} manufacturer={manufacturer} onManufacturer={(choice) => form.setValue('manufacturer', choice, { shouldDirty: true })} />
       <div className="space-y-4">
         <ErrorAlert error={failure} onReload={onReload} />
         <div className="flex flex-wrap gap-3">

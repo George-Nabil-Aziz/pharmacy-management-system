@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { z } from 'zod';
@@ -15,7 +15,7 @@ import { TextAreaField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { Section } from '../../ui/Section';
-import { UnsavedWarning } from '../../ui/UnsavedWarning';
+import { UnsavedForm } from '../../ui/UnsavedWarning';
 import { PURPOSES, type ConsentHistory } from './consent';
 import { patientChoices, PATIENTS, REASON, useBranchHeader, type Patient } from './patients';
 import { usePersonDetails } from './personDetails';
@@ -77,18 +77,12 @@ function MergeForm({ target, source }: { target: File; source: File }) {
   const branch = useBranchHeader();
   const keyFor = useIdempotencyKey();
   const details = usePersonDetails();
-  const unsaved = useRef(false);
   const { field, onSubmit, failure, busy, form } = useApiForm(schema, { reason: '' }, async ({ reason }) => {
     const body = { sourcePatientId: source.patient.id, reason };
     await apiFetch(`/patients/${target.patient.id}/merge`, { method: 'POST', body, idempotencyKey: keyFor(body), ...branch });
-    unsaved.current = false;
     void queries.invalidateQueries({ queryKey: PATIENTS });
     await navigate(`/patients/${target.patient.id}`, { state: { message: 'merged' } });
   });
-  const { isDirty } = form.formState;
-  useEffect(() => {
-    unsaved.current = isDirty;
-  }, [isDirty]);
   if (!canMerge(target.patient) || !canMerge(source.patient)) return <Alert tone="warning">{t('merge.notPossible')}</Alert>;
 
   const [left, right] = [details(target.patient), details(source.patient)];
@@ -102,7 +96,7 @@ function MergeForm({ target, source }: { target: File; source: File }) {
   const disagreed = PURPOSES.filter((p) => target.consents[p] !== source.consents[p]);
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-4xl space-y-6">
-      <UnsavedWarning unsaved={unsaved} />
+      <UnsavedForm unsaved={form.formState.isDirty && !busy} />
       <div className="space-y-3">
         <DataTable
           caption={t('merge.title')}
@@ -122,7 +116,7 @@ function MergeForm({ target, source }: { target: File; source: File }) {
             },
           ]}
         />
-        <ButtonLink to={`/patients/${source.patient.id}/merge?with=${target.patient.id}`} replace state={{ keepsForm: true }} variant="secondary">
+        <ButtonLink to={`/patients/${source.patient.id}/merge?with=${target.patient.id}`} replace variant="secondary">
           {t('merge.swap')}
         </ButtonLink>
       </div>

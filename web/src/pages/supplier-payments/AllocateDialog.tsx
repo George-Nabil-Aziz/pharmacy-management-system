@@ -9,6 +9,7 @@ import { ErrorAlert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
 import { Dialog, DialogActions } from '../../ui/Dialog';
 import { QueryView } from '../../ui/QueryView';
+import { useTypedValues } from '../../ui/useTypedValues';
 import { AllocationTable } from './AllocationTable';
 import { openInvoicesPath, paymentsKey, paymentsPath, proposal, readAllocations, type OpenInvoices, type Payment, type Typed } from './payments';
 
@@ -31,6 +32,7 @@ export function AllocateDialog({ branchId, payment, onAllocated, onClose }: { br
   const available = Math.round(payment.unallocatedAmount * 100);
   const tooMuch = allocated !== undefined && allocated.total > available;
   const ready = allocated !== undefined && allocated.body.length > 0 && !tooMuch && Object.keys(allocated.errors).length === 0;
+  const values = useTypedValues(onClose, busy);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!ready) return;
@@ -46,8 +48,8 @@ export function AllocateDialog({ branchId, payment, onAllocated, onClose }: { br
     }
   };
   return (
-    <Dialog title={t('allocate')} onClose={onClose} wide>
-      <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+    <Dialog title={t('allocate')} onClose={onClose} mayClose={values.mayClose} wide>
+      <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4" {...values.formProps}>
         <ErrorAlert error={failure} />
         <p>{t('available', { amount: formatMoney(payment.unallocatedAmount, format) })}</p>
         <QueryView query={open}>
@@ -64,7 +66,7 @@ export function AllocateDialog({ branchId, payment, onAllocated, onClose }: { br
           )}
         </QueryView>
         <DialogActions>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={values.close}>
             {t('common:cancel')}
           </Button>
           <Button type="submit" busy={busy} disabled={!ready}>
@@ -72,6 +74,7 @@ export function AllocateDialog({ branchId, payment, onAllocated, onClose }: { br
           </Button>
         </DialogActions>
       </form>
+      {values.question}
     </Dialog>
   );
 }
