@@ -67,10 +67,12 @@ public sealed class SaleQueries(Db db, TimeProvider clock)
         // On Windows the start of parallel workers takes longer than the search itself (PERFORMANCE-RESULTS §4). The pool resets it with the connection.
         await s.ExecuteAsync("SET max_parallel_workers_per_gather = 0");
         var total = await s.ScalarAsync<long>("SELECT count(*) FROM sales.sales s " + where, parameters);
+        // The page first and its payments afterwards: otherwise the payments of all sales on the pages before it are read too.
         var items = await s.QueryAsync($"""
-            SELECT s.id, s.invoice_number, s.status, s.business_date, s.completed_at, s.cashier_user_id, s.cashier_name, s.total_amount,
-                ARRAY(SELECT DISTINCT p.method::text FROM sales.payments p WHERE p.sale_id = s.id ORDER BY 1)
-            FROM sales.sales s {where} ORDER BY s.{order}, s.id LIMIT @limit OFFSET @offset
+            SELECT s.*, ARRAY(SELECT DISTINCT p.method::text FROM sales.payments p WHERE p.sale_id = s.id ORDER BY 1)
+            FROM (SELECT s.id, s.invoice_number, s.status, s.business_date, s.completed_at, s.cashier_user_id, s.cashier_name, s.total_amount
+                FROM sales.sales s {where} ORDER BY s.{order}, s.id LIMIT @limit OFFSET @offset) s
+            ORDER BY s.{order}, s.id
             """, r => new SaleSummary(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetFieldValue<DateOnly>(3), r.GetFieldValue<DateTimeOffset>(4), r.GetGuid(5), r.GetString(6), r.GetDecimal(7), r.GetFieldValue<string[]>(8)),
             [.. parameters, ("limit", paging.Size), ("offset", paging.Offset)]);
         return Result<Page<SaleSummary>>.Success(new Page<SaleSummary>(items, paging.Number, paging.Size, total));

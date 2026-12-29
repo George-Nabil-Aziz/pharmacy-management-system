@@ -23,7 +23,7 @@ public sealed record MedicineStockView(
 /// <summary>Stock overview of a branch, one row per medicine that has ever been in stock (US-04-07).</summary>
 public sealed class StockOverview(Db db, StockContexts contexts, ISettingsReader settings, ReorderLevels levels, ICatalogQueries catalog)
 {
-    private sealed record Row(Guid MedicineId, long OnHand, long Reserved, long Sellable, long NearExpiry, long Expired, long Quarantined, DateOnly? EarliestExpiry, decimal Value);
+    private sealed record Row(Guid MedicineId, long OnHand, long Reserved, long Sellable, long NearExpiry, long Expired, long Quarantined, DateOnly? EarliestExpiry);
 
     public async Task<Result<Page<MedicineStockView>>> ListAsync(Actor actor, Guid branchId, StockFilter filter, CancellationToken ct)
     {
@@ -48,12 +48,14 @@ public sealed class StockOverview(Db db, StockContexts contexts, ISettingsReader
         {
             foreach (var level in reorder.Values.Where(l => l.Max is not null && !stock.ContainsKey(l.MedicineId)))
             {
-                stock.Add(level.MedicineId, new Row(level.MedicineId, 0, 0, 0, 0, 0, 0, null, 0));
+                stock.Add(level.MedicineId, new Row(level.MedicineId, 0, 0, 0, 0, 0, 0, null));
             }
         }
 
         var rows = named.Where(stock.ContainsKey).Select(id => stock[id])
             .Where(r => (filter.LowStock != true || IsLow(r)) && (filter.NearExpiry != true || r.NearExpiry > 0) && (filter.Expired != true || r.Expired > 0) && (filter.Quarantined != true || r.Quarantined > 0)).ToList();
+        // Adding up the values takes a quarter of the time, so it is done for all medicines only when they are sorted by it.
+        var byValue = sort.EndsWith("onHandValue", StringComparison.Ordinal) ? await ReadValuesAsync(actor, branchId, [.. rows.Select(r => r.MedicineId)], ct) : null;
         IEnumerable<Row> sorted = sort switch
         {
             "-name" => rows.AsEnumerable().Reverse(),
@@ -61,16 +63,17 @@ public sealed class StockOverview(Db db, StockContexts contexts, ISettingsReader
             "-sellable" => rows.OrderByDescending(r => r.Sellable),
             "earliestSellableExpiry" => rows.OrderBy(r => r.EarliestExpiry ?? DateOnly.MaxValue),
             "-earliestSellableExpiry" => rows.OrderByDescending(r => r.EarliestExpiry ?? DateOnly.MinValue),
-            "onHandValue" => rows.OrderBy(r => r.Value),
-            "-onHandValue" => rows.OrderByDescending(r => r.Value),
+            "onHandValue" => rows.OrderBy(r => byValue!.GetValueOrDefault(r.MedicineId)),
+            "-onHandValue" => rows.OrderByDescending(r => byValue!.GetValueOrDefault(r.MedicineId)),
             _ => rows,
         };
 
         var page = sorted.Skip(paging.Value!.Offset).Take(paging.Value.Size).ToList();
+        var values = byValue ?? (withCosts ? await ReadValuesAsync(actor, branchId, [.. page.Select(r => r.MedicineId)], ct) : null);
         var medicines = await catalog.GetMedicinesAsync(actor.OrganizationId, null, [.. page.Select(r => r.MedicineId)], null, ct);
         return Result<Page<MedicineStockView>>.Success(new Page<MedicineStockView>(
             [.. page.Select(r => new MedicineStockView(MedicineName.Of(medicines[r.MedicineId]), r.OnHand, r.Reserved, r.Sellable, r.NearExpiry, r.Expired, r.Quarantined, r.EarliestExpiry, reorder.GetValueOrDefault(r.MedicineId)?.Min, IsLow(r),
-                withCosts ? r.Value : null))], paging.Value.Number, paging.Value.Size, rows.Count));
+                withCosts ? values!.GetValueOrDefault(r.MedicineId) : null))], paging.Value.Number, paging.Value.Size, rows.Count));
     }
 
     private async Task<List<Row>> ReadAsync(Actor actor, Guid branchId, CancellationToken ct)
@@ -84,11 +87,20 @@ public sealed class StockOverview(Db db, StockContexts contexts, ISettingsReader
                 COALESCE(sum(l.on_hand) FILTER (WHERE b.quarantined_at IS NULL AND b.expiry_date > @today AND b.expiry_date <= @near), 0),
                 COALESCE(sum(l.on_hand) FILTER (WHERE b.quarantined_at IS NULL AND b.expiry_date <= @today), 0),
                 COALESCE(sum(l.on_hand) FILTER (WHERE b.quarantined_at IS NOT NULL), 0),
-                min(b.expiry_date) FILTER (WHERE {InventoryAllocation.IsSellable}) AS earliest,
-                sum(round(l.on_hand * b.unit_cost, 2)) -- for each batch, as in the valuation
+                min(b.expiry_date) FILTER (WHERE {InventoryAllocation.IsSellable}) AS earliest
             FROM inventory.batches b JOIN inventory.batch_balances l ON l.batch_id = b.id
             WHERE b.organization_id = @o AND b.branch_id = @b GROUP BY b.medicine_id
-            """, r => new Row(r.GetGuid(0), r.GetInt64(1), r.GetInt64(2), r.GetInt64(3), r.GetInt64(4), r.GetInt64(5), r.GetInt64(6), r.Get<DateOnly?>("earliest"), r.GetDecimal(8)),
+            """, r => new Row(r.GetGuid(0), r.GetInt64(1), r.GetInt64(2), r.GetInt64(3), r.GetInt64(4), r.GetInt64(5), r.GetInt64(6), r.Get<DateOnly?>("earliest")),
             ("o", actor.OrganizationId), ("b", branchId), ("today", context.BusinessDate), ("through", context.DoNotSellThrough), ("near", context.BusinessDate.AddDays(nearDays)));
+    }
+
+    /// <summary>What the stock of these medicines cost, rounded for each batch, as in the valuation.</summary>
+    private async Task<Dictionary<Guid, decimal>> ReadValuesAsync(Actor actor, Guid branchId, Guid[] medicineIds, CancellationToken ct)
+    {
+        await using var s = await db.OpenAsync(ct);
+        return (await s.QueryAsync("""
+            SELECT b.medicine_id, sum(round(l.on_hand * b.unit_cost, 2)) FROM inventory.batches b JOIN inventory.batch_balances l ON l.batch_id = b.id
+            WHERE b.organization_id = @o AND b.branch_id = @b AND b.medicine_id = ANY(@ids) AND l.on_hand > 0 GROUP BY b.medicine_id
+            """, r => (Id: r.GetGuid(0), Value: r.GetDecimal(1)), ("o", actor.OrganizationId), ("b", branchId), ("ids", medicineIds))).ToDictionary(v => v.Id, v => v.Value);
     }
 }

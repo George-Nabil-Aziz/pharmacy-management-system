@@ -22,6 +22,7 @@ const client = new pg.Client(postgres('postgres'));
 await client.connect();
 await client.query(`DROP DATABASE IF EXISTS ${DATABASE} WITH (FORCE)`);
 await client.query(`CREATE DATABASE ${DATABASE}`);
+await client.query(`ALTER DATABASE ${DATABASE} SET max_parallel_workers_per_gather = 0`); // as install.ps1 does
 await client.end();
 
 const env = {

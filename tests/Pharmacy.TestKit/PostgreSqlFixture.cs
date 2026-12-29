@@ -42,6 +42,8 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
             await using var create = new NpgsqlCommand($"CREATE DATABASE {_databaseName} TEMPLATE {await TemplateAsync(_adminConnection)}", admin);
 #pragma warning restore CA2100
             await create.ExecuteNonQueryAsync();
+            // As on the server (install.ps1); a copy of a template does not take the settings of the template with it.
+            await ExecuteAsync(admin, $"ALTER DATABASE {_databaseName} SET max_parallel_workers_per_gather = 0");
         }
         catch (NpgsqlException ex)
         {
