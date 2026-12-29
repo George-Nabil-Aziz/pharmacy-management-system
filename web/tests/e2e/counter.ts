@@ -2,7 +2,7 @@ import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { DATABASE, postgres, WEB_URL } from './environment.ts';
-import { branchId, expect, Journey, openJourney, ownerToken, gtin, lastName, test as base, unique, type Language, type User } from './pharmacy.ts';
+import { branchId, expect, Journey, LIVE, openJourney, ownerToken, gtin, lastName, test as base, unique, type Language, type User } from './pharmacy.ts';
 
 // What the journeys at the counter share: data prepared and checked through the API, and the point of sale as a cashier uses it.
 
@@ -444,7 +444,7 @@ export const test = base.extend<Fixtures & Options>({
       const context = await browser.newContext({ baseURL, locale });
       const page = await context.newPage();
       await page.addInitScript(COUNT_PRINTS);
-      const { journey, errors } = await openJourney(page, info.project.name as Language);
+      const { journey, errors } = await openJourney(page, info.project.name as Language, info.tags.includes(LIVE));
       others.push({ context, errors });
       return new Counter(journey);
     });

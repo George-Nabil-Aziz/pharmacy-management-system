@@ -70,6 +70,20 @@ public static class IdentityModule
                 ClockSkew = TimeSpan.FromSeconds(30),
                 NameClaimType = "sub",
             };
+
+            // A browser cannot send headers when it opens a WebSocket, so SignalR puts the token into the address, for these addresses only (US-10-12).
+            options.Events = new JwtBearerEvents
+            {
+                OnMessageReceived = context =>
+                {
+                    if (context.Request.Path.StartsWithSegments("/hubs"))
+                    {
+                        context.Token = context.Request.Query["access_token"];
+                    }
+
+                    return Task.CompletedTask;
+                },
+            };
         });
         return services;
     }

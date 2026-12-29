@@ -1,7 +1,8 @@
+import type { WebSocketRoute } from '@playwright/test';
 import pg from 'pg';
 import { expect, medicine, ok, stock, test, type Medicine } from './counter.ts';
 import { DATABASE, postgres } from './environment.ts';
-import { ownerToken, type User } from './pharmacy.ts';
+import { LIVE, ownerToken, type User } from './pharmacy.ts';
 
 interface Notification {
   id: string;
@@ -71,4 +72,75 @@ test('E2E-16 low stock and medicines near their expiry are told to the manager',
   await notice.getByRole('button', { name: journey.t('notifications:dismissOf', { title: journey.t('notifications:lowStock.title') }) }).click();
   await expect(notice).toHaveCount(0);
   expect(await stock(low)).toEqual({ L1: 4 }); // telling changes nothing
+});
+
+// US-10-10-AC1, US-10-11-AC1, US-10-12-AC1, FR-10-027 to FR-10-031
+test('E2E-50 a document that waits is told at once, also after a break of the connection, and the owner decides who receives what', { tag: LIVE }, async ({ journey, page }) => {
+  test.setTimeout(120_000);
+  const [keeper, manager, owner] = [await journey.user('INVENTORY'), await journey.user('MANAGER'), await journey.user('OWNER')];
+  const m = await medicine({ batches: [{ number: 'W1', expires: 400, units: 40, cost: 500 }] });
+  const { items } = await ok<{ items: { id: string }[] }>(keeper.token, 'GET', `/inventory/batches?medicineId=${m.id}`);
+  /** Worth more than one person may post alone. */
+  const submit = async () => {
+    const { id } = await ok<{ id: string }>(keeper.token, 'POST', '/inventory/adjustments', { lines: [{ batchId: items[0].id, direction: 'Decrease', quantity: 5, reasonCode: 'TheftOrLoss' }] });
+    return ok<{ id: string; number: string; status: string }>(keeper.token, 'POST', `/inventory/adjustments/${id}/submit`);
+  };
+
+  // The real line of the browser, but the journey can cut it.
+  let isCut = false;
+  const lines: WebSocketRoute[] = [];
+  await page.routeWebSocket(/\/hubs\/notifications/, (line) => {
+    if (isCut) return void line.close();
+    lines.push(line);
+    line.connectToServer();
+  });
+  const log: string[] = [];
+  page.on('console', (message) => log.push(message.text()));
+  await journey.signIn(manager.email);
+  await expect.poll(() => lines.length).toBeGreaterThan(0);
+  await page.waitForTimeout(1_000); // the greeting of both sides
+
+  const first = await submit();
+  expect(first.status).toBe('PendingApproval');
+  const banner = page.getByRole('banner');
+  const title = journey.t('notifications:adjustmentPendingApproval.title');
+  await expect(banner.getByRole('status')).toContainText(title, { timeout: 8_000 }); // the page alone would ask after a minute
+  await banner.getByRole('button', { name: journey.t('notifications:title') }).click();
+  const panel = banner.getByRole('region', { name: journey.t('notifications:title') });
+  const notice = panel.getByRole('listitem').filter({ hasText: first.number });
+  await expect(notice).toBeVisible();
+
+  isCut = true;
+  const before = lines.length;
+  await lines.at(-1)!.close();
+  const second = await submit();
+  await page.waitForTimeout(3_000);
+  await expect(panel.getByRole('listitem').filter({ hasText: second.number })).toHaveCount(0);
+  isCut = false;
+  await expect(panel.getByRole('listitem').filter({ hasText: second.number })).toBeVisible({ timeout: 45_000 }); // tries again after 0, 2, 10 and 30 seconds
+  expect(lines.length).toBeGreaterThan(before);
+  expect(log.join('\n')).not.toContain('access_token');
+
+  // It leads to the document, where the manager decides.
+  await notice.getByRole('link', { name: title }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(first.number);
+  expect((await notificationsOf(keeper, 'ADJUSTMENT_PENDING_APPROVAL')).filter((n) => [first.id, second.id].includes(n.entity!.id))).toHaveLength(0);
+
+  // The owner names a person for one kind. Each language changes another kind, because both run at the same time.
+  const [type, key] = journey.language === 'ar' ? ['PAYABLES_DRIFT_DETECTED', 'payablesDriftDetected'] : ['CASH_SESSION_STILL_OPEN', 'cashSessionStillOpen'];
+  await journey.button('navigation:signOut').click();
+  await journey.signIn(owner.email);
+  await journey.menu('notificationRules').click();
+  const name = journey.t(`notifications:${key}.title`);
+  await page.getByRole('button', { name: journey.t('notifications:rules.editOf', { title: name }) }).click();
+  const dialog = page.getByRole('dialog', { name });
+  await dialog.getByRole('checkbox', { name: journey.language === 'ar' ? 'المدير' : 'Manager', exact: true }).uncheck();
+  await journey.button('common:save', dialog).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: name }).getByText(journey.t('notifications:rules.changed'))).toBeVisible();
+  const { items: rules } = await ok<{ items: { type: string; recipientRoles: string[]; source: string }[] }>(manager.token, 'GET', '/notification-rules');
+  const rule = rules.find((r) => r.type === type)!;
+  expect(rule.source).toBe('Organization');
+  expect(rule.recipientRoles).not.toContain('MANAGER');
+  expect(rule.recipientRoles).toContain('OWNER');
 });

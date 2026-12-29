@@ -4,6 +4,7 @@ import { apiFetch } from '../../api/client';
 import { formatDate, formatMoney, formatNumber } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useMedicineNames } from '../../lib/useMedicineNames';
+import { useLive } from '../../stores/live';
 
 export interface Notification {
   id: string;
@@ -17,6 +18,13 @@ export interface Notification {
   entity: { type: string; id: string } | null;
   status: 'Unread' | 'Read' | 'Dismissed';
   createdAt: string;
+  /** Its position in the list. */
+  cursor?: string;
+}
+
+export interface UnreadCount {
+  total: number;
+  byBranch: Record<string, number>;
 }
 
 export const NOTIFICATIONS = ['org', 'notifications'];
@@ -47,12 +55,13 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   EXPORT_FAILED: 'exportFailed',
 };
 
-/** Asked every minute and when the window gets the focus again (DEFERRED-SCOPE D-09). */
+/** The server tells it; without a line to the server the page asks every minute, and always when the window gets the focus again (US-10-12). */
 export function useUnreadCount() {
+  const connected = useLive((s) => s.connected);
   return useQuery({
     queryKey: [...NOTIFICATIONS, 'unread'],
-    queryFn: () => apiFetch<{ total: number }>('/notifications/unread-count'),
-    refetchInterval: 60_000,
+    queryFn: () => apiFetch<UnreadCount>('/notifications/unread-count'),
+    refetchInterval: connected ? 300_000 : 60_000, // also with a line, because a message can be lost
     refetchOnWindowFocus: 'always',
   });
 }

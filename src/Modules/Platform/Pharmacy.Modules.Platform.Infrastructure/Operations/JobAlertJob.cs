@@ -23,9 +23,8 @@ public sealed class JobAlertJob(Db db, IDomainEventPublisher events) : IBackgrou
         await using (var s = await db.OpenAsync(cancellationToken))
         {
             failing = await s.QueryAsync("""
-                SELECT r.name, k.key, r.consecutive_failures, f.id FROM platform.job_runs r JOIN platform.job_failures f ON f.name = r.name AND f.started_at = r.last_started_at
-                    CROSS JOIN LATERAL (SELECT r.name || ':' || extract(epoch FROM r.failing_since) AS key) k
-                WHERE r.consecutive_failures >= @n AND NOT EXISTS (SELECT 1 FROM platform.notifications n WHERE n.type = 'BACKGROUND_JOB_FAILING' AND n.event_key = k.key)
+                SELECT r.name, r.name || ':' || extract(epoch FROM r.failing_since), r.consecutive_failures, f.id
+                FROM platform.job_runs r JOIN platform.job_failures f ON f.name = r.name AND f.started_at = r.last_started_at WHERE r.consecutive_failures >= @n
                 """, r => new FailingJob(r.GetString(0), r.GetString(1), r.GetInt32(2), r.GetGuid(3)), ("n", Failures));
             if (failing.Count == 0)
             {
@@ -35,7 +34,7 @@ public sealed class JobAlertJob(Db db, IDomainEventPublisher events) : IBackgrou
             organizations = await s.QueryAsync("SELECT id FROM org.organizations", r => r.GetGuid(0));
         }
 
-        // The jobs belong to the server, so the owners of every organization on it are told.
+        // The jobs belong to the server, so the owners of every organization on it are told. The key lets each of them hear of it once.
         foreach (var organization in organizations)
         {
             await db.TransactAsync(async s =>

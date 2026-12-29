@@ -269,7 +269,7 @@ The client polls the status resource with bounded backoff. On completion, notify
 
 ## 14. SignalR contract
 
-> **Deferred (D-09).** The web application reads `GET /api/v1/notifications/unread-count` every 60 seconds and when the window gets the focus.
+**As built (2026-12-29, US-10-12).** WebSockets only, without negotiation. Messages: `notificationCreated` (an item as in `GET /notifications`, with its `cursor`), `unreadCountChanged` `{ total, byBranch }` and `notificationStatusChanged` `{ id, status }`, where an empty `id` means many. These three go to the group `user:`; `ready` goes to a new line as soon as it is in its groups, and the page reads the list after it, so nothing falls between; the groups `org:` and `branch:` exist and get nothing yet. The client can call nothing. After a break the page tries again after 0, 2, 10, 30 and then every 30 seconds, reads `GET /notifications?since={cursor}`, and meanwhile asks for the number every 60 seconds. 401 and 403 as for every other endpoint; a line more than 10 for one user is closed. The points below are the target.
 
 - Hub URL: `/hubs/notifications`; JSON protocol; WebSockets preferred with SSE/long-polling fallback.
 - Authenticate with the same JWT. Browser `access_token` query transport is accepted only on the hub negotiate/connect path and is excluded from query-string logs.
@@ -307,7 +307,7 @@ All paths start with `/api/v1`. Details and permissions are in the owning specif
 | Patients | `/patients` with consents, allergies, allergy status and access log; `GET /patients/{patientId}/prescriptions`: SPEC-07 §9, SPEC-08 §9 |
 | Prescriptions | `/branches/{branchId}/prescriptions` with items, resolve, submit, verify, cancel, history and attachments; `/prescribers`: SPEC-08 §9 |
 | POS and cash | `GET /branches/{branchId}/pos/medicines/search`, `GET …/pos/medicines/by-barcode/{code}`, `POST …/pos/quote`, `/branches/{branchId}/cash-sessions` with `current`, movements, close, force-close and report: SPEC-06 §9 |
-| Platform | `/notifications` with `unread-count`, `read-all`, read and dismiss; `GET /notification-types`, `GET /notification-rules`, `PUT /notification-rules/{type}`, `GET /branches/{branchId}/notification-rules`, `PUT, DELETE /branches/{branchId}/notification-rules/{type}`; `GET /audit/{event-types,logs,activity}`, `GET /audit/logs/{id}`, `GET /audit/chain`, `GET, POST /audit/chain/verifications`, `POST /audit/exports`, `GET /audit/chain/verifications/{id}`, `GET, PUT /me/preferences`, `GET /platform/{health,jobs,backups}`, `POST /platform/jobs/runs/{runId}/retry`, `GET, POST /platform/restore-drills`, `GET /health/live`, `GET /health/ready` |
+| Platform | `/notifications` with `unread-count`, `read-all`, read and dismiss; `GET /notification-types`, `GET /notification-rules`, `PUT /notification-rules/{type}`, `GET /branches/{branchId}/notification-rules`, `PUT, DELETE /branches/{branchId}/notification-rules/{type}`; `GET /audit/{event-types,logs,activity}`, `GET /audit/logs/{id}`, `GET /audit/chain`, `GET, POST /audit/chain/verifications`, `POST /audit/exports`, `GET /audit/chain/verifications/{id}`, `GET, PUT /me/preferences`, `GET /platform/{health,jobs,backups}`, `POST /platform/jobs/runs/{runId}/retry`, `GET, POST /platform/restore-drills`, `GET /health/live`, `GET /health/ready`, `WS /hubs/notifications` |
 
 There is no `/settings/patients` or `/settings/prescriptions`: those settings are rows of the settings registry (SPEC-10 §8.3).
 

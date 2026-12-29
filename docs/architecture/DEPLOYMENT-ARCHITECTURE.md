@@ -242,9 +242,9 @@ A missing required key stops the start with a clear message. As environment vari
 
 ### 4.1 Web server of the first release
 
-`install.ps1` sets up Caddy with `scripts/server/Caddyfile`, which is written to fulfil this list; any other web server may do the same. One web server on the pharmacy computer serves the files of `web/dist` over HTTPS and passes `/api` on to the API, so both have the same origin. It must:
+`install.ps1` sets up Caddy with `scripts/server/Caddyfile`, which is written to fulfil this list; any other web server may do the same. One web server on the pharmacy computer serves the files of `web/dist` over HTTPS and passes `/api` and `/hubs` (WebSockets for notifications) on to the API, so both have the same origin. It must:
 
-1. send `index.html` for every path that is neither a file nor under `/api`;
+1. send `index.html` for every path that is neither a file nor under `/api` or `/hubs`;
 2. keep the `Host` header when it passes a request on, or `App:PublicUrl` must be the address that users open. Otherwise refresh and logout answer 403 `IDENTITY.ORIGIN_NOT_ALLOWED`;
 3. add `X-Forwarded-For` and `X-Forwarded-Proto`. The API trusts them only from the same computer. Without them every user has the address of the web server: the limits per address then apply to all users together, and the audit log shows the wrong address;
 4. set these headers for the files. The API sets its own, and the page carries the rest of the content security policy (SECURITY-ARCHITECTURE §10.1).

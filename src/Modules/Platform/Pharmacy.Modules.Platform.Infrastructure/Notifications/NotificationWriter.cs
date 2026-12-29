@@ -4,11 +4,12 @@ using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.Modules.Identity.Contracts;
 using Pharmacy.Modules.Platform.Domain;
+using Pharmacy.Modules.Platform.Infrastructure.Live;
 
 namespace Pharmacy.Modules.Platform.Infrastructure.Notifications;
 
 /// <summary>Stores a requested notification for every user who should see it, in the publisher's transaction (US-10-08).</summary>
-public sealed partial class NotificationWriter(IUserDirectory users, TimeProvider clock, ILogger<NotificationWriter> logger) : IDomainEventSubscriber<NotificationRequested>
+public sealed partial class NotificationWriter(IUserDirectory users, NotificationPush push, TimeProvider clock, ILogger<NotificationWriter> logger) : IDomainEventSubscriber<NotificationRequested>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -73,6 +74,7 @@ public sealed partial class NotificationWriter(IUserDirectory users, TimeProvide
 
         await s.ExecuteAsync("INSERT INTO platform.notification_recipients (organization_id, notification_id, user_id, created_at) SELECT @o, @id, u, @now FROM unnest(@users) u",
             ("o", e.OrganizationId), ("id", id), ("now", now), ("users", recipients));
+        s.AfterCommit(() => push.Created(e.OrganizationId, id));
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Notification {NotificationId} of type {NotificationType} has no recipients")]

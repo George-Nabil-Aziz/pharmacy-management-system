@@ -67,6 +67,8 @@ Egyptian community pharmacies and pharmacy chains operate with mixed-skill staff
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -78,7 +80,6 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
 | D-03 | Cross-organization isolation checks (CS-08, 404) | — (rules, data or notes only) | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
 | D-06 | MinIO / S3 object storage | FR-10-014 | files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06. |
-| D-09 | SignalR real-time delivery | FR-10-029, FR-10-032 | no real-time channel in the first release; the client refreshes on page load and by polling (D-09). |
 | D-12 | Signing-key rotation schedule | FR-10-003 | one signing key held in configuration, rotated manually (D-12). |
 | D-13 | Transactional outbox / asynchronous integration events | — (rules, data or notes only) | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
 | D-15 | Hangfire job server | FR-10-052 | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. A job runs at an interval instead of at a fixed time of day; it stays idempotent. |
@@ -164,7 +165,7 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | FR-10-028 | The system shall allow users with `notifications.rules.manage` to view and edit, per notification type, the organization default rule and per-branch override rules (enabled, recipient roles, explicit recipient users, delivery mode, channels), with optimistic concurrency, and to remove a branch override to inherit the organization default. (amended 2026-12-29: delivery mode `Immediate` and channel `InApp` only, until US-10-15.) | P1 | BRQ-11 | US-10-11 |
 | FR-10-029 | The system shall expose SignalR hub `/hubs/notifications` authenticated with the access token, adding each connection to groups `org:{organizationId}`, `branch:{branchId}` for each assigned branch, and `user:{userId}`, and shall remove group memberships and abort connections within 60 s after the user is deactivated or unassigned from a branch. | P1 | BRQ-11, BRQ-01 | US-10-12 |
 | FR-10-030 | The system shall push `notificationCreated` (notification summary) and `unreadCountChanged` messages to each recipient's `user:` group only after the notification transaction commits, and `notificationStatusChanged` to the user's other connections when a recipient record changes status. | P1 | BRQ-11 | US-10-12 |
-| FR-10-031 | The client shall reconnect automatically with delays of 0, 2, 10, and 30 s then every 30 s, fetch missed notifications via `GET /api/v1/notifications?since={lastCursor}` after each reconnect, and poll the unread count every 60 s while disconnected. | P1 | BRQ-11 | US-10-12 |
+| FR-10-031 | The client shall reconnect automatically with delays of 0, 2, 10, and 30 s then every 30 s, fetch missed notifications via `GET /api/v1/notifications?since={lastCursor}` after each reconnect, and poll the unread count every 60 s while disconnected. (amended 2026-12-29: with an open line it asks every 5 minutes, because a message can be lost.) | P1 | BRQ-11 | US-10-12 |
 | FR-10-032 | The UI shall show a notification bell with an unread badge (displaying `99+` above 99), a panel with the 20 most recent non-dismissed notifications with mark-read/dismiss/mark-all-read actions and deep links to the related entity, and a full notification page with filters; without SignalR (MVP) the unread count shall refresh every 60 s and on window focus. | P0 | BRQ-11, BRQ-13 | US-10-13 |
 | FR-10-033 | The system shall allow a platform administrator with `notifications.system.manage` to publish `SYSTEM_MAINTENANCE` or `SYSTEM_RELEASE_NOTES` notifications with mandatory Arabic and English text, target all or selected organizations, an optional display window (start/end UTC), and withdraw them; during an active maintenance window all users of targeted organizations shall see a dismissible-per-session banner. | P2 | BRQ-14 | US-10-14 |
 | FR-10-034 | The system shall deliver notifications by email when the effective rule enables the email channel, the organization setting `EmailNotificationsEnabled` is true, and the recipient has a verified email and has not opted out of that type; email content shall exclude patient data, sending shall go through a provider-agnostic interface, and failed sends shall be retried 3 times with 1, 5, and 30 minute delays. | P2 | BRQ-11 | US-10-15 |
@@ -606,7 +607,7 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 
 ## 10. API Requirements
 
-Built: notifications (list, count, read, read-all, dismiss, types, rules), audit (event types, search, detail, API activity, state and checks of the hash chain, export), settings, own preferences, the state of the server (`/platform/…`), `/health/live` and `/health/ready`. The others come with their stories.
+Built: notifications (list, count, read, read-all, dismiss, types, rules), audit (event types, search, detail, API activity, state and checks of the hash chain, export), settings, own preferences, the hub for open pages, the state of the server (`/platform/…`), `/health/live` and `/health/ready`. The others come with their stories.
 
 All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept-Language`). No endpoint in this spec requires `Idempotency-Key` (none is in the mandatory list); state transitions on notifications are naturally idempotent.
 
@@ -624,7 +625,7 @@ All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept
 | PUT | `/api/v1/branches/{branchId}/notification-rules/{type}` | Create/update branch override (`If-Match` when updating) | `notifications.rules.manage` | ETag |
 | DELETE | `/api/v1/branches/{branchId}/notification-rules/{type}` | Remove branch override | `notifications.rules.manage` | Natural |
 | GET/PUT | `/api/v1/me/notification-preferences` | Email opt-outs per type (P2) | authenticated (self) | ETag |
-| WS | `/hubs/notifications` | SignalR hub | `notifications.read` | N/A |
+| WS | `/hubs/notifications` | SignalR hub, WebSockets only | `notifications.read` | N/A |
 | GET/POST | `/api/v1/platform/system-announcements` | List / publish announcements (P2) | `notifications.system.manage` | N/A |
 | POST | `/api/v1/platform/system-announcements/{id}/withdraw` | Withdraw announcement | `notifications.system.manage` | Natural |
 | GET | `/api/v1/system-announcements/active` | Active banners for caller's organization | authenticated | N/A |
@@ -821,7 +822,7 @@ Integration event names above are proposals; the owning specs are authoritative 
 | OD-10-10 | Notification retention configurable per organization | Fixed 90 days (chosen) vs 30–365 configurable | Fixed |
 | OD-10-11 | Medicine names in refill reminder messages | Excluded by default (chosen) vs included | Excluded pending REG-04 |
 | OD-10-12 | Whether per-organization export serves data portability obligations | Pending REG-04 | Operational feature only |
-| OD-10-13 (hash chain added 2026-12-28) | Audit hash chain, real-time delivery, and per-organization export in the first release | Deferred (chosen for single-pharmacy scope) vs included | **Deferred 2026-11-11:** plain append-only audit log, polling notifications, no per-organization export (DEFERRED-SCOPE D-11, D-09, D-01; ADR-011) |
+| OD-10-13 (hash chain added 2026-12-28, real-time delivery 2026-12-29) | Audit hash chain, real-time delivery, and per-organization export in the first release | Deferred (chosen for single-pharmacy scope) vs included | **Deferred 2026-11-11:** plain append-only audit log, polling notifications, no per-organization export (DEFERRED-SCOPE D-11, D-09, D-01; ADR-011) |
 
 ## 20. Regulatory Review Items
 

@@ -18,6 +18,7 @@ cd C:\Pharmacy\scripts
 | Nobody can open the application | [Start](#start) |
 | "The change was not saved because it could not be recorded in the audit log" | [Audit log cannot be written](#audit-log-cannot-be-written) |
 | Pictures of prescriptions stay "Being checked" | [Malware scanner is down](#malware-scanner-is-down) |
+| New notifications always need a minute to appear | [Notifications come late](#notifications-come-late) |
 | The owner cannot sign in, or lost the telephone of two-step sign-in | [Forgotten owner password](#forgotten-owner-password) |
 | "The audit log failed its check" | [Audit log failed its check](#audit-log-failed-its-check) |
 | "Two-step sign-in does not work on this server at the moment" | [Lost key of two-step sign-in](#lost-key-of-two-step-sign-in) |
@@ -206,6 +207,13 @@ Only when a scanner is set up. New pictures of prescriptions stay "Being checked
 4. Ask the staff to add the pictures marked "Check failed" again. The application does not repeat them by itself.
 
 Do not switch the scanner off in the settings to get around this: that is a decision of the owner.
+
+## Notifications come late
+
+New notifications appear at once over an open line between the page and the server. Without it the page asks every minute, so nothing is lost.
+
+1. Load the page again. Try another computer: a program that filters web traffic on one computer can block the line.
+2. All computers: look into `C:\Pharmacy\config\Caddyfile`. It must have the line `@api path /api/* /hubs/*`. A server that was installed before 29 December 2026 has only `handle /api/* {`: replace this line by the two lines `@api path /api/* /hubs/*` and `handle @api {`, then `Restart-Service PharmacyWeb`.
 
 ## Forgotten owner password
 
