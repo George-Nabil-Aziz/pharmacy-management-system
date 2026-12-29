@@ -89,8 +89,8 @@ try {
     Rehearse 'backup.ps1 with the application stopped' 0 "$root\scripts\backup.ps1" @('-Root', $root)
     $quiet = Get-NewestBackup
     Restore 'restore.ps1 into a new database and folder' 0 $quiet "${name}_quiet" "$work\files quiet" -Lines 12
-    $comparison = & node (Join-Path $PSScriptRoot 'compare-databases.mjs') $url $name "${name}_quiet"
-    Fact 'Every row of every table is equal (table below)' ($LASTEXITCODE -eq 0) ''
+    $comparison = & node (Join-Path $PSScriptRoot 'compare-databases.mjs') $url $name "${name}_quiet" (Split-Path $quiet -Leaf)
+    Fact 'Every row of every table is equal (table below), but the row about this backup itself' ($LASTEXITCODE -eq 0) ''
     $digest = { param($folder) @(Get-ChildItem -LiteralPath $folder -Recurse -File | Sort-Object Name | ForEach-Object { "$($_.Name) $((Get-FileHash -LiteralPath $_.FullName).Hash)" }) }
     $original = & $digest "$root\files"; $copied = & $digest "$work\files quiet"
     Fact 'Every uploaded file is equal (SHA-256)' ($original.Count -gt 0 -and ($original -join "`n") -eq ($copied -join "`n")) "$($original.Count) files"
