@@ -56,6 +56,14 @@ public static class PurchaseOrderEndpoints
         orders.MapPost("{id:guid}/close", async (Guid branchId, Guid id, ReasonRequest? body, HttpContext http, PurchaseOrderWorkflow workflow, CancellationToken ct)
             => http.Reply(await workflow.CloseAsync(http.Actor(), branchId, id, body?.Reason, http.IfMatch(), ct), o => o.Etag)).RequirePermission(Approve);
 
+        const string suggestions = "/api/v1/branches/{branchId}/purchase-suggestions";
+        app.MapGet(suggestions, async (Guid branchId, HttpContext http, PurchaseSuggestions service, CancellationToken ct)
+            => http.Reply(await service.ListAsync(http.Actor(), branchId, ct))).RequirePermission(Read);
+
+        app.MapPost(suggestions + "/create-orders", async (Guid branchId, SuggestedOrdersInput body, HttpContext http, PurchaseOrderDraftService drafts, CancellationToken ct)
+            => http.ReplyCreated(await drafts.CreateSuggestedAsync(http.Actor(), branchId, body, http.IdempotentRequest(), ct), _ => $"/api/v1/branches/{branchId}/purchase-orders"))
+            .RequirePermission(Create).RequireIdempotencyKey();
+
         return app;
     }
 }

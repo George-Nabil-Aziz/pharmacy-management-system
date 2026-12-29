@@ -14,6 +14,8 @@ internal static class PurchaseOrderErrors
     public static readonly Error LineMismatch = new("PROCUREMENT.PURCHASE_ORDER_LINE_MISMATCH", "This medicine is not in the purchase order.", ErrorKind.Unprocessable);
     public static readonly Error OverReceipt = new("PROCUREMENT.OVER_RECEIPT_TOLERANCE_EXCEEDED", "More packs than ordered.", ErrorKind.Unprocessable);
 
+    public static readonly Error NotSuggested = new("PROCUREMENT.MEDICINE_NOT_SUGGESTED", "This medicine does not need to be ordered any more.", ErrorKind.Conflict);
+
     public static Error InvalidTransition(string status)
         => new("PROCUREMENT.PURCHASE_ORDER_INVALID_TRANSITION", "The purchase order is not in a state that allows this.", ErrorKind.Conflict, Extensions: new Dictionary<string, object?> { ["status"] = status });
 

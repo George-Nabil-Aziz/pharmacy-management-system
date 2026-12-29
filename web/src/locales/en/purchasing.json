@@ -1,0 +1,33 @@
+{
+  "supplier": "Supplier",
+  "medicine": "Medicine",
+  "suggestions": {
+    "title": "What to order",
+    "help": "Medicines at or below their reorder level, with what is already on order. Quantities are units; the order is in packs.",
+    "order": "Order",
+    "orderOf": "Order {{name}}",
+    "empty": "Nothing has to be ordered. Medicines appear here when they reach the reorder level of the branch.",
+    "low": "Low stock",
+    "waiting": "In an order without approval: {{packs}}",
+    "sellable": "In stock",
+    "onOrder": "On order",
+    "levels": "Minimum – maximum",
+    "packSize": "Pack",
+    "packs": "Packs",
+    "packsOf": "Packs of {{name}}",
+    "cost": "Cost per pack",
+    "costOf": "Cost per pack of {{name}}",
+    "noSupplier": "No supplier yet",
+    "supplierInactive": "{{name}} is inactive",
+    "chooseSupplier": "Choose",
+    "chooseSupplierOf": "Supplier of {{name}}",
+    "create": "Create draft orders",
+    "summary": "Medicines: {{medicines}}. Suppliers: {{suppliers}}",
+    "created_zero": "No drafts were created.",
+    "created_one": "1 draft order was created. Check it and submit it:",
+    "created_two": "{{count}} draft orders were created. Check them and submit them:",
+    "created_few": "{{count}} draft orders were created. Check them and submit them:",
+    "created_many": "{{count}} draft orders were created. Check them and submit them:",
+    "created_other": "{{count}} draft orders were created. Check them and submit them:"
+  }
+}

@@ -213,6 +213,7 @@
   "PROCUREMENT.RECEIPT_NOT_DRAFT": "إذن الاستلام لم يعد مسودة. أعد تحميله.",
   "PROCUREMENT.RECEIPT_NOT_POSTED": "لا يمكن عكس إلا إذن استلام مُرحَّل.",
   "PROCUREMENT.SUPPLIER_INACTIVE": "هذا المورد موقوف.",
+  "PROCUREMENT.MEDICINE_NOT_SUGGESTED": "لم يعد هذا الدواء مطلوبًا. أعد تحميل الصفحة.",
   "PROCUREMENT.MEDICINE_INACTIVE": "لا يمكن طلب دواء موقوف أو استلامه.",
   "PROCUREMENT.PURCHASE_ORDER_REQUIRED": "الاستلام بدون أمر شراء غير مسموح به في الإعدادات.",
   "PROCUREMENT.PURCHASE_ORDER_NOT_RECEIVABLE": "لا يمكن الاستلام إلا على أمر شراء معتمد وما زال مفتوحًا.",

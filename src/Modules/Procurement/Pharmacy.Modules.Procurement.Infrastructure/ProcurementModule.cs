@@ -36,6 +36,7 @@ public static class ProcurementModule
             .AddSingleton<IStockDocumentNumbers, ReceiptNumbers>()
             .AddSingleton<PurchaseHistory>()
             .AddSingleton<PurchaseOrderReader>()
+            .AddSingleton<PurchaseSuggestions>()
             .AddSingleton<PurchaseOrderDraftService>()
             .AddSingleton<PurchaseOrderWorkflow>()
             .AddSingleton<PurchaseOrderQueries>()

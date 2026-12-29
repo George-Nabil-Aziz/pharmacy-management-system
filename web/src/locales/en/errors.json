@@ -213,6 +213,7 @@
   "PROCUREMENT.RECEIPT_NOT_DRAFT": "This goods receipt is no longer a draft. Reload it.",
   "PROCUREMENT.RECEIPT_NOT_POSTED": "Only a posted goods receipt can be reversed.",
   "PROCUREMENT.SUPPLIER_INACTIVE": "This supplier is not active.",
+  "PROCUREMENT.MEDICINE_NOT_SUGGESTED": "This medicine does not need to be ordered any more. Reload the page.",
   "PROCUREMENT.MEDICINE_INACTIVE": "An inactive medicine cannot be ordered or received.",
   "PROCUREMENT.PURCHASE_ORDER_REQUIRED": "Receiving without a purchase order is turned off in the settings.",
   "PROCUREMENT.PURCHASE_ORDER_NOT_RECEIVABLE": "Goods can only be received for an approved purchase order that is still open.",

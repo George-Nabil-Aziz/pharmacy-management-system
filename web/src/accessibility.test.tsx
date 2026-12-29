@@ -14,7 +14,7 @@ const notification = {
   id: 'n1', type: 'LOW_STOCK', severity: 'Warning', branchId: 'b1', titleKey: 'notifications:lowStock.title', bodyKey: 'notifications:lowStock.body', parameters: { medicineName: { en: 'Panadol', ar: 'بنادول' }, sellableQty: 3, reorderMin: 10 },
   entity: { type: 'Medicine', id: 'm1' }, status: 'Unread', createdAt: '2026-12-24T10:00:00Z',
 };
-const PERMISSIONS = ['catalog.medicines.import', 
+const PERMISSIONS = ['catalog.medicines.import', 'procurement.purchase-orders.read', 'procurement.purchase-orders.create', 'catalog.costs.read',
   'catalog.medicines.read', 'catalog.medicines.create', 'identity.users.read', 'identity.users.create', 'identity.roles.read', 'identity.roles.manage', 'org.branches.read', 'org.organization.read', 'settings.branch.manage',
   'settings.organization.manage', 'notifications.read', 'audit.logs.read', 'audit.chain.verify', 'procurement.suppliers.read', 'procurement.suppliers.manage', 'patients.profiles.read', 'patients.profiles.manage',
   'prescriptions.prescriptions.read', 'prescriptions.prescriptions.create', 'sales.cash-sessions.open-close', 'sales.cash-sessions.manage',
@@ -66,6 +66,7 @@ function stubData() {
     allocations: [{ id: 'a1', supplierInvoiceId: 'i1', invoiceNumber: 'CAI01-SINV-2026-000001', supplierInvoiceNumber: 'A-1', dueDate: '2026-12-01', amount: 100 }],
   };
   const aging = { supplier, openingBalance: 0, notDue: 5, days1To30: 0, days31To60: 0, days61To90: 0, over90: 0, unappliedCredits: 0, balance: 5, overdue: 0 };
+  api.on('GET /branches/b1/purchase-suggestions', () => ({ body: { items: [{ medicine: m, sellable: 30, onOrder: 20, minQuantity: 60, maxQuantity: 120, suggestedPacks: 7, waitingPacks: 2, supplier, lowSince: '2026-12-24T10:00:00Z' }] } }));
   api.on('GET /suppliers/s1', () => ({ body: supplier, etag: '"1"' }));
   api.on('GET /suppliers/s1/ledger', () => ({ body: { openingBalance: 0, totalDebit: 0, totalCredit: 5, closingBalance: 5, hasEntries: true, nextCursor: null, items: [{ id: 'e1', businessDate: '2026-12-24', type: 'Invoice', branchId: 'b1', branchName: 'Main', documentId: 'i1', number: 'A-1', debit: 0, credit: 5, balance: 5 }] } }));
   api.on('GET /branches/b1/supplier-payments', all([payment]));
@@ -105,7 +106,7 @@ function stubData() {
 
 // Selling, receiving and dispensing are added here with their screens.
 const PAGES = [
-  '/', '/settings/account', '/notifications', '/audit', '/audit/activity', '/audit/chain', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/b/b1/catalog/shelf-labels', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
+  '/', '/settings/account', '/notifications', '/audit', '/audit/activity', '/audit/chain', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/b/b1/catalog/shelf-labels', '/b/b1/procurement/suggestions', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
   '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles', '/settings/roles/new', '/two-step',
   '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
   '/b/b1/inventory/stocktakes', '/b/b1/inventory/stocktakes/new', '/b/b1/inventory/stocktakes/t1', '/b/b1/inventory/stocktakes/t2',

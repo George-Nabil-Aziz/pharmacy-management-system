@@ -31,6 +31,7 @@ public static class InventoryModule
         .AddSingleton<IBackgroundJob, ExpiryJob>()
         .AddSingleton<ReorderLevels>()
         .AddSingleton<ReorderSettings>()
+        .AddSingleton<IReorderStock, ReorderStockReader>()
         .AddSingleton<IBackgroundJob, LowStockJob>()
         .AddSingleton<Reconciliation>()
         .AddSingleton<Valuation>()
