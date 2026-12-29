@@ -102,18 +102,89 @@ function New-Bytes([int]$Count) {
     return $bytes
 }
 
-# Encrypts the secrets of two-step sign-in, which are in the database. Losing it: "Lost key of two-step sign-in" in docs\operations\RUNBOOK.md.
-function New-MfaKey { return [Convert]::ToBase64String((New-Bytes 32)) }
+# The keys that encrypt data in the database, and where that data is. Losing one: docs\operations\RUNBOOK.md.
+$Keys = @(
+    [pscustomobject]@{ Name = 'Auth:MfaKey'; Section = 'Auth'; Property = 'MfaKey'; What = 'Secrets of two-step sign-in'; Schema = 'identity'; Table = 'user_mfa_factors'; Column = 'encrypted_secret' }
+    [pscustomobject]@{ Name = 'Encryption:NationalIdKey'; Section = 'Encryption'; Property = 'NationalIdKey'; What = 'National IDs of patients'; Schema = 'patients'; Table = 'patients'; Column = 'national_id_encrypted' }
+)
 
-# For servers that were installed before there was such a key. An existing one is never replaced. True when one was added.
-function Add-MfaKey([string]$Root) {
-    $file = Join-Path $Root 'config\appsettings.Production.json'
+function New-Key { return [Convert]::ToBase64String((New-Bytes 32)) }
+
+function Test-Key([string]$Text) { try { return [Convert]::FromBase64String($Text).Length -eq 32 } catch { return $false } }
+
+# For servers that were installed before there were such keys. An existing one is never replaced, and none is made when the database
+# has data of a key that is gone: a new key would hide that the old one must be found. Added: names. Lost: rows of $Keys.
+# The caller applies the settings.
+function Add-MissingKeys($Server, [switch]$OldKeyIsLost) {
+    $file = Join-Path $Server.Root 'config\appsettings.Production.json'
     $settings = Read-Json $file
-    if ($settings.Auth.MfaKey) { return $false }
-    $settings.Auth | Add-Member MfaKey (New-MfaKey) -Force
-    Write-Utf8 "$file.new" ($settings | ConvertTo-Json -Depth 20)
-    Move-Item -LiteralPath "$file.new" $file -Force # in one step: a half written file would stop the application
-    return $true
+    $result = [pscustomobject]@{ Added = @(); Lost = @() }
+    foreach ($key in $Keys) {
+        if ($settings.($key.Section) -and $settings.($key.Section).($key.Property)) { continue }
+        if (-not $OldKeyIsLost -and (Test-EncryptedData $Server $key)) { $result.Lost += $key; continue }
+        if (-not $settings.($key.Section)) { $settings | Add-Member $key.Section ([pscustomobject]@{}) -Force }
+        $settings.($key.Section) | Add-Member $key.Property (New-Key) -Force
+        $result.Added += $key.Name
+    }
+    if ($result.Added.Count -gt 0) { Write-Settings $file $settings }
+    return $result
+}
+
+# Whether the database has data that was encrypted with this key. An older version may not have the table or the column yet.
+function Test-EncryptedData($Server, $Key) {
+    Assert-PgTools $Server.pgBin
+    Set-PgEnvironment $Server.Settings.ConnectionStrings.Default
+    try {
+        if (-not (Invoke-Sql $Server.pgBin "SELECT 1 FROM information_schema.columns WHERE table_schema = '$($Key.Schema)' AND table_name = '$($Key.Table)' AND column_name = '$($Key.Column)';")) { return $false }
+        return [bool](Invoke-Sql $Server.pgBin "SELECT 1 FROM $($Key.Schema).$($Key.Table) WHERE $($Key.Column) IS NOT NULL LIMIT 1;")
+    }
+    finally { Clear-PgEnvironment }
+}
+
+function Write-Settings([string]$File, $Settings) {
+    Write-Utf8 "$File.new" ($Settings | ConvertTo-Json -Depth 20)
+    Move-Item -LiteralPath "$File.new" $File -Force # in one step: a half written file would stop the application
+}
+
+# Every value of the settings by its name, for example Email:SmtpHost.
+function Get-SettingValues($Node, [string]$Name, [hashtable]$Into) {
+    if ($Node -is [Management.Automation.PSCustomObject]) { foreach ($p in $Node.PSObject.Properties) { Get-SettingValues $p.Value $(if ($Name) { "${Name}:$($p.Name)" } else { $p.Name }) $Into } }
+    else { $Into[$Name] = ConvertTo-Json $Node -Depth 20 -Compress }
+}
+
+# The names of the settings in config that the current version does not use yet. Its own copy is in the folder of its release.
+function Get-ChangedSettings($Server) {
+    $wanted = @{}; $used = @{}
+    Get-SettingValues $Server.Settings '' $wanted
+    Get-SettingValues (Read-Json (Join-Path $Server.Root "releases\$(Get-CurrentVersion $Server.Root)\appsettings.Production.json")) '' $used
+    return @(@($wanted.Keys) + @($used.Keys) | Select-Object -Unique | Where-Object { $wanted[$_] -cne $used[$_] } | Sort-Object)
+}
+
+# Gives the settings in config to the current version and starts it again. When it does not start, the settings from before come back
+# in both places, so that they never differ. Returns where the settings from before are kept.
+function Use-Settings($Server) {
+    $version = Get-CurrentVersion $Server.Root
+    $file = Join-Path $Server.Root 'config\appsettings.Production.json'
+    $released = Join-Path $Server.Root "releases\$version\appsettings.Production.json"
+    $time = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $before = Join-Path $Server.Root "config\appsettings.Production.before-$time.json"
+    Copy-Item -LiteralPath $released $before
+    try {
+        Stop-Api $Server
+        Copy-Item -LiteralPath $file $released -Force
+        Start-Api (Get-Server $Server.Root) $version # the port may have changed, too
+    }
+    catch {
+        $reason = $_.Exception.Message
+        Stop-Api $Server
+        $refused = Join-Path $Server.Root "config\appsettings.Production.refused-$time.json"
+        Move-Item -LiteralPath $file $refused
+        Copy-Item -LiteralPath $before $file
+        Copy-Item -LiteralPath $before $released -Force
+        Start-Api $Server $version
+        throw "The application does not start with them, and runs with the settings from before. The refused ones are in $refused. $reason"
+    }
+    return $before
 }
 
 # Only administrators, the system and the given service account. Everything below inherits it.

@@ -151,8 +151,8 @@ try {
         $logFile = [ordered]@{ path = "$Root\logs\api-.log"; rollingInterval = 'Day'; retainedFileCountLimit = 90; formatter = 'Serilog.Formatting.Compact.CompactJsonFormatter, Serilog.Formatting.Compact' }
         $settings = [ordered]@{
             ConnectionStrings = @{ Default = "Host=$DatabaseHost;Port=$DatabasePort;Username=$Database;Password=$password;Database=$Database" }
-            Auth              = @{ SigningKeyPem = New-SigningKey; MfaKey = New-MfaKey }
-            Encryption        = @{ NationalIdKey = [Convert]::ToBase64String((New-Bytes 32)) }
+            Auth              = @{ SigningKeyPem = New-SigningKey; MfaKey = New-Key }
+            Encryption        = @{ NationalIdKey = New-Key }
             App               = @{ PublicUrl = "https://$Address" }
             Files             = @{ RootPath = "$Root\files" }
             Urls              = "http://127.0.0.1:$ApiPort"
