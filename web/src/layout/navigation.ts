@@ -68,4 +68,5 @@ export const NAVIGATION: NavigationItem[] = [
   { path: '/settings/operations', label: 'operations', permission: 'settings.operations.read', group: 'administration' },
   { path: '/b/:branchId/reports/figures', label: 'figures', permission: 'reports.projections.manage', group: 'administration' },
   { path: '/audit', label: 'audit', permission: 'audit.logs.read', group: 'administration' },
+  { path: '/audit/suspicious', label: 'suspicious', permission: 'audit.reports.read', group: 'administration' },
 ];

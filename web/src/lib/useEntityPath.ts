@@ -28,6 +28,7 @@ const PAGES: Record<string, { permission: Permission; path: (id: string, branchI
   ExpenseCategory: { permission: 'finance.expenses.manage', path: () => '/expense-categories' },
   DailySummary: { permission: 'reports.projections.manage', path: (id) => `/b/${id}/reports/figures` },
   AuditChainVerification: { permission: 'audit.chain.verify', path: () => '/audit/chain' },
+  SuspiciousActivityRun: { permission: 'audit.reports.read', path: () => '/audit/suspicious' },
   BackgroundJob: { permission: 'settings.operations.read', path: () => '/settings/operations' },
   RestoreDrill: { permission: 'settings.operations.read', path: () => '/settings/operations' },
   Role: { permission: 'identity.roles.read', path: (id) => `/settings/roles?role=${id}` },

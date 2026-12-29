@@ -30,6 +30,9 @@ public static class PlatformModule
         services.AddSingleton<AuditVerification>();
         services.AddSingleton<IBackgroundJob, AuditVerificationJob>();
         services.AddSingleton<AuditSearch>();
+        services.AddSingleton<SuspiciousActivityEvaluator>();
+        services.AddSingleton<IBackgroundJob, SuspiciousActivityJob>();
+        services.AddSingleton<SuspiciousActivityReport>();
         services.AddSingleton<UserPreferences>();
         services.AddSingleton<NotificationReader>();
         services.AddSingleton<NotificationCenter>();

@@ -3,6 +3,7 @@ import i18n from './i18n';
 import { GOVERNORATES } from './pages/organization/profile';
 import { METHODS as EXPENSE_METHODS, SOURCES as EXPENSE_SOURCES, STATUSES as EXPENSE_STATUSES } from './pages/expenses/expenses';
 import { EXPORT_KINDS, EXPORT_STATUSES } from './pages/exports/exports';
+import { SUSPICIOUS_RULES } from './pages/audit/audit';
 import { NOTIFICATION_TYPES } from './pages/notifications/notifications';
 import { DENOMINATIONS, REASON_CATEGORIES } from './pages/cash/cash';
 import { CLASSES, STORAGE, STRENGTH_UNITS } from './pages/catalog/catalog';
@@ -62,6 +63,11 @@ describe('server lists have names here', () => {
       const used = all(i18n.t(`notifications:${name}.body`, { skipInterpolation: true }), /\{\{(\w+)\}\}/g);
       expect(all(parameters, /"(\w+)"/g), name).toEqual(expect.arrayContaining(used));
     }
+  });
+
+  it('rules of suspicious activity', () => {
+    expect(all(source('SuspiciousActivity.cs').split('class SuspiciousRule')[1].split('}')[0], /"(\w+)"/g)).toEqual([...SUSPICIOUS_RULES]);
+    expect(SUSPICIOUS_RULES.filter((r) => !i18n.exists(`audit:suspicious.rules.${r}`))).toEqual([]);
   });
 
   it('documents that wait for approval', () => {

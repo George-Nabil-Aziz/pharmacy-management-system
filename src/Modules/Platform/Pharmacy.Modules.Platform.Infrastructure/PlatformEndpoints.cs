@@ -41,6 +41,9 @@ internal static class PlatformEndpoints
             return result.IsSuccess ? result.Value!.ToResult() : http.Problem(result.Error!);
         }).RequirePermission("audit.logs.read");
 
+        api.MapGet("/audit/reports/suspicious-activity", async (DateOnly? date, DateOnly? from, DateOnly? to, HttpContext http, SuspiciousActivityReport report)
+            => http.Reply(await report.ReadAsync(http.Actor(), date, from, to, http.RequestAborted))).RequirePermission("audit.reports.read");
+
         api.MapGet("/audit/chain", async (HttpContext http, AuditVerification verification)
             => Results.Ok(await verification.StateAsync(http.Actor(), http.RequestAborted))).RequirePermission("audit.chain.verify");
         api.MapGet("/audit/chain/verifications", async (int? page, int? pageSize, HttpContext http, AuditVerification verification) =>

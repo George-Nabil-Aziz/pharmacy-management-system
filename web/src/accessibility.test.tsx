@@ -16,7 +16,7 @@ const notification = {
 };
 const PERMISSIONS = ['catalog.medicines.import', 
   'catalog.medicines.read', 'catalog.medicines.create', 'identity.users.read', 'identity.users.create', 'identity.roles.read', 'identity.roles.manage', 'org.branches.read', 'org.organization.read', 'settings.branch.manage',
-  'settings.organization.manage', 'notifications.read', 'audit.logs.read', 'audit.chain.verify', 'procurement.suppliers.read', 'procurement.suppliers.manage', 'patients.profiles.read', 'patients.profiles.manage',
+  'settings.organization.manage', 'notifications.read', 'audit.logs.read', 'audit.chain.verify', 'audit.reports.read', 'procurement.suppliers.read', 'procurement.suppliers.manage', 'patients.profiles.read', 'patients.profiles.manage',
   'prescriptions.prescriptions.read', 'prescriptions.prescriptions.create', 'sales.cash-sessions.open-close', 'sales.cash-sessions.manage',
   'inventory.stock.read', 'inventory.batches.read', 'inventory.batches.update-metadata', 'inventory.movements.read', 'inventory.reorder-settings.manage', 'inventory.reconciliation.read', 'inventory.batches.quarantine', 'inventory.stocktakes.manage', 'inventory.stocktakes.approve', 'reports.inventory.read', 'reports.export',
   'procurement.supplier-ledger.read', 'procurement.supplier-ledger.manage', 'procurement.supplier-payments.create', 'procurement.supplier-payments.reverse',
@@ -37,6 +37,7 @@ function stubData() {
   api.on('GET /permissions', () => ({ body: [{ module: 'sales', permissions: [{ code: 'sales.pos.sell', nameEn: 'Sell', nameAr: 'البيع', descriptionEn: 'Complete sales', descriptionAr: 'إتمام البيع' }] }] }));
   api.on('GET /audit/chain', () => ({ body: { lastSequence: 5, lastHash: 'a'.repeat(64), lastSealedAt: '2026-12-24T10:00:00Z', unsealed: 0 } }));
   api.on('GET /audit/chain/verifications', all([{ id: 'v1', trigger: 'Scheduled', full: true, requestedBy: null, result: 'Failed', entriesChecked: 5, firstFailingSequence: 6, failureReason: 'SequenceGap', startedAt: '2026-12-24T10:00:00Z' }]));
+  api.on('GET /audit/reports/suspicious-activity', () => ({ body: { evaluatedUntil: '2026-12-23', items: [{ id: 'f1', businessDate: '2026-12-23', rule: 'ExcessiveVoids', branchId: 'b1', userId: 'u2', userName: 'علي حسن', count: 4, threshold: 3, auditLogIds: ['a1'], times: ['2026-12-23T10:00:00Z'] }] } }));
   api.on('GET /auth/mfa', () => ({ body: { available: true, enabled: true, enabledAt: '2026-12-24T10:00:00Z', recoveryCodesLeft: 2, requiredByPolicy: false } }));
   api.on('GET /notifications', all([notification]));
   api.on('GET /notifications/unread-count', () => ({ body: { total: 1, byBranch: { b1: 1 } } }));
@@ -105,7 +106,7 @@ function stubData() {
 
 // Selling, receiving and dispensing are added here with their screens.
 const PAGES = [
-  '/', '/settings/account', '/notifications', '/audit', '/audit/activity', '/audit/chain', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
+  '/', '/settings/account', '/notifications', '/audit', '/audit/activity', '/audit/chain', '/audit/suspicious', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
   '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles', '/settings/roles/new', '/two-step',
   '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
   '/b/b1/inventory/stocktakes', '/b/b1/inventory/stocktakes/new', '/b/b1/inventory/stocktakes/t1', '/b/b1/inventory/stocktakes/t2',

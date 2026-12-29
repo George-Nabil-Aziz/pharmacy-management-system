@@ -89,7 +89,11 @@
     "AllowBranchPriceOverride": "Allow a separate price for the branch",
     "PriceChangeConfirmThresholdPercent": "Ask for confirmation when a price changes by more than (%)",
     "ExpenseBackdateDays": "Expenses may be dated back by (days)",
-    "ExpenseApprovalThreshold": "An expense needs approval from"
+    "ExpenseApprovalThreshold": "An expense needs approval from",
+    "AuditAfterHoursStart": "Sign-ins are unusual from",
+    "AuditAfterHoursEnd": "Sign-ins are normal again from",
+    "SuspiciousVoidsPerCashierPerDay": "Voided sales of one cashier in a day that are still normal",
+    "SuspiciousDiscountOverridesPerDay": "Approved discounts of one person in a day that are still normal"
   },
   "help": {
     "DefaultLanguage": "Shown to users who have not chosen a language.",
@@ -99,7 +103,8 @@
     "ExpenseBackdateDays": "With 0, an expense is recorded on its own day only.",
     "ExpenseApprovalThreshold": "From this amount, somebody else must approve an expense before it counts. Leave it empty to need no approval.",
     "CollectNationalId": "Leave this at \"No\" unless the pharmacy needs it, and take legal advice first. The number is stored encrypted; its key is in the settings file of the server and not in a backup.",
-    "AllergyAlertMode": "Warn: somebody with the permission completes the sale after giving a reason. Block: the medicine cannot be sold to this patient."
+    "AllergyAlertMode": "Warn: somebody with the permission completes the sale after giving a reason. Block: the medicine cannot be sold to this patient.",
+    "AuditAfterHoursStart": "The page of suspicious activity lists sign-ins in these hours. Nobody is kept out."
   },
   "options": {
     "Currency": {

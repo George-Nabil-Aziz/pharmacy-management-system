@@ -47,6 +47,8 @@ export function SettingInput({ definition: d, draft, error, onChange }: Props) {
     }
     case 'Text':
       return <TextAreaField {...shared} dir="auto" maxLength={d.maxLength ?? undefined} onChange={(e) => onChange(e.target.value)} />;
+    case 'Time':
+      return <TextField {...shared} type="time" dir="ltr" onChange={(e) => onChange(e.target.value)} />;
     default: {
       const range = d.max === null ? t('atLeast', { min: d.min ?? 0 }) : t('range', { min: d.min ?? 0, max: d.max });
       return <TextField {...shared} hint={help ? `${help} ${range}` : range} dir="ltr" inputMode={d.type === 'Money' || d.type === 'Percent' ? 'decimal' : 'numeric'} onChange={(e) => onChange(e.target.value)} />;

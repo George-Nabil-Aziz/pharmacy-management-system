@@ -27,6 +27,12 @@ public static class PharmacySettings
     // Sign-in (SPEC-01)
     public static readonly Setting<bool> RequireMfaForOwnerAndManager = new("RequireMfaForOwnerAndManager");
 
+    // Suspicious activity (SPEC-10); times are written HH:mm
+    public static readonly Setting<int> SuspiciousVoidsPerCashierPerDay = new("SuspiciousVoidsPerCashierPerDay");
+    public static readonly Setting<int> SuspiciousDiscountOverridesPerDay = new("SuspiciousDiscountOverridesPerDay");
+    public static readonly Setting<string> AuditAfterHoursStart = new("AuditAfterHoursStart");
+    public static readonly Setting<string> AuditAfterHoursEnd = new("AuditAfterHoursEnd");
+
     // Reports (SPEC-09)
     public static readonly Setting<string> ReportWeekStartDay = new("ReportWeekStartDay");
     public static readonly Setting<int> ExpenseBackdateDays = new("ExpenseBackdateDays");

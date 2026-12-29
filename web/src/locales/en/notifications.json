@@ -94,6 +94,10 @@
     "title": "Return rejected",
     "body": "The return of invoice {{invoiceNumber}} for {{amount}} was rejected: {{reason}}"
   },
+  "suspiciousActivityDetected": {
+    "title": "Unusual activity",
+    "body": "On {{businessDate}} the nightly check found something to look at. Number of findings: {{findingCount}}."
+  },
   "expensePendingApproval": {
     "title": "Expense waiting for approval",
     "body": "{{userName}} recorded an expense of {{amount}} that needs your approval."

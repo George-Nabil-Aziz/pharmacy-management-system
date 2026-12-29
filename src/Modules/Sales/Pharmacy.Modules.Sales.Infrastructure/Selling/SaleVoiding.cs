@@ -114,7 +114,7 @@ public sealed class SaleVoiding(Db db, CashLedger cash, IManagerOverrides overri
             await cash.AppendAsync(s, actor, session.Value!, new CashMovement(CashMovementType.SaleVoid, paidCash, "Sale", saleId, At: context.At));
         }
 
-        await s.AuditAsync(actor, "SALES.SALE_VOIDED", "Sale", saleId, after: new { sale.InvoiceNumber, reason, approvedBy, sale.TotalAmount, sale.CashSessionId }, branchId: branchId);
+        await s.AuditAsync(actor, "SALES.SALE_VOIDED", "Sale", saleId, after: new { sale.InvoiceNumber, reason, approvedBy, sale.TotalAmount, sale.CashSessionId, cashierId = sale.CashierUserId }, branchId: branchId);
         return Result<SaleDetail>.Success((await SaleReader.FindAsync(s, actor.OrganizationId, branchId, saleId, withCosts: false))!);
     }
 

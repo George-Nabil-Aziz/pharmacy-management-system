@@ -97,6 +97,7 @@
   "SETTINGS.READ_ONLY": "هذا الإعداد يُضبط لكل فرع.",
   "SETTINGS.NOT_OVERRIDABLE": "هذا الإعداد يُضبط للمنشأة كلها فقط.",
   "SETTINGS.INVALID_VALUE": "القيمة غير مسموح بها.",
+  "SETTINGS.TIMES_EQUAL": "يجب أن يختلف الوقتان.",
   "SETTINGS.UNSUPPORTED_LANGUAGE": "اختر العربية أو الإنجليزية.",
   "SETTINGS.INVALID_THEME": "اختر مظهرًا من القائمة.",
   "AUDIT.INVALID_DATE_RANGE": "اختر تاريخ بداية ونهاية، بينهما سنة على الأكثر.",

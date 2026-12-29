@@ -94,6 +94,10 @@
     "title": "رُفض المرتجع",
     "body": "رُفض مرتجع الفاتورة {{invoiceNumber}} بمبلغ {{amount}}: {{reason}}"
   },
+  "suspiciousActivityDetected": {
+    "title": "نشاط يستحق المراجعة",
+    "body": "وجد فحص يوم {{businessDate}} ما يستحق المراجعة. العدد: {{findingCount}}."
+  },
   "expensePendingApproval": {
     "title": "مصروف ينتظر الموافقة",
     "body": "سجّل {{userName}} مصروفًا بمبلغ {{amount}} يحتاج إلى موافقتك."

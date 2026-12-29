@@ -4,7 +4,7 @@ import { formatMoney, formatNumber, toWesternDigits, type FormatSettings } from 
 /** One entry of the settings registry of the server (GET /settings/definitions). */
 export interface Definition {
   key: string;
-  type: 'Boolean' | 'WholeNumber' | 'Money' | 'Text' | 'Enum' | 'PercentPerRole' | 'Percent';
+  type: 'Boolean' | 'WholeNumber' | 'Money' | 'Text' | 'Enum' | 'PercentPerRole' | 'Percent' | 'Time';
   min: number | null;
   max: number | null;
   maxLength: number | null;
@@ -24,7 +24,7 @@ export const AREAS: Record<string, string[]> = {
     'CashVarianceTolerance', 'AllowBranchPriceOverride', 'PriceChangeConfirmThresholdPercent',
   ],
   expenses: ['ExpenseBackdateDays', 'ExpenseApprovalThreshold'],
-  security: ['RequireMfaForOwnerAndManager'],
+  security: ['RequireMfaForOwnerAndManager', 'AuditAfterHoursStart', 'AuditAfterHoursEnd', 'SuspiciousVoidsPerCashierPerDay', 'SuspiciousDiscountOverridesPerDay'],
   receipts: ['AutoPrintReceipt', 'DefaultReceiptFormat', 'ReceiptLanguage', 'ReceiptFooterAr', 'ReceiptFooterEn'],
   stock: ['NearExpiryThresholdDays', 'DoNotSellWindowDays', 'MinRemainingShelfLifeDaysOnReceipt', 'AdjustmentApprovalThresholdAmount', 'TransfersOutEnabled', 'TransfersInEnabled'],
   purchasing: ['PurchaseOrderApprovalThreshold', 'AllowReceiptWithoutPurchaseOrder', 'OverReceiptTolerancePercent', 'SupplierCreditLimitMode', 'InvoicePriceTolerancePercent', 'InvoiceTotalToleranceAmount'],
@@ -64,6 +64,8 @@ export function parseDraft(d: Definition, draft: Draft): unknown {
       const text = inRange(number(draft, /^\d{1,9}$/));
       return text === undefined ? undefined : Number(text);
     }
+    case 'Time':
+      return /^\d\d:\d\d$/.test(draft) ? draft : undefined;
     case 'Money':
     case 'Percent':
       return inRange(number(draft, /^\d{1,17}(\.\d{1,2})?$/));

@@ -49,6 +49,7 @@ public static class NotificationRoutes
         new("EXPENSE_REJECTED", "expenseRejected", "Warning", "finance.expenses.manage", [], ["amount", "reason"]),
         new("PAYABLES_DRIFT_DETECTED", "payablesDriftDetected", "Critical", "procurement.supplier-ledger.read", ["OWNER", "MANAGER", "ACCOUNTANT"], ["supplierCount", "businessDate"]),
         new("FIGURES_DRIFT_DETECTED", "figuresDriftDetected", "Critical", "reports.projections.manage", ["OWNER"], ["dayCount", "businessDate"]),
+        new("SUSPICIOUS_ACTIVITY_DETECTED", "suspiciousActivityDetected", "Warning", "audit.reports.read", ["OWNER"], ["findingCount", "businessDate"]) { HasBranch = false },
         new("AUDIT_CHAIN_INTEGRITY_FAILURE", "auditChainFailure", "Critical", "audit.chain.verify", ["OWNER"], ["sequence"]) { IsMandatory = true, HasBranch = false },
         new("BACKGROUND_JOB_FAILING", "backgroundJobFailing", "Critical", "settings.operations.read", ["OWNER"], ["jobName", "failureCount"]) { IsMandatory = true, HasBranch = false },
         new("EXPORT_READY", "exportReady", "Information", "notifications.read", [], ["exportKind", "fileName"]) { HasBranch = false },

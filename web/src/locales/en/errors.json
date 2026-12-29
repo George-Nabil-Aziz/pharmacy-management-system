@@ -97,6 +97,7 @@
   "SETTINGS.READ_ONLY": "This setting is set for each branch.",
   "SETTINGS.NOT_OVERRIDABLE": "This setting can only be set for the whole organization.",
   "SETTINGS.INVALID_VALUE": "This value is not allowed.",
+  "SETTINGS.TIMES_EQUAL": "The two times must be different.",
   "SETTINGS.UNSUPPORTED_LANGUAGE": "Choose Arabic or English.",
   "SETTINGS.INVALID_THEME": "Choose a theme from the list.",
   "AUDIT.INVALID_DATE_RANGE": "Choose a start and an end date at most a year apart.",

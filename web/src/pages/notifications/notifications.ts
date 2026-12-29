@@ -53,6 +53,7 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   EXPENSE_REJECTED: 'expenseRejected',
   PAYABLES_DRIFT_DETECTED: 'payablesDriftDetected',
   FIGURES_DRIFT_DETECTED: 'figuresDriftDetected',
+  SUSPICIOUS_ACTIVITY_DETECTED: 'suspiciousActivityDetected',
   AUDIT_CHAIN_INTEGRITY_FAILURE: 'auditChainFailure',
   BACKGROUND_JOB_FAILING: 'backgroundJobFailing',
   EXPORT_READY: 'exportReady',
