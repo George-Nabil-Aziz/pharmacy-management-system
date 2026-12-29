@@ -50,6 +50,12 @@ public static class NotificationType
     /// <summary>To the submitter only. Parameters: orderNumber, amount.</summary>
     public const string PurchaseOrderClosed = "PO_CLOSED";
 
+    /// <summary>A goods receipt was posted for an order. Parameters: orderNumber, receiptNumber, supplierName.</summary>
+    public const string PurchaseOrderReceived = "PO_RECEIVED";
+
+    /// <summary>An adjustment, a write-off or a stocktake waits for approval. The request names the permission of its kind. Parameters: userName, documentKind (the entity type), documentNumber.</summary>
+    public const string AdjustmentPendingApproval = "ADJUSTMENT_PENDING_APPROVAL";
+
     /// <summary>Parameters: supplierCount, businessDate.</summary>
     public const string PayablesDriftDetected = "PAYABLES_DRIFT_DETECTED";
 
@@ -57,6 +63,9 @@ public static class NotificationType
     public const string FiguresDriftDetected = "FIGURES_DRIFT_DETECTED";
     /// <summary>The audit log was changed outside the application, or is no longer sealed. Parameters: sequence ("-" without one).</summary>
     public const string AuditChainIntegrityFailure = "AUDIT_CHAIN_INTEGRITY_FAILURE";
+
+    /// <summary>A job of the server failed three times in a row. Parameters: jobName, failureCount.</summary>
+    public const string BackgroundJobFailing = "BACKGROUND_JOB_FAILING";
 
     /// <summary>To the requester only. Parameters: exportKind, fileName.</summary>
     public const string ExportReady = "EXPORT_READY";
@@ -77,6 +86,12 @@ public static class NotificationType
 /// <c>LOW_STOCK:{branch}:{medicine}</c>, <c>NEAR_EXPIRY:{branch}:{businessDate}</c>. Null: never ignored.
 /// </param>
 /// <param name="RecipientUserId">Of the users who may receive this type, only this one, for example the creator of a document.</param>
+/// <param name="EventKey">
+/// The event itself, for example the id of the posted receipt. Every further request of this type with the same key is ignored, however
+/// late it comes. Unlike <paramref name="DedupKey"/> it is for something that happens once.
+/// </param>
+/// <param name="Permission">For a type about several kinds of documents: the permission that this one needs. Null: the permission of the type.</param>
+/// <param name="ExceptUserIds">They know already, or may not decide about their own document.</param>
 public sealed record NotificationRequested(
     DbTransaction Transaction,
     Guid OrganizationId,
@@ -86,4 +101,7 @@ public sealed record NotificationRequested(
     string? EntityType = null,
     Guid? EntityId = null,
     string? DedupKey = null,
-    Guid? RecipientUserId = null) : IDomainEvent;
+    Guid? RecipientUserId = null,
+    string? EventKey = null,
+    string? Permission = null,
+    IReadOnlyCollection<Guid>? ExceptUserIds = null) : IDomainEvent;

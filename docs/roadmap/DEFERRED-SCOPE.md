@@ -39,7 +39,7 @@ Status values: **Added** (built, with the date) · **Deferred** (will be added w
 
 | ID | Item | Status | Ships now instead | Affected stories / docs | Add it back when | How to add it back |
 |---|---|---|---|---|---|---|
-| D-09 | SignalR real-time notifications | Deferred (already V1) | Notification list refreshed on page load and on a 60-second poll | US-10-12; API-DESIGN §14 | Users need instant alerts | Implement US-10-12 on top of the existing notification store. |
+| D-09 | SignalR real-time notifications | **Added 2026-12-29** | New notifications and the number of unread ones reach open pages at once; without a WebSocket the page asks every 60 seconds. Stock hints and messages about transfers are not built | US-10-12; API-DESIGN §14 | – | Done. More than one instance of the API needs a Redis backplane (D-07). |
 | D-10 | Multi-factor authentication (TOTP) | **Added 2026-12-28** | Two-step sign-in, off until a user turns it on or the owner requires it | US-01-18, US-01-19 | – | Done. **Before the system can be reached from outside the pharmacy network, turn on `RequireMfaForOwnerAndManager`.** |
 | D-11 | Audit hash chain and verification job | **Added 2026-12-28** | Hash chain, sealing job, nightly and weekly checks, page for the owner. Still open: the external anchor (ADR-008 §4) | US-10-03; ADR-008; SECURITY-TEST-PLAN SEC-L-04 | Anchor: an auditor asks for proof against a database administrator | Anchor: a daily job that copies number and hash to storage that nobody can overwrite. |
 | D-12 | Signing-key rotation schedule (90 days, publish-ahead) | Simplified | One signing key in configuration, rotated manually | ADR-005 amendment; SECURITY-ARCHITECTURE | Several clients or compliance demand | Add the key ring and rotation job per ADR-005. |
@@ -108,6 +108,8 @@ MVP stories stay as written, also where a decision takes one criterion out of th
 | US-03-19-AC3, US-04-02-AC7 | D-13 and [ASSUMPTIONS-AND-OPEN-DECISIONS.md](../ASSUMPTIONS-AND-OPEN-DECISIONS.md) §2 (2026-12-24) | No outbox, and the events are not published because nothing subscribes to them |
 | US-04-07-AC2, US-04-26-AC2 | D-17 | No stock transfers, so nothing is in transit |
 | US-06-02-AC4 | [RELEASE-PLAN.md](RELEASE-PLAN.md) §2: P2 is Future; the criterion is marked P2 | Barcodes are read without the batch of GS1 data |
+| US-10-10-AC1, only the types `TRANSFER_REQUESTED`, `TRANSFER_DISPATCHED`, `TRANSFER_RECEIVED` and `OCR_EXTRACTION_READY` of FR-10-027 | D-17; [RELEASE-PLAN.md](RELEASE-PLAN.md) §6: OCR (US-08-20) is Future | There are no stock transfers and there is no text recognition, so nothing could raise them. The other types are built and tested |
+| US-10-11-AC1, only the values `DailyDigest` and `Email` of FR-10-028 | [RELEASE-PLAN.md](RELEASE-PLAN.md) §6: US-10-15 (digest and e-mail) is Future | Both values are refused until something acts on them. Everything else of the rules is built and tested |
 | US-08-06-AC2 | D-06 (named by the amended criterion) | There is no link that could expire: every download needs a valid access token |
 
 <!-- END:CRITERIA -->

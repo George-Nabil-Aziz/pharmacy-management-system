@@ -44,7 +44,8 @@ Allowed references are in SYSTEM-ARCHITECTURE §4.2. A module never reads anothe
 
 - Money, stock and numbered documents use `Idempotency-Key`: read it with the shared helper and run the operation with `db.TransactOnceAsync(...)`. The record is part of the same transaction (API-DESIGN §9).
 - E-mails are rows in `platform.emails`, written in the transaction; the job sends them. Never send from a request.
-- Notifications are published as `NotificationRequested` through `IDomainEventPublisher`, in the transaction.
+- Notifications are published as `NotificationRequested` through `IDomainEventPublisher`, in the transaction. Give an `EventKey` when the event happens once, or a `DedupKey` for a state that can come again. Open pages are told by themselves after the commit.
+- Anything outside the database that must follow a commit goes through `s.AfterCommit(...)`, never directly after a statement.
 - A file that may be large is a background export: register an `IFileExportKind` and call `FileExports.RequestAsync` in the transaction of your own endpoint. Write it row by row with `DbSession.StreamAsync` and `CsvLines`. State, list, download, expiry, retry and notification are shared (`/api/v1/exports`, page `/exports`).
 - Repeating work is an `IBackgroundJob` with an interval. It must be safe to run twice.
 

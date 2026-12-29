@@ -141,5 +141,8 @@
   "FINANCE.EXPENSE_CATEGORY_CHANGED": "Expense category changed",
   "FINANCE.DAILY_SUMMARY_REBUILT": "Daily figures calculated again",
   "CATALOG.ALTERNATIVE_LINKED": "Alternative medicine linked",
-  "CATALOG.ALTERNATIVE_UNLINKED": "Alternative medicine unlinked"
+  "CATALOG.ALTERNATIVE_UNLINKED": "Alternative medicine unlinked",
+  "NOTIFICATIONS.RULE_CHANGED": "Recipients of a notification changed",
+  "SETTINGS.JOB_RETRY_REQUESTED": "Automatic job started again",
+  "SETTINGS.RESTORE_DRILL_RECORDED": "Restore drill recorded"
 }

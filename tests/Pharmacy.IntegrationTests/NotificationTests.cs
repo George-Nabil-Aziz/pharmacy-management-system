@@ -37,8 +37,9 @@ public sealed class NotificationTests(TestPharmacy pharmacy) : IClassFixture<Tes
         NotificationRoutes.All.Keys.Should().BeEquivalentTo(types);
         foreach (var route in NotificationRoutes.All.Values)
         {
-            PermissionCatalog.OrganizationPermissions.Select(p => p.Code).Should().Contain(route.Permission);
-            route.Roles.Should().NotBeEmpty().And.BeSubsetOf(SystemRoles.All.Select(r => r.Code));
+            PermissionCatalog.OrganizationPermissions.Select(p => p.Code).Should().Contain([route.Permission, .. route.OtherPermissions]);
+            route.Roles.Should().BeSubsetOf(SystemRoles.All.Select(r => r.Code));
+            route.Roles.Where(r => !SystemRoles.PermissionsOf(r).Contains(route.Permission)).Should().BeEmpty($"nobody of this role could receive {route.Type}");
         }
     }
 

@@ -65,5 +65,7 @@
   "losses": "Stock losses",
   "purchasesReport": "Purchases report",
   "operatingSummary": "Operating summary",
-  "branchComparison": "Comparison of the branches"
+  "branchComparison": "Comparison of the branches",
+  "notificationRules": "Who receives notifications",
+  "operations": "State of the system"
 }

@@ -15,7 +15,6 @@
 >
 > - **D-03 Cross-organization isolation checks (CS-08, 404)** — affects acceptance criteria AC2, AC4; test scenarios TS-02-009, TS-02-010, TS-02-011: checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01.
 > - **D-06 MinIO / S3 object storage** — affects preconditions, rules or notes: files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06.
-> - **D-09 SignalR real-time delivery** — affects preconditions, rules or notes: no real-time channel in the first release; the client refreshes on page load and by polling (D-09).
 <!-- scope-note:end -->
 
 

@@ -67,6 +67,8 @@ Egyptian community pharmacies and pharmacy chains operate with mixed-skill staff
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -78,7 +80,6 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | D-02 | PostgreSQL row-level security (RLS) | — (rules, data or notes only) | RLS is not enabled in the first release; every query filters on `organization_id`, taken from the signed-in user, and the column stays on every table. Added back with D-02 before a second organization is onboarded. |
 | D-03 | Cross-organization isolation checks (CS-08, 404) | — (rules, data or notes only) | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
 | D-06 | MinIO / S3 object storage | FR-10-014 | files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06. |
-| D-09 | SignalR real-time delivery | FR-10-029, FR-10-032 | no real-time channel in the first release; the client refreshes on page load and by polling (D-09). |
 | D-12 | Signing-key rotation schedule | FR-10-003 | one signing key held in configuration, rotated manually (D-12). |
 | D-13 | Transactional outbox / asynchronous integration events | — (rules, data or notes only) | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
 | D-15 | Hangfire job server | FR-10-052 | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. A job runs at an interval instead of at a fixed time of day; it stays idempotent. |
@@ -153,18 +154,18 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | FR-10-017 | The system shall evaluate suspicious-activity rules daily per branch business date — voids per cashier above `SuspiciousVoidsPerCashierPerDay`, discount overrides per approver or per cashier above `SuspiciousDiscountOverridesPerDay`, successful logins inside the after-hours window (`AuditAfterHoursStart`–`AuditAfterHoursEnd`, branch time zone), and ≥ 5 failed logins for one user within 15 minutes — expose results at `GET /api/v1/audit/reports/suspicious-activity` (permission `audit.reports.read`) with links to source audit entries, and create one `SUSPICIOUS_ACTIVITY_DETECTED` notification per organization per business date when ≥ 1 finding exists. | P2 | BRQ-12 | US-10-07 |
 | FR-10-018 | The system shall persist each notification as a `Notification` (type, severity `Info`/`Warning`/`Critical`, organization, branch nullable, title and body localization keys plus parameters, linked entity type and id, dedup key, created at) with one `NotificationRecipient` per recipient user holding status `Unread`, `Read`, or `Dismissed`; notification text shall be rendered in the viewer's language at display time. | P0 | BRQ-11 | US-10-08 |
 | FR-10-019 | The system shall resolve recipients at creation time as users who are `Active`, hold `notifications.read`, are assigned to the notification's branch (or have organization-wide scope), hold the type's required permission (§8.2), and match the effective rule (roles or explicit users) for that type and branch; a notification with zero resolved recipients shall still be persisted and counted in metrics. | P0 | BRQ-11, BRQ-01 | US-10-08 |
-| FR-10-020 | The system shall apply, for every organization, a default rule for each notification type with the default recipient roles listed in §8.2. In the first release the rules live in code (`NotificationRoutes`); the `NotificationRule` table arrives with editable rules (US-10-11). | P0 | BRQ-11 | US-10-08 |
+| FR-10-020 | The system shall apply, for every organization, a default rule for each notification type with the default recipient roles listed in §8.2. The defaults live in code (`NotificationRoutes`); the table `platform.notification_rules` holds only what somebody changed (US-10-11, 2026-12-29). | P0 | BRQ-11 | US-10-08 |
 | FR-10-021 | The system shall provide `GET /api/v1/notifications` returning only the caller's own recipient records, filterable by status (default `Unread` and `Read`), type, branch, and `since` cursor, cursor-paginated (`limit` default 20, max 100), newest first. | P0 | BRQ-11 | US-10-08 |
 | FR-10-022 | The system shall provide `GET /api/v1/notifications/unread-count` returning the count of the caller's `Unread` recipient records, total and per branch. | P0 | BRQ-11 | US-10-08 |
 | FR-10-023 | The system shall allow the recipient to mark one notification read, mark all (optionally filtered by branch/type) read, and dismiss one notification; transitions are `Unread→Read`, `Unread→Dismissed`, `Read→Dismissed`; repeated requests for an already-applied transition shall return 204 without change. | P0 | BRQ-11 | US-10-08 |
 | FR-10-024 | The system shall delete notifications and their recipient records whose `CreatedAt` is older than 90 days via a daily job (`platform.notification-purge`, once every 24 hours), processing in batches of 5,000 rows. | P0 | BRQ-11 | US-10-08 |
 | FR-10-025 | The system shall create a `LOW_STOCK` notification when the SPEC-04 integration event reports that a medicine's sellable quantity in a branch fell to or below its reorder minimum, at most one per (organization, branch, medicine) within any rolling 24 h window, enforced atomically under concurrent events, and only when the branch setting `LowStockNotificationsEnabled` is true. (amended 2026-12-24: low means **below** the minimum, as SPEC-04 FR-04-046 defines it.) | P0 | BRQ-11 | US-10-09 |
 | FR-10-026 | The system shall create, from the SPEC-04 daily expiry scan result, at most one `NEAR_EXPIRY` notification and at most one `EXPIRED_DETECTED` notification per branch per business date, each summarizing the count of newly affected batches and their inventory valuation and linking to the corresponding report, only when the branch setting `ExpiryNotificationsEnabled` is true and the count ≥ 1. (amended 2026-12-24: while the setting is off batches stay unreported, so they are reported when it is turned on.) | P0 | BRQ-11, BRQ-04 | US-10-09 |
-| FR-10-027 | The system shall create notifications for `PO_APPROVED`, `PO_RECEIVED`, `TRANSFER_REQUESTED`, `TRANSFER_DISPATCHED`, `TRANSFER_RECEIVED`, `ADJUSTMENT_PENDING_APPROVAL`, `CASH_VARIANCE_ABOVE_THRESHOLD`, `RECONCILIATION_DRIFT_DETECTED`, `OCR_EXTRACTION_READY`, and `EXPORT_READY` from the corresponding integration events (§8.2), processing each event id at most once. | P1 | BRQ-11 | US-10-10 |
-| FR-10-028 | The system shall allow users with `notifications.rules.manage` to view and edit, per notification type, the organization default rule and per-branch override rules (enabled, recipient roles, explicit recipient users, delivery mode, channels), with optimistic concurrency, and to remove a branch override to inherit the organization default. | P1 | BRQ-11 | US-10-11 |
+| FR-10-027 | The system shall create notifications for `PO_APPROVED`, `PO_RECEIVED`, `TRANSFER_REQUESTED`, `TRANSFER_DISPATCHED`, `TRANSFER_RECEIVED`, `ADJUSTMENT_PENDING_APPROVAL`, `CASH_VARIANCE_ABOVE_THRESHOLD`, `RECONCILIATION_DRIFT_DETECTED`, `OCR_EXTRACTION_READY`, and `EXPORT_READY` from the corresponding integration events (§8.2), processing each event id at most once. (amended 2026-12-29: in the transaction of the business change, D-13; the types of transfers and OCR come with their features.) | P1 | BRQ-11 | US-10-10 |
+| FR-10-028 | The system shall allow users with `notifications.rules.manage` to view and edit, per notification type, the organization default rule and per-branch override rules (enabled, recipient roles, explicit recipient users, delivery mode, channels), with optimistic concurrency, and to remove a branch override to inherit the organization default. (amended 2026-12-29: delivery mode `Immediate` and channel `InApp` only, until US-10-15.) | P1 | BRQ-11 | US-10-11 |
 | FR-10-029 | The system shall expose SignalR hub `/hubs/notifications` authenticated with the access token, adding each connection to groups `org:{organizationId}`, `branch:{branchId}` for each assigned branch, and `user:{userId}`, and shall remove group memberships and abort connections within 60 s after the user is deactivated or unassigned from a branch. | P1 | BRQ-11, BRQ-01 | US-10-12 |
 | FR-10-030 | The system shall push `notificationCreated` (notification summary) and `unreadCountChanged` messages to each recipient's `user:` group only after the notification transaction commits, and `notificationStatusChanged` to the user's other connections when a recipient record changes status. | P1 | BRQ-11 | US-10-12 |
-| FR-10-031 | The client shall reconnect automatically with delays of 0, 2, 10, and 30 s then every 30 s, fetch missed notifications via `GET /api/v1/notifications?since={lastCursor}` after each reconnect, and poll the unread count every 60 s while disconnected. | P1 | BRQ-11 | US-10-12 |
+| FR-10-031 | The client shall reconnect automatically with delays of 0, 2, 10, and 30 s then every 30 s, fetch missed notifications via `GET /api/v1/notifications?since={lastCursor}` after each reconnect, and poll the unread count every 60 s while disconnected. (amended 2026-12-29: with an open line it asks every 5 minutes, because a message can be lost.) | P1 | BRQ-11 | US-10-12 |
 | FR-10-032 | The UI shall show a notification bell with an unread badge (displaying `99+` above 99), a panel with the 20 most recent non-dismissed notifications with mark-read/dismiss/mark-all-read actions and deep links to the related entity, and a full notification page with filters; without SignalR (MVP) the unread count shall refresh every 60 s and on window focus. | P0 | BRQ-11, BRQ-13 | US-10-13 |
 | FR-10-033 | The system shall allow a platform administrator with `notifications.system.manage` to publish `SYSTEM_MAINTENANCE` or `SYSTEM_RELEASE_NOTES` notifications with mandatory Arabic and English text, target all or selected organizations, an optional display window (start/end UTC), and withdraw them; during an active maintenance window all users of targeted organizations shall see a dismissible-per-session banner. | P2 | BRQ-14 | US-10-14 |
 | FR-10-034 | The system shall deliver notifications by email when the effective rule enables the email channel, the organization setting `EmailNotificationsEnabled` is true, and the recipient has a verified email and has not opted out of that type; email content shall exclude patient data, sending shall go through a provider-agnostic interface, and failed sends shall be retried 3 times with 1, 5, and 30 minute delays. | P2 | BRQ-11 | US-10-15 |
@@ -185,9 +186,9 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | FR-10-049 | The backend shall return Problem Details whose `code` and `errors[].code` values are stable identifiers and whose `title`/`message` values are localized from the request `Accept-Language` (`ar` or `en`, default `ar`); the frontend shall display its own translation for a known code and fall back to the server message for an unknown code. | P0 | BRQ-13 | US-10-22 |
 | FR-10-050 | The frontend shall support themes `Light`, `Dark`, and `System` using the Tailwind `dark` class on `<html>`, follow `prefers-color-scheme` changes live when `System` is selected, and apply the stored theme before first paint (no flash of the wrong theme); printed documents shall always render in the light palette. | P0 | BRQ-13 | US-10-23 |
 | FR-10-051 | Both themes shall meet WCAG 2.2 AA contrast (≥ 4.5:1 normal text, ≥ 3:1 large text and UI component boundaries/focus indicators), verified by automated accessibility checks on core routes in light/dark × ar/en in CI. | P0 | BRQ-13 | US-10-23 |
-| FR-10-052 | The system shall expose anonymous `GET /health/live` (process liveness) and `GET /health/ready` (database, object storage, and Hangfire storage reachable) returning only `Healthy`/`Degraded`/`Unhealthy`, and `GET /api/v1/platform/health` with per-dependency status, latency, and version for `settings.operations.read`. | P1 | BRQ-14 | US-10-24 |
-| FR-10-053 | The system shall provide a platform job status page listing each recurring job (name, schedule, last run status, last duration, next run, failures in the last 24 h) from `BackgroundJobRun`, allow retry of a failed run with `settings.operations.manage`, and raise a platform alert after 3 consecutive failures of the same job. | P1 | BRQ-14 | US-10-24 |
-| FR-10-054 | The system shall display backup status (last successful full backup time and size, WAL archive lag) from `BackupRunRecord` entries reported by the backup tooling, flag a warning when the last successful full backup is older than 26 h or WAL lag exceeds 15 min, and allow `settings.operations.manage` users to record restore drills in `RestoreDrillRecord`, warning when no successful drill exists in the last 35 days (NFR-G-05). | P1 | BRQ-14 | US-10-24 |
+| FR-10-052 | The system shall expose anonymous `GET /health/live` (process liveness) and `GET /health/ready` (database, object storage, and Hangfire storage reachable) returning only `Healthy`/`Degraded`/`Unhealthy`, and `GET /api/v1/platform/health` with per-dependency status, latency, and version for `settings.operations.read`. (amended 2026-12-29: instead of the storage of Hangfire, whether a job has run in the last 15 minutes; and the malware scanner.) | P1 | BRQ-14 | US-10-24 |
+| FR-10-053 | The system shall provide a platform job status page listing each recurring job (name, schedule, last run status, last duration, next run, failures in the last 24 h) from `BackgroundJobRun`, allow retry of a failed run with `settings.operations.manage`, and raise a platform alert after 3 consecutive failures of the same job. (amended 2026-12-29: from `platform.job_runs` and `platform.job_failures`; the alert is the notification `BACKGROUND_JOB_FAILING`.) | P1 | BRQ-14 | US-10-24 |
+| FR-10-054 | The system shall display backup status (last successful full backup time and size, WAL archive lag) from `BackupRunRecord` entries reported by the backup tooling, flag a warning when the last successful full backup is older than 26 h or WAL lag exceeds 15 min, and allow `settings.operations.manage` users to record restore drills in `RestoreDrillRecord`, warning when no successful drill exists in the last 35 days (NFR-G-05). (amended 2026-12-29: `backup.ps1` writes `platform.backup_runs`; the warning comes after twice the planned interval and 5 minutes, at the latest after 26 h; without WAL archiving that is shown and there is no lag.) | P1 | BRQ-14 | US-10-24 |
 | FR-10-055 | The system shall allow an Owner with `settings.data-export.manage` to request a per-organization data export (ZIP of per-module CSV files plus audit log JSON Lines) produced asynchronously, at most one running per organization, excluding password hashes, tokens, and secrets, including patient data only if the requester also holds `patients.data.export`, downloadable for 24 h, and audited (`SETTINGS.DATA_EXPORT_REQUESTED`, `SETTINGS.DATA_EXPORT_DOWNLOADED`). | P3 | BRQ-14, BRQ-08 | US-10-25 |
 
 ## 7. Business Rules
@@ -205,7 +206,7 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | BR-10-009 | Notification titles, bodies, and real-time payloads never contain patient names, contact details, or medical data. | BRQ-08, NFR-G-10 |
 | BR-10-010 | At most one `LOW_STOCK` notification per (organization, branch, medicine) is created within any rolling 24 h window. A last one more than 1 h in the future comes from a wrong server clock and does not count. | Owner scope |
 | BR-10-011 | `ADJUSTMENT_PENDING_APPROVAL` is never delivered to the user who submitted the document. | BR-G-28 |
-| BR-10-012 | Mandatory notification types (`AUDIT_CHAIN_INTEGRITY_FAILURE`, `RECONCILIATION_DRIFT_DETECTED`, `SYSTEM_MAINTENANCE`) cannot be disabled; their rules always include all active Owners. | BRQ-12, BRQ-14 |
+| BR-10-012 | Mandatory notification types (`AUDIT_CHAIN_INTEGRITY_FAILURE`, `RECONCILIATION_DRIFT_DETECTED`, `BACKGROUND_JOB_FAILING`, `SYSTEM_MAINTENANCE`) cannot be disabled; their rules always include all active Owners. | BRQ-12, BRQ-14 |
 | BR-10-013 | Notification rule changes apply only to notifications created after the change; existing recipient records are not altered. Rule changes are audited (`NOTIFICATIONS.RULE_CHANGED`). | BRQ-12 |
 | BR-10-014 | Notifications older than 90 days are deleted; notifications are not financial, inventory, prescription, or audit records. | BR-G-34 (exempt class) |
 | BR-10-015 | Notification status transitions are only `Unread→Read`, `Unread→Dismissed`, `Read→Dismissed`; a dismissed notification is never shown again in the default list. | §6.1 conventions |
@@ -251,35 +252,38 @@ User preferences (`/api/v1/me/preferences`) require authentication only; a user 
 | `platform.audit_logs` | `id`, `organization_id`, `branch_id`, `actor_user_id`, `action` (the event code), `entity_type`, `entity_id`, `before_json`, `after_json` (of an update only the changed fields), `correlation_id`, `occurred_at`, `actor_type` (`User`, or `System` for jobs, which have no `actor_user_id`), `ip_address`, `user_agent`. Category and outcome are properties of the event code in the code catalog `AuditEvents`, not columns. Seal columns `chain_sequence`, `previous_hash`, `hash`, `sealed_at` (US-10-03). No partitions. Address and browser are taken from the request by the audit writer itself (`RequestSource`), so no module can forget them. There is no free `Metadata` column; the detail endpoint returns `ipAddress` and `userAgent`. If the entry cannot be written, the change is rolled back and the answer is 500 `AUDIT.WRITE_FAILED`. Triggers refuse `DELETE`, `TRUNCATE` and every `UPDATE` except setting the seal columns once, also for the table owner |
 | `platform.audit_chain_heads` | One row per organization (`organization_id` is the chain key). A trigger lets it only move forward |
 | `platform.audit_chain_verifications` | As designed, plus `is_full` and `to_hash` (where the next check starts). A unique index allows one `Running` check per organization |
-| `platform.notifications` | Type, parameters, branch, linked entity, `created_at`. Severity and text keys come from `NotificationRoutes`; no rendered text and no source event id |
+| `platform.notifications` | Type, parameters, branch, linked entity, `created_at`. Severity and text keys come from `NotificationRoutes`; no rendered text. `event_key` (SourceEventId of the design) is text, unique with organization and type |
 | `platform.notification_recipients` | As designed, plus a copy of `created_at` for the index of the list |
 | `platform.notification_dedup` | `organization_id`, `dedup_key`, `last_created_at` |
+| `platform.notification_rules` | As designed, without delivery mode and channels. No row means: default of the program |
 | `platform.user_preferences` | No row means: language of the organization, theme of the device |
 | `platform.api_action_logs` | As designed, with monthly partitions by UTC month. Not an audit record: no foreign keys, written in batches a moment after the request |
-| `platform.job_runs` | One row per job with its last run (`BackgroundJobRun` keeps a history; D-15) |
+| `platform.job_runs`, `platform.job_failures` | One row per job with its last run, and the failed runs of 30 days (`BackgroundJobRun` keeps a history; D-15) |
+| `platform.backup_runs` | `BackupRunRecord` without tool, WAL and location; with the planned interval and the problem |
+| `platform.restore_drills` | `RestoreDrillRecord` without the recovery point, which is the time of the backup |
 | `platform.emails` | Outgoing e-mails, §8.8 |
 | `platform.idempotency_records` | Results of operations with an `Idempotency-Key` (API-DESIGN §9) |
 | `org.organization_settings`, `org.branch_settings` | Key/value rows, §8.4 |
 
 ### 8.2 Notification type catalog
 
-In the first release only the types that are raised exist: `LOW_STOCK`, `NEAR_EXPIRY`, `EXPIRED_DETECTED`, `CASH_VARIANCE_ABOVE_THRESHOLD`, `CASH_SESSION_FORCE_CLOSED`, `CASH_SESSION_STILL_OPEN`, `RECONCILIATION_DRIFT_DETECTED`. Roles, required permission, severity and allowed parameters of each type are in code (`NotificationRoutes`). Another module publishes `NotificationRequested` (BuildingBlocks) with its open transaction; Platform stores the notification for the right users in that transaction, so it exists only if the business change is committed. An unknown type or parameter is a programming error and fails the operation. Every de-duplication key works for a rolling 24 hours, enforced by one atomic statement; a key per business date contains the date.
+Only the types that are raised exist in the program. Not raised yet: `TRANSFER_*` (D-17), `OCR_EXTRACTION_READY` (no OCR), and the types of priority P2 and P3. Roles, required permission, severity and allowed parameters of each type are in code (`NotificationRoutes`). Another module publishes `NotificationRequested` (BuildingBlocks) with its open transaction; Platform stores the notification for the right users in that transaction, so it exists only if the business change is committed. An unknown type or parameter is a programming error and fails the operation. Every de-duplication key works for a rolling 24 hours, enforced by one atomic statement; a key per business date contains the date. Something that happens once (an order is approved, a receipt is posted, a session is closed) has an event key instead: a unique constraint over organization, type and key lets it be told once, however late it is repeated (US-10-10, 2026-12-29). A type without default roles goes only to the one user whom the event names, and only while they hold the required permission.
 
 | Type | Trigger (source) | Default recipient roles | Required permission for recipient | Severity | De-duplication | Priority |
 |---|---|---|---|---|---|---|
 | `LOW_STOCK` | SPEC-04 event: sellable quantity of medicine in branch < reorder minimum (amended 2026-12-24) | MANAGER, INVENTORY | `inventory.stock.read` | Warning | 1 per org+branch+medicine per rolling 24 h | P0 |
 | `NEAR_EXPIRY` | SPEC-04 daily expiry scan: batches newly inside `NearExpiryThresholdDays` with on-hand > 0 | MANAGER, INVENTORY, PHARMACIST | `inventory.stock.read` | Warning | 1 per branch per business date (aggregated) | P0 |
 | `EXPIRED_DETECTED` | SPEC-04 nightly scan: batches newly flagged `Expired` with on-hand > 0 | MANAGER, INVENTORY, PHARMACIST | `inventory.stock.read` | Critical | 1 per branch per business date (aggregated) | P0 |
-| `PO_APPROVED` | SPEC-05: purchase order → `Approved` | Submitter only (amended 2026-12-28) | `procurement.purchase-orders.read` | Info | 1 per source event | P1 |
+| `PO_APPROVED` | SPEC-05: purchase order → `Approved` by somebody else | Submitter only (amended 2026-12-28) | `procurement.purchase-orders.read` | Info | 1 per source event | P1 |
 | `PO_PENDING_APPROVAL` | SPEC-05: order submitted above the threshold | MANAGER, OWNER | `procurement.purchase-orders.approve` | Warning | 1 per submission | P1 |
 | `PO_REJECTED`, `PO_CANCELLED`, `PO_CLOSED` | SPEC-05: order sent back, cancelled or closed by somebody else | Submitter (or writer of a draft) | `procurement.purchase-orders.read` | Warning; closed: Info | 1 per event | P1 |
 | `PAYABLES_DRIFT_DETECTED` | SPEC-05 NFR-05-007: invoices or payments differ from their ledger entries or allocations | OWNER, MANAGER, ACCOUNTANT | `procurement.supplier-ledger.read` | Critical | 1 per branch and day | P1 |
-| `PO_RECEIVED` | SPEC-05: goods receipt posted against a PO | MANAGER, ACCOUNTANT | `procurement.purchase-orders.read` | Info | 1 per source event | P1 |
+| `PO_RECEIVED` | SPEC-05: goods receipt posted against a PO | MANAGER, ACCOUNTANT, not the user who posted it | `procurement.purchase-orders.read` | Info | 1 per receipt | P1 |
 | `TRANSFER_REQUESTED` | SPEC-04: transfer → `Requested` | holders of `inventory.transfers.approve` in source branch | `inventory.transfers.approve` | Info | 1 per source event | P1 |
 | `TRANSFER_DISPATCHED` | SPEC-04: transfer → `InTransit` | holders of `inventory.transfers.receive` in destination branch | `inventory.transfers.receive` | Info | 1 per source event | P1 |
 | `TRANSFER_RECEIVED` | SPEC-04: transfer → `Received` / `PartiallyReceived` | requester and approver (explicit), source MANAGER | `inventory.stock.read` | Info (Warning when partial) | 1 per source event | P1 |
-| `ADJUSTMENT_PENDING_APPROVAL` | SPEC-04: stock adjustment / write-off / stocktake → `PendingApproval` | holders of the matching `.approve` permission in branch, excluding submitter | matching `inventory.*.approve` | Warning | 1 per source event | P1 |
-| `CASH_VARIANCE_ABOVE_THRESHOLD` | SPEC-06: cash session closed with abs(variance) > `CashVarianceTolerance` (default 5.00; US-06-10-AC3). `CashVarianceNotificationThreshold` has no effect until US-10-10 | MANAGER, OWNER (amended 2026-12-28: not ACCOUNTANT, who has the report of cash differences) | `sales.cash-sessions.manage` | Warning | 1 per cash session | P1 |
+| `ADJUSTMENT_PENDING_APPROVAL` | SPEC-04: stock adjustment / write-off / stocktake → `PendingApproval` | MANAGER, OWNER and custom roles with the matching `.approve` permission, except everybody who wrote, counted or submitted the document (BR-G-28) | matching `inventory.*.approve` | Warning | 1 per submission (a stocktake sent back for a recount is submitted again) | P1 |
+| `CASH_VARIANCE_ABOVE_THRESHOLD` | SPEC-06: cash session closed with abs(variance) above the higher of `CashVarianceTolerance` (default 5.00; US-06-10-AC3) and `CashVarianceNotificationThreshold` (default 0.00, amended 2026-12-29) | MANAGER, OWNER (amended 2026-12-28: not ACCOUNTANT, who has the report of cash differences) | `sales.cash-sessions.manage` | Warning | 1 per cash session | P1 |
 | `CASH_SESSION_FORCE_CLOSED` **(added 2026-12-24)** | SPEC-06: a manager closed the session of somebody else (FR-06-027) | owner of the session only (explicit) | `sales.cash-sessions.open-close` | Warning | 1 per close | P1 |
 | `CASH_SESSION_STILL_OPEN` **(added 2026-12-24)** | SPEC-06 hourly job: a session is open for more than 24 h (OD-06-12) | MANAGER, OWNER | `sales.cash-sessions.manage` | Warning | 1 per session per rolling 24 h | P1 |
 | `ATTACHMENT_INFECTED` | SPEC-08: the malware scan found an infected attachment (added 2026-12-24) | uploading user (explicit) | `prescriptions.prescriptions.read` | Critical | 1 per attachment | P0 |
@@ -287,6 +291,7 @@ In the first release only the types that are raised exist: `LOW_STOCK`, `NEAR_EX
 | `RETURN_REJECTED` | SPEC-06: sales return rejected (US-06-22) | creator of the return (explicit) | `sales.returns.create` | Warning | 1 per return | P1 |
 | `RECONCILIATION_DRIFT_DETECTED` | SPEC-04 nightly reconciliation finds balance ≠ Σ movements | OWNER, MANAGER (mandatory) | `inventory.stock.read` | Critical | 1 per branch per run, only for new differences (amended 2026-12-24) | P1 |
 | `OCR_EXTRACTION_READY` | SPEC-08: OCR extraction completed or failed | uploading user (explicit) | `prescriptions.prescriptions.read` | Info | 1 per extraction | P1 |
+| `BACKGROUND_JOB_FAILING` | This spec: a job of the server failed 3 times in a row (added 2026-12-29) | OWNER (mandatory) | `settings.operations.read` | Critical | 1 until the job has worked again | P1 |
 | `EXPORT_READY` | This spec / SPEC-09: export file ready (amended 2026-12-28: built for all background files) | requester (explicit) | none beyond requester | Info | 1 per export | P1 |
 | `FIGURES_DRIFT_DETECTED` | The nightly check corrected stored figures of a day (SPEC-09 FR-09-008; added 2026-12-28) | `OWNER` | `reports.projections.manage` | Critical | 1 per branch and night | P1 |
 | `EXPORT_FAILED` | Export file could not be made (added 2026-12-28) | requester (explicit) | none beyond requester | Warning | 1 per export | P1 |
@@ -406,6 +411,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 60 | `SETTINGS.DATA_EXPORT_REQUESTED` / `SETTINGS.DATA_EXPORT_DOWNLOADED` | SPEC-10 | Org data export | export id, includes patient data flag | SEC |
 | 61 | `NOTIFICATIONS.SYSTEM_ANNOUNCEMENT_PUBLISHED` / `_WITHDRAWN` | SPEC-10 | Platform announcement (platform chain) | announcement id, targets | CFG |
 | 62 | `SETTINGS.RESTORE_DRILL_RECORDED` | SPEC-10 | Restore drill recorded (platform chain) | drill id, result, RTO | CFG |
+| 62a | `SETTINGS.JOB_RETRY_REQUESTED` | SPEC-10 | Failed background job started again (added 2026-12-29) | run id, job | CFG |
 | 63 | `NOTIFICATIONS.CUSTOMER_REMINDER_SENT` | SPEC-10 | Refill reminder sent (P3) | patient id, channel, template key | PHI |
 | 64 | `IDENTITY.ACCOUNT_UNLOCKED` | SPEC-01 | Administrator ends a lockout early | user id, previous lockout end | SEC |
 | 65 | `IDENTITY.USER_ACTIVATED` | SPEC-01 | Invitation accepted | user id | SEC |
@@ -447,7 +453,7 @@ This table is the registry (`SettingsRegistry`) as of 2026-12-24. A key that is 
 | `RequireConsentForMedicalData` | Organization | `true` | bool | SPEC-07 |
 | `AllergyAlertMode` | Organization | `Warn` | `Warn`, `Block` | SPEC-07 |
 | `CollectNationalId` | Organization | `false` | bool; no effect before US-07-13 | SPEC-07 |
-| `CashVarianceNotificationThreshold` | OrgWithBranchOverride | `50.00` | 0–100000; no effect before US-10-10 | SPEC-10 |
+| `CashVarianceNotificationThreshold` | OrgWithBranchOverride | `0.00` | 0–100000; has an effect only above `CashVarianceTolerance` (amended 2026-12-29) | SPEC-10 |
 | `LowStockNotificationsEnabled`, `ExpiryNotificationsEnabled` | Branch | `true` | bool | SPEC-10 |
 | `AllowBranchPriceOverride` | Organization | `true` | bool | SPEC-03 |
 | `PriceChangeConfirmThresholdPercent` | Organization | `20` | 1–1000 | SPEC-03 |
@@ -474,7 +480,7 @@ Scope: `Organization` (organization only), `Branch` (branch only; default from r
 | `EnforcePrescriptionForRxOnly` | Organization | bool | `true` | REG-01 | SPEC-08 | `settings.organization.manage` |
 | `AllowDirectRestockOnReturn` | Organization | bool | `false` | REG-11 | SPEC-06 | `settings.organization.manage` |
 | `ReturnWindowDays` | Organization | int | `14` (proposed; SPEC-06 authoritative) | 0–365 | SPEC-06 | `settings.organization.manage` |
-| `CashVarianceNotificationThreshold` | OrgWithBranchOverride | money `numeric(19,2)` | `50.00` | 0.00–100000.00 | SPEC-06 / SPEC-10 | org: `settings.organization.manage`; branch: `settings.branch.manage` |
+| `CashVarianceNotificationThreshold` | OrgWithBranchOverride | money `numeric(19,2)` | `0.00` | 0.00–100000.00 | SPEC-06 / SPEC-10 | org: `settings.organization.manage`; branch: `settings.branch.manage` |
 | `EmailNotificationsEnabled` | Organization | bool | `false` | P2 | SPEC-10 | `settings.organization.manage` |
 | `DigestLocalTime` | OrgWithBranchOverride | time `HH:mm` | `08:00` | 00:00–23:59, 15-min steps | SPEC-10 | as above |
 | `SuspiciousVoidsPerCashierPerDay` | Organization | int | `3` | 1–100 | SPEC-10 | `settings.organization.manage` |
@@ -501,7 +507,7 @@ Example effective branch settings response (one ETag protects all settings of th
   "eTag": "\"5f1c2ab98d3e4f60\"",
   "items": [
     { "key": "NearExpiryThresholdDays", "value": 60, "source": "Branch", "inheritedValue": 90, "overridable": true },
-    { "key": "CashVarianceNotificationThreshold", "value": "50.00", "source": "Organization", "inheritedValue": "50.00", "overridable": true },
+    { "key": "CashVarianceNotificationThreshold", "value": "50.00", "source": "Organization", "inheritedValue": "0.00", "overridable": true },
     { "key": "PricesIncludeTax", "value": true, "source": "Default", "inheritedValue": true, "overridable": false }
   ]
 }
@@ -561,6 +567,7 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 | `platform.audit-sealing` | every check | FR-10-009 |
 | `platform.audit-verification` | every check | FR-10-010: makes requested checks, and by itself one a night after 02:30 and a full one on Sundays after 03:30 (Cairo) |
 | `platform.action-log-maintenance` | 24 hours | FR-10-016: creates the partition of the next month, drops months older than 180 days |
+| `platform.job-alerts` | every check | FR-10-053: tells the owners about a job that failed three times in a row |
 | `prescriptions.expiry` | 30 minutes | SPEC-08 FR-08-027 |
 | `identity.sign-in-cleanup` | 24 hours | SPEC-01 NFR-01-013 |
 | `sales.open-session-notice` | 1 hour | SPEC-06 §13 case 24 |
@@ -581,8 +588,8 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 | VR-10-010 | Notification status transition | Allowed transitions only (BR-10-015) | `NOTIFICATIONS.INVALID_STATUS_TRANSITION` (409) |
 | VR-10-011 | Notification list `limit`, `status` | 1–100 (default 20); known status | `COMMON.LIMIT_INVALID`, `COMMON.VALUE_INVALID` |
 | VR-10-012 | Rule `type` | Exists in type catalog | `NOTIFICATIONS.UNKNOWN_TYPE` |
-| VR-10-013 | Rule `recipientRoles` / `recipientUserIds` | Roles exist in organization; users active, in organization, assigned to the branch (for branch rules) | `NOTIFICATIONS.INVALID_RECIPIENT` |
-| VR-10-014 | Rule for mandatory type | `enabled = true` and Owners included | `NOTIFICATIONS.MANDATORY_TYPE` |
+| VR-10-013 | Rule `recipientRoles` / `recipientUserIds` | Roles exist in organization; users active, in organization, assigned to the branch (for branch rules); all of them hold the permission of the type. A type to one person takes none | `NOTIFICATIONS.INVALID_RECIPIENT` |
+| VR-10-014 | Rule for mandatory type | `enabled = true` and the role `OWNER` included | `NOTIFICATIONS.MANDATORY_TYPE` |
 | VR-10-015 | Rule `deliveryMode` / `channels` | `Immediate`/`DailyDigest`; channels ⊆ {`InApp`,`Email`}, `InApp` always present | `COMMON.VALIDATION_FAILED` |
 | VR-10-016 | System announcement | `titleAr`, `titleEn`, `bodyAr`, `bodyEn` non-empty (title ≤ 120, body ≤ 2,000 chars); `endsAt` > `startsAt` | `NOTIFICATIONS.INVALID_ANNOUNCEMENT` |
 | VR-10-017 | Customer reminder | Active consent for patient + channel | `NOTIFICATIONS.CONSENT_MISSING` |
@@ -596,13 +603,13 @@ One JSON file per language and namespace: `web/src/locales/{ar,en}/<namespace>.j
 | VR-10-023 | Settings update | `If-Match` present and current | `COMMON.PRECONDITION_REQUIRED` (428) / `COMMON.CONCURRENCY_CONFLICT` (412) |
 | VR-10-024 | User preference `language` | `ar`, `en`, or null | `SETTINGS.UNSUPPORTED_LANGUAGE` |
 | VR-10-025 | User preference `theme` | `Light`, `Dark`, `System` | `SETTINGS.INVALID_THEME` |
-| VR-10-026 | Restore drill record | `performedAt` ≤ now; `measuredRtoMinutes` ≥ 0; `result` in `Passed`/`Failed` | `COMMON.VALIDATION_FAILED` |
+| VR-10-026 | Restore drill record | `performedAt` ≤ now; `backupUsedAt` ≤ `performedAt`; `measuredRtoMinutes` ≥ 0; `result` in `Passed`/`Failed`; `targetEnvironment` 1–100 and `notes` up to 1,000 characters | `COMMON.VALIDATION_FAILED`, with `SETTINGS.DRILL_IN_FUTURE` and `SETTINGS.DRILL_BACKUP_AFTER_DRILL` under the fields |
 | VR-10-027 | Data export request | No export `Running` for the organization | `SETTINGS.EXPORT_ALREADY_RUNNING` (409) |
 | VR-10-028 | Numeric input normalization | Eastern Arabic digits (U+0660–U+0669) and Arabic decimal separator (U+066B) converted to ASCII before validation | (client-side; server rejects non-ASCII numerics with `COMMON.VALIDATION_FAILED`) |
 
 ## 10. API Requirements
 
-Built in the first release: notifications (list, count, read, read-all, dismiss), audit (event types, search, detail, API activity, state and checks of the hash chain, export), settings, own preferences and `/health/live`. The others come with their stories.
+Built: notifications (list, count, read, read-all, dismiss, types, rules), audit (event types, search, detail, API activity, state and checks of the hash chain, export), settings, own preferences, the hub for open pages, the state of the server (`/platform/…`), `/health/live` and `/health/ready`. The others come with their stories.
 
 All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept-Language`). No endpoint in this spec requires `Idempotency-Key` (none is in the mandatory list); state transitions on notifications are naturally idempotent.
 
@@ -614,13 +621,13 @@ All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept
 | POST | `/api/v1/notifications/read-all` | Mark all (filtered) read | `notifications.read` | Natural |
 | POST | `/api/v1/notifications/{id}/dismiss` | Dismiss | `notifications.read` | Natural |
 | GET | `/api/v1/notification-types` | Type catalog with localized names | `notifications.read` | N/A |
-| GET | `/api/v1/notification-rules` | Organization default rules | `notifications.rules.manage` | N/A |
+| GET | `/api/v1/notification-rules` | Organization rules, with the roles and users that each type can have | `notifications.rules.manage` (org-wide scope) | N/A |
 | PUT | `/api/v1/notification-rules/{type}` | Update organization default rule (`If-Match`) | `notifications.rules.manage` (org-wide scope) | ETag |
 | GET | `/api/v1/branches/{branchId}/notification-rules` | Effective rules for branch | `notifications.rules.manage` | N/A |
 | PUT | `/api/v1/branches/{branchId}/notification-rules/{type}` | Create/update branch override (`If-Match` when updating) | `notifications.rules.manage` | ETag |
 | DELETE | `/api/v1/branches/{branchId}/notification-rules/{type}` | Remove branch override | `notifications.rules.manage` | Natural |
 | GET/PUT | `/api/v1/me/notification-preferences` | Email opt-outs per type (P2) | authenticated (self) | ETag |
-| WS | `/hubs/notifications` | SignalR hub | `notifications.read` | N/A |
+| WS | `/hubs/notifications` | SignalR hub, WebSockets only | `notifications.read` | N/A |
 | GET/POST | `/api/v1/platform/system-announcements` | List / publish announcements (P2) | `notifications.system.manage` | N/A |
 | POST | `/api/v1/platform/system-announcements/{id}/withdraw` | Withdraw announcement | `notifications.system.manage` | Natural |
 | GET | `/api/v1/system-announcements/active` | Active banners for caller's organization | authenticated | N/A |
@@ -650,7 +657,7 @@ All endpoints follow §7 of the conventions (Problem Details, camelCase, `Accept
 | GET | `/api/v1/platform/jobs` | Recurring job status | `settings.operations.read` | N/A |
 | POST | `/api/v1/platform/jobs/runs/{runId}/retry` | Retry failed run | `settings.operations.manage` | N/A |
 | GET | `/api/v1/platform/backups` | Backup status | `settings.operations.read` | N/A |
-| POST | `/api/v1/platform/backups/runs` | Backup tooling reports a run (service credential) | service principal `backup-reporter` | Natural (by tool run id) |
+| POST | `/api/v1/platform/backups/runs` (not built, 2026-12-29: `backup.ps1` writes the table itself) | Backup tooling reports a run (service credential) | service principal `backup-reporter` | Natural (by tool run id) |
 | GET/POST | `/api/v1/platform/restore-drills` | List / record restore drills | read: `settings.operations.read`; record: `settings.operations.manage` | N/A |
 | POST | `/api/v1/data-exports` | Request organization data export (P3, 202) | `settings.data-export.manage` | N/A |
 | GET | `/api/v1/data-exports/{id}` | Export status + download URL | `settings.data-export.manage` | N/A |
@@ -664,7 +671,7 @@ SignalR server → client messages: `notificationCreated` (§8.2 payload), `unre
 - Notification endpoints operate only on the caller's own `NotificationRecipient` records; another user's notification id returns 404.
 - Audit search and API activity search apply branch scoping (FR-10-013) in the query, not as a post-filter on a page, so pagination never reveals hidden entries.
 - SignalR group joins are server-side only; clients cannot request arbitrary groups. Branch groups are computed from current assignments.
-- Platform endpoints (`/api/v1/platform/...`) require a platform-level token; organization tokens receive 403. Platform tokens calling organization endpoints receive 403 unless a valid support grant applies (SPEC-02), in which case every request is audited (FR-10-008).
+- Platform endpoints (`/api/v1/platform/...`) require a platform-level token; organization tokens receive 403. As built there are no platform tokens (D-01): the owner of the pharmacy holds `settings.operations.read` and `.manage`. Platform tokens calling organization endpoints receive 403 unless a valid support grant applies (SPEC-02), in which case every request is audited (FR-10-008).
 - `MANAGER` users with `notifications.rules.manage` or `settings.branch.manage` can edit only branch-level rules/settings for assigned branches; organization defaults require organization-wide scope.
 - Export download URLs are pre-signed for the requester after an authorization check, expire in 24 h, and are never sent in notifications or emails (the notification links to the in-app export page).
 
@@ -690,6 +697,7 @@ SignalR server → client messages: `notificationCreated` (§8.2 payload), `unre
 | Branch override of non-overridable key | 400 | `SETTINGS.NOT_OVERRIDABLE` |
 | Write to read-only/platform key | 400 | `SETTINGS.READ_ONLY` |
 | Currency locked | 409 | `SETTINGS.CURRENCY_LOCKED` |
+| Failed job has run since, or was already started again | 409 | `SETTINGS.JOB_NOT_FAILED` |
 | Unsupported language / invalid theme | 400 | `SETTINGS.UNSUPPORTED_LANGUAGE` / `SETTINGS.INVALID_THEME` |
 | Data export already running | 409 | `SETTINGS.EXPORT_ALREADY_RUNNING` |
 | Missing `If-Match` | 428 | `COMMON.PRECONDITION_REQUIRED` |
@@ -816,7 +824,7 @@ Integration event names above are proposals; the owning specs are authoritative 
 | OD-10-10 | Notification retention configurable per organization | Fixed 90 days (chosen) vs 30–365 configurable | Fixed |
 | OD-10-11 | Medicine names in refill reminder messages | Excluded by default (chosen) vs included | Excluded pending REG-04 |
 | OD-10-12 | Whether per-organization export serves data portability obligations | Pending REG-04 | Operational feature only |
-| OD-10-13 (hash chain added 2026-12-28) | Audit hash chain, real-time delivery, and per-organization export in the first release | Deferred (chosen for single-pharmacy scope) vs included | **Deferred 2026-11-11:** plain append-only audit log, polling notifications, no per-organization export (DEFERRED-SCOPE D-11, D-09, D-01; ADR-011) |
+| OD-10-13 (hash chain added 2026-12-28, real-time delivery 2026-12-29) | Audit hash chain, real-time delivery, and per-organization export in the first release | Deferred (chosen for single-pharmacy scope) vs included | **Deferred 2026-11-11:** plain append-only audit log, polling notifications, no per-organization export (DEFERRED-SCOPE D-11, D-09, D-01; ADR-011) |
 
 ## 20. Regulatory Review Items
 

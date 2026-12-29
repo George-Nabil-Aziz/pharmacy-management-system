@@ -213,6 +213,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         ("/exports/", "id", "id FROM platform.file_exports"),
         ("/chain/verifications/", "id", "id FROM platform.audit_chain_verifications"),
         ("/notifications/", "id", "id FROM platform.notifications"),
+        ("/notification-rules/", "type", "'LOW_STOCK'"),
         ("/settings/", "key", "'NearExpiryThresholdDays'"), // the same key for everyone; the branch of the route is what counts
     ];
 
@@ -294,11 +295,11 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
         }
 
         string Fill(Func<string, string> value) => RouteParameter().Replace(path, m => m.Groups[1].Value == "branchId" ? branch.ToString() : value(m.Groups[1].Value));
-        return (Fill(name => values[name]), Fill(name => name switch { "key" => values[name], "code" => "4006381333948", _ => Guid.NewGuid().ToString() }));
+        return (Fill(name => values[name]), Fill(name => name switch { "key" or "type" => values[name], "code" => "4006381333948", _ => Guid.NewGuid().ToString() }));
     }
 
-    /* US-02-01-AC3, US-02-06-AC8, US-03-01-AC7, US-03-07-AC4, US-10-04-AC6, US-10-09-AC4, US-10-13-AC4 (TS-02-003, TS-02-036, TS-03-007, TS-03-053, TS-10-025,
-       TS-10-057, TS-10-073); the part about another organization of US-04-07-AC5, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7,
+    /* US-02-01-AC3, US-02-06-AC8, US-03-01-AC7, US-03-07-AC4, US-10-04-AC6, US-10-09-AC4, US-10-10-AC4, US-10-13-AC4 (TS-02-003, TS-02-036, TS-03-007, TS-03-053, TS-10-025,
+       TS-10-057, TS-10-061, TS-10-073); the part about another organization of US-04-07-AC5, US-04-11-AC8, US-04-12-AC6, US-04-13-AC7,
        US-06-16-AC5, US-06-17-AC4, US-06-18-AC5 (their other parts are in AuthorizationTests), US-05-09-AC4, US-05-10-AC4, US-05-11-AC4, US-05-12-AC4 (TS-05-044, TS-05-048, TS-05-052, TS-05-056), US-05-16-AC4, US-05-17-AC4 (TS-05-072, TS-05-076), US-05-13-AC4, US-05-14-AC4, US-05-15-AC4 (TS-05-060, TS-05-064, TS-05-068), and US-08-06-AC5; US-03-14-AC4, US-03-15-AC4 (TS-03-081, TS-03-085);
        US-04-17-AC7, US-04-23-AC6, US-04-24-AC7, US-04-25-AC8 (TS-04-123, TS-04-165, TS-04-172, TS-04-180),
        US-05-18-AC4, US-05-19-AC4, US-05-20-AC4, US-05-21-AC4, US-09-13-AC4 (TS-05-080, TS-05-084, TS-05-088, TS-05-092, TS-09-078); US-09-14-AC4, US-09-15-AC4 (TS-09-082, TS-09-086); US-09-19-AC4 (TS-09-102), whose file of the other pharmacy is unknown like any other id;
@@ -308,7 +309,8 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
     {
         var before = await two.ChecksumsAsync();
         var wrong = new List<string>();
-        foreach (var endpoint in Endpoints().Where(e => RouteParameter().Matches(Path(e)).Any(m => m.Groups[1].Value is not ("branchId" or "key"))))
+        foreach (var endpoint in Endpoints().Where(e => RouteParameter().Matches(Path(e)).Any(m => m.Groups[1].Value is not ("branchId" or "key" or "type")))
+            .Where(e => !Path(e).StartsWith("/api/v1/platform/jobs/", StringComparison.Ordinal))) // runs of the server, which belong to no pharmacy
         {
             var (method, name) = (Method(endpoint), $"{Method(endpoint)} {Path(endpoint)}");
             var (theirs, nobodys) = await AddressesAsync(Path(endpoint), two.OutsiderBranch);
@@ -336,7 +338,7 @@ public sealed partial class OtherOrganizationTests(TwoPharmacies two) : IClassFi
             """, ("o", Pharmacy.OrganizationId), ("u", two.Outsider.Id))).Should().Be(0);
     }
 
-    [Fact] // US-02-10-AC2, US-03-08-AC4, US-10-17-AC4, US-10-19-AC4, US-09-01-AC7, US-09-10-AC4, US-09-18-AC4, US-09-02-AC7, US-09-04-AC7, US-09-06-AC5, US-09-09-AC4, US-09-11-AC4, US-09-12-AC4, US-09-17-AC4, US-09-20-AC4, US-09-21-AC4 (TS-09-016, TS-09-030, TS-09-043, TS-09-062, TS-09-070, TS-09-074, TS-09-094, TS-09-106, TS-09-110), TS-02-054, TS-03-057, TS-10-089, TS-10-097
+    [Fact] // US-02-10-AC2, US-03-08-AC4, US-10-11-AC4, US-10-17-AC4, US-10-19-AC4, US-09-01-AC7, US-09-10-AC4, US-09-18-AC4, US-09-02-AC7, US-09-04-AC7, US-09-06-AC5, US-09-09-AC4, US-09-11-AC4, US-09-12-AC4, US-09-17-AC4, US-09-20-AC4, US-09-21-AC4 (TS-09-016, TS-09-030, TS-09-043, TS-09-062, TS-09-070, TS-09-074, TS-09-094, TS-09-106, TS-09-110), TS-02-054, TS-03-057, TS-10-089, TS-10-097
     public async Task A_branch_of_another_pharmacy_does_not_exist()
     {
         var wrong = new List<string>();

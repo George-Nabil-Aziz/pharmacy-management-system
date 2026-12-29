@@ -12,7 +12,7 @@ using Pharmacy.Modules.Organization.Contracts;
 namespace Pharmacy.Modules.Inventory.Infrastructure.Documents;
 
 /// <summary>Submits, approves and rejects adjustments and write-offs (US-04-11, US-04-12, US-04-13).</summary>
-public sealed class DocumentWorkflow(Db db, StockContexts contexts, ISettingsReader settings, ICatalogQueries catalog, IMedicineLocks medicineLocks, DocumentPosting posting, IDocumentNumbers numbers)
+public sealed class DocumentWorkflow(Db db, StockContexts contexts, ISettingsReader settings, ICatalogQueries catalog, IMedicineLocks medicineLocks, DocumentPosting posting, IDocumentNumbers numbers, IDomainEventPublisher events)
 {
     /// <summary>Posts the draft, or leaves it for approval when its value, a controlled medicine or what the lines do requires that.</summary>
     /// <param name="ifMatch">Optional: refuses the document when the draft was edited after the user saw it.</param>
@@ -58,6 +58,12 @@ public sealed class DocumentWorkflow(Db db, StockContexts contexts, ISettingsRea
                 (false, true) => "INVENTORY.ADJUSTMENT_SUBMITTED",
                 (false, false) => "INVENTORY.ADJUSTMENT_POSTED",
             }, type, id, after: Summary(number, value, lines), branchId: branchId);
+            if (pending)
+            {
+                await events.PublishAsync(PendingApproval.Notice(s, actor, branchId, type, id, number, id.ToString(), type == DocumentType.WriteOff ? "inventory.write-offs.approve" : "inventory.adjustments.approve",
+                    [actor.UserId, document!.CreatedBy, .. document.EditedBy]), s.Ct);
+            }
+
             return Result<StockDocumentView>.Success((await StockDocuments.FindAsync(s, actor, branchId, type, id))!);
         }, ct);
     }

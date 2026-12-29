@@ -87,7 +87,8 @@ public sealed class Reconciliation(Db db, StockBranches branches, IDomainEventPu
             foreach (var branch in news.GroupBy(d => d.BranchId))
             {
                 await events.PublishAsync(new NotificationRequested(s.Transaction!, organizationId, branch.Key, NotificationType.ReconciliationDriftDetected,
-                    new Dictionary<string, object?> { ["batchCount"] = branch.Select(d => d.BatchId).Distinct().Count(), ["businessDate"] = active.Single(c => c.BranchId == branch.Key).BusinessDate }), s.Ct);
+                    new Dictionary<string, object?> { ["batchCount"] = branch.Select(d => d.BatchId).Distinct().Count(), ["businessDate"] = active.Single(c => c.BranchId == branch.Key).BusinessDate },
+                    EventKey: $"{run.Id}:{branch.Key}"), s.Ct);
             }
 
             if (actor is not null)

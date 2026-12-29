@@ -1,6 +1,6 @@
 # System Architecture
 
-> **Amended 2026-11-11 (scope decision, [ADR-011](decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** single organization, no RLS (D-01/D-02), in-process events instead of the outbox (D-13), hosted background services instead of Hangfire (D-15), local file storage (D-06), no SignalR in the first release (D-09). The module structure, request pipeline and FEFO/ledger design are unchanged. Full add-back procedure: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
+> **Amended 2026-11-11 (scope decision, [ADR-011](decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)):** single organization, no RLS (D-01/D-02), in-process events instead of the outbox (D-13), hosted background services instead of Hangfire (D-15), local file storage (D-06), SignalR since 2026-12-29 (D-09). The module structure, request pipeline and FEFO/ledger design are unchanged. Full add-back procedure: [DEFERRED-SCOPE.md](../roadmap/DEFERRED-SCOPE.md).
 
 | Field | Value |
 |---|---|
@@ -27,7 +27,7 @@ This section says what the code does today. Where a later section describes some
 | Data access | Plain SQL through `Db` (opens a connection) and `DbSession` (one connection with an optional transaction) on Npgsql. EF Core is used only in Organization (settings and branches). Every query names `organization_id` itself; there is no global filter for plain SQL |
 | Module references | Only `Contracts` of other modules. Catalog → Organization; Inventory, Patients → Organization, Catalog; Finance → Organization, Catalog, Inventory, Procurement, Sales; Procurement → Organization, Catalog, Inventory; Prescriptions → Organization, Catalog, Patients; Identity → Organization; Sales → Identity, Organization, Catalog, Inventory, Patients, Prescriptions (Finance writes the cash of an expense through `IExpenseCash` of Sales); Platform → all; Organization → none |
 | One transaction over modules | The caller opens a `DbSession` transaction and passes it to the other module's contract method. Audit rows, notifications, outgoing e-mails and the idempotency record are written in the same transaction |
-| Events | `IDomainEventPublisher` calls the handlers in process, inside the caller's transaction (D-13). There is no outbox, inbox or dispatcher. The event built so far is `NotificationRequested`; the catalog in §5.2 is the target |
+| Events | `IDomainEventPublisher` calls the handlers in process, inside the caller's transaction (D-13). There is no outbox, inbox or dispatcher. `DbSession.AfterCommit` is for effects outside the database that may only follow a commit, such as messages to open pages. The event built so far is `NotificationRequested`; the catalog in §5.2 is the target |
 | Registration | One static class per module (`<Name>Module.cs`) with `Add…` for services, a `Map…` for endpoints, its permission list and its migrations. `src/Host/Pharmacy.Host/Modules.cs` calls them in an explicit list |
 | Migrations | Embedded files `Migrations/NNNN_Name.sql` per module, applied once in file order by `SqlMigrator`, recorded in `public.schema_migrations` and protected by an advisory lock. Module order: building blocks (platform tables), Organization, Identity, Catalog, Inventory, Procurement, Patients, Prescriptions, Sales, Finance, Platform |
 | Host commands | `Pharmacy.Host migrate` applies migrations and exits. `Pharmacy.Host provision <file.json> [--add-organization]` migrates and creates the organization, first branch, reference data and Owner. In development `Database:MigrateOnStartup` migrates at startup |
@@ -59,7 +59,7 @@ A lockout after wrong passwords stops new sign-ins only; it does not end session
 
 ### 0.3 Background jobs
 
-`JobHostedService` wakes every 30 seconds in the API process and runs the jobs that are due (`IBackgroundJob` with a name and an interval). `platform.job_runs` keeps one row per job with the last start, finish, status and error. Jobs do not run in the `Testing` environment; tests call them directly.
+`JobHostedService` wakes every 30 seconds in the API process and runs the jobs that are due (`IBackgroundJob` with a name and an interval). `platform.job_runs` keeps one row per job with the last start, finish, status and error, and `platform.job_failures` the failed runs of 30 days. The owner sees both and can start a failed job again (US-10-24); it then runs at the next tick. Jobs do not run in the `Testing` environment; tests call them directly.
 
 | Job | Interval | Work |
 |---|---|---|
@@ -80,6 +80,7 @@ A lockout after wrong passwords stops new sign-ins only; it does not end session
 
 | `AuditSealingJob` (Platform) | every tick (30 s) | Seals new audit entries into the hash chain (US-10-03) |
 | `AuditVerificationJob` (Platform) | every tick, works when somebody asked, once a night after 02:30 and on Sundays after 03:30 | Checks the hash chain; tells the owners about a failure |
+| `JobAlertJob` (Platform) | every tick (30 s) | Tells the owners about a job that failed three times in a row |
 | `ActionLogMaintenanceJob` | 1 day | Creates the partition of the next month and drops months of the action log older than 180 days |
 
 Beside the jobs, `ActionLogWriter` stores the action log every two seconds.
@@ -106,7 +107,7 @@ The other jobs of §12 are deferred.
 |---|---|
 | `api/` | `apiFetch` and `ApiError` (bearer token, language, Problem Details), query client (queries retry up to 3 times and only on network errors and 5xx; mutations never retry; `staleTime` 30 s) |
 | `auth/` | Session store in memory, single refresh at a time over all tabs (Web Lock `pms-refresh`), sign-out broadcast to other tabs (`BroadcastChannel` `pms-session`), route guards `SignedIn`, `SignedOut`, `Allowed` |
-| `layout/` | Application frame, menu (`navigation.ts`), notification bell (polls every 60 s and on window focus), route error page |
+| `layout/` | Application frame, menu (`navigation.ts`), notification bell (open line to the server; without it polls every 60 s, and always on window focus), route error page |
 | `lib/` | Hooks and helpers used by several pages: forms (`useApiForm`: React Hook Form, Zod schemas whose messages are error codes, and the server's field errors), record loading, URL filters, cursor lists, idempotency key, formats, printing |
 | `ui/` | Shared components: `Button`, `Field`, `Combobox`, `DataTable`, `Dialog`, `ConfirmDialog`, `ReasonDialog`, `RecordForm`, `QueryView`, `MedicineName`, `PageHeader` and others |
 | `pages/<area>/` | One folder per area with its screens and queries |
@@ -609,6 +610,8 @@ Specified in ADR-008 (amended 2026-11-10) and SPEC-10, detailed in DATABASE-DESI
 ---
 
 ## 11. Real-Time (SignalR)
+
+**As built (2026-12-29):** notifications only, over WebSockets ([API-DESIGN.md](API-DESIGN.md) §14). In `Platform.Infrastructure/Live`: `NotificationHub` (groups), `NotificationPush` (sends after the commit, from a queue in memory), `ConnectionGuard` (checks open lines every 20 seconds) and `LiveConnections`. In the web application: `api/liveConnection.ts` and `useLiveNotifications.ts`. The table is the target.
 
 | Aspect | Design |
 |---|---|

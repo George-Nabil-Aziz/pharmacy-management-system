@@ -24,6 +24,7 @@ builder.Services.AddWindowsService();
 builder.Host.UseSerilog((context, services, configuration) => configuration
     .MinimumLevel.Override("Microsoft.AspNetCore", Serilog.Events.LogEventLevel.Warning)
     .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
     .Enrich.FromLogContext()
     .Enrich.With<RedactingEnricher>()
     .WriteTo.Console(new CompactJsonFormatter()), preserveStaticLogger: true); // every host its own: the tests run several in one process

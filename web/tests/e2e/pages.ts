@@ -112,6 +112,8 @@ export async function pages(): Promise<Record<string, string>> {
     branch: `/settings/branches/${branch}`,
     branchSettings: `/settings/branches/${branch}/settings`,
     notifications: '/notifications',
+    notificationRules: '/settings/notification-rules',
+    operations: '/settings/operations',
     audit: '/audit',
     auditActivity: '/audit/activity',
     auditCheck: '/audit/chain',

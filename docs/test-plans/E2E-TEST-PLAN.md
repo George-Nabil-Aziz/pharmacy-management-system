@@ -56,8 +56,10 @@
 | E2E-21 | Transfer A1 → A2: request, approve (reservation), dispatch, short receipt, in-transit view | US-04-19 … US-04-22 | CS-06 |
 | E2E-22 | Stocktake with blind count by scanner and keyboard, a found batch, a recount, a sale meanwhile; approval by another person (built 2026-12-28) | US-04-23 … US-04-25 | — |
 | E2E-23 | Supplier return from a specific supplier's batch and payment allocation | US-05-16 … US-05-19 | — |
-| E2E-24 | Real-time notification arrives without refresh; reconnect catch-up | US-10-12 | — |
+| E2E-24 | Real-time notification arrives without refresh; reconnect catch-up (built as E2E-50) | US-10-12 | — |
 | E2E-25 | MFA enrollment and login for Owner | US-01-18, US-01-19 | — |
+| E2E-50 | A stock document that waits is told to the manager at once and after a break of the connection; the owner changes who receives a kind of notification (added 2026-12-29) | US-10-10, US-10-11, US-10-12 | — |
+| E2E-51 | The owner reads the state of the server and records a restore drill; a manager does not see the page (added 2026-12-29) | US-10-24 | — |
 | E2E-28 | A pharmacist quarantines a batch and releases it; the owner recalls the number, and a delivery with it is refused (added 2026-12-28) | US-04-17, US-05-06 | — |
 | E2E-29 | A manager pays an expense from the own drawer, keeps the receipt and reverses it; the drawer and the expenses report know both (added 2026-12-29) | US-09-14, US-09-15 | — |
 | E2E-30 | The owner starts with the figures of today, finds the same in the reports, and has the file of a long period made in the background (added 2026-12-29) | US-09-04, US-09-19 … US-09-21 | — |
@@ -100,7 +102,7 @@ npm run e2e -- -g "E2E-C" --repeat-each=20   # gate G8 for the concurrency journ
 
 A run builds the API and the web application, creates its database again, sets the pharmacy up with the provisioning command, and stops both servers at the end. Two runs on one computer need ports and a database of their own: `PHARMACY_E2E_API_PORT` (5091), `PHARMACY_E2E_WEB_PORT` (5191) and `PHARMACY_E2E_DATABASE` (`pharmacy_e2e`; the name has to contain `e2e`, because every run drops the database). `PHARMACY_E2E_BUILT=1` uses the API and the web application that are already built. A failure leaves its trace in `web/node_modules/.tmp/e2e`.
 
-On Windows use Node 24.24 or later. Node 24.15 sometimes ends without a message (exit code 3221226505, `0xC0000409`) when it opens many connections; then a journey fails with "worker process exited unexpectedly" or every later one with "fetch failed". It happens without the application too: 1,500 HTTP requests in a small script ended like this in 3 of 36 processes, and in none of 120 with Node 24.24.
+On Windows use Node 24.24 or later. Node 24.15 sometimes ends without a message (exit code 3221226505, `0xC0000409`) when it opens many connections; then a journey fails with "worker process exited unexpectedly" or every later one with "fetch failed". It happens without the application too: 1,500 HTTP requests in a small script ended like this in 3 of 36 processes, and in none of 120 with Node 24.24. WebSockets that are cut make it likelier (2 of 5 processes with up to 3,000 of them, none of 4 with as many HTTP requests, 2026-12-29). So only journeys with the tag `@live` (E2E-50, E2E-51) open the real line for notifications; in the others nobody answers it, and the page asks every minute.
 
 ### 5.2 Writing a journey
 

@@ -141,5 +141,8 @@
   "FINANCE.EXPENSE_CATEGORY_CHANGED": "تغيير بند مصروفات",
   "FINANCE.DAILY_SUMMARY_REBUILT": "إعادة حساب أرقام الأيام",
   "CATALOG.ALTERNATIVE_LINKED": "ربط بديل بدواء",
-  "CATALOG.ALTERNATIVE_UNLINKED": "إلغاء ربط بديل"
+  "CATALOG.ALTERNATIVE_UNLINKED": "إلغاء ربط بديل",
+  "NOTIFICATIONS.RULE_CHANGED": "تغيير من يستلم إشعارًا",
+  "SETTINGS.JOB_RETRY_REQUESTED": "طلب إعادة تشغيل مهمة تلقائية",
+  "SETTINGS.RESTORE_DRILL_RECORDED": "تسجيل تجربة استرجاع"
 }

@@ -18,6 +18,7 @@ cd C:\Pharmacy\scripts
 | Nobody can open the application | [Start](#start) |
 | "The change was not saved because it could not be recorded in the audit log" | [Audit log cannot be written](#audit-log-cannot-be-written) |
 | Pictures of prescriptions stay "Being checked" | [Malware scanner is down](#malware-scanner-is-down) |
+| New notifications always need a minute to appear | [Notifications come late](#notifications-come-late) |
 | The owner cannot sign in, or lost the telephone of two-step sign-in | [Forgotten owner password](#forgotten-owner-password) |
 | "The audit log failed its check" | [Audit log failed its check](#audit-log-failed-its-check) |
 | "Two-step sign-in does not work on this server at the moment" | [Lost key of two-step sign-in](#lost-key-of-two-step-sign-in) |
@@ -31,7 +32,7 @@ cd C:\Pharmacy\scripts
 .\status.ps1
 ```
 
-"Everything is in order" is the good answer. The task "Pharmacy check" runs the same check every hour and writes problems to `C:\Pharmacy\logs\server.log` and to the Windows event log (Application, source "Pharmacy"). **It sends no message to anybody**, so a person must look once a day.
+"Everything is in order" is the good answer. The task "Pharmacy check" runs the same check every hour and writes problems to `C:\Pharmacy\logs\server.log` and to the Windows event log (Application, source "Pharmacy"). **It sends no message to anybody**, so a person must look once a day. The owner sees a part of it in the application, on the page "State of the system": database, files, scanner, jobs and backups. A job that fails three times in a row also sends the owner a notification.
 
 | Message | What to do |
 |---|---|
@@ -40,7 +41,7 @@ cd C:\Pharmacy\scripts
 | The newest backup is … minutes old, or there is no backup | [Backup fails](#backup-fails) |
 | The disk … has only …% free space | Free space on that disk. Do not touch `C:\Pharmacy` or the backup place |
 | The malware scanner does not answer | [Malware scanner is down](#malware-scanner-is-down) |
-| The background job … failed | Look again after ten minutes. Still there: ask for help, with the text |
+| The background job … failed | Look again after ten minutes. Still there: the owner can press "Run again" on the page "State of the system". It fails again: ask for help, with the text |
 | The stock check found … difference(s) | Tell the manager and ask for help. Do not correct the stock before the reason is known |
 | … e-mail(s) have waited for more than an hour | Check the internet connection and the mail settings |
 | … error(s) in the log | Look again after an hour. More errors: ask for help, with the file and line named in the message |
@@ -139,6 +140,8 @@ Backups run every 10 minutes (the task "Pharmacy backup"). Start one by hand to 
 
 A failed backup never removes an older one. Until backups work again, everything entered since the last one would be lost if the disk broke, so solve it the same day.
 
+"The result of the backup could not be stored in the database" in `server.log` means that the backup is good, but the page "State of the system" does not show it. Just after an update this is normal once, because the backup is made before the database is changed. Otherwise look at the message behind it.
+
 ### Lost file
 
 "… uploaded file(s) are missing or damaged" (exit code 2) means that the backup is complete, but an uploaded file (a picture of a prescription or a receipt of an expense) is no longer in the folder of the application. The message gives the name of the file. Copy it back from the backup: for the file `01ab…` from `E:\PharmacyBackup\files\01\` to the folder `01` in `Files.RootPath` (see `appsettings.Production.json`). Tell the manager, because somebody or something deleted it.
@@ -171,6 +174,15 @@ Use it when data is lost or damaged, or when no version runs. It puts a backup i
 The old database and folder stay for examination. The settings from before are kept as `C:\Pharmacy\config\appsettings.Production.before-<time>.json`.
 
 If a restore was tried after the update of a program version: go back to that version first (`update.ps1 -BackTo`), then restore.
+
+### Restore drill, every month
+
+1. Restore the newest backup to look at it, as in steps 2 to 4 above, best on another computer. Note the time when you start.
+2. Look for the last invoice and one prescription in the restored database, or start the application with it. Note the time.
+3. The owner records it on the page "State of the system", "Record a drill": time, backup used, where, minutes, and whether it worked. A failed drill is recorded too.
+4. Delete the database and the folder of the drill. Never the ones in use: compare the names with `C:\Pharmacy\config\appsettings.Production.json` first.
+
+The page warns when no good drill was recorded for 35 days.
 
 ### The server itself is lost
 
@@ -244,6 +256,13 @@ Only when a scanner is set up. New pictures of prescriptions stay "Being checked
 4. Ask the staff to add the pictures marked "Check failed" again. The application does not repeat them by itself.
 
 Do not switch the scanner off in the settings to get around this: that is a decision of the owner.
+
+## Notifications come late
+
+New notifications appear at once over an open line between the page and the server. Without it the page asks every minute, so nothing is lost.
+
+1. Load the page again. Try another computer: a program that filters web traffic on one computer can block the line.
+2. All computers: look into `C:\Pharmacy\config\Caddyfile`. It must have the line `@api path /api/* /hubs/*`. A server that was installed before 29 December 2026 has only `handle /api/* {`: replace this line by the two lines `@api path /api/* /hubs/*` and `handle @api {`, then `Restart-Service PharmacyWeb`.
 
 ## Forgotten owner password
 

@@ -1,0 +1,121 @@
+{
+  "title": "State of the system",
+  "help": "Whether everything is running, and when the last backup was made. The page is read again every half minute.",
+  "time": "Time",
+  "result": "Result",
+  "details": "Details",
+  "minutes": "{{value}} minutes",
+  "results": {
+    "Succeeded": "Succeeded",
+    "Failed": "Failed",
+    "Passed": "Succeeded"
+  },
+  "health": {
+    "title": "The system now",
+    "version": "Version of the program",
+    "latency": "{{value}} ms",
+    "Degraded": "Selling goes on, but a part of the system does not work. Tell whoever looks after the server.",
+    "Unhealthy": "An essential part of the system does not work. Call whoever looks after the server now.",
+    "names": {
+      "database": "Database",
+      "files": "Folder of files and pictures",
+      "jobs": "Automatic jobs",
+      "malwareScanner": "Malware scanner"
+    },
+    "statuses": {
+      "Healthy": "Works",
+      "Degraded": "Needs attention",
+      "Unhealthy": "Does not work",
+      "NotConfigured": "Not set up"
+    }
+  },
+  "backups": {
+    "title": "Backups",
+    "overdue": "The last good backup is old. Everything entered since would be lost if the disk broke. Tell whoever looks after the server today.",
+    "none": "No backup has been recorded. Tell whoever looks after the server today.",
+    "problem": "The last backup is complete, but there is a remark. See the details in the table.",
+    "last": "Last good backup",
+    "never": "None",
+    "size": "Size",
+    "megabytes": "{{value}} MB",
+    "every": "One every",
+    "wal": "Record of changes between backups",
+    "walOff": "Not used: a restore goes back to the time of a backup",
+    "walNothing": "Switched on, nothing was stored yet",
+    "walLag": "Last stored {{value}} minutes ago",
+    "walLate": "The record of changes between backups is late.",
+    "latest": "Latest backups",
+    "empty": "The server has not recorded a backup yet."
+  },
+  "drills": {
+    "title": "Restore drills",
+    "help": "Only a backup that was restored once is proven. Try it at least once a month and record the result here.",
+    "overdue": "No successful restore drill was recorded in the last 35 days.",
+    "record": "Record a drill",
+    "empty": "No drill was recorded.",
+    "duration": "Duration",
+    "backup": "Backup used",
+    "backupHint": "The time of the backup, as in its name.",
+    "target": "Where",
+    "targetHint": "For example: the old laptop.",
+    "by": "Recorded by",
+    "notes": "Notes",
+    "performedAt": "Time of the drill",
+    "minutes": "Duration in minutes",
+    "minutesHint": "From the start of the restore until the last invoice could be opened."
+  },
+  "jobs": {
+    "title": "Automatic jobs",
+    "help": "Work that the server does by itself. When a job fails three times in a row, you get a notification.",
+    "name": "Job",
+    "last": "Last run",
+    "never": "Has not run yet",
+    "failures": "Failures in 24 hours",
+    "duration": "Duration",
+    "seconds": "{{value}} s",
+    "every": "Every",
+    "always": "half minute",
+    "hours": "{{value}} hours",
+    "next": "Next run",
+    "soon": "within half a minute",
+    "retry": "Run again",
+    "retryOf": "Run again: {{name}}",
+    "requested": "Runs within half a minute"
+  },
+  "names": {
+    "catalog": {
+      "import-cleanup": "Delete old results of medicine imports"
+    },
+    "identity": {
+      "sign-in-cleanup": "Delete old sign-in records"
+    },
+    "inventory": {
+      "expiry": "Look for batches that expire",
+      "low-stock-scan": "Look for low stock",
+      "nightly": "Nightly check of the stock"
+    },
+    "platform": {
+      "action-log-maintenance": "Tidy up the log of requests",
+      "audit-sealing": "Seal the audit log",
+      "audit-verification": "Check the audit log",
+      "file-exports": "Make requested files",
+      "idempotency-cleanup": "Delete records of repeated requests",
+      "job-alerts": "Report failing jobs",
+      "notification-purge": "Delete old notifications",
+      "send-emails": "Send e-mails"
+    },
+    "prescriptions": {
+      "attachment-scan": "Scan pictures of prescriptions for malware",
+      "expiry": "Look for prescriptions that expire"
+    },
+    "procurement": {
+      "payables-check": "Check supplier accounts"
+    },
+    "sales": {
+      "open-session-notice": "Look for cash sessions left open"
+    },
+    "finance": {
+      "daily-summary": "Calculate and check the figures of the days"
+    }
+  }
+}

@@ -64,6 +64,20 @@ describe('server lists have names here', () => {
     }
   });
 
+  it('documents that wait for approval', () => {
+    const kinds = [...all(source('DocumentViews.cs').split('class DocumentStatus')[0], /const string \w+ = "(\w+)"/g).filter((k) => k !== 'OpeningBalance'), ...all(source('StocktakeService.cs'), /DocumentType = "(\w+)"/g)];
+    expect(kinds).toHaveLength(3);
+    expect(kinds.filter((k) => !i18n.exists(`notifications:documentKinds.${k}`))).toEqual([]);
+  });
+
+  it('jobs, dependencies and states of the server', () => {
+    const jobs = all(Object.entries(files).filter(([, text]) => /: IBackgroundJob\b/.test(text)).map(([, text]) => text).join('\n'), /string Name => "([a-z-]+\.[a-z-]+)"/g);
+    expect(jobs.length).toBeGreaterThan(15);
+    const health = source('PlatformHealth.cs');
+    const keys = [...jobs.map((j) => `names.${j}`), ...all(health, /CheckAsync\("(\w+)"/g).map((d) => `health.names.${d}`), ...all(health, /const string \w+ = "(\w+)"/g).map((s) => `health.statuses.${s}`)];
+    expect(keys.filter((key) => !i18n.exists(`operations:${key}`))).toEqual([]);
+  });
+
   it('states of a new calculation of the daily figures', () => {
     expect(all(files[Object.keys(files).find((path) => path.endsWith('/DailySummaries.cs'))!], /status = '(\w+)'/g).concat('Queued').sort()).toEqual([...REBUILD_STATUSES].sort());
     expect(REBUILD_STATUSES.filter((s) => !i18n.exists(`reports:figures.statuses.${s}`))).toEqual([]);

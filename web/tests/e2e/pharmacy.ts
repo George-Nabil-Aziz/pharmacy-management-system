@@ -154,12 +154,20 @@ export class Journey {
   }
 }
 
-/** Prepares a new page for a journey in this language. `errors` collects what must not happen on it. */
-export async function openJourney(page: Page, language: Language): Promise<{ journey: Journey; errors: string[] }> {
+/** The tag of a journey that needs the real line for notifications: `test('…', { tag: LIVE }, …)`. */
+export const LIVE = '@live';
+
+/**
+ * Prepares a new page for a journey in this language. `errors` collects what must not happen on it. Without `isLive` nobody answers the
+ * line for notifications, so the page asks every minute: the web server of the tests ends more often with Node 24.15 on Windows when
+ * lines through it are cut (E2E-TEST-PLAN §5.1).
+ */
+export async function openJourney(page: Page, language: Language, isLive = false): Promise<{ journey: Journey; errors: string[] }> {
   await page.context().setExtraHTTPHeaders({ 'X-Forwarded-For': address() });
   await page.addInitScript((value) => {
     if (!localStorage.getItem('pms-preferences')) localStorage.setItem('pms-preferences', value);
   }, JSON.stringify({ state: { language, theme: 'light' }, version: 0 }));
+  if (!isLive) await page.routeWebSocket(/\/hubs\//, () => undefined);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -171,7 +179,7 @@ export async function openJourney(page: Page, language: Language): Promise<{ jou
 /** Every journey runs once in Arabic and once in English (E2E-TEST-PLAN §1). */
 export const test = base.extend<{ journey: Journey }>({
   journey: async ({ page }, run, info) => {
-    const { journey, errors } = await openJourney(page, info.project.name as Language);
+    const { journey, errors } = await openJourney(page, info.project.name as Language, info.tags.includes(LIVE));
     await run(journey);
     expect(errors, 'errors of the page').toEqual([]);
   },

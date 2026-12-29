@@ -105,5 +105,45 @@
   "figuresDriftDetected": {
     "title": "Figures of a day were wrong",
     "body": "The nightly check corrected stored figures. Days: {{dayCount}}, the last one {{businessDate}}. Tell the system administrator."
-  }
+  },
+  "orderReceived": {
+    "title": "Goods of a purchase order arrived",
+    "body": "Goods receipt {{receiptNumber}} for order {{orderNumber}} from {{supplierName}} was posted."
+  },
+  "adjustmentPendingApproval": {
+    "title": "Stock document waiting for approval",
+    "body": "{{userName}} asks to approve {{documentKind}} {{documentNumber}}."
+  },
+  "documentKinds": {
+    "StockAdjustment": "the adjustment",
+    "WriteOff": "the write-off",
+    "Stocktake": "the stocktake"
+  },
+  "rules": {
+    "title": "Who receives notifications",
+    "help": "Choose who receives each kind of notification. Changes count for new notifications only.",
+    "scope": "Applies to",
+    "organization": "The whole pharmacy",
+    "off": "Off",
+    "changed": "Changed",
+    "personal": "Only the person whose document or request it is",
+    "nobody": "Nobody you chose is left, so the original recipients receive it.",
+    "separator": ", ",
+    "edit": "Change",
+    "editOf": "Change: {{title}}",
+    "remove": "Undo the change",
+    "removeOf": "Undo the change: {{title}}",
+    "removeHelp": "This branch will follow the choice for the whole pharmacy again.",
+    "enabled": "Send this notification",
+    "mandatory": "This notification protects your data. It cannot be switched off, and the owner always receives it.",
+    "personalHelp": "This notification goes to one person: whoever wrote or asked for the document. You can only switch it off.",
+    "roles": "Roles",
+    "users": "People by name, besides the roles",
+    "possible": "Only those who may open what the notification is about are shown here."
+  },
+  "backgroundJobFailing": {
+    "title": "An automatic job keeps failing",
+    "body": "“{{jobName}}” failed {{failureCount}} times in a row. Open the state of the system and tell whoever looks after the server."
+  },
+  "arrived": "New notification: {{title}}"
 }

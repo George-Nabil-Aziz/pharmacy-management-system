@@ -15,7 +15,8 @@ public sealed record Cursor(DateTimeOffset At, Guid Id)
     public override string ToString() => Base64Url.EncodeToString(Encoding.ASCII.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{At.UtcTicks}|{Id:N}")));
 
     /// <summary>The cursor of the request; the value is null when the request has none (first page).</summary>
-    public static Result<Cursor?> From(string? text)
+    /// <param name="field">Name of the parameter, for the error.</param>
+    public static Result<Cursor?> From(string? text, string field = "cursor")
     {
         if (string.IsNullOrEmpty(text))
         {
@@ -30,7 +31,7 @@ public sealed record Cursor(DateTimeOffset At, Guid Id)
             return Result<Cursor?>.Success(new Cursor(new DateTimeOffset(value, TimeSpan.Zero), guid));
         }
 
-        return Result<Cursor?>.Failure(Errors.Validation(("cursor", "COMMON.CURSOR_INVALID")));
+        return Result<Cursor?>.Failure(Errors.Validation((field, "COMMON.CURSOR_INVALID")));
     }
 }
 

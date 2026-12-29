@@ -18,7 +18,7 @@ namespace Pharmacy.Modules.Procurement.Infrastructure.Receipts;
 /// Posts a goods receipt to stock and reverses it (US-05-06, US-05-07). Each is one transaction that runs at most once per
 /// key. Lock order: idempotency record, receipt and supplier, purchase order, medicines and balances (Inventory), document number.
 /// </summary>
-public sealed class ReceiptPostingService(Db db, ISettingsReader settings, IInventoryLedger ledger, ICatalogPurchaseCosts costs, IDocumentNumbers numbers, ReceiptReader reader)
+public sealed class ReceiptPostingService(Db db, ISettingsReader settings, IInventoryLedger ledger, ICatalogPurchaseCosts costs, IDocumentNumbers numbers, ReceiptReader reader, IDomainEventPublisher events)
 {
     private const string OverridePermission = "procurement.receipts.override-shelf-life";
 
@@ -75,6 +75,13 @@ public sealed class ReceiptPostingService(Db db, ISettingsReader settings, IInve
                 WHERE organization_id = @o AND id = @id
                 """, ("number", number), ("date", context.BusinessDate), ("at", context.At), ("u", actor.UserId), ("o", actor.OrganizationId), ("id", id));
             await s.AuditAsync(actor, "PROCUREMENT.RECEIPT_POSTED", "GoodsReceipt", id, after: Summary(receipt, number), branchId: branchId);
+            if (receipt.PurchaseOrder is { } order)
+            {
+                await events.PublishAsync(new NotificationRequested(s.Transaction!, actor.OrganizationId, branchId, NotificationType.PurchaseOrderReceived,
+                    new Dictionary<string, object?> { ["orderNumber"] = order.Number, ["receiptNumber"] = number, ["supplierName"] = receipt.Supplier.NameAr ?? receipt.Supplier.NameEn },
+                    "PurchaseOrder", order.Id, EventKey: id.ToString(), ExceptUserIds: [actor.UserId]), s.Ct);
+            }
+
             return Result<ReceiptView>.Success((await reader.ReadAsync(s, actor, branchId, id))!);
         }, ct);
     }

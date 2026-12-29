@@ -23,7 +23,7 @@ flowchart LR
 | `publish.ps1` | On the development computer: a package `pharmacy-<version>.zip` with the API (with its .NET runtime), the web application and the scripts, and its checksum |
 | `install.ps1` | Folders, access rights, database with a login of its own, settings with new keys, pharmacy and owner, two services, firewall rule, two tasks. `-DryRun` lists all of it and changes nothing. What a failed run created is removed |
 | `update.ps1` | Checksum, stop, backup, migrate, start, health check. After a failure the version before runs again. `-BackTo` goes back to an installed version; the last three stay |
-| `backup.ps1` | Database and uploaded files together, with the rows of every table counted in the same snapshot, checksums and retention |
+| `backup.ps1` | Database and uploaded files together, with the rows of every table counted in the same snapshot, checksums and retention. Its result goes into `platform.backup_runs`, which the owner sees in the application |
 | `restore.ps1` | Into a new database and a new folder only, and compares every count and total. `-GoLive` lets the application use them |
 | `status.ps1` | Services, backup age, disk space, jobs, stock differences, e-mails, settings that were changed and not applied, errors in the log. Exit code 1 on any problem |
 | `reset-owner-password.ps1` | A temporary password for an owner who cannot sign in; also turns off their two-step sign-in |
@@ -244,9 +244,9 @@ A missing required key stops the start with a clear message. As environment vari
 
 ### 4.1 Web server of the first release
 
-`install.ps1` sets up Caddy with `scripts/server/Caddyfile`, which is written to fulfil this list; any other web server may do the same. One web server on the pharmacy computer serves the files of `web/dist` over HTTPS and passes `/api` on to the API, so both have the same origin. It must:
+`install.ps1` sets up Caddy with `scripts/server/Caddyfile`, which is written to fulfil this list; any other web server may do the same. One web server on the pharmacy computer serves the files of `web/dist` over HTTPS and passes `/api` and `/hubs` (WebSockets for notifications) on to the API, so both have the same origin. It must:
 
-1. send `index.html` for every path that is neither a file nor under `/api`;
+1. send `index.html` for every path that is neither a file nor under `/api` or `/hubs`;
 2. keep the `Host` header when it passes a request on, or `App:PublicUrl` must be the address that users open. Otherwise refresh and logout answer 403 `IDENTITY.ORIGIN_NOT_ALLOWED`;
 3. add `X-Forwarded-For` and `X-Forwarded-Proto`. The API trusts them only from the same computer. Without them every user has the address of the web server: the limits per address then apply to all users together, and the audit log shows the wrong address;
 4. set these headers for the files. The API sets its own, and the page carries the rest of the content security policy (SECURITY-ARCHITECTURE §10.1).
@@ -357,10 +357,10 @@ Assume GitHub Actions with protected branches/environments, least-privilege work
 
 **Telemetry:** OpenTelemetry traces and metrics for ASP.NET Core, HttpClient, Npgsql, EF Core, Hangfire, and outbox dispatch; export OTLP. Capture 100% of errors and POS completion traces; other request sampling follows the system baseline (10% parent-based). Use low-cardinality metric labels; do not label metrics with organization IDs.
 
-**Health endpoints** (as built 2026-12-24: only `/health/live`; `/health/ready` comes with US-10-24)**:**
+**Health endpoints** (as built 2026-12-29)**:**
 
 - `GET /health/live`: process liveness only; no deep dependency probes.
-- `GET /health/ready`: readiness for API traffic, including essential database connectivity and critical startup/configuration state.
+- `GET /health/ready`: readiness for API traffic: 503 `Unhealthy` without the database or the folder of the files, otherwise 200 with `Healthy` or `Degraded`. Caddy passes only `/api` and `/hubs` on, so both endpoints are for programs on the server itself.
 - Detailed platform dependency/backup/job status remains authenticated and private; do not disclose secrets or topology publicly.
 
 **Initial alert thresholds** (evaluate over the indicated rolling window; page on-call for critical failures):

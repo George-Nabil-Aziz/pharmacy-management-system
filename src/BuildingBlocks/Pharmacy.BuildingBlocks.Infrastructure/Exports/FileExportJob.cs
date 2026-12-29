@@ -176,7 +176,7 @@ public sealed partial class FileExportJob(Db db, FileExports exports, IFileStora
 
     /// <summary>Without the branch: the requester gets it also when the branch was taken away.</summary>
     private Task NotifyAsync(DbSession s, FileExport export, string type, Dictionary<string, object?> parameters, CancellationToken ct)
-        => events.PublishAsync(new NotificationRequested(s.Transaction!, export.OrganizationId, null, type, parameters, "FileExport", export.Id, RecipientUserId: export.RequestedBy), ct);
+        => events.PublishAsync(new NotificationRequested(s.Transaction!, export.OrganizationId, null, type, parameters, "FileExport", export.Id, RecipientUserId: export.RequestedBy, EventKey: export.Id.ToString()), ct);
 
     /// <summary>The file first: a row without its file is repaired by the next run, a file without a row would stay for ever. Rows are kept for 30 days, so that their users read what became of them.</summary>
     private async Task DeleteExpiredAsync(CancellationToken ct)

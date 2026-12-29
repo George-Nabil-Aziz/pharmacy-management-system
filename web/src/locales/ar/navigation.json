@@ -65,5 +65,7 @@
   "losses": "خسائر المخزون",
   "purchasesReport": "تقرير المشتريات",
   "operatingSummary": "ملخص التشغيل",
-  "branchComparison": "مقارنة الفروع"
+  "branchComparison": "مقارنة الفروع",
+  "notificationRules": "من يستلم الإشعارات",
+  "operations": "حالة النظام"
 }

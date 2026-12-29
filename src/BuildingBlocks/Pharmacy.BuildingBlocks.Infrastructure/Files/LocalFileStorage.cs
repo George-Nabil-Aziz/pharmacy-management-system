@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+
 namespace Pharmacy.BuildingBlocks.Infrastructure.Files;
 
 /// <summary>Storage for uploaded files (ADR-006). The first release uses a private server folder (D-06).</summary>
@@ -16,6 +18,9 @@ public interface IFileStorage
     Task<Stream> OpenReadAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Throws when files cannot be stored at the moment.</summary>
+    Task CheckAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -78,6 +83,17 @@ public sealed class LocalFileStorage : IFileStorage
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Writes a file, because a folder that can be read may still be full or write-protected. It removes itself. NTFS keeps a file of a few
+    /// bytes in its own table, which works on a full disk too, and a compressed folder makes zeros small: so 64 KB of random bytes.
+    /// </summary>
+    public async Task CheckAsync(CancellationToken cancellationToken = default)
+    {
+        await using var file = new FileStream(Path.Combine(_root, $"check-{Guid.NewGuid():N}"), FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+        await file.WriteAsync(RandomNumberGenerator.GetBytes(64 * 1024), cancellationToken);
+        file.Flush(flushToDisk: true);
     }
 
     private string PathOf(Guid id)

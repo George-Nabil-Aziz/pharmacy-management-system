@@ -75,6 +75,8 @@ Platform administrators (the SaaS operator) manage organizations but have no acc
 
 
 
+
+
 <!-- scope-note:start -->
 ### 4.1 Deferred scope (single-pharmacy decision, 2026-11-11)
 
@@ -87,7 +89,6 @@ The first release serves one pharmacy on a server without containers ([ADR-011](
 | D-03 | Cross-organization isolation checks (CS-08, 404) | FR-02-004, FR-02-006 | checks that another organization's data returns 404 are deferred, because there is no second organization. The cross-**branch** checks (CS-07, 403) and permission checks stay. Implement these checks together with D-01. |
 | D-05 | Docker / Testcontainers | — (rules, data or notes only) | no containers in the first release; tests run against a real PostgreSQL (17 or later; `tools/db-local` brings one) with a private database per test class (D-05). |
 | D-06 | MinIO / S3 object storage | — (rules, data or notes only) | files are stored in a private server folder behind `IFileStorage` and served only through authorized API endpoints; pre-signed object-store URLs come with D-06. |
-| D-09 | SignalR real-time delivery | FR-02-005 | no real-time channel in the first release; the client refreshes on page load and by polling (D-09). |
 | D-13 | Transactional outbox / asynchronous integration events | FR-02-005 | events are published in-process through an `IDomainEventPublisher` interface in the same transaction; the outbox table and dispatcher come with D-13. |
 | D-15 | Hangfire job server | — (rules, data or notes only) | jobs run as hosted `BackgroundService` classes; Hangfire comes with D-15. A job runs at an interval instead of at a fixed time of day; it stays idempotent. |
 | D-17 | Single branch (decided 2026-11-11) | see affected stories | the pharmacy has ONE branch: stock transfers between branches, multi-branch stock visibility and rebalancing, branch deactivation, transfer policy and organization-level (cross-branch) reporting are deferred. `branch_id` stays on every branch-scoped table and branch authorization stays in the code (one branch), so several branches can be added back later. |

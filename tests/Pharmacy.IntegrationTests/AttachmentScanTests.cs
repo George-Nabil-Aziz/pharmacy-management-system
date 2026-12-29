@@ -29,6 +29,8 @@ public sealed class AttachmentScanTests(TestPharmacy pharmacy) : IClassFixture<T
         public Task<Stream> OpenReadAsync(Guid id, CancellationToken cancellationToken = default) => inner.OpenReadAsync(id, cancellationToken);
 
         public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new IOException("in use");
+
+        public Task CheckAsync(CancellationToken cancellationToken = default) => inner.CheckAsync(cancellationToken);
     }
 
     private IServiceProvider Services => pharmacy.Factory.Services;

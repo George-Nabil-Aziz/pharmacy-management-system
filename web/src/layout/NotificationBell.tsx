@@ -5,7 +5,8 @@ import { formatNumber } from '../lib/format';
 import { useCursorList } from '../lib/useCursorList';
 import { useFormatSettings } from '../lib/useFormatSettings';
 import { NotificationList } from '../pages/notifications/NotificationList';
-import { NOTIFICATIONS, useNotificationActions, useUnreadCount, type Notification } from '../pages/notifications/notifications';
+import { NOTIFICATIONS, useNotificationActions, useNotificationText, useUnreadCount, type Notification } from '../pages/notifications/notifications';
+import { useLiveNotifications } from '../pages/notifications/useLiveNotifications';
 import { ErrorAlert } from '../ui/Alert';
 import { Button } from '../ui/Button';
 import { QueryView } from '../ui/QueryView';
@@ -15,6 +16,8 @@ export function NotificationBell() {
   const { t } = useTranslation('notifications');
   const format = useFormatSettings();
   const unread = useUnreadCount().data?.total ?? 0;
+  const newest = useLiveNotifications();
+  const text = useNotificationText();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -43,6 +46,9 @@ export function NotificationBell() {
 
   return (
     <div ref={box} className="relative">
+      <p role="status" className="sr-only">
+        {newest && t('arrived', { title: text(newest).title })}
+      </p>
       <Button
         ref={button}
         variant="quiet"

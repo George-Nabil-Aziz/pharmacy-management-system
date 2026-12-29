@@ -23,7 +23,7 @@ Audit write/search/export and verification, operational notifications, notificat
 | US-10-09 | Low-Stock and Expiry Notifications | P0 | M | FR-10-025–026 | Yes |
 | US-10-10 | Operational Event Notifications | P1 | M | FR-10-027 | No |
 | US-10-11 | Notification Rule Management | P1 | M | FR-10-028 | No |
-| US-10-12 | Real-Time Notification Delivery and Recovery | P1 | L | FR-10-029–031 | No (Deferred D-09) |
+| US-10-12 | Real-Time Notification Delivery and Recovery | P1 | L | FR-10-029–031 | No |
 | US-10-13 | Notification Center Interface | P0 | M | FR-10-032 | Yes |
 | US-10-14 | Platform Announcements | P2 | M | FR-10-033 | No |
 | US-10-15 | Email and Digest Notifications | P2 | L | FR-10-034–035 | No |

@@ -23,7 +23,10 @@ export default defineConfig({
   server: {
     // The Host header stays that of the page, because the API compares it with the origin (ADR-005 §4.4).
     // Connections are kept, because Node 24.15 on Windows sometimes crashes when it opens thousands of them (E2E-TEST-PLAN §5.1).
-    proxy: { '/api': { target: process.env.PHARMACY_API_URL ?? 'http://localhost:5080', changeOrigin: false, agent: new Agent({ keepAlive: true }) } },
+    proxy: {
+      '/api': { target: process.env.PHARMACY_API_URL ?? 'http://localhost:5080', changeOrigin: false, agent: new Agent({ keepAlive: true }) },
+      '/hubs': { target: process.env.PHARMACY_API_URL ?? 'http://localhost:5080', changeOrigin: false, ws: true }, // the open line for notifications; also for `vite preview`
+    },
     // serverCatalogs.test.ts compares the translations with lists in the C# source.
     fs: process.env.VITEST ? { allow: ['..'] } : {},
   },

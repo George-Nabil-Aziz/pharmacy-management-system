@@ -64,7 +64,7 @@ public static class SettingsRegistry
         new SettingDefinition("CollectNationalId", SettingScope.Organization, SettingType.Boolean, J(false)),
 
         // SPEC-10: notifications
-        new SettingDefinition("CashVarianceNotificationThreshold", SettingScope.OrgWithBranchOverride, SettingType.Money, J("50.00"), Min: 0, Max: 100000),
+        new SettingDefinition("CashVarianceNotificationThreshold", SettingScope.OrgWithBranchOverride, SettingType.Money, J("0.00"), Min: 0, Max: 100000),
         new SettingDefinition("LowStockNotificationsEnabled", SettingScope.Branch, SettingType.Boolean, J(true)),
         new SettingDefinition("ExpiryNotificationsEnabled", SettingScope.Branch, SettingType.Boolean, J(true)),
 

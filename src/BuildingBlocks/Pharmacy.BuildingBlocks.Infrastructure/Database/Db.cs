@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Npgsql;
 using Pharmacy.BuildingBlocks.Domain;
 
@@ -94,11 +95,16 @@ public sealed class Db(string connectionString)
         await connection.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         var session = new DbSession(connection, transaction, ownsConnection: false, cancellationToken);
+        session.TakeAfterCommit(); // Npgsql uses the object of a transaction again
         await session.ExecuteAsync("SET LOCAL lock_timeout = '3s'");
         var result = await operation(session);
         if (result.IsSuccess || session.CommitsFailure)
         {
             await transaction.CommitAsync(cancellationToken);
+            foreach (var action in session.TakeAfterCommit())
+            {
+                action();
+            }
         }
 
         return result;
@@ -125,6 +131,7 @@ public readonly record struct SqlStatement(string Sql, params (string Name, obje
 /// </summary>
 public sealed class DbSession : IAsyncDisposable
 {
+    private static readonly ConditionalWeakTable<NpgsqlTransaction, List<Action>> ActionsAfterCommit = [];
     private readonly bool _ownsConnection;
 
     public DbSession(NpgsqlConnection connection, NpgsqlTransaction? transaction, bool ownsConnection, CancellationToken cancellationToken)
@@ -155,6 +162,16 @@ public sealed class DbSession : IAsyncDisposable
     /// must have written nothing but that record. The Idempotency-Key is not used up.
     /// </summary>
     public void CommitFailure() => CommitsFailure = true;
+
+    /// <summary>
+    /// Something outside the database that may happen only when everything is committed, such as telling an open page. It is forgotten when
+    /// the transaction is rolled back or repeated. It works from every session that joined a transaction of <see cref="Db"/>, must be
+    /// quick, and must not fail: nobody could take the commit back.
+    /// </summary>
+    public void AfterCommit(Action action)
+        => ActionsAfterCommit.GetOrCreateValue(Transaction ?? throw new InvalidOperationException("There is no transaction.")).Add(action);
+
+    internal IReadOnlyList<Action> TakeAfterCommit() => ActionsAfterCommit.Remove(Transaction!, out var actions) ? actions : [];
 
     public async Task<int> ExecuteAsync(string sql, params (string Name, object? Value)[] parameters)
     {
