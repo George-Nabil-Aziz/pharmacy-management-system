@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Pharmacy.Modules.Platform.Infrastructure.Notifications;
@@ -11,18 +12,21 @@ namespace Pharmacy.Modules.Platform.Infrastructure.Live;
 /// the notification again from the database, so nothing that was rolled back can get out. A message that is lost does no harm: every
 /// page also reads the list when it connects, and from time to time.
 /// </summary>
-public sealed partial class NotificationPush(LiveConnections connections, IHubContext<NotificationHub> hub, NotificationReader reader, ILogger<NotificationPush> logger) : BackgroundService
+/// <param name="services">Asked for the database only when there is something to send: the application starts and answers without one.</param>
+public sealed partial class NotificationPush(LiveConnections connections, IHubContext<NotificationHub> hub, IServiceProvider services, ILogger<NotificationPush> logger) : BackgroundService
 {
     private readonly Channel<Func<CancellationToken, Task>> _queue = Channel.CreateBounded<Func<CancellationToken, Task>>(new BoundedChannelOptions(10_000) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
+
+    private NotificationReader Reader => services.GetRequiredService<NotificationReader>();
 
     /// <summary>Call it after the commit. It returns at once and never fails.</summary>
     public void Created(Guid organizationId, Guid notificationId)
         => Enqueue(async ct =>
         {
-            foreach (var (userId, item) in (await reader.OfNotificationAsync(organizationId, notificationId, ct)).Where(r => connections.CountOf(r.UserId) > 0))
+            foreach (var (userId, item) in (await Reader.OfNotificationAsync(organizationId, notificationId, ct)).Where(r => connections.CountOf(r.UserId) > 0))
             {
                 await SendAsync(userId, "notificationCreated", item, ct);
-                await SendAsync(userId, "unreadCountChanged", await reader.CountUnreadAsync(organizationId, userId, ct), ct);
+                await SendAsync(userId, "unreadCountChanged", await Reader.CountUnreadAsync(organizationId, userId, ct), ct);
             }
         });
 
@@ -33,7 +37,7 @@ public sealed partial class NotificationPush(LiveConnections connections, IHubCo
             if (connections.CountOf(userId) > 0)
             {
                 await SendAsync(userId, "notificationStatusChanged", new { id = notificationId, status }, ct);
-                await SendAsync(userId, "unreadCountChanged", await reader.CountUnreadAsync(organizationId, userId, ct), ct);
+                await SendAsync(userId, "unreadCountChanged", await Reader.CountUnreadAsync(organizationId, userId, ct), ct);
             }
         });
 
