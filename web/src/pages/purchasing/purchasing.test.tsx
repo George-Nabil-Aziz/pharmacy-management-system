@@ -41,7 +41,7 @@ describe('what to order (US-05-22)', () => {
     const packs = screen.getByRole('textbox', { name: 'Packs of Panadol' });
     await userEvent.clear(packs);
     await userEvent.type(packs, '٨');
-    await userEvent.click(screen.getByRole('button', { name: 'Supplier of Cataflam' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Choose the supplier of Cataflam' }));
     await userEvent.type(within(screen.getByRole('dialog')).getByRole('combobox', { name: 'Supplier' }), 'ibn');
     await userEvent.click(await screen.findByRole('option', { name: 'Ibnsina' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

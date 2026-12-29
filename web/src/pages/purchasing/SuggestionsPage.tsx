@@ -96,24 +96,46 @@ function Suggestions({ branchId, items }: { branchId: string; items: Suggestion[
     </div>
   );
   const quantity = (value: number) => formatNumber(value, format);
+  const packOf = (r: Row) => <span className="block text-sm text-muted">{t('suggestions.packSize', { size: quantity(r.medicine.packSize) })}</span>;
   const reading: Column<Row>[] = [
-    { header: t('suggestions.packs'), numeric: true, cell: (r) => quantity(r.suggestedPacks) },
-    { header: t('supplier'), cell: (r) => (r.supplier ? <bdi>{localName(r.supplier, format.language)}</bdi> : t('suggestions.noSupplier')) },
-  ];
-  const writing: Column<Row>[] = [
-    { header: t('suggestions.packs'), cell: (r) => input(r, 'packs', 'suggestions.packsOf', 'w-20') },
-    { header: t('suggestions.cost'), cell: (r) => input(r, 'cost', 'suggestions.costOf', 'w-28') },
     {
-      header: t('supplier'),
+      header: t('suggestions.packs'),
+      numeric: true,
       cell: (r) => (
-        <div className="min-w-40">
+        <>
+          {quantity(r.suggestedPacks)}
+          {packOf(r)}
+        </>
+      ),
+    },
+  ];
+  const supplier: Column<Row> = {
+    header: t('supplier'),
+    cell: (r) =>
+      canCreate ? (
+        <div className="min-w-36">
           {r.wish.supplier ? <bdi>{r.wish.supplier.label}</bdi> : <span className="text-warning">{t(r.supplier ? 'suggestions.supplierInactive' : 'suggestions.noSupplier', { name: r.supplier && localName(r.supplier, format.language) })}</span>}
           <Button variant="quiet" aria-label={t('suggestions.chooseSupplierOf', { name: r.name })} onClick={() => setChoosing(r)}>
             {t('suggestions.chooseSupplier')}
           </Button>
         </div>
+      ) : r.supplier ? (
+        <bdi>{localName(r.supplier, format.language)}</bdi>
+      ) : (
+        t('suggestions.noSupplier')
+      ),
+  };
+  const writing: Column<Row>[] = [
+    {
+      header: t('suggestions.packs'),
+      cell: (r) => (
+        <>
+          {input(r, 'packs', 'suggestions.packsOf', 'w-20')}
+          {packOf(r)}
+        </>
       ),
     },
+    { header: t('suggestions.cost'), cell: (r) => input(r, 'cost', 'suggestions.costOf', 'w-28') },
   ];
   return (
     <div className="space-y-4">
@@ -152,10 +174,10 @@ function Suggestions({ branchId, items }: { branchId: string; items: Suggestion[
               </>
             ),
           },
+          supplier,
           { header: t('suggestions.sellable'), numeric: true, cell: (r) => quantity(r.sellable) },
           { header: t('suggestions.onOrder'), numeric: true, cell: (r) => quantity(r.onOrder) },
           { header: t('suggestions.levels'), numeric: true, cell: (r) => <bdi dir="ltr">{`${quantity(r.minQuantity)} – ${quantity(r.maxQuantity)}`}</bdi> },
-          { header: t('suggestions.packSize'), numeric: true, cell: (r) => quantity(r.medicine.packSize) },
           ...(canCreate ? writing : reading),
         ]}
       />
