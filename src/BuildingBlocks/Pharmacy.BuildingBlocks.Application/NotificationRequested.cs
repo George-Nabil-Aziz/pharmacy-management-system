@@ -85,6 +85,9 @@ public static class NotificationType
 
     /// <summary>To the requester only. Parameters: exportKind.</summary>
     public const string ExportFailed = "EXPORT_FAILED";
+
+    /// <summary>The notifications of a day in one, made by Platform itself. Parameters: itemCount, types (each with type and count).</summary>
+    public const string Digest = "DIGEST";
 }
 
 /// <summary>

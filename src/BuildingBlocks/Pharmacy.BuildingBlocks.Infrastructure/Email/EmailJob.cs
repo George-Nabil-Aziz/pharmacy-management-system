@@ -24,13 +24,14 @@ public sealed record EmailOptions
 /// <summary>
 /// Sends the queued e-mails. An attempt is recorded before sending, so a crash in the middle leads to a retry and never
 /// to an endless loop. Waits 1, 2, 4 ... 64, then 120 minutes between attempts: 20 attempts cover more than 24 hours (NFR-01-014).
+/// An e-mail with waiting times of its own follows those (FR-10-034).
 /// </summary>
 public sealed class EmailJob(Db db, EmailOptions options, TimeProvider clock) : IBackgroundJob
 {
     public const int MaxAttempts = 20;
     private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(30);
 
-    private sealed record Item(Guid Id, string Recipient, string Subject, string Body, int Attempts);
+    private sealed record Item(Guid Id, string Recipient, string Subject, string Body, int Attempts, int MostAttempts);
 
     public string Name => "platform.send-emails";
 
@@ -54,10 +55,10 @@ public sealed class EmailJob(Db db, EmailOptions options, TimeProvider clock) : 
         var now = clock.GetUtcNow().UtcDateTime;
         await using var s = await db.OpenAsync(cancellationToken);
         return await s.FirstAsync("""
-            UPDATE platform.emails SET attempts = attempts + 1, next_attempt_at = @now + make_interval(mins => LEAST(120, (2 ^ LEAST(attempts, 10))::int))
+            UPDATE platform.emails SET attempts = attempts + 1, next_attempt_at = @now + make_interval(mins => COALESCE(retry_minutes[attempts + 1], LEAST(120, (2 ^ LEAST(attempts, 10))::int)))
             WHERE id = (SELECT id FROM platform.emails WHERE status = 'Queued' AND next_attempt_at <= @now ORDER BY next_attempt_at, id LIMIT 1 FOR UPDATE SKIP LOCKED)
-            RETURNING id, recipient, subject, body, attempts
-            """, r => new Item(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt32(4)), ("now", now));
+            RETURNING id, recipient, subject, body, attempts, COALESCE(cardinality(retry_minutes) + 1, @most)
+            """, r => new Item(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt32(4), r.GetInt32(5)), ("now", now), ("most", MaxAttempts));
     }
 
     private async Task<bool> SendAsync(Item email, CancellationToken cancellationToken)
@@ -83,7 +84,7 @@ public sealed class EmailJob(Db db, EmailOptions options, TimeProvider clock) : 
             error = ex.Message;
         }
 
-        var status = error is null ? "Sent" : email.Attempts >= MaxAttempts ? "Failed" : "Queued";
+        var status = error is null ? "Sent" : email.Attempts >= email.MostAttempts ? "Failed" : "Queued";
         await using var s = await db.OpenAsync(cancellationToken);
         await s.ExecuteAsync("""
             UPDATE platform.emails SET status = @status, last_error = @error, body = CASE WHEN @status = 'Queued' THEN body END,

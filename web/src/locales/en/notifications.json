@@ -118,6 +118,13 @@
     "title": "Your file could not be made",
     "body": "{{exportKind}}: open your files to see the reason."
   },
+  "digest": {
+    "title": "Notifications of the last day",
+    "body": "Number of notifications: {{itemCount}}. {{types}}.",
+    "item": "{{title}} ({{number}})",
+    "contents": "Notifications of one day",
+    "back": "All notifications"
+  },
   "figuresDriftDetected": {
     "title": "Figures of a day were wrong",
     "body": "The nightly check corrected stored figures. Days: {{dayCount}}, the last one {{businessDate}}. Tell the system administrator."
@@ -155,11 +162,32 @@
     "personalHelp": "This notification goes to one person: whoever wrote or asked for the document. You can only switch it off.",
     "roles": "Roles",
     "users": "People by name, besides the roles",
-    "possible": "Only those who may open what the notification is about are shown here."
+    "possible": "Only those who may open what the notification is about are shown here.",
+    "when": "When to tell",
+    "modes": {
+      "Immediate": "At once",
+      "DailyDigest": "Once a day, all together"
+    },
+    "email": "E-mail",
+    "alsoEmail": "Also by e-mail",
+    "emailHelp": "An e-mail has no names, amounts or quantities; it says what happened and has a link. E-mails are sent only when the settings of the pharmacy allow it, and only to confirmed addresses."
   },
   "backgroundJobFailing": {
     "title": "An automatic job keeps failing",
     "body": "“{{jobName}}” failed {{failureCount}} times in a row. Open the state of the system and tell whoever looks after the server."
   },
-  "arrived": "New notification: {{title}}"
+  "arrived": "New notification: {{title}}",
+  "emails": {
+    "title": "Notifications by e-mail",
+    "help": "The pharmacy chooses which notifications are also sent by e-mail. You can refuse some of them here; you still find all of them in the program.",
+    "confirmed": "Confirmed",
+    "notConfirmed": "Not confirmed",
+    "confirmHelp": "Nothing is sent to this address before you confirm that it is yours.",
+    "sendLink": "Send me the link",
+    "linkSent": "The link was sent. Open it within 24 hours.",
+    "choose": "Choose",
+    "wanted": "I want these by e-mail",
+    "wantedHelp": "A choice here does not turn anything on: the rules of the pharmacy say what is sent.",
+    "off": "Not by e-mail: {{types}}"
+  }
 }

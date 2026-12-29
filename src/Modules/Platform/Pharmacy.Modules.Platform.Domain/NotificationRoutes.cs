@@ -16,6 +16,9 @@ public sealed record NotificationRoute(string Type, string Key, string Severity,
     /// <summary>False for what belongs to the whole organization: a branch cannot have a rule of its own for it.</summary>
     public bool HasBranch { get; init; } = true;
 
+    /// <summary>False for the digest: it follows the rules of the types inside it.</summary>
+    public bool IsConfigurable { get; init; } = true;
+
     public bool Accepts(string permission) => permission == Permission || OtherPermissions.Contains(permission);
 }
 
@@ -25,6 +28,9 @@ public sealed record NotificationRoute(string Type, string Key, string Severity,
 /// </summary>
 public static class NotificationRoutes
 {
+    /// <summary>The notifications of a day in one (US-10-15).</summary>
+    public static NotificationRoute Digest => All["DIGEST"];
+
     public static IReadOnlyDictionary<string, NotificationRoute> All { get; } = new NotificationRoute[]
     {
         new("LOW_STOCK", "lowStock", "Warning", "inventory.stock.read", ["MANAGER", "INVENTORY"], ["medicineName", "sellableQty", "reorderMin"]),
@@ -54,5 +60,6 @@ public static class NotificationRoutes
         new("BACKGROUND_JOB_FAILING", "backgroundJobFailing", "Critical", "settings.operations.read", ["OWNER"], ["jobName", "failureCount"]) { IsMandatory = true, HasBranch = false },
         new("EXPORT_READY", "exportReady", "Information", "notifications.read", [], ["exportKind", "fileName"]) { HasBranch = false },
         new("EXPORT_FAILED", "exportFailed", "Warning", "notifications.read", [], ["exportKind"]) { HasBranch = false },
+        new("DIGEST", "digest", "Information", "notifications.read", [], ["itemCount", "types"]) { HasBranch = false, IsConfigurable = false },
     }.ToDictionary(r => r.Type, StringComparer.Ordinal);
 }

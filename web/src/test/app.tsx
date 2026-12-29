@@ -99,6 +99,7 @@ export function openAs(path: string, user: Partial<Me> = {}, language: 'ar' | 'e
   window.history.replaceState(null, '', path);
   api.on('POST /auth/refresh', () => ({ body: { accessToken: 't' } }));
   api.on('GET /auth/me', () => ({ body: { ...me, ...user } }));
+  api.on('GET /me/notification-preferences', () => ({ body: { email: 'mona@example.eg', emailConfirmed: true, emailEnabled: false, items: [] } }));
   api.on('GET /me/preferences', () => ({ body: { language, theme: 'System', effectiveLanguage: language } }));
   return renderApp();
 }

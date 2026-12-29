@@ -27,6 +27,10 @@ public static class PharmacySettings
     // Sign-in (SPEC-01)
     public static readonly Setting<bool> RequireMfaForOwnerAndManager = new("RequireMfaForOwnerAndManager");
 
+    // Notifications by e-mail and in a digest (SPEC-10)
+    public static readonly Setting<bool> EmailNotificationsEnabled = new("EmailNotificationsEnabled");
+    public static readonly Setting<string> DigestLocalTime = new("DigestLocalTime");
+
     // Suspicious activity (SPEC-10); times are written HH:mm
     public static readonly Setting<int> SuspiciousVoidsPerCashierPerDay = new("SuspiciousVoidsPerCashierPerDay");
     public static readonly Setting<int> SuspiciousDiscountOverridesPerDay = new("SuspiciousDiscountOverridesPerDay");

@@ -32,6 +32,7 @@ const PAGES: Record<string, { permission: Permission; path: (id: string, branchI
   BackgroundJob: { permission: 'settings.operations.read', path: () => '/settings/operations' },
   RestoreDrill: { permission: 'settings.operations.read', path: () => '/settings/operations' },
   Role: { permission: 'identity.roles.read', path: (id) => `/settings/roles?role=${id}` },
+  NotificationDigest: { permission: 'notifications.read', path: (id) => `/notifications?digest=${id}` },
   FileExport: { permission: 'notifications.read', path: () => '/exports' },
   TaxCategory: { permission: 'catalog.medicines.read', path: () => '/catalog/reference-data/tax-categories' },
 };

@@ -10,6 +10,7 @@ import { HomePage } from './pages/home/HomePage';
 // Every page is its own file in the build, loaded when it is first opened.
 const LoginPage = lazyPage(() => import('./pages/auth/LoginPage'), 'LoginPage');
 const ForgotPasswordPage = lazyPage(() => import('./pages/auth/ForgotPasswordPage'), 'ForgotPasswordPage');
+const ConfirmEmailPage = lazyPage(() => import('./pages/auth/ConfirmEmailPage'), 'ConfirmEmailPage');
 const SetPasswordPage = lazyPage(() => import('./pages/auth/SetPasswordPage'), 'SetPasswordPage');
 const ChangePasswordPage = lazyPage(() => import('./pages/auth/ChangePasswordPage'), 'ChangePasswordPage');
 const TwoStepPage = lazyPage(() => import('./pages/auth/TwoStepPage'), 'TwoStepPage');
@@ -126,6 +127,7 @@ export const routes: RouteObject[] = [
           { path: '/accept-invitation', element: <SetPasswordPage kind="invitation" /> },
         ],
       },
+      { path: '/confirm-email', element: <ConfirmEmailPage /> },
       {
         element: <SignedIn />,
         children: [

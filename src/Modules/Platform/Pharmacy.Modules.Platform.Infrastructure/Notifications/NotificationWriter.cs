@@ -78,9 +78,14 @@ public sealed partial class NotificationWriter(IUserDirectory users, Notificatio
             return;
         }
 
-        await s.ExecuteAsync("INSERT INTO platform.notification_recipients (organization_id, notification_id, user_id, created_at) SELECT @o, @id, u, @now FROM unnest(@users) u",
-            ("o", e.OrganizationId), ("id", id), ("now", now), ("users", recipients));
-        s.AfterCommit(() => push.Created(e.OrganizationId, id));
+        // The rule also says how it is delivered; the job does the rest (US-10-15).
+        var (digest, email) = (rule is { DeliveryMode: DeliveryModes.Digest } && !route.IsMandatory, rule is { ByEmail: true });
+        await s.ExecuteAsync("INSERT INTO platform.notification_recipients (organization_id, notification_id, user_id, created_at, waits_for_digest, wants_email) SELECT @o, @id, u, @now, @digest, @email FROM unnest(@users) u",
+            ("o", e.OrganizationId), ("id", id), ("now", now), ("users", recipients), ("digest", digest), ("email", email));
+        if (!digest)
+        {
+            s.AfterCommit(() => push.Created(e.OrganizationId, id));
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Notification {NotificationId} of type {NotificationType} has no recipients")]

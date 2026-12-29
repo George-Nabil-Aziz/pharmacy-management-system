@@ -10,15 +10,21 @@ using Pharmacy.Modules.Platform.Domain;
 namespace Pharmacy.Modules.Platform.Infrastructure.Notifications;
 
 /// <param name="RecipientRoles">Codes of system roles and ids of custom roles.</param>
-/// <param name="DeliveryMode">Only <c>Immediate</c> until there is a digest (US-10-15).</param>
-/// <param name="Channels">Only <c>InApp</c> until notifications are sent by e-mail (US-10-15).</param>
+/// <param name="DeliveryMode"><c>Immediate</c> (default) or <c>DailyDigest</c>. A mandatory type is always told at once.</param>
+/// <param name="Channels"><c>InApp</c> always, and <c>Email</c> when it is also sent by e-mail (US-10-15).</param>
 public sealed record NotificationRuleInput(bool? Enabled, IReadOnlyList<string>? RecipientRoles, IReadOnlyList<Guid>? RecipientUserIds, string? DeliveryMode = null, IReadOnlyList<string>? Channels = null);
 
+internal static class DeliveryModes
+{
+    public const string Immediate = "Immediate";
+    public const string Digest = "DailyDigest";
+}
+
 /// <summary>A stored rule.</summary>
-internal sealed record NotificationRule(Guid Id, Guid? BranchId, string Type, bool Enabled, string[] Roles, Guid[] UserIds, string ETag)
+internal sealed record NotificationRule(Guid Id, Guid? BranchId, string Type, bool Enabled, string[] Roles, Guid[] UserIds, string DeliveryMode, bool ByEmail, string ETag)
 {
     public static NotificationRule Map(Npgsql.NpgsqlDataReader r) => new(
-        r.Get<Guid>("id"), r.Get<Guid?>("branch_id"), r.Get<string>("type")!, r.Get<bool>("enabled"), r.Get<string[]>("recipient_roles")!, r.Get<Guid[]>("recipient_user_ids")!, r.ETag());
+        r.Get<Guid>("id"), r.Get<Guid?>("branch_id"), r.Get<string>("type")!, r.Get<bool>("enabled"), r.Get<string[]>("recipient_roles")!, r.Get<Guid[]>("recipient_user_ids")!, r.Get<string>("delivery_mode")!, r.Get<bool>("by_email"), r.ETag());
 }
 
 /// <param name="Source">Where the rule comes from: <c>Default</c> (the program), <c>Organization</c> or <c>Branch</c>.</param>
@@ -45,9 +51,14 @@ public sealed class NotificationRules(Db db, IUserDirectory users, TimeProvider 
 {
     internal const string ReadPermission = "notifications.read";
     private const string Owner = "OWNER";
-    private const string Columns = "SELECT id, branch_id, type, enabled, recipient_roles, recipient_user_ids, xmin::text AS etag FROM platform.notification_rules WHERE organization_id = @o";
+    private const string InApp = "InApp";
+    private const string Email = "Email";
+    private const string Columns = "SELECT id, branch_id, type, enabled, recipient_roles, recipient_user_ids, delivery_mode, by_email, xmin::text AS etag FROM platform.notification_rules WHERE organization_id = @o";
 
-    private static readonly Error UnknownType = new("NOTIFICATIONS.UNKNOWN_TYPE", "There is no such type of notification.", ErrorKind.Validation);
+    private static readonly string[] InAppOnly = [InApp];
+    private static readonly string[] AllChannels = [InApp, Email];
+
+    internal static readonly Error UnknownType = new("NOTIFICATIONS.UNKNOWN_TYPE", "There is no such type of notification.", ErrorKind.Validation);
     private static readonly Error Mandatory = new("NOTIFICATIONS.MANDATORY_TYPE", "This notification cannot be switched off, and the owners always receive it.", ErrorKind.Unprocessable);
     private static readonly Error OrganizationOnly = new("IDENTITY.PERMISSION_DENIED", "Only users of all branches may see and change the rules of the whole organization.", ErrorKind.Forbidden);
 
@@ -129,13 +140,14 @@ public sealed class NotificationRules(Db db, IUserDirectory users, TimeProvider 
 
             var before = View(route, branchId, levels, candidates);
             var id = present?.Id ?? Guid.CreateVersion7();
-            (string, object?)[] parameters = [("id", id), ("o", actor.OrganizationId), ("b", branchId), ("t", type), ("enabled", input.Enabled), ("roles", roles), ("users", userIds), ("now", clock.GetUtcNow()), ("u", actor.UserId)];
+            (string, object?)[] parameters = [("id", id), ("o", actor.OrganizationId), ("b", branchId), ("t", type), ("enabled", input.Enabled), ("roles", roles), ("users", userIds),
+                ("mode", input.DeliveryMode ?? DeliveryModes.Immediate), ("email", input.Channels?.Contains(Email) == true), ("now", clock.GetUtcNow()), ("u", actor.UserId)];
             var written = await s.ExecuteAsync(present is null
                 ? """
-                  INSERT INTO platform.notification_rules (id, organization_id, branch_id, type, enabled, recipient_roles, recipient_user_ids, updated_at, updated_by)
-                  VALUES (@id, @o, @b, @t, @enabled, @roles, @users, @now, @u) ON CONFLICT ON CONSTRAINT uq_notification_rules_type DO NOTHING
+                  INSERT INTO platform.notification_rules (id, organization_id, branch_id, type, enabled, recipient_roles, recipient_user_ids, delivery_mode, by_email, updated_at, updated_by)
+                  VALUES (@id, @o, @b, @t, @enabled, @roles, @users, @mode, @email, @now, @u) ON CONFLICT ON CONSTRAINT uq_notification_rules_type DO NOTHING
                   """
-                : "UPDATE platform.notification_rules SET enabled = @enabled, recipient_roles = @roles, recipient_user_ids = @users, updated_at = @now, updated_by = @u WHERE organization_id = @o AND id = @id", parameters);
+                : "UPDATE platform.notification_rules SET enabled = @enabled, recipient_roles = @roles, recipient_user_ids = @users, delivery_mode = @mode, by_email = @email, updated_at = @now, updated_by = @u WHERE organization_id = @o AND id = @id", parameters);
             if (written == 0)
             {
                 return Result<NotificationRuleView>.Failure(Errors.Concurrency); // somebody else created it in the meantime
@@ -168,7 +180,7 @@ public sealed class NotificationRules(Db db, IUserDirectory users, TimeProvider 
     }
 
     /// <summary>The types that this level can have a rule for.</summary>
-    private static IEnumerable<NotificationRoute> Routes(Guid? branchId) => NotificationRoutes.All.Values.Where(r => branchId is null || r.HasBranch);
+    private static IEnumerable<NotificationRoute> Routes(Guid? branchId) => NotificationRoutes.All.Values.Where(r => r.IsConfigurable && (branchId is null || r.HasBranch));
 
     /// <summary>A branch only offers its own users.</summary>
     private async Task<Candidates> CandidatesAsync(Actor actor, Guid? branchId, DbTransaction? transaction, CancellationToken ct)
@@ -186,15 +198,15 @@ public sealed class NotificationRules(Db db, IUserDirectory users, TimeProvider 
         // Roles and users who were deleted, or lost the permission or the branch since, receive nothing and are not shown.
         return new NotificationRuleView(route.Type, route.Severity, rule is null ? "Default" : rule.BranchId is null ? "Organization" : "Branch", route.IsMandatory, route.IsPersonal, rule?.Enabled ?? true,
             rule is null ? candidates.DefaultFor(route) : [.. possibleRoles.Where(rule.Roles.Contains)], rule is null ? [] : [.. possibleUsers.Where(rule.UserIds.Contains)],
-            "Immediate", ["InApp"], possibleRoles, possibleUsers, own?.ETag);
+            rule?.DeliveryMode ?? DeliveryModes.Immediate, rule is { ByEmail: true } ? AllChannels : InAppOnly, possibleRoles, possibleUsers, own?.ETag);
     }
 
     private static Error? Check(NotificationRoute route, NotificationRuleInput input, string[] roles, Guid[] userIds, Candidates candidates)
     {
         var errors = new List<(string, string)>();
         if (input.Enabled is null) errors.Add(("enabled", "COMMON.REQUIRED"));
-        if (input.DeliveryMode is not (null or "Immediate")) errors.Add(("deliveryMode", "COMMON.VALUE_INVALID"));
-        if (input.Channels is not null && (input.Channels.Count != 1 || input.Channels[0] != "InApp")) errors.Add(("channels", "COMMON.VALUE_INVALID"));
+        if (input.DeliveryMode is not (null or DeliveryModes.Immediate or DeliveryModes.Digest) || (input.DeliveryMode == DeliveryModes.Digest && route.IsMandatory)) errors.Add(("deliveryMode", "COMMON.VALUE_INVALID"));
+        if (input.Channels is { } channels && (!channels.Contains(InApp) || channels.Except(AllChannels).Any())) errors.Add(("channels", "COMMON.VALUE_INVALID"));
         if (!route.IsPersonal && input.Enabled == true && roles.Length + userIds.Length == 0) errors.Add(("recipientRoles", "COMMON.REQUIRED"));
         if (errors.Count > 0)
         {
@@ -214,7 +226,7 @@ public sealed class NotificationRules(Db db, IUserDirectory users, TimeProvider 
     /// <summary>The type is the name of the changed field, so an entry says which notification it is about.</summary>
     private static Task AuditAsync(DbSession s, Actor actor, Guid id, Guid? branchId, NotificationRuleView before, NotificationRuleView after)
     {
-        static object Fields(NotificationRuleView v) => new Dictionary<string, object> { [v.Type] = new { v.Source, v.Enabled, v.RecipientRoles, v.RecipientUserIds } };
+        static object Fields(NotificationRuleView v) => new Dictionary<string, object> { [v.Type] = new { v.Source, v.Enabled, v.RecipientRoles, v.RecipientUserIds, v.DeliveryMode, v.Channels } };
         return s.AuditAsync(actor, "NOTIFICATIONS.RULE_CHANGED", "NotificationRule", id, Fields(before), Fields(after), branchId);
     }
 }

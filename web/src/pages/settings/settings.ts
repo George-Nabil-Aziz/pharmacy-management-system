@@ -11,6 +11,8 @@ export interface Definition {
   values: string[] | null;
   /** It may be left empty: then it limits nothing. */
   optional?: boolean;
+  /** The minutes of a time are a multiple of this. */
+  minuteStep?: number | null;
 }
 
 /** What the inputs hold until it is saved: text, or one text for each role. */
@@ -30,7 +32,7 @@ export const AREAS: Record<string, string[]> = {
   purchasing: ['PurchaseOrderApprovalThreshold', 'AllowReceiptWithoutPurchaseOrder', 'OverReceiptTolerancePercent', 'SupplierCreditLimitMode', 'InvoicePriceTolerancePercent', 'InvoiceTotalToleranceAmount'],
   prescriptions: ['EnforcePrescriptionForRxOnly', 'PrescriptionValidityDays', 'RequireAttachmentForVerification', 'PrescriptionAttachmentMaxSizeMb', 'PrescriptionAttachmentMaxCount'],
   patients: ['RequireConsentForMedicalData', 'AllergyAlertMode', 'CollectNationalId'],
-  notifications: ['LowStockNotificationsEnabled', 'ExpiryNotificationsEnabled', 'CashVarianceNotificationThreshold'],
+  notifications: ['EmailNotificationsEnabled', 'DigestLocalTime', 'LowStockNotificationsEnabled', 'ExpiryNotificationsEnabled', 'CashVarianceNotificationThreshold'],
 };
 
 export function byArea(items: Setting[]): { area: string; items: Setting[] }[] {

@@ -36,7 +36,7 @@ public sealed class NotificationReader(Db db, IUserDirectory users)
         await using var s = await db.OpenAsync(cancellationToken);
         return await s.QueryAsync($"""
             SELECT {NotificationItem.Columns}, r.user_id FROM platform.notifications n JOIN platform.notification_recipients r ON r.notification_id = n.id
-            WHERE n.organization_id = @o AND n.id = @id AND r.status = 'Unread'
+            WHERE n.organization_id = @o AND n.id = @id AND r.status = 'Unread' AND {NotificationAccess.OnItsOwn}
             """, r => (r.GetGuid(8), NotificationItem.Map(r)), ("o", organizationId), ("id", notificationId));
     }
 
@@ -52,7 +52,7 @@ public sealed class NotificationReader(Db db, IUserDirectory users)
         await using var s = await db.OpenAsync(cancellationToken);
         var rows = await s.QueryAsync($"""
             SELECT n.branch_id, count(*) FROM platform.notification_recipients r JOIN platform.notifications n ON n.id = r.notification_id
-            WHERE r.organization_id = @o AND r.user_id = @u AND r.status = 'Unread' AND {NotificationAccess.Visible} GROUP BY n.branch_id
+            WHERE r.organization_id = @o AND r.user_id = @u AND r.status = 'Unread' AND {NotificationAccess.OnItsOwn} AND {NotificationAccess.Visible} GROUP BY n.branch_id
             """, r => (Branch: r.IsDBNull(0) ? (Guid?)null : r.GetGuid(0), Count: r.GetInt64(1)), access.Parameters(("o", organizationId), ("u", userId)));
         return new UnreadCount(rows.Sum(r => r.Count), rows.Where(r => r.Branch is not null).ToDictionary(r => r.Branch!.Value, r => r.Count));
     }

@@ -45,7 +45,7 @@ public sealed class SuspiciousActivityEvaluator(Db db, ISignInHistory signIns, I
 
         // A sign-in names no branch. It counts for the only branch of the user, and otherwise with the hours of the organization.
         var attempts = await signIns.ListAsync(organizationId, from, until, ct);
-        var branchOf = (await users.ListAsync(organizationId, null, ct)).ToDictionary(u => u.Id, u => all.Count == 1 ? all[0].Id : !u.AllBranches && u.BranchIds.Count == 1 ? u.BranchIds.Single() : (Guid?)null);
+        var branchOf = (await users.ListAsync(organizationId, null, ct)).ToDictionary(u => u.Id, u => u.OnlyBranch(all));
         foreach (var group in attempts.GroupBy(a => branchOf.GetValueOrDefault(a.UserId)))
         {
             var zone = TimeZoneInfo.FindSystemTimeZoneById(all.FirstOrDefault(b => b.Id == group.Key)?.TimeZone ?? all[0].TimeZone);

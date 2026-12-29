@@ -103,7 +103,8 @@
       "job-alerts": "التنبيه إلى المهام المتعطلة",
       "notification-purge": "حذف الإشعارات القديمة",
       "send-emails": "إرسال البريد الإلكتروني",
-      "suspicious-activity": "البحث عن نشاط يستحق المراجعة"
+      "suspicious-activity": "البحث عن نشاط يستحق المراجعة",
+      "notification-delivery": "إرسال الإشعارات بالبريد وعمل الملخص اليومي"
     },
     "prescriptions": {
       "attachment-scan": "فحص صور الروشتات من الفيروسات",

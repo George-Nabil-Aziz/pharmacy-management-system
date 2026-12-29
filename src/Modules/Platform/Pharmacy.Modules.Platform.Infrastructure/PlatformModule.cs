@@ -45,6 +45,8 @@ public static class PlatformModule
         services.AddSingleton<NotificationRules>();
         services.AddSingleton<IDomainEventSubscriber<NotificationRequested>, NotificationWriter>();
         services.AddSingleton<IBackgroundJob, NotificationPurgeJob>();
+        services.AddSingleton<IBackgroundJob, NotificationDeliveryJob>();
+        services.AddSingleton<NotificationPreferences>();
         services.AddSingleton(new AuditExportLimit());
         services.AddSingleton<AuditExport>();
         services.AddSingleton<IFileExportKind>(sp => sp.GetRequiredService<AuditExport>());

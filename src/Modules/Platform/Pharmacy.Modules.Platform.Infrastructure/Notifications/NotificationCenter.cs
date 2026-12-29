@@ -12,8 +12,9 @@ public sealed class NotificationCenter(Db db, NotificationReader reader, Notific
     private static readonly string[] Statuses = ["Unread", "Read", "Dismissed"];
 
     /// <summary>Newest first; without a status, everything that is not dismissed.</summary>
+    /// <param name="digest">Only what one digest contains. These notifications are not in the list otherwise.</param>
     /// <param name="since">The cursor of a notification: only what came after it, for a page that was not connected (FR-10-031).</param>
-    public async Task<Result<CursorPage<NotificationItem>>> ListAsync(Actor actor, string? status, string? type, Guid? branchId, string? since, string? cursor, int? limit, CancellationToken cancellationToken)
+    public async Task<Result<CursorPage<NotificationItem>>> ListAsync(Actor actor, string? status, string? type, Guid? branchId, string? since, string? cursor, int? limit, Guid? digest, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
         var size = limit ?? 20;
@@ -31,11 +32,12 @@ public sealed class NotificationCenter(Db db, NotificationReader reader, Notific
             SELECT {NotificationItem.Columns}
             FROM platform.notification_recipients r JOIN platform.notifications n ON n.id = r.notification_id
             WHERE r.organization_id = @o AND r.user_id = @u AND r.status = ANY(@status)
+              AND CASE WHEN @digest::uuid IS NULL THEN {NotificationAccess.OnItsOwn} ELSE r.digest_id = @digest END
               AND {NotificationAccess.Visible} AND (@type::text IS NULL OR n.type = @type) AND (@branch::uuid IS NULL OR n.branch_id = @branch)
               AND (@at::timestamptz IS NULL OR (r.created_at, r.notification_id) < (@at, @id))
               AND (@sinceAt::timestamptz IS NULL OR (r.created_at, r.notification_id) > (@sinceAt, @sinceId))
             ORDER BY r.created_at DESC, r.notification_id DESC LIMIT @limit
-            """, NotificationItem.Map, NotificationAccess.Of(actor).Parameters(("o", actor.OrganizationId), ("u", actor.UserId), ("status", status is null ? ["Unread", "Read"] : new[] { status }), ("type", type), ("branch", branchId),
+            """, NotificationItem.Map, NotificationAccess.Of(actor).Parameters(("o", actor.OrganizationId), ("u", actor.UserId), ("status", status is null ? ["Unread", "Read"] : new[] { status }), ("type", type), ("branch", branchId), ("digest", digest),
             ("at", after.Value?.At), ("id", after.Value?.Id), ("sinceAt", newerThan.Value?.At), ("sinceId", newerThan.Value?.Id), ("limit", size + 1)));
         return Result<CursorPage<NotificationItem>>.Success(CursorPage<NotificationItem>.From(rows, size, i => new Cursor(i.CreatedAt, i.Id)));
     }
@@ -59,7 +61,7 @@ public sealed class NotificationCenter(Db db, NotificationReader reader, Notific
         await using var s = await db.OpenAsync(cancellationToken);
         var changed = await s.ExecuteAsync($"""
             UPDATE platform.notification_recipients r SET status = 'Read', read_at = @now FROM platform.notifications n
-            WHERE n.id = r.notification_id AND r.organization_id = @o AND r.user_id = @u AND r.status = 'Unread' AND {NotificationAccess.Visible}
+            WHERE n.id = r.notification_id AND r.organization_id = @o AND r.user_id = @u AND r.status = 'Unread' AND {NotificationAccess.OnItsOwn} AND {NotificationAccess.Visible}
               AND (@branch::uuid IS NULL OR n.branch_id = @branch) AND (@type::text IS NULL OR n.type = @type)
             """, NotificationAccess.Of(actor).Parameters(("now", clock.GetUtcNow()), ("o", actor.OrganizationId), ("u", actor.UserId), ("branch", branchId), ("type", type)));
         if (changed > 0)
@@ -72,7 +74,7 @@ public sealed class NotificationCenter(Db db, NotificationReader reader, Notific
     {
         ArgumentNullException.ThrowIfNull(actor);
         await using var s = await db.OpenAsync(cancellationToken);
-        const string own = "n.id = r.notification_id AND r.organization_id = @o AND r.user_id = @u AND r.notification_id = @id AND " + NotificationAccess.Visible;
+        const string own = "n.id = r.notification_id AND r.organization_id = @o AND r.user_id = @u AND r.notification_id = @id AND NOT r.waits_for_digest AND " + NotificationAccess.Visible;
         var parameters = NotificationAccess.Of(actor).Parameters(("now", clock.GetUtcNow()), ("o", actor.OrganizationId), ("u", actor.UserId), ("id", id));
         if (await s.ExecuteAsync($"UPDATE platform.notification_recipients r {change} FROM platform.notifications n WHERE {own} AND {when}", parameters) == 1)
         {

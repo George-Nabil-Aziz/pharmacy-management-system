@@ -89,3 +89,15 @@ describe('notification page', () => {
     await waitFor(() => expect(api.sent('GET /notifications').at(-1)?.url.search).toBe('?status=Unread'));
   });
 });
+
+// US-10-15-AC1, FR-10-035
+it('a digest says how many of which kind, and opens them', async () => {
+  const digest = { id: 'd1', type: 'DIGEST', branchId: null, severity: 'Information', titleKey: 'notifications:digest.title', bodyKey: 'notifications:digest.body', parameters: { itemCount: 3, types: [{ type: 'LOW_STOCK', count: 2 }, { type: 'NEAR_EXPIRY', count: 1 }] }, entity: { type: 'NotificationDigest', id: 'g1' }, status: 'Read', createdAt: '2026-12-24T06:00:00Z' };
+  api.on('GET /notifications', ({ url }) => ({ body: { items: url.searchParams.get('digest') === 'g1' ? [] : [digest], nextCursor: null } }));
+  api.on('GET /notifications/unread-count', () => ({ body: { total: 0, byBranch: {} } }));
+  openAs('/notifications', { permissions: ['notifications.read'] });
+  expect(await screen.findByText(/Low stock \(2\).*\(1\)/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('link', { name: 'Notifications of the last day' }));
+  expect(await screen.findByRole('heading', { name: 'Notifications of one day' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'All notifications' })).toHaveAttribute('href', '/notifications');
+});

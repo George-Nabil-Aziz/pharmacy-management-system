@@ -54,16 +54,18 @@ scanner.Validate();
 builder.Services.AddSingleton(scanner);
 builder.Services.AddSingleton<IMalwareScanner, ClamAvScanner>();
 
+// Notifications are only written for an e-mail when there is a server that could send it.
+var email = builder.Configuration.GetSection("Email").Get<EmailOptions>() ?? new EmailOptions();
+builder.Services.AddSingleton(email);
+
 // Background jobs (ADR-007 amended). Not in the integration tests: they run a job themselves when they need it.
 if (!builder.Environment.IsEnvironment("Testing"))
 {
-    var email = builder.Configuration.GetSection("Email").Get<EmailOptions>() ?? new EmailOptions();
     if (!string.IsNullOrWhiteSpace(email.SmtpHost) && string.IsNullOrWhiteSpace(builder.Configuration["App:PublicUrl"]))
     {
         throw new InvalidOperationException("App:PublicUrl must be configured when e-mail is: the links in e-mails start with it.");
     }
 
-    builder.Services.AddSingleton(email);
     builder.Services.AddSingleton<IBackgroundJob, EmailJob>();
     builder.Services.AddSingleton<IJobRunStore>(sp => new PostgresJobRunStore(sp.GetRequiredService<Db>().ConnectionString));
     builder.Services.AddSingleton<JobScheduler>();

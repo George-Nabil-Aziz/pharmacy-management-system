@@ -36,10 +36,32 @@ it('changes the recipients for the whole pharmacy', async () => {
 
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   const [sent] = api.sent('PUT /notification-rules/LOW_STOCK');
-  expect(sent.body).toEqual({ enabled: true, recipientRoles: ['MANAGER', 'r9'], recipientUserIds: ['u7'] });
+  expect(sent.body).toEqual({ enabled: true, recipientRoles: ['MANAGER', 'r9'], recipientUserIds: ['u7'], deliveryMode: 'Immediate', channels: ['InApp'] });
   expect(sent.headers.get('If-Match')).toBeNull();
   expect(within(screen.getByRole('main')).getByRole('listitem')).toHaveTextContent(/Manager.*Night shift.*سارة/);
   expect(screen.queryByRole('button', { name: /Undo/ })).not.toBeInTheDocument(); // only a branch can go back
+});
+
+// US-10-15-AC1, FR-10-028: once a day and by e-mail; what is mandatory is always told at once
+it('changes when and how a notification is delivered', async () => {
+  const audit = { ...rule, type: 'AUDIT_CHAIN_INTEGRITY_FAILURE', mandatory: true, recipientRoles: ['OWNER'] };
+  serve('/notification-rules', rule, audit);
+  api.on('PUT /notification-rules/LOW_STOCK', () => {
+    serve('/notification-rules', { ...rule, deliveryMode: 'DailyDigest', channels: ['InApp', 'Email'], etag: '"5"' }, audit);
+    return { body: {} };
+  });
+  openAs(PAGE, owner);
+  await userEvent.click(await screen.findByRole('button', { name: 'Change: The audit log failed its check' }));
+  expect(within(screen.getByRole('dialog')).queryByLabelText('When to tell')).not.toBeInTheDocument();
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Change: Low stock' }));
+  const dialog = within(screen.getByRole('dialog'));
+  await userEvent.selectOptions(dialog.getByLabelText('When to tell'), 'Once a day, all together');
+  await userEvent.click(dialog.getByRole('checkbox', { name: 'Also by e-mail' }));
+  await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Once a day, all together')).toBeInTheDocument();
+  expect(screen.getByText('E-mail')).toBeInTheDocument();
+  expect(api.sent('PUT /notification-rules/LOW_STOCK')[0].body).toMatchObject({ deliveryMode: 'DailyDigest', channels: ['InApp', 'Email'] });
 });
 
 // US-10-11-AC1, US-10-11-AC3: a manager of one branch
@@ -71,7 +93,7 @@ it('keeps the owner in a mandatory type, and shows what somebody else changed in
   expect(within(dialog).queryByRole('checkbox', { name: 'Owner' })).not.toBeInTheDocument();
   await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Manager' }));
   await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-  expect(api.sent('PUT /notification-rules/RECONCILIATION_DRIFT_DETECTED')[0].body).toEqual({ enabled: true, recipientRoles: ['OWNER'], recipientUserIds: [] });
+  expect(api.sent('PUT /notification-rules/RECONCILIATION_DRIFT_DETECTED')[0].body).toEqual({ deliveryMode: 'Immediate', channels: ['InApp'], enabled: true, recipientRoles: ['OWNER'], recipientUserIds: [] });
 
   serve('/notification-rules', { ...mandatory, recipientUserIds: ['u7'], etag: '"2"' });
   await userEvent.click(await within(dialog).findByRole('button', { name: 'Reload' }));

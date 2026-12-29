@@ -69,6 +69,9 @@ public static class SettingsRegistry
         new SettingDefinition("LowStockNotificationsEnabled", SettingScope.Branch, SettingType.Boolean, J(true)),
         new SettingDefinition("ExpiryNotificationsEnabled", SettingScope.Branch, SettingType.Boolean, J(true)),
 
+        new SettingDefinition("EmailNotificationsEnabled", SettingScope.Organization, SettingType.Boolean, J(false)),
+        new SettingDefinition("DigestLocalTime", SettingScope.OrgWithBranchOverride, SettingType.Time, J("08:00"), MinuteStep: 15),
+
         // SPEC-10: suspicious activity
         new SettingDefinition("SuspiciousVoidsPerCashierPerDay", SettingScope.Organization, SettingType.WholeNumber, J(3), Min: 1, Max: 100),
         new SettingDefinition("SuspiciousDiscountOverridesPerDay", SettingScope.Organization, SettingType.WholeNumber, J(5), Min: 1, Max: 100),

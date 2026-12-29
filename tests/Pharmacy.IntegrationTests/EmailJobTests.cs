@@ -149,6 +149,29 @@ public sealed class EmailJobTests(PostgreSqlFixture fixture) : IClassFixture<Pos
         server.Messages.Should().BeEmpty();
     }
 
+    [Fact] // US-10-15-AC1, FR-10-034: after 1, 5 and 30 minutes, then never again
+    public async Task An_email_with_waiting_times_of_its_own_is_given_up_after_them()
+    {
+        using var server = new SmtpServer { Refuse = true };
+        await Db.TransactAsync(async s =>
+        {
+            await OutgoingEmails.EnqueueAsync(s, Guid.CreateVersion7(), "sara@example.eg", "Subject", "Hello", _clock.Now.UtcDateTime, [1, 5, 30]);
+            return Result.Success();
+        });
+        var (start, attempts) = (_clock.Now, new List<int>());
+
+        for (var minute = 0; minute <= 60; minute++)
+        {
+            _clock.Now = start.AddMinutes(minute);
+            var before = (await RowAsync()).Attempts;
+            await Job(server).RunAsync(CancellationToken.None);
+            if ((await RowAsync()).Attempts > before) attempts.Add(minute);
+        }
+
+        attempts.Should().Equal(0, 1, 6, 36);
+        (await RowAsync()).Should().Be(("Failed", 4, false));
+    }
+
     /// <summary>The host as in production: the background jobs run.</summary>
     private sealed class ProductionFactory(string connectionString, params (string Key, string Value)[] settings) : WebApplicationFactory<Program>
     {

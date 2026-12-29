@@ -16,6 +16,9 @@ public sealed class NotificationRuleTests(TestPharmacy pharmacy) : IClassFixture
 
     private static readonly string[] Managers = ["MANAGER"];
     private static readonly string[] Channels = ["InApp", "Email"];
+    private static readonly string[] Unknown = ["InApp", "Sms"];
+    private static readonly string[] EmailOnly = ["Email"];
+    private static readonly string[] Owners = ["OWNER"];
 
     private string BranchUrl { get; } = $"/api/v1/branches/{pharmacy.BranchId}/notification-rules";
 
@@ -170,6 +173,18 @@ public sealed class NotificationRuleTests(TestPharmacy pharmacy) : IClassFixture
         (await ToldAsync("RETURN_REJECTED", pharmacy.BranchId, [cashier], cashier.Id)).Should().Equal(false);
     }
 
+    [Fact] // US-10-11-AC1, FR-10-028: the delivery is part of the rule, and a branch may choose another one
+    public async Task A_rule_says_how_it_is_delivered()
+    {
+        var saved = await pharmacy.Owner.PutAsync($"{Url}/LOW_STOCK", new { enabled = true, recipientRoles = Managers, deliveryMode = "DailyDigest", channels = Channels });
+
+        saved.Status.Should().Be(200, saved.Text);
+        (saved["deliveryMode"].GetString(), Texts(saved.Body, "channels").Length).Should().Be(("DailyDigest", 2));
+        Texts(await RuleAsync(pharmacy.Owner, BranchUrl, "LOW_STOCK"), "channels").Should().Equal("InApp", "Email");
+        var branch = await pharmacy.Owner.PutAsync($"{BranchUrl}/LOW_STOCK", Rule(true, ["MANAGER"]));
+        (branch["deliveryMode"].GetString(), Texts(branch.Body, "channels").Single()).Should().Be(("Immediate", "InApp"));
+    }
+
     [Fact] // US-10-11-AC2, TS-10-063, VR-10-012 to VR-10-015
     public async Task Wrong_rules_are_refused_and_change_nothing()
     {
@@ -185,8 +200,11 @@ public sealed class NotificationRuleTests(TestPharmacy pharmacy) : IClassFixture
         await Refused($"{BranchUrl}/EXPORT_READY", Rule(false, []), 400, "NOTIFICATIONS.UNKNOWN_TYPE"); // belongs to no branch
         await Refused($"{Url}/LOW_STOCK", new { }, 400, "COMMON.VALIDATION_FAILED", "enabled");
         await Refused($"{Url}/LOW_STOCK", Rule(true, []), 400, "COMMON.VALIDATION_FAILED", "recipientRoles");
-        await Refused($"{Url}/LOW_STOCK", new { enabled = true, recipientRoles = Managers, deliveryMode = "DailyDigest" }, 400, "COMMON.VALIDATION_FAILED", "deliveryMode");
-        await Refused($"{Url}/LOW_STOCK", new { enabled = true, recipientRoles = Managers, channels = Channels }, 400, "COMMON.VALIDATION_FAILED", "channels");
+        await Refused($"{Url}/LOW_STOCK", new { enabled = true, recipientRoles = Managers, deliveryMode = "Weekly" }, 400, "COMMON.VALIDATION_FAILED", "deliveryMode");
+        await Refused($"{Url}/LOW_STOCK", new { enabled = true, recipientRoles = Managers, channels = Unknown }, 400, "COMMON.VALIDATION_FAILED", "channels");
+        await Refused($"{Url}/LOW_STOCK", new { enabled = true, recipientRoles = Managers, channels = EmailOnly }, 400, "COMMON.VALIDATION_FAILED", "channels"); // the program always shows it
+        await Refused($"{Url}/BACKGROUND_JOB_FAILING", new { enabled = true, recipientRoles = Owners, deliveryMode = "DailyDigest" }, 400, "COMMON.VALIDATION_FAILED", "deliveryMode"); // mandatory: always at once
+        await Refused($"{Url}/DIGEST", Rule(false, []), 400, "NOTIFICATIONS.UNKNOWN_TYPE"); // it follows the types inside it
         await Refused($"{Url}/LOW_STOCK", Rule(true, ["NIGHTWATCH"]), 422, "NOTIFICATIONS.INVALID_RECIPIENT", "recipientRoles");
         await Refused($"{Url}/CASH_VARIANCE_ABOVE_THRESHOLD", Rule(true, ["CASHIER"]), 422, "NOTIFICATIONS.INVALID_RECIPIENT", "recipientRoles");
         await Refused($"{Url}/CASH_VARIANCE_ABOVE_THRESHOLD", Rule(true, ["OWNER"], cashier.Id), 422, "NOTIFICATIONS.INVALID_RECIPIENT", "recipientUserIds");
