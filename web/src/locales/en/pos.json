@@ -200,5 +200,23 @@
     "help": "Linked to this medicine for information only. The pharmacist decides.",
     "add": "Add to the sale",
     "addOf": "Add {{name}} to the sale"
+  },
+  "batch": {
+    "choose": "Batch",
+    "chooseOf": "Choose the batch of {{name}}",
+    "title": "Which batch is sold",
+    "help": "The system takes the batch that expires first. Choose another one only when the customer already holds it or the first one cannot be handed out.",
+    "option": "Batch",
+    "first": "expires first",
+    "reason": "Reason",
+    "reasonHint": "For example: box from the shelf",
+    "save": "Sell this batch",
+    "automatic": "Back to the batch that expires first",
+    "none": "No batch in stock.",
+    "notSellable": {
+      "Expired": "This batch has expired. Choose another one.",
+      "DoNotSellWindow": "This batch is too close to its expiry to be sold. Choose another one.",
+      "Quarantined": "This batch is in quarantine. Choose another one."
+    }
   }
 }

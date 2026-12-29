@@ -15,7 +15,7 @@ const reader = ['sales.sales.read'];
 // The worked example of SPEC-06 §7.2.
 const line = (values: Partial<SaleLine>): SaleLine => ({
   id: 'l1', lineNumber: 1, cartLine: 0, medicineId: 'm1', medicineNameEn: 'Medicine A', medicineNameAr: 'دواء أ', unit: 'Pack', packSize: 10, baseUnitNameEn: 'tablet', baseUnitNameAr: 'قرص', quantity: 2, quantityBaseUnits: 20,
-  unitPrice: 85.5, grossAmount: 171, lineDiscountAmount: 17.1, invoiceDiscountShare: 5.97, netAmount: 147.93, taxRatePercent: 0, taxAmount: 0, totalAmount: 147.93, returnedQuantityBaseUnits: 0, prescription: null,
+  unitPrice: 85.5, grossAmount: 171, lineDiscountAmount: 17.1, invoiceDiscountShare: 5.97, netAmount: 147.93, taxRatePercent: 0, taxAmount: 0, totalAmount: 147.93, returnedQuantityBaseUnits: 0, prescription: null, batchReason: null,
   batches: [{ id: 'a1', batchNumber: 'B1', expiryDate: '2027-01-31', quantityBaseUnits: 12 }, { id: 'a2', batchNumber: 'B2', expiryDate: '2027-04-30', quantityBaseUnits: 8 }], ...values,
 });
 const sale: Sale = {

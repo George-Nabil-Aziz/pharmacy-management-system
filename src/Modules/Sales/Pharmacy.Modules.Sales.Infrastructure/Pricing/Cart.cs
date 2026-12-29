@@ -9,10 +9,13 @@ public sealed record DiscountInput(string? Type, decimal? Value);
 /// <param name="Unit"><c>Pack</c> or <c>BaseUnit</c>.</param>
 /// <param name="PrescriptionItemId">The item of a prescription that the line is dispensed for (US-08-12).</param>
 /// <param name="RoundingReason"><c>PackRounding</c> accepts that the pack holds more than what remains of the item (FR-08-033).</param>
-public sealed record CartLineInput(Guid? MedicineId, string? Unit, int? Quantity, DiscountInput? Discount, Guid? PrescriptionItemId = null, string? RoundingReason = null);
+/// <param name="ExplicitBatchId">The batch that the customer holds (US-06-15). It must cover the whole line; null for the first to expire.</param>
+/// <param name="BatchReason">Why this batch; required with one.</param>
+public sealed record CartLineInput(Guid? MedicineId, string? Unit, int? Quantity, DiscountInput? Discount, Guid? PrescriptionItemId = null, string? RoundingReason = null,
+    Guid? ExplicitBatchId = null, string? BatchReason = null);
 
 /// <summary>A checked cart line with the current facts of its medicine.</summary>
-public sealed record CartItem(CatalogMedicine Medicine, string Unit, int Quantity, Discount? Discount, Guid? PrescriptionItemId = null, string? RoundingReason = null)
+public sealed record CartItem(CatalogMedicine Medicine, string Unit, int Quantity, Discount? Discount, Guid? PrescriptionItemId = null, string? RoundingReason = null, Guid? ExplicitBatchId = null, string? BatchReason = null)
 {
     public const string Pack = "Pack";
     public const string BaseUnit = "BaseUnit";

@@ -23,7 +23,20 @@ public sealed record PricedSale(IReadOnlyList<SaleLine> Lines, PricedCart Amount
     public static IReadOnlyList<AllocationLine> ToAllocate(Cart cart)
     {
         ArgumentNullException.ThrowIfNull(cart);
-        return [.. cart.Items.Select((item, i) => new AllocationLine($"{i}", item.Medicine.Id, item.QuantityBaseUnits))];
+        return [.. cart.Items.Select((item, i) => new AllocationLine($"{i}", item.Medicine.Id, item.QuantityBaseUnits, item.ExplicitBatchId, item.BatchReason))];
+    }
+
+    /// <summary>The user may pick another batch than the first to expire.</summary>
+    internal static bool MayPickBatch(Actor actor) => actor.Can("inventory.batches.override-fefo");
+
+    /// <summary>A refusal of the stock with the cart lines it is about, so that the POS can mark them.</summary>
+    internal static Error Refusal(StockFailure failure, Cart cart)
+    {
+        var error = failure.ToError();
+        var batchId = error.Extensions?.GetValueOrDefault("batchId") as Guid?;
+        var lines = error.Code == "INVENTORY.FEFO_OVERRIDE_NOT_PERMITTED" || batchId is not null
+            ? cart.Items.Index().Where(i => i.Item.ExplicitBatchId is { } picked && (batchId is null || picked == batchId)).ToList() : [];
+        return lines.Count == 0 ? error : error with { FieldErrors = lines.ToDictionary(l => $"lines[{l.Index}].explicitBatchId", _ => new[] { error.Code }) };
     }
 
     /// <summary>Prices the cart with the prices of the chosen batches. A line without stock keeps the catalog price.</summary>

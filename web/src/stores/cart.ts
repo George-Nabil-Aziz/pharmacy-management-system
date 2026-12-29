@@ -52,6 +52,16 @@ export interface Acknowledgement {
   reasonText: string | null;
 }
 
+/** A batch that the user picked instead of the first to expire (US-06-15). */
+export interface PickedBatch {
+  id: string;
+  number: string;
+  expiryDate: string;
+  /** Base units of it that can be sold. */
+  available: number;
+  reason: string;
+}
+
 export interface CartLine {
   key: string;
   medicine: PosMedicine;
@@ -59,6 +69,7 @@ export interface CartLine {
   quantity: number;
   discount: Discount | null;
   prescription?: PrescribedItem;
+  batch?: PickedBatch;
 }
 
 /** A discount a manager approved for this cart, up to `percent`. */
@@ -108,7 +119,8 @@ export const baseUnits = (line: Pick<CartLine, 'unit' | 'quantity' | 'medicine'>
 /** The highest quantity of a line: what can be sold, without what other lines of the same medicine take. */
 function limitOf(cart: Cart, line: CartLine): number {
   const others = cart.lines.filter((l) => l.key !== line.key && l.medicine.id === line.medicine.id).reduce((sum, l) => sum + baseUnits(l), 0);
-  const left = Math.max(0, line.medicine.sellableQuantity - others);
+  const ofBatch = line.batch ? line.batch.available - cart.lines.filter((l) => l.key !== line.key && l.batch?.id === line.batch!.id).reduce((sum, l) => sum + baseUnits(l), 0) : Infinity;
+  const left = Math.max(0, Math.min(line.medicine.sellableQuantity - others, ofBatch));
   return Math.min(MAX_QUANTITY, line.unit === 'Pack' ? Math.floor(left / line.medicine.packSize) : left, prescribedLimit(cart, line));
 }
 
@@ -134,7 +146,7 @@ export function addMedicine(cart: Cart, medicine: PosMedicine): Change {
   // What was just read is newer than what the other lines of this medicine remember.
   const fresh = { ...cart, lines: cart.lines.map((l) => (l.medicine.id === medicine.id ? { ...l, medicine } : l)) };
   for (const unit of medicine.allowSplitPack ? (['Pack', 'BaseUnit'] as const) : (['Pack'] as const)) {
-    const existing = fresh.lines.find((l) => l.medicine.id === medicine.id && l.unit === unit && !l.prescription);
+    const existing = fresh.lines.find((l) => l.medicine.id === medicine.id && l.unit === unit && !l.prescription && !l.batch);
     const line = existing ? { ...existing, quantity: existing.quantity + 1 } : { key: crypto.randomUUID(), medicine, unit, quantity: 1, discount: null };
     if (line.quantity > limitOf(fresh, line)) continue;
     if (existing) return { cart: replace(fresh, line) };
@@ -175,6 +187,12 @@ export const setDiscount = (cart: Cart, key: string, discount: Discount | null):
 
 export const setRounding = (cart: Cart, key: string, rounding: boolean): Cart => ({ ...cart, lines: cart.lines.map((l) => (l.key === key && l.prescription ? { ...l, prescription: { ...l.prescription, rounding } } : l)) });
 
+/** Picks the batch of a line, or none. It must cover the whole line, so the quantity can become smaller. */
+export function setBatch(cart: Cart, key: string, batch: PickedBatch | undefined): Change {
+  const line = cart.lines.find((l) => l.key === key)!;
+  return setQuantity(replace(cart, { ...line, batch }), key, line.quantity);
+}
+
 /** What was acknowledged for one patient says nothing about another one. */
 export const setPatient = (cart: Cart, patient: Cart['patient']): Cart => ({ ...cart, patient, acknowledgements: [], allergyApproval: null });
 
@@ -206,13 +224,25 @@ export const removeLine = (cart: Cart, key: string): Cart => ({ ...cart, lines: 
  */
 export function learnStock(cart: Cart, shortages: { cartLine: number; medicineId: string; sellable: number }[]): Cart {
   const stock = new Map<string, number>();
+  const batches = new Map<string, number>();
   for (const s of shortages) {
+    const picked = cart.lines[s.cartLine]?.batch;
+    if (picked) {
+      // It says how much this batch has, not the medicine.
+      if (!batches.has(picked.id)) batches.set(picked.id, cart.lines.slice(0, s.cartLine).filter((l) => l.batch?.id === picked.id).reduce((sum, l) => sum + baseUnits(l), s.sellable));
+      continue;
+    }
     if (stock.has(s.medicineId)) continue;
     const before = cart.lines.slice(0, s.cartLine).filter((l) => l.medicine.id === s.medicineId);
     stock.set(s.medicineId, before.reduce((sum, l) => sum + baseUnits(l), s.sellable));
   }
-  const outdated = (l: CartLine) => stock.has(l.medicine.id) && stock.get(l.medicine.id) !== l.medicine.sellableQuantity;
-  return cart.lines.some(outdated) ? { ...cart, lines: cart.lines.map((l) => (outdated(l) ? { ...l, medicine: { ...l.medicine, sellableQuantity: stock.get(l.medicine.id)! } } : l)) } : cart;
+  const outdated = (l: CartLine) => (stock.get(l.medicine.id) ?? l.medicine.sellableQuantity) !== l.medicine.sellableQuantity || (l.batch && (batches.get(l.batch.id) ?? l.batch.available) !== l.batch.available);
+  const updated = (l: CartLine): CartLine => ({
+    ...l,
+    medicine: { ...l.medicine, sellableQuantity: stock.get(l.medicine.id) ?? l.medicine.sellableQuantity },
+    ...(l.batch && { batch: { ...l.batch, available: batches.get(l.batch.id) ?? l.batch.available } }),
+  });
+  return cart.lines.some(outdated) ? { ...cart, lines: cart.lines.map((l) => (outdated(l) ? updated(l) : l)) } : cart;
 }
 
 /** ------ The cart of one user in one branch, kept in the browser until it is sold (FR-06-007) ------ */

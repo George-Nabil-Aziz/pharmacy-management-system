@@ -93,5 +93,6 @@
       "CashSessionClosed": "The cash session of the sale is closed.",
       "HasReturns": "Items of this sale were already returned."
     }
-  }
+  },
+  "chosenBatch": "Batch chosen:"
 }

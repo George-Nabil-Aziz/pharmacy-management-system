@@ -29,11 +29,12 @@ public sealed record SaleVoid(DateTimeOffset VoidedAt, Guid VoidedByUserId, stri
 
 /// <param name="CartLine">Lines with the same number come from one cart line, whose batches had different prices.</param>
 /// <param name="Prescription">Null for a line without a prescription.</param>
+/// <param name="BatchReason">Why somebody picked the batch (US-06-15); null when the system chose the first to expire.</param>
 /// <param name="ReturnedQuantityBaseUnits">Already returned, also by a return that waits for an approval; the rest can still be returned.</param>
 public sealed record SaleDetailLine(
     Guid Id, int LineNumber, int CartLine, Guid MedicineId, string MedicineNameEn, string? MedicineNameAr, bool IsRxOnly, bool IsControlled, string Unit, int PackSize, string BaseUnitNameEn, string? BaseUnitNameAr,
     int Quantity, int QuantityBaseUnits, decimal UnitPrice, decimal GrossAmount, decimal LineDiscountAmount, decimal InvoiceDiscountShare, decimal NetAmount,
-    string TaxCategoryCode, decimal TaxRatePercent, decimal TaxAmount, decimal TotalAmount, int ReturnedQuantityBaseUnits, DispensedItem? Prescription, IReadOnlyList<SaleBatch> Batches,
+    string TaxCategoryCode, decimal TaxRatePercent, decimal TaxAmount, decimal TotalAmount, int ReturnedQuantityBaseUnits, DispensedItem? Prescription, string? BatchReason, IReadOnlyList<SaleBatch> Batches,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Cogs, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? GrossProfit,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? NetCogs, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? ReturnLoss);
 
@@ -41,8 +42,9 @@ public sealed record SaleDetailLine(
 /// <param name="RemainingBaseUnits">Left to dispense after this sale, for the receipt (US-06-27).</param>
 public sealed record DispensedItem(Guid ItemId, string PrescriptionNumber, int RemainingBaseUnits);
 
+/// <param name="IsFefoOverride">Another batch would have expired first.</param>
 public sealed record SaleBatch(
-    Guid Id, Guid BatchId, string BatchNumber, DateOnly ExpiryDate, int QuantityBaseUnits, int ReturnedQuantityBaseUnits,
+    Guid Id, Guid BatchId, string BatchNumber, DateOnly ExpiryDate, int QuantityBaseUnits, int ReturnedQuantityBaseUnits, bool IsFefoOverride,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? UnitCost, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? CostAmount);
 
 /// <param name="Amount">For cash, what stayed in the drawer. Negative for the reversal of a voided sale.</param>
@@ -66,9 +68,9 @@ internal static class SaleReader
         var prints = await s.QueryAsync("SELECT copy_number, format, language, printed_at, printed_by FROM sales.sale_print_records WHERE organization_id = @o AND sale_id = @id ORDER BY copy_number",
             r => new SalePrint(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetFieldValue<DateTimeOffset>(3), r.GetGuid(4)), key);
         var batches = (await s.QueryAsync("""
-            SELECT a.sale_line_id, a.id, a.batch_id, a.batch_number, a.expiry_date, a.quantity_base_units, a.returned_quantity_base_units, a.unit_cost, a.cost_amount
+            SELECT a.sale_line_id, a.id, a.batch_id, a.batch_number, a.expiry_date, a.quantity_base_units, a.returned_quantity_base_units, a.unit_cost, a.cost_amount, a.is_fefo_override
             FROM sales.sale_line_allocations a JOIN sales.sale_lines l ON l.id = a.sale_line_id WHERE l.organization_id = @o AND l.sale_id = @id ORDER BY a.expiry_date, a.batch_number, a.id
-            """, r => (LineId: r.GetGuid(0), Batch: new SaleBatch(r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetFieldValue<DateOnly>(4), r.GetInt32(5), r.GetInt32(6),
+            """, r => (LineId: r.GetGuid(0), Batch: new SaleBatch(r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetFieldValue<DateOnly>(4), r.GetInt32(5), r.GetInt32(6), r.GetBoolean(9),
                 withCosts ? r.GetDecimal(7) : null, withCosts ? r.GetDecimal(8) : null)), key)).ToLookup(b => b.LineId, b => b.Batch);
         var refunds = (await s.QueryAsync("""
             SELECT f.sales_return_id, f.id, f.method, f.amount, f.terminal_reference
@@ -89,7 +91,7 @@ internal static class SaleReader
                 r.Get<string>("unit")!, r.Get<int>("pack_size"), r.Get<string>("base_unit_name_en")!, r.Get<string>("base_unit_name_ar"), r.Get<int>("quantity"), r.Get<int>("quantity_base_units"),
                 r.Get<decimal>("unit_price"), r.Get<decimal>("gross_amount"), r.Get<decimal>("line_discount_amount"), r.Get<decimal>("invoice_discount_share"), net,
                 r.Get<string>("tax_category_code")!, r.Get<decimal>("tax_rate_percent"), r.Get<decimal>("tax_amount"), r.Get<decimal>("total_amount"), r.Get<int>("returned_quantity_base_units"),
-                r.Get<Guid?>("prescription_item_id") is { } item ? new DispensedItem(item, r.Get<string>("prescription_number")!, r.Get<int>("prescription_remaining_base_units")) : null,
+                r.Get<Guid?>("prescription_item_id") is { } item ? new DispensedItem(item, r.Get<string>("prescription_number")!, r.Get<int>("prescription_remaining_base_units")) : null, r.Get<string>("batch_reason"),
                 [.. batches[id]], cogs, net - cogs, cogs - CostOf("Restocked"), withCosts ? CostOf("Discarded") : null);
 
             decimal CostOf(string disposition) => inspected.Where(i => i.LineId == id && i.Disposition == disposition).Sum(i => i.Cost);

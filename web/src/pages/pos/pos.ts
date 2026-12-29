@@ -56,6 +56,7 @@ export const cartBody = (cart: Cart) => ({
     quantity: l.quantity,
     discount: discountBody(l.discount),
     ...(l.prescription && { prescriptionItemId: l.prescription.itemId, roundingReason: l.prescription.rounding ? 'PackRounding' : null }),
+    ...(l.batch && { explicitBatchId: l.batch.id, batchReason: l.batch.reason }),
   })),
   invoiceDiscount: discountBody(cart.invoiceDiscount),
   overrideId: cart.approval?.overrideId ?? null,

@@ -8,7 +8,7 @@ import { formatDateTime, formatMoney, formatNumber } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useIdempotencyKey } from '../../lib/useIdempotencyKey';
 import { useMedicineNames } from '../../lib/useMedicineNames';
-import { addMedicine, addPrescribed, cartKey, changeCart, excessOf, learnStock, newCart, openCart, removeLine, setDiscount, setPatient, setQuantity, setRounding, setUnit, useCart, type Cart, type CartNotice, type PendingSale, type PosMedicine } from '../../stores/cart';
+import { addMedicine, addPrescribed, cartKey, changeCart, excessOf, learnStock, newCart, openCart, removeLine, setBatch, setDiscount, setPatient, setQuantity, setRounding, setUnit, useCart, type Cart, type CartNotice, type PendingSale, type PosMedicine } from '../../stores/cart';
 import { Alert, ErrorAlert } from '../../ui/Alert';
 import { Button, ButtonLink } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
@@ -25,6 +25,7 @@ import { patientBody, useAllergyCheck } from './allergyCheck';
 import { Alternatives } from './Alternatives';
 import { AllergyPanel } from './AllergyPanel';
 import { ApprovalDialog } from './ApprovalDialog';
+import { BatchDialog } from './BatchDialog';
 import { CartLineRow } from './CartLineRow';
 import { DiscountDialog } from './DiscountDialog';
 import { LinkBarcodeDialog } from './LinkBarcodeDialog';
@@ -73,7 +74,7 @@ export function PosPage() {
   );
 }
 
-type OpenDialog = { kind: 'payment' | 'approval' | 'saleDiscount' | 'clear' | 'giveUp' } | { kind: 'lineDiscount'; line: string } | { kind: 'link'; code: string } | { kind: 'prescription'; id: string | null };
+type OpenDialog = { kind: 'payment' | 'approval' | 'saleDiscount' | 'clear' | 'giveUp' } | { kind: 'lineDiscount' | 'batch'; line: string } | { kind: 'link'; code: string } | { kind: 'prescription'; id: string | null };
 type Message = CartNotice | { kind: 'unknownBarcode'; code: string } | { kind: 'scanIgnored' } | { kind: 'error'; error: unknown };
 
 function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; session: CashSession | null }) {
@@ -84,6 +85,7 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
   const nameOf = useMedicineNames();
   const stockText = useStockText();
   const [canDiscount, canLink, canRead, canDispense] = [useCan('sales.discounts.apply'), useCan('catalog.medicines.update'), useCan('sales.sales.read'), useCan('prescriptions.dispense')];
+  const [mayPick, canReadBatches] = [useCan('inventory.batches.override-fefo'), useCan('inventory.batches.read')];
   const { cart, stored } = useCart();
   const keyFor = useIdempotencyKey();
   const printing = useInvoicePrinting(branchId);
@@ -238,7 +240,14 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
   const problemsOf = (index: number, medicine: PosMedicine) => {
     const codes = [...Object.entries(refused), ...Object.entries(refusedSale)].flatMap(([field, found]) => (field.startsWith(`lines[${index}].`) ? found : []));
     const short = current ? quote?.shortages.find((s) => s.cartLine === index) : undefined;
-    return [...new Set(codes), ...(short ? [stockMessage({ ...medicine, sellableQuantity: short.sellable })] : [])];
+    const problems = [...new Set(codes)].map((code) => (code === 'INVENTORY.BATCH_NOT_SELLABLE' ? batchProblem() : code));
+    return [...problems, ...(short ? [stockMessage({ ...medicine, sellableQuantity: short.sellable })] : [])];
+  };
+  /** Why the picked batch may not be sold, where the server says it. */
+  const batchProblem = () => {
+    const error = [failure, quoteError].find((e) => hasCode(e, 'INVENTORY.BATCH_NOT_SELLABLE')) as ApiError | undefined;
+    const reason = String(error?.extensions.reason);
+    return ['Expired', 'DoNotSellWindow', 'Quarantined'].includes(reason) ? t(`batch.notSellable.${reason}`) : 'INVENTORY.BATCH_NOT_SELLABLE';
   };
   const stockMessage = (m: PosMedicine) => (m.sellableQuantity > 0 ? t('onlyAvailable', { stock: stockText(m) }) : t('noneAvailable'));
   const ignored = message?.kind === 'scanIgnored' && <Alert tone="warning">{t('scanIgnored')}</Alert>;
@@ -246,6 +255,7 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
     setDialog(null);
     setMessage(null);
   };
+  const pickedLine = dialog?.kind === 'batch' ? cart.lines.find((l) => l.key === dialog.line) : undefined;
   const expired = pending !== null && isTooOld(pending);
   return (
     <>
@@ -372,6 +382,7 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
                     excess={excessOf(cart, line)}
                     onRounding={(rounding) => change((c) => setRounding(c, line.key, rounding))}
                     onDiscount={canDiscount ? () => setDialog({ kind: 'lineDiscount', line: line.key }) : undefined}
+                    onBatch={mayPick && canReadBatches ? () => setDialog({ kind: 'batch', line: line.key }) : undefined}
                     onQuantity={(quantity) => change((c) => setQuantity(c, line.key, quantity))}
                     onUnit={(unit) => change((c) => setUnit(c, line.key, unit))}
                     onRemove={() => {
@@ -439,6 +450,18 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
           notice={ignored}
           onSave={(discount, reason) => change((c) => ({ ...setDiscount(c, dialog.line, discount), discountReason: reason }))}
           onClose={close}
+        />
+      )}
+      {dialog?.kind === 'batch' && pickedLine && (
+        <BatchDialog
+          branchId={branchId}
+          line={pickedLine}
+          notice={ignored}
+          onClose={close}
+          onPick={(batch) => {
+            setDialog(null);
+            change((c) => setBatch(c, pickedLine.key, batch));
+          }}
         />
       )}
       {dialog?.kind === 'approval' && quote?.requiredOverride && (

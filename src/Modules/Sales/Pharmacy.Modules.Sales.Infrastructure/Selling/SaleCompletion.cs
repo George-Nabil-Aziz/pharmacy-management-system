@@ -119,10 +119,10 @@ public sealed class SaleCompletion(
             linked = link.Value;
         }
 
-        var allocated = await allocation.AllocateAsync(s.Transaction!, context, PricedSale.ToAllocate(cart.Value!), mayOverrideFefo: false, s.Ct);
+        var allocated = await allocation.AllocateAsync(s.Transaction!, context, PricedSale.ToAllocate(cart.Value!), PricedSale.MayPickBatch(actor), s.Ct);
         if (allocated.Failure is { } shortage)
         {
-            return Refuse(shortage.ToError());
+            return Refuse(PricedSale.Refusal(shortage, cart.Value!));
         }
 
         var priced = PricedSale.Create(cart.Value!, allocated.Lines, sale.PricesIncludeTax);

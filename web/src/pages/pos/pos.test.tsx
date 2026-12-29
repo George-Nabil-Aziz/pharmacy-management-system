@@ -129,6 +129,60 @@ const payCash = async (amount = '100') => {
   await enter();
 };
 
+describe('explicit batch', () => {
+  const batch = (values: object) => ({ id: 'b1', batchNumber: 'B1', expiryDate: '2027-01-31', status: 'Active', onHand: 50, reserved: 0, sellable: 50, ineligibleReason: null, sellingPriceOverride: null, ...values });
+  const pharmacist = [...cashier, 'inventory.batches.override-fefo', 'inventory.batches.read'];
+  const BATCHES = 'GET /branches/b1/inventory/batches';
+  beforeEach(() => api.on(BATCHES, () => ({
+    body: { items: [batch({ id: 'b0', batchNumber: 'B0', expiryDate: '2026-01-31', sellable: 0, ineligibleReason: 'Expired' }), batch({}), batch({ id: 'b2', batchNumber: 'B2', expiryDate: '2027-04-30' })], page: 1, pageSize: 100, totalCount: 3 },
+  })));
+
+  // US-06-15-AC1, US-06-15-AC2, US-06-15-AC5
+  it('sells the picked batch with its reason, and offers none that may not be sold', async () => {
+    await openPos(pharmacist);
+    await scan(CODE);
+    await userEvent.click(button('Choose the batch of Panadol 500mg'));
+    expect(await dialog().findByRole('radio', { name: /B0.*Expired/ })).toBeDisabled();
+    expect(dialog().getByRole('radio', { name: /B1.*expires first/ })).toBeEnabled();
+    expect(api.sent(BATCHES)[0].url.searchParams.get('medicineId')).toBe('m1');
+    await userEvent.click(dialog().getByRole('radio', { name: /B2/ }));
+    await userEvent.click(dialog().getByRole('button', { name: 'Sell this batch' }));
+    expect(dialog().getByLabelText('Reason')).toHaveAccessibleDescription('Enter 5 to 250 characters.');
+    await userEvent.type(dialog().getByLabelText('Reason'), 'Customer box from shelf');
+    await userEvent.click(dialog().getByRole('button', { name: 'Sell this batch' }));
+    expect(line().getByText('Customer box from shelf')).toBeInTheDocument();
+    await waitForTotal('EGP 85.50');
+    press('F9');
+    await payCash();
+    await screen.findByText('Sale recorded.');
+    expect((sent()[0].body as SaleBody).lines).toEqual([expect.objectContaining({ explicitBatchId: 'b2', batchReason: 'Customer box from shelf' })]);
+  });
+
+  // US-06-15-AC2
+  it('says why the server refuses the batch, and goes back to the first one', async () => {
+    await openPos(pharmacist);
+    await scan(CODE);
+    await userEvent.click(button('Choose the batch of Panadol 500mg'));
+    await userEvent.click(await dialog().findByRole('radio', { name: /B2/ }));
+    await userEvent.type(dialog().getByLabelText('Reason'), 'Customer box');
+    api.on(`POST ${POS}/quote`, ({ body }) => ((body as { lines: { explicitBatchId?: string }[] }).lines[0].explicitBatchId
+      ? { status: 422, body: { code: 'INVENTORY.BATCH_NOT_SELLABLE', reason: 'Quarantined', batchId: 'b2', errors: { 'lines[0].explicitBatchId': ['INVENTORY.BATCH_NOT_SELLABLE'] } } }
+      : { body: quoteOf(body as SaleBody) }));
+    await userEvent.click(dialog().getByRole('button', { name: 'Sell this batch' }));
+    expect(await line().findByText('This batch is in quarantine. Choose another one.')).toBeInTheDocument();
+    await userEvent.click(button('Choose the batch of Panadol 500mg'));
+    await userEvent.click(await dialog().findByRole('button', { name: 'Back to the batch that expires first' }));
+    await waitForTotal('EGP 85.50');
+  });
+
+  // US-06-15-AC4
+  it('is not offered to a cashier', async () => {
+    await openPos();
+    await scan(CODE);
+    expect(screen.queryByRole('button', { name: /^Choose the batch/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('scanner', () => {
   // US-06-02-AC1, AC2, TS-06-009
   it('knows a scanner by its speed', () => {

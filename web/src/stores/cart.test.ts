@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addMedicine, baseUnits, cartKey, changeCart, forgetCarts, learnStock, MAX_LINES, newCart, openCart, readQuantity, setDiscount, setQuantity, setUnit, useCart, type Cart, type PosMedicine } from './cart';
+import { addMedicine, baseUnits, cartKey, changeCart, forgetCarts, learnStock, MAX_LINES, newCart, openCart, readQuantity, setBatch, setDiscount, setQuantity, setUnit, useCart, type Cart, type PosMedicine } from './cart';
 
 const medicine = (id: string, values: Partial<PosMedicine> = {}): PosMedicine => ({
   id, code: id, tradeNameEn: id, tradeNameAr: null, strengthText: null, dosageFormNameEn: 'Tablet', dosageFormNameAr: null, packSize: 10, allowSplitPack: false, baseUnitNameEn: 'tablet', baseUnitNameAr: null,
@@ -81,6 +81,30 @@ describe('lines of the cart', () => {
     const both = learnStock(cartOf(scarce, scarce, scarce), [{ cartLine: 1, medicineId: 'D', sellable: 3 }]);
     expect(both.lines.map((l) => l.medicine.sellableQuantity)).toEqual([43, 43]);
     expect(setQuantity(both, both.lines[1].key, 9).cart.lines[1].quantity).toBe(3);
+  });
+});
+
+describe('a picked batch', () => {
+  const batch = { id: 'b2', number: 'B2', expiryDate: '2027-04-30', available: 25, reason: 'Customer box' };
+  const D = medicine('D', { allowSplitPack: true, sellableQuantity: 100 });
+
+  // US-06-15-AC3
+  it('must cover the whole line and is shared by its lines', () => {
+    const start = cartOf(D);
+    const cart = setQuantity(start, only(start).key, 5).cart;
+    const picked = setBatch(cart, only(cart).key, batch);
+    expect([only(picked.cart).quantity, picked.notice?.kind]).toEqual([2, 'limited']);
+    // Scanned again: a line of its own, which the system takes from the first batch.
+    const both = addMedicine(picked.cart, D).cart;
+    expect(both.lines.map((l) => [l.quantity, l.batch?.id])).toEqual([[2, 'b2'], [1, undefined]]);
+    expect(only(setBatch(both, both.lines[0].key, undefined).cart).batch).toBeUndefined();
+  });
+
+  it('learns the stock of the batch, not of the medicine', () => {
+    const start = cartOf(D);
+    const learned = learnStock(setBatch(start, only(start).key, batch).cart, [{ cartLine: 0, medicineId: 'D', sellable: 4 }]);
+    expect([only(learned).batch!.available, only(learned).medicine.sellableQuantity]).toEqual([4, 100]);
+    expect(learnStock(learned, [{ cartLine: 0, medicineId: 'D', sellable: 4 }])).toBe(learned);
   });
 });
 

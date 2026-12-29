@@ -242,6 +242,11 @@ function Lines({ lines, withCosts }: { lines: SaleLine[]; withCosts: boolean }) 
                   {b.unitCost !== undefined && <> · {money(b.unitCost, 4)}</>}
                 </li>
               ))}
+              {l.batchReason && (
+                <li>
+                  {t('chosenBatch')} <bdi>{l.batchReason}</bdi>
+                </li>
+              )}
             </ul>
           ),
         },

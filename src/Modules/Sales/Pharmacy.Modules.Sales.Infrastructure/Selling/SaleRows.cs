@@ -20,10 +20,10 @@ internal sealed record SaleLineRow(
     Guid Id, Guid OrganizationId, Guid BranchId, Guid SaleId, int LineNumber, int CartLine, Guid MedicineId, string MedicineNameEn, string? MedicineNameAr, bool IsRxOnly, bool IsControlled,
     string Unit, int PackSize, string BaseUnitNameEn, string? BaseUnitNameAr, int Quantity, int QuantityBaseUnits, decimal UnitPrice, decimal GrossAmount, decimal LineDiscountAmount,
     decimal InvoiceDiscountShare, decimal DiscountAmountExTax, decimal NetAmount, string TaxCategoryCode, decimal TaxRatePercent, decimal TaxAmount, decimal TotalAmount,
-    Guid? PrescriptionItemId, string? PrescriptionNumber, int? PrescriptionRemainingBaseUnits, int ReturnedQuantityBaseUnits = 0);
+    Guid? PrescriptionItemId, string? PrescriptionNumber, int? PrescriptionRemainingBaseUnits, string? BatchReason, int ReturnedQuantityBaseUnits = 0);
 
 internal sealed record AllocationRow(
-    Guid Id, Guid OrganizationId, Guid SaleLineId, Guid BatchId, string BatchNumber, DateOnly ExpiryDate, int QuantityBaseUnits, decimal UnitCost,
+    Guid Id, Guid OrganizationId, Guid SaleLineId, Guid BatchId, string BatchNumber, DateOnly ExpiryDate, int QuantityBaseUnits, decimal UnitCost, bool IsFefoOverride,
     int ReturnedQuantityBaseUnits = 0, int RestockedQuantityBaseUnits = 0);
 
 internal sealed record PaymentRow(
@@ -51,11 +51,11 @@ internal sealed record SaleRows(SaleRow Sale, IReadOnlyList<SaleLineRow> Lines, 
                 Guid.CreateVersion7(), organizationId, context.BranchId, saleId, i + 1, line.CartLine, medicine.Id, medicine.TradeNameEn, medicine.TradeNameAr, medicine.RequiresPrescription, medicine.IsControlled,
                 line.Unit, medicine.PackSize, medicine.BaseUnitNameEn, medicine.BaseUnitNameAr, amounts.Quantity, line.Part.QuantityBaseUnits, amounts.UnitPrice, amounts.Gross, amounts.LineDiscount,
                 amounts.InvoiceDiscountShare, amounts.DiscountExTax, amounts.Net, medicine.TaxCategoryCode, amounts.TaxRatePercent, amounts.Tax, amounts.Total,
-                item?.PrescriptionItemId, item?.PrescriptionNumber, item?.RemainingAfter);
+                item?.PrescriptionItemId, item?.PrescriptionNumber, item?.RemainingAfter, line.Item.BatchReason);
         })];
         return new SaleRows(sale, lines,
             [.. priced.Lines.Zip(lines).SelectMany(l => l.First.Batches.Select(b => new AllocationRow(
-                Guid.CreateVersion7(), organizationId, l.Second.Id, b.BatchId, b.BatchNumber, b.ExpiryDate, b.Quantity, b.UnitCost)))],
+                Guid.CreateVersion7(), organizationId, l.Second.Id, b.BatchId, b.BatchNumber, b.ExpiryDate, b.Quantity, b.UnitCost, b.IsFefoOverride)))],
             [.. payments.Select((p, i) => new PaymentRow(
                 Guid.CreateVersion7(), organizationId, saleId, i + 1, p.Method, p.Amount, p.TenderedAmount, p.ChangeAmount, p.TerminalReference, p.CardLast4, context.At, actor.UserId))]);
     }

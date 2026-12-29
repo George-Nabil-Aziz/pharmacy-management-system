@@ -73,10 +73,10 @@ public sealed class QuoteService(Db db, CartReader carts, DiscountApprovals appr
         }
 
         var context = await inventory.PrepareAsync(actor.OrganizationId, branchId, actor.UserId, actor.CorrelationId, ct);
-        var allocated = await allocation.PreviewAsync(context, PricedSale.ToAllocate(cart.Value!), mayOverrideFefo: false, ct);
+        var allocated = await allocation.PreviewAsync(context, PricedSale.ToAllocate(cart.Value!), PricedSale.MayPickBatch(actor), ct);
         if (allocated is { Failure: { } failure, Shortages.Count: 0 })
         {
-            return Result<Quote>.Failure(failure.ToError());
+            return Result<Quote>.Failure(PricedSale.Refusal(failure, cart.Value!));
         }
 
         var priced = PricedSale.Create(cart.Value!, allocated.Lines, await settings.GetAsync(PharmacySettings.PricesIncludeTax, actor.OrganizationId, branchId, ct));

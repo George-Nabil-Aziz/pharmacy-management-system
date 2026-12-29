@@ -10,6 +10,7 @@ import { Button } from '../../ui/Button';
 import { CheckboxField, control } from '../../ui/Field';
 import { MedicineName } from '../../ui/MedicineName';
 import { useErrorText } from '../../ui/useErrorText';
+import { showExpiry } from '../receipts/receipts';
 import type { QuoteLine } from './pos';
 import { ClassBadges } from './PosSearch';
 
@@ -30,6 +31,8 @@ interface Props {
   onRounding: (accepted: boolean) => void;
   /** Hidden for users who may not give one. */
   onDiscount?: () => void;
+  /** Hidden for users who may not pick one. */
+  onBatch?: () => void;
   onQuantity: (quantity: number) => void;
   onUnit: (unit: Unit) => void;
   onRemove: () => void;
@@ -37,7 +40,7 @@ interface Props {
   onDone: () => void;
 }
 
-export function CartLineRow({ line, number, parts, outdated, problems, disabled, lacksPrescription, excess, onRounding, onDiscount, onQuantity, onUnit, onRemove, onDone }: Props) {
+export function CartLineRow({ line, number, parts, outdated, problems, disabled, lacksPrescription, excess, onRounding, onDiscount, onBatch, onQuantity, onUnit, onRemove, onDone }: Props) {
   const { t } = useTranslation('pos');
   const format = useFormatSettings();
   const errorText = useErrorText();
@@ -93,6 +96,11 @@ export function CartLineRow({ line, number, parts, outdated, problems, disabled,
               {t('prescription.ofLine')} <bdi dir="ltr">{line.prescription.number}</bdi>
             </p>
           )}
+          {line.batch && (
+            <p className="text-sm">
+              {t('batch.option')} <bdi dir="ltr">{line.batch.number}</bdi> · <bdi dir="ltr">{showExpiry(line.batch.expiryDate)}</bdi> · <bdi>{line.batch.reason}</bdi>
+            </p>
+          )}
           {line.prescription && excess > 0 && (
             <CheckboxField label={t('prescription.rounding', { count: excess, number: formatNumber(excess, format) })} checked={line.prescription.rounding} disabled={disabled} onChange={(e) => onRounding(e.target.checked)} />
           )}
@@ -134,6 +142,11 @@ export function CartLineRow({ line, number, parts, outdated, problems, disabled,
             {parts.length > 0 && <bdi>{formatMoney(parts.reduce((sum, p) => sum + p.totalAmount, 0), format)}</bdi>}
           </p>
           <div className="mt-1 flex justify-end gap-1">
+            {onBatch && (
+              <Button variant="quiet" className="px-2! py-0.5! text-sm" disabled={disabled} aria-label={t('batch.chooseOf', { name })} onClick={onBatch}>
+                {t('batch.choose')}
+              </Button>
+            )}
             {onDiscount && (
               <Button variant="quiet" className="px-2! py-0.5! text-sm" disabled={disabled} aria-label={t('discountOf', { name })} onClick={onDiscount}>
                 {line.discount ? <DiscountText discount={line.discount} /> : t('discount')}

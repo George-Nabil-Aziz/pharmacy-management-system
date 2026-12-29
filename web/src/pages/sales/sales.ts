@@ -51,6 +51,8 @@ export interface SaleLine {
   returnedQuantityBaseUnits: number;
   /** The prescription item it was dispensed for, with what remained of it after the sale. */
   prescription: { itemId: string; prescriptionNumber: string; remainingBaseUnits: number } | null;
+  /** Why somebody picked the batch; null when the system took the first to expire. */
+  batchReason: string | null;
   batches: SaleBatch[];
   cogs?: number;
   grossProfit?: number;

@@ -58,7 +58,8 @@ public sealed class CartReader(ICatalogQueries catalog)
             }
             else
             {
-                items.Add(new CartItem(medicine, line.Unit!, line.Quantity.Value, ToDiscount(line.Discount), line.PrescriptionItemId, line.RoundingReason));
+                items.Add(new CartItem(medicine, line.Unit!, line.Quantity.Value, ToDiscount(line.Discount), line.PrescriptionItemId, line.RoundingReason,
+                    line.ExplicitBatchId, line.ExplicitBatchId is null ? null : Text.Clean(line.BatchReason)));
             }
         }
 
@@ -78,6 +79,7 @@ public sealed class CartReader(ICatalogQueries catalog)
             if (line?.MedicineId is null) errors.Add(($"lines[{i}].medicineId", "COMMON.REQUIRED"));
             if (line?.Unit is not (CartItem.Pack or CartItem.BaseUnit)) errors.Add(($"lines[{i}].unit", "COMMON.VALUE_INVALID"));
             if (line?.RoundingReason is not (null or "PackRounding")) errors.Add(($"lines[{i}].roundingReason", "COMMON.VALUE_INVALID"));
+            if (line?.ExplicitBatchId is not null && Text.Clean(line.BatchReason) is not { Length: >= 5 and <= 250 }) errors.Add(($"lines[{i}].batchReason", "SALES.NOTE_INVALID"));
             if (!IsComplete(line?.Discount)) errors.Add(($"lines[{i}].discount", "SALES.DISCOUNT_INVALID"));
         }
 
