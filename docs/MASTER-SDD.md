@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Version | 2.1 (as built) |
-| Status | First release and V1.1 (purchasing) built; not installed in the pharmacy yet. §0 says what exists, the other sections are the full design |
-| Date | 2026-12-28 (version 2.0: 2026-11-09) |
+| Status | First release, V1 and V2.1 built; not installed in the pharmacy yet. §0 says what exists, the other sections are the full design |
+| Date | 2026-12-31 (version 2.0: 2026-11-09) |
 | Architecture style | Modular monolith + Clean Architecture per module ([ADR-001](architecture/decisions/ADR-001-ARCHITECTURE-STYLE.md)) |
 | Source | Builds on the product owner's original `docs/2. Master SDD.md` (v1.0, Initial Draft), which remains unchanged as the source input. Its principles, module responsibilities, critical business rules, security, file, localization, NFR, testing, and Definition of Done sections are preserved here and resolved against the canonical conventions and ADRs. The "Architectural Decisions Pending" list of the original is resolved by ADR-001 … ADR-010 (see §15). |
 | Authority | [DOCUMENTATION-CONVENTIONS.md](DOCUMENTATION-CONVENTIONS.md) wins on any conflict. |
@@ -13,38 +13,38 @@
 
 ## 0. State of the System
 
-**State of 2026-12-29. Read this section first.** The sections after it describe the complete design, with parts that are deferred or not built. Where they differ from this section, this section says what runs today.
+**State of 2026-12-31. Read this section first.** The sections after it describe the complete design, with parts that are deferred or not built. Where they differ from this section, this section says what runs today.
 
 ### 0.1 What is built
 
 One pharmacy with one branch, on a server without Docker ([ADR-011](architecture/decisions/ADR-011-SINGLE-PHARMACY-DEPLOYMENT.md)): one ASP.NET Core process, one PostgreSQL database, one folder for files, and a web application in Arabic and English with light and dark theme.
 
-The first release, V1.1 (purchasing), V1.2 (stock control), V1.3 (security) and V1.4 (reports, expenses, patient record, notifications and server state) are on `main`. Of 223 stories, 181 are built: 132 of the first release and 49 of V1.
+The first release, V1.1 (purchasing), V1.2 (stock control), V1.3 (security) and V1.4 (reports, expenses, patient record, notifications and server state) are on `main`, and so is V2.1 ([18 stories that need no legal answer, provider or second branch](superpowers/plans/2026-12-29-v2-first-increment.md)). Of 223 stories, 199 are built: 132 of the first release, 49 of V1 and 18 of V2.1.
 
 | Module | Built | Not built |
 |---|---|---|
 | 01 Identity | Sign-in, sessions, password rules and reset, invitations, users, six system roles, custom roles, two-step sign-in, manager override at the POS | Self-signup, platform administrators |
 | 02 Organization | Profile, branch, settings, document numbers | Second branch, transfer policy, support access |
-| 03 Catalog | Medicines, barcodes, prices, reference data, search, import from and export to CSV, alternatives | Internal barcodes, shelf labels |
+| 03 Catalog | Medicines, barcodes, prices, reference data, search, import from and export to CSV, alternatives, internal barcodes, shelf labels | |
 | 04 Inventory | Batches, ledger, FEFO, opening balances and their import, adjustments, write-offs, stocktakes, quarantine and recall, expiry, low stock, reconciliation, valuation | Transfers between branches |
-| 05 Procurement | Suppliers, purchase orders with approval, goods receipts, supplier invoices compared with order and receipt, supplier returns, payments, supplier account, aging | Purchasing suggestions, supplier performance, price comparison |
-| 06 Sales | POS, cash sessions, discounts, split payments, receipts, voids, returns with inspection, refunds | Choice of the batch at the POS, loyalty points, e-invoice data |
-| 07 Patients | Profile, consent, allergies and their alert at the POS, access log, conditions, notes, history of medicines and prescriptions, national ID (off by default), copy of the data, anonymization | Timeline, finding and merging duplicates |
-| 08 Prescriptions | Registration with images and malware scan, verification, full and partial dispensing, controlled-medicine register | Refills, substitution, allergy alert at verification, labels, OCR, interaction checks |
-| 09 Finance | Dashboard; reports of sales, profit, returns, tax, purchases, losses, stock value today and on a past day, near expiry, cash sessions, supplier aging, operating summary, comparison of branches; stored daily figures; expenses with payout from the drawer; CSV files, long ones in the background | Approval of large expenses, ABC and other analytics |
-| 10 Platform | Audit log with search, hash chain and export, log of requests, notifications with rules and delivery at once, state of the server with jobs, backups and restore drills, preferences, e-mail queue, background jobs | Suspicious-activity reports, announcements, notifications by e-mail, reminders to customers |
+| 05 Procurement | Suppliers, purchase orders with approval, goods receipts, supplier invoices compared with order and receipt, supplier returns, payments, supplier account, aging, purchasing suggestions, supplier performance, price comparison | |
+| 06 Sales | POS, cash sessions, discounts, split payments, receipts, voids, returns with inspection, refunds, choice of the batch at the POS, stored data for a later e-invoice (nothing is sent) | Loyalty points, sending e-invoices |
+| 07 Patients | Profile, consent, allergies and their alert at the POS, access log, conditions, notes, history of medicines and prescriptions, national ID (off by default), copy of the data, anonymization, timeline, finding and merging duplicates | |
+| 08 Prescriptions | Registration with images and malware scan, verification, full and partial dispensing, controlled-medicine register, allergy alert at verification, dose labels; refills and substitution (both off until a legal answer) | OCR, interaction checks |
+| 09 Finance | Dashboard; reports of sales, profit, returns, tax, purchases, losses, stock value today and on a past day, near expiry, cash sessions, supplier aging, operating summary, comparison of branches; stored daily figures; expenses with payout from the drawer; CSV files, long ones in the background; approval of large expenses, ABC analysis, sales trend, slow-moving stock, expiry forecast | |
+| 10 Platform | Audit log with search, hash chain and export, log of requests, notifications with rules and delivery at once, state of the server with jobs, backups and restore drills, preferences, e-mail queue, background jobs, suspicious-activity report, notifications by e-mail and as a daily digest | Announcements, reminders to customers |
 
 [STORY-COVERAGE.md](roadmap/STORY-COVERAGE.md) shows the test of every criterion, [DEFERRED-SCOPE.md](roadmap/DEFERRED-SCOPE.md) §5 the criteria of built stories that a decision left out.
 
-### 0.2 What is left after V1
+### 0.2 What is left after V2.1
 
-42 stories, all with the release "Future" in [RELEASE-PLAN.md](roadmap/RELEASE-PLAN.md) §6. "V2" means a choice from them; nothing is chosen yet.
+24 stories, all with the release "Future" in [RELEASE-PLAN.md](roadmap/RELEASE-PLAN.md) §6. V2.1 was the first choice from them; nothing more is chosen yet.
 
 | Group | Stories | Why not now |
 |---|---|---|
 | Second pharmacy business (8) | US-01-01, US-01-20, US-02-02, US-02-03, US-02-14, US-02-15, US-02-16, US-10-25 | There is one pharmacy (D-01 to D-03). Row-level security and the isolation tests must exist **before** a second business is added |
 | Second branch (9) | US-02-11, US-02-12, US-02-13, US-04-19 to US-04-22, US-04-27, US-04-28 | The pharmacy has one branch (D-17) |
-| More features (25) | US-03-17, US-03-18, US-05-22 to US-05-24, US-06-15, US-06-28 to US-06-30, US-07-12, US-07-14, US-07-15, US-08-16 to US-08-22, US-09-16, US-09-22, US-10-07, US-10-14 to US-10-16 | Priority P2 or P3. Some need a licensed data source, a legal answer or a provider first ([ADVANCED-FEATURES.md](ADVANCED-FEATURES.md)) |
+| More features (7) | US-06-28, US-06-29, US-08-20 to US-08-22, US-10-14, US-10-16 | They need a licensed data source, a legal answer or a provider first ([ADVANCED-FEATURES.md](ADVANCED-FEATURES.md)) |
 
 Simpler technical choices that can be replaced later (outbox, S3 storage, Hangfire, Docker, OpenTelemetry, XLSX files, load tests) are in DEFERRED-SCOPE §2 with the reason and the steps.
 
@@ -53,7 +53,7 @@ Simpler technical choices that can be replaced later (outbox, S3 storage, Hangfi
 | Step | Content | Where |
 |---|---|---|
 | Go-live | Real server, restore of a backup, devices, trial by the pharmacist, legal answers. Needs people and the real server more than code | [GO-LIVE-CHECKLIST.md](operations/GO-LIVE-CHECKLIST.md) |
-| V2 | The owner chooses stories from the table above | [RELEASE-PLAN.md](roadmap/RELEASE-PLAN.md) §6 |
+| After V2.1 | The owner chooses stories from the table above | [RELEASE-PLAN.md](roadmap/RELEASE-PLAN.md) §6 |
 
 Small known limits: [OWNER-QUESTIONS-REVIEW.md](roadmap/OWNER-QUESTIONS-REVIEW.md) §2. To continue the work in a new conversation: [CONTINUE-PROMPT.md](CONTINUE-PROMPT.md).
 

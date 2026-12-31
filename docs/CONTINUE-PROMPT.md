@@ -1,16 +1,16 @@
 # How to resume the implementation
 
-Updated 2026-12-29. Open a new Claude Code conversation in this folder and paste the prompt below. The first release and V1 are built, so the next word is one of these. Change the first line of the prompt when you want V2:
+Updated 2026-12-31. Open a new Claude Code conversation in this folder and paste the prompt below. The first release, V1 and V2.1 are built, so the next word is one of these. Change the first line of the prompt when you want V2:
 
 | Word | First line of the prompt | Part |
 |---|---|---|
 | `go-live` (next) | Prepare the go-live of … | Installation in the pharmacy, with docs/operations/GO-LIVE-CHECKLIST.md. Needs the real server and people |
-| `V2` | Plan V2 of … | You choose stories from docs/MASTER-SDD.md section 0.2; nothing is chosen yet |
+| `V2` | Plan V2 of … | You choose stories from docs/MASTER-SDD.md section 0.2; after V2.1 nothing more is chosen yet |
 
 ```
 Prepare the go-live of the Pharmacy Management System in this folder. Report to me in simple Egyptian Arabic, short and without technical terms; keep code and documents in simple English.
 
-State on 2026-12-29: the first release and V1.1 to V1.4 are built, tested and on main. The system is not installed in the pharmacy yet; that needs people and the real server. V2 is not chosen.
+State on 2026-12-31: the first release, V1.1 to V1.4 and V2.1 (18 stories) are built, tested and on main. The user guide has the text of V2.1, but not all of its new pictures yet. The system is not installed in the pharmacy yet; that needs people and the real server. More of V2 is not chosen.
 
 Read first:
 - docs/MASTER-SDD.md section 0: what is built, what is left and why, what comes next
