@@ -56,11 +56,57 @@
   },
   "messages": {
     "created": "The patient was added.",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "merged": "The two files are one now.",
+    "openedMerged": "The file you opened was merged into this one. You see the whole person here."
   },
   "inactiveSince": "This file is inactive since {{date}}. Reason:",
   "anonymizedPatient": "Anonymized patient",
   "anonymizedSince": "This patient was anonymized on {{date}}. The data cannot be brought back and the file cannot be changed.",
+  "duplicates": {
+    "title": "Possible duplicates",
+    "listHelp": "Patients with the same phone, or with the same name and year of birth. A family often shares one phone, so compare before you decide.",
+    "empty": "No patient seems to be registered twice.",
+    "first": "Patient",
+    "second": "May be the same as",
+    "reason": "Why",
+    "reasons": {
+      "SamePhone": "Same phone",
+      "SameNameAndBirthYear": "Same name and year of birth"
+    },
+    "years": "{{years}} years",
+    "inactive": "This file is inactive. Reactivate it on the page of the patient before you use it.",
+    "hidden": "A patient like this one exists, but you compared too many in a short time to see who it is. Wait a minute and try again, or add the patient if you are sure.",
+    "help": "If it is the same person, use the file that exists, so that allergies and history stay together. If it is a relative with the same phone, add the patient.",
+    "confirm": "It is somebody else, add the patient",
+    "open": "Open the file",
+    "use": "Use this patient"
+  },
+  "merge": {
+    "open": "Merge another file into this one",
+    "compare": "Compare and merge",
+    "title": "Merge two files of one patient",
+    "choose": "The other file of the same person",
+    "chooseHint": "Name, phone or patient code",
+    "same": "This is the same file. Choose another one.",
+    "notPossible": "One of the files was merged or anonymized already, so they cannot be merged.",
+    "detail": "Detail",
+    "stays": "This file stays",
+    "goes": "This file is given up",
+    "differs": "Different",
+    "swap": "Keep the other file instead",
+    "effects": "What happens",
+    "effectMedical": "Allergies, chronic conditions, notes and consents of the file that is given up move to the file that stays. Its sales and prescriptions are not changed and appear there too.",
+    "effectDetails": "Name, phone and the other details of the file that stays are kept. You can correct them afterwards. The details of the other file remain visible beneath them.",
+    "effectAllergies": "When both files have the same allergy, the more serious one counts.",
+    "effectConsent": "The files do not agree about \"{{purpose}}\", so it will count as not agreed. Ask the patient again.",
+    "final": "A merge cannot be undone. Make sure that both files belong to one person, not to two members of a family.",
+    "submit": "Merge for good",
+    "records": "Merged files",
+    "recordsHelp": "These files belong to the same person. Here are their details as they were at the merge.",
+    "mergedAt": "Merged on",
+    "reason": "Reason of the merge"
+  },
   "requests": {
     "title": "Requests of the patient about their data",
     "help": "When the patient asks for a copy of their data or to be forgotten.",
@@ -112,12 +158,14 @@
     "methods": {
       "Verbal": "Verbally",
       "Written": "In writing",
-      "Electronic": "Electronically"
+      "Electronic": "Electronically",
+      "SystemMerge": "Followed from a merge"
     },
     "history": "History of the consents"
   },
   "allergies": {
     "title": "Allergies",
+    "duplicateAfterMerge": "The same allergy is recorded more seriously, or came from the merged file",
     "open": "Show the allergies",
     "add": "Add an allergy",
     "edit": "Edit the allergy",
@@ -217,6 +265,36 @@
     "total": "Total",
     "prescriptions": "Prescriptions",
     "openPrescriptions": "Show the prescriptions"
+  },
+  "timeline": {
+    "title": "Timeline",
+    "open": "Show the timeline",
+    "help": "Sales, consents and changes of the details in one list, newest first.",
+    "helpLogged": "Everything that happened with the patient in one list, newest first, medical events included. Your name and the time are recorded each time it is shown.",
+    "show": "Show",
+    "all": "Everything",
+    "empty": "Nothing was recorded yet.",
+    "event": "What happened",
+    "user": "User",
+    "openSale": "open the sale",
+    "reversed": "taken back",
+    "general": "the answer about allergies in general",
+    "mergedFrom": "From the merged file {{code}}",
+    "types": {
+      "ProfileCreated": "Registered",
+      "ProfileUpdated": "Details changed",
+      "ConsentChanged": "Consent",
+      "Sale": "Sale",
+      "AllergyRecorded": "Allergy recorded",
+      "AllergyStatusChanged": "Status of an allergy changed",
+      "AllergyAlertAcknowledged": "Allergy warning confirmed",
+      "ConditionRecorded": "Chronic condition recorded",
+      "ConditionStatusChanged": "Status of a chronic condition changed",
+      "NoteAdded": "Note added",
+      "PrescriptionRegistered": "Prescription registered",
+      "Dispensing": "Prescription dispensed",
+      "PatientMerged": "Another file merged into this one"
+    }
   },
   "accessLog": {
     "title": "Who saw the medical data",

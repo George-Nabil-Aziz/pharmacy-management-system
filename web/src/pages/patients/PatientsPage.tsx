@@ -18,7 +18,7 @@ import { PATIENTS, searchParams, type PatientListItem } from './patients';
 export function PatientsPage() {
   const { t } = useTranslation('patients');
   const format = useFormatSettings();
-  const canManage = useCan('patients.profiles.manage');
+  const [canManage, canMerge] = [useCan('patients.profiles.manage'), useCan('patients.profiles.merge')];
   const navigate = useNavigate();
   const { key, state } = useLocation();
   const kept = (state as { search?: string } | null)?.search;
@@ -37,7 +37,14 @@ export function PatientsPage() {
   });
   return (
     <>
-      <PageHeader title={t('title')}>{canManage && <ButtonLink to="/patients/new">{t('new')}</ButtonLink>}</PageHeader>
+      <PageHeader title={t('title')}>
+        {canMerge && (
+          <ButtonLink to="/patients/duplicates" variant="secondary">
+            {t('duplicates.title')}
+          </ButtonLink>
+        )}
+        {canManage && <ButtonLink to="/patients/new">{t('new')}</ButtonLink>}
+      </PageHeader>
       <div role="search" className="mb-4 max-w-xl space-y-3">
         <SearchField label={t('search')} value={search.text} onSearch={(text) => change({ text })} />
         <CheckboxField label={t('includeInactive')} checked={search.includeInactive ?? false} onChange={(e) => change({ includeInactive: e.target.checked })} />

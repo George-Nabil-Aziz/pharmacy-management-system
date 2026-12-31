@@ -77,6 +77,7 @@
   "ORG.ORGANIZATION_UPDATED": "تعديل بيانات المنشأة",
   "PATIENTS.ACCESS_LOG_VIEWED": "الاطلاع على سجل فتح ملف مريض",
   "PATIENTS.ANONYMIZED": "إخفاء هوية مريض",
+  "PATIENTS.MERGED": "دمج ملفين لمريض واحد",
   "PATIENTS.CONSENT_CHANGED": "تغيير موافقة مريض",
   "PATIENTS.DATA_EXPORTED": "تصدير بيانات مريض",
   "PATIENTS.MEDICAL_DATA_CHANGED": "تعديل بيانات طبية",

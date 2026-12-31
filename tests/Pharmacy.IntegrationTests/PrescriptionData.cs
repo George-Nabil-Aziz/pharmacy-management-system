@@ -16,7 +16,17 @@ internal static class PrescriptionData
     public static string Prescriptions(this TestPharmacy pharmacy, Guid? branchId = null) => $"/api/v1/branches/{branchId ?? pharmacy.BranchId}/prescriptions";
 
     public static async Task<Guid> PatientAsync(this TestPharmacy pharmacy, string name = "Mona Patient")
-        => (await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = name, mobilePhone = "01012345678" })).Id;
+        => (await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = name, mobilePhone = "01012345678", confirmNotDuplicate = true })).Id;
+
+    /// <summary>Puts a patient in a final status directly; a merged one names another patient who remains.</summary>
+    public static async Task<Guid?> SetPatientStatusAsync(this TestPharmacy pharmacy, Guid patient, string status)
+    {
+        Guid? remains = status == "Merged" ? (await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = "Remaining Patient", mobilePhone = $"010{Random.Shared.Next(10_000_000, 99_999_999)}" })).Id : null;
+        await pharmacy.ExecuteAsync("""
+            UPDATE patients.patients SET status = @s, merged_into_patient_id = @into, merged_at = CASE WHEN @s = 'Merged' THEN now() END, merged_by = CASE WHEN @s = 'Merged' THEN created_by END WHERE id = @p
+            """, ("s", status), ("into", (object?)remains ?? DBNull.Value), ("p", patient));
+        return remains;
+    }
 
     public static async Task<Guid> MedicineIdAsync(this TestPharmacy pharmacy, string prescriptionClass = "OTC", int packSize = 20)
         => (await pharmacy.MedicineAsync(new { prescriptionClass, packSize })).Id;

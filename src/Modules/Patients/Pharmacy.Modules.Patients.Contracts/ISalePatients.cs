@@ -53,7 +53,10 @@ public sealed record PatientFailure(
 /// <summary>What selling needs to know about the linked patient (US-07-06, US-07-07).</summary>
 public interface ISalePatients
 {
-    /// <summary>The allergies that concern these medicines, to be shown before the sale. Logged in its own transaction before anything is returned.</summary>
+    /// <summary>
+    /// The allergies that concern these medicines, to be shown before the sale. Logged in its own transaction before anything is returned. For
+    /// a merged record it answers with the patient who remains; the sale itself accepts only that one.
+    /// </summary>
     /// <param name="withDetail">The user holds <c>patients.medical.read</c>.</param>
     Task<AllergyCheckResult> CheckAsync(SaleAccess access, Guid patientId, IReadOnlyCollection<Guid> medicineIds, bool withDetail, CancellationToken cancellationToken);
 

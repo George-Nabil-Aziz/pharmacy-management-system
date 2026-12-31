@@ -5,6 +5,7 @@ import { api, openAs, stubApi } from '../../test/app';
 import type { Condition } from './condition';
 import type { PatientNote } from './Notes';
 import type { Patient } from './patients';
+import type { TimelineItem } from './Timeline';
 
 stubApi();
 
@@ -24,6 +25,56 @@ function serve(p: Partial<Patient> = {}) {
   api.on('GET /patients/p1/consents', () => ({ body: { effective: { MedicalDataStorage: 'Granted', Notifications: null }, items: [] } }));
 }
 const dialog = () => within(screen.getByRole('dialog'));
+
+describe('timeline', () => {
+  const event = (type: TimelineItem['type'], more: Partial<TimelineItem> = {}): TimelineItem => ({
+    id: `${type}${more.id ?? ''}`, type, occurredAt: '2026-12-24T08:00:00Z', branchId: 'b1', branchName: 'المعادي', userName: 'سارة عادل', reference: null, status: null, linkTarget: 'Profile', linkId: 'p1', mergedFrom: null, ...more,
+  });
+
+  // US-07-12-AC1, AC3
+  it('is read only when asked for, piece by piece, with links to the documents', async () => {
+    serve();
+    api.on('GET /patients/p1/timeline', ({ url }) => {
+      if (url.searchParams.get('types')) return { body: { items: [event('NoteAdded')], nextCursor: null } };
+      if (url.searchParams.get('cursor')) return { body: { items: [event('ProfileCreated', { mergedFrom: 'PAT-000009' })], nextCursor: null } };
+      return {
+        body: {
+          items: [
+            event('Sale', { reference: 'CAI01-INV-1', status: 'Voided', linkTarget: 'Sale', linkId: 's1' }), event('Dispensing', { reference: 'CAI01-RX-1', status: 'Reversed', linkTarget: 'Prescription', linkId: 'r1' }),
+            event('ConsentChanged', { reference: 'Notifications', status: 'Withdrawn' }),
+          ],
+          nextCursor: 'next',
+        },
+      };
+    });
+    openAs('/patients/p1', { permissions: [...reader, 'sales.sales.read', 'prescriptions.prescriptions.read'] });
+    const open = await screen.findByRole('button', { name: 'Show the timeline' });
+    expect(screen.getByText(/medical events included\. Your name/)).toBeInTheDocument();
+    expect(api.sent('GET /patients/p1/timeline')).toHaveLength(0);
+    await userEvent.click(open);
+    const list = within(await screen.findByRole('table', { name: 'Timeline' }));
+    expect(list.getByRole('link', { name: 'CAI01-INV-1' })).toHaveAttribute('href', '/b/b1/sales/s1');
+    expect(list.getByRole('link', { name: 'CAI01-RX-1' })).toHaveAttribute('href', '/b/b1/prescriptions/r1');
+    expect(list.getByText(/taken back/)).toBeInTheDocument();
+    expect(list.getByText(/Does not agree/)).toBeInTheDocument();
+    expect(api.sent('GET /patients/p1/timeline')[0].headers.get('X-Branch-Id')).toBe('b1');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    expect(await screen.findByText(/From the merged file .*PAT-000009/)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Show'), 'Note added');
+    await waitFor(() => expect(api.sent('GET /patients/p1/timeline').at(-1)?.url.searchParams.get('types')).toBe('NoteAdded'));
+  });
+
+  // US-07-12-AC2
+  it('offers no medical types without the permission', async () => {
+    serve();
+    api.on('GET /patients/p1/timeline', () => ({ body: { items: [event('ProfileCreated')], nextCursor: null } }));
+    openAs('/patients/p1', { permissions: ['patients.profiles.read'] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Show the timeline' }));
+    const options = within(await screen.findByLabelText('Show')).getAllByRole('option');
+    expect(options.map((o) => o.textContent)).toEqual(['Everything', 'Registered', 'Details changed', 'Consent', 'Sale']);
+  });
+});
 
 describe('chronic conditions', () => {
   it('are asked for only on request, and a new one is recorded as it was told', async () => {

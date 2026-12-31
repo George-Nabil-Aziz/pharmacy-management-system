@@ -33,6 +33,7 @@ public static class PrescriptionsModule
             .AddSingleton<IPrescriptionItems, PrescriptionItems>()
             .AddSingleton<IPatientDocuments, PatientPrescriptionGuard>()
             .AddSingleton<IPatientExportSection, PatientExportPrescriptions>()
+            .AddSingleton<IPatientTimelineSource, PatientTimelinePrescriptions>()
             .AddSingleton<IDispensablePrescriptions, DispensablePrescriptions>()
             .AddSingleton<IPrescribedDoses, PrescribedDoses>()
             .AddSingleton<IBackgroundJob, ExpiryJob>()

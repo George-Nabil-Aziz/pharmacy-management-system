@@ -393,6 +393,7 @@ Every entry captures the common envelope (FR-10-002). "Diff" = field-level befor
 | 49 | `PATIENTS.PROFILE_CHANGED` | SPEC-07 | Personal data change | patient id, changed field names | PHI |
 | 50 | `PATIENTS.CONSENT_CHANGED` | SPEC-07 | Consent given/withdrawn | patient id, consent type, channel, new state | PHI |
 | 51 | `PATIENTS.DATA_EXPORTED` / `PATIENTS.ANONYMIZED` | SPEC-07 | Subject export / anonymization | patient id, file id? | PHI |
+| 51b | `PATIENTS.MERGED` | SPEC-07 | Two patients merged (2026-12-29) | target id, source id, moved record counts, resulting consents, names of differing fields; not the reason, which stands in the record and is cleared by an anonymization | PHI |
 | 51a | `PATIENTS.ACCESS_LOG_VIEWED` | SPEC-07 | Access log of a patient viewed | patient id, filter | PHI |
 | 52 | `PRESCRIPTIONS.VERIFIED` / `PRESCRIPTIONS.CANCELLED` | SPEC-08 | Prescription verification/cancellation | prescription id, pharmacist id, items count | PHI |
 | 52a | `PRESCRIPTIONS.CREATED` / `_UPDATED` / `_SUBMITTED` | SPEC-08 | Prescription registered; header or items edited, item resolved; submitted (FR-08-024) | prescription id, item id?, changed field names | PHI |

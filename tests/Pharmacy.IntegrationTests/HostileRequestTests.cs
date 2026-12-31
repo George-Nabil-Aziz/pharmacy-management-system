@@ -225,12 +225,12 @@ public sealed partial class HostileRequestTests(TestPharmacy pharmacy) : IClassF
                 }
 
                 await Send(HttpMethod.Post, "/api/v1/auth/login", new { email = "secret.person@example.eg", password = "Secret-Pass-99" });
-                var patient = await Send(HttpMethod.Post, "/api/v1/patients", new { fullName = "Hidden Zaghloul", mobilePhone = "01099887766" });
+                var patient = await Send(HttpMethod.Post, "/api/v1/patients", new { fullName = "Hidden Zaghloul", mobilePhone = "01099887766", confirmNotDuplicate = true });
                 await Send(HttpMethod.Post, $"/api/v1/patients/{patient.Id}/consents", new { purpose = "MedicalDataStorage", status = "Granted", method = "Verbal" });
                 (await Send(HttpMethod.Post, $"/api/v1/patients/{patient.Id}/allergies", new { substanceText = "Zanthoxylum", severity = "Unknown", source = "PatientReported" })).Status.Should().Be(201);
                 (await Send(HttpMethod.Post, $"/api/v1/patients/{patient.Id}/conditions", new { name = "Zanthoxylum" })).Status.Should().Be(201);
                 (await Send(HttpMethod.Post, $"/api/v1/patients/{patient.Id}/notes", new { text = "Zanthoxylum" })).Status.Should().Be(201);
-                await Send(HttpMethod.Post, "/api/v1/patients", new { fullName = "Hidden Zaghloul", mobilePhone = "01099887766", nationalId = "29001011234567" });
+                await Send(HttpMethod.Post, "/api/v1/patients", new { fullName = "Hidden Zaghloul", mobilePhone = "01099887766", nationalId = "29001011234567", confirmNotDuplicate = true });
                 foreach (var search in new[] { "q=Hidden Zaghloul", "phone=01099887766", "search=01099887766" })
                 {
                     await Send(HttpMethod.Get, "/api/v1/patients?" + search);

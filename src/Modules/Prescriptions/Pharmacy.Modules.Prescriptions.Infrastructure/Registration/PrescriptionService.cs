@@ -56,6 +56,12 @@ public sealed class PrescriptionService(
             }
 
             var header = patched.Value! with { Notes = Text.Clean(patched.Value.Notes), RefillsAllowed = patched.Value.RefillsAllowed ?? 0 };
+            if (header.PatientId != prescription.PatientId && prescription.PatientId is { } stored
+                && (await patients.FindAsync(access.Actor.OrganizationId, [stored], s.Transaction, s.Ct)).GetValueOrDefault(stored)?.Id == header.PatientId)
+            {
+                header = header with { PatientId = stored }; // the same person under the id that remained after a merge: nothing changes
+            }
+
             var errors = new FieldErrors();
             header.Check(errors);
             if (errors.ToError() is { } invalid)

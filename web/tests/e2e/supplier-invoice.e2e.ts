@@ -49,6 +49,7 @@ test('an accountant enters the invoice of a delivery, the manager accepts its hi
   await journey.button('receipts:reverse.open', dialog).click();
   await expect(dialog.getByText(journey.t('errors:PROCUREMENT.RECEIPT_INVOICED'))).toBeVisible();
   await journey.button('common:cancel', dialog).click();
+  await journey.button('common:unsaved.discard').click(); // the reason was typed for nothing
   await page.getByRole('link', { name: paper }).click();
   await journey.button('supplierInvoices:cancel.posted').click();
   await journey.field('common:reason', dialog).fill('Entered for the wrong delivery');

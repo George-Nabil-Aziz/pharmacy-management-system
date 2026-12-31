@@ -18,6 +18,8 @@ public static class PatientsModule
             .AddSingleton<NationalIdProtector>()
             .AddSingleton<PatientAnonymization>()
             .AddSingleton<PatientSearch>()
+            .AddSingleton<PatientDuplicates>()
+            .AddSingleton<PatientMerge>()
             .AddSingleton<ConsentService>()
             .AddSingleton<IPatientConsents>(sp => sp.GetRequiredService<ConsentService>())
             .AddSingleton<MedicalAccessLog>()
@@ -29,6 +31,7 @@ public static class PatientsModule
             .AddSingleton<NoteService>()
             .AddSingleton<IFileExportKind, PatientDataExport>()
             .AddSingleton<PatientDataRequests>()
+            .AddSingleton<PatientTimeline>()
             .AddSingleton<ISalePatients, SalePatients>();
 
     public static IEndpointRouteBuilder MapPatientsEndpoints(this IEndpointRouteBuilder app)

@@ -8,7 +8,7 @@ import { formatDateTime, formatMoney, formatNumber } from '../../lib/format';
 import { useFormatSettings } from '../../lib/useFormatSettings';
 import { useIdempotencyKey } from '../../lib/useIdempotencyKey';
 import { useMedicineNames } from '../../lib/useMedicineNames';
-import { addMedicine, addPrescribed, cartKey, changeCart, excessOf, learnStock, newCart, openCart, removeLine, setBatch, setDiscount, setPatient, setQuantity, setRounding, setUnit, useCart, type Cart, type CartNotice, type PendingSale, type PosMedicine } from '../../stores/cart';
+import { addMedicine, addPrescribed, cartKey, changeCart, excessOf, learnStock, newCart, openCart, removeLine, setBatch, setDiscount, setMergedPatient, setPatient, setQuantity, setRounding, setUnit, useCart, type Cart, type CartNotice, type PendingSale, type PosMedicine } from '../../stores/cart';
 import { Alert, ErrorAlert } from '../../ui/Alert';
 import { Button, ButtonLink } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
@@ -124,6 +124,12 @@ function Pos({ branchId, cartOf, session }: { branchId: string; cartOf: string; 
   useEffect(() => {
     if (current && quote && quote.shortages.length > 0) changeCart(cartOf, (c) => learnStock(c, quote.shortages));
   }, [cartOf, current, quote]);
+  // Also after a refused sale, which asks for the check again (US-07-15).
+  const [chosenPatient, checkedPatient] = [cart.patient?.id, allergies.check?.patientId];
+  useEffect(() => {
+    if (locked || !chosenPatient || !checkedPatient || chosenPatient === checkedPatient) return;
+    changeCart(cartOf, (c) => (c.patient?.id === chosenPatient ? setMergedPatient(c, checkedPatient) : c));
+  }, [cartOf, locked, chosenPatient, checkedPatient]);
   // An approval lasts two minutes; afterwards the quote asks for a new one.
   const approvedUntil = cart.approval?.expiresAt;
   useEffect(() => {

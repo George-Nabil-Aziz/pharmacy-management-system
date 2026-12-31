@@ -14,7 +14,7 @@ public sealed class PatientMedicalRecordTests(TestPharmacy pharmacy) : IClassFix
     /// <summary>The URL of a new patient born in 1980, who agreed to the storage of medical data unless told otherwise.</summary>
     private async Task<string> PatientAsync(bool consent = true)
     {
-        var patient = await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = "Record Patient", mobilePhone = "01012345678", birthYear = 1980 });
+        var patient = await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = "Record Patient", mobilePhone = "01012345678", birthYear = 1980, confirmNotDuplicate = true });
         var url = $"/api/v1/patients/{patient.Id}";
         if (consent)
         {

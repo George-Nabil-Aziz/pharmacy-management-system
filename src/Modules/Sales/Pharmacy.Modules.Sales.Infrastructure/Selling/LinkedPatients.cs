@@ -49,7 +49,7 @@ public sealed class LinkedPatients(ISalePatients patients, IManagerOverrides ove
         var mayAcknowledge = actor.Can(Acknowledge);
         return Result<AllergyCheckView>.Success(new AllergyCheckView(
             c.PatientId, c.Mode, c.Matches, c.UnmatchedFreeTextAllergyCount, c.AllergyStatus, c.MedicinesWithoutIngredients, AllergyCheck.Disclaimer, mayAcknowledge,
-            !mayAcknowledge && open.Count > 0 && chosen.Count == open.Count ? SaleOverrideRequest.Allergies(patientId, chosen) : null,
+            !mayAcknowledge && open.Count > 0 && chosen.Count == open.Count ? SaleOverrideRequest.Allergies(c.PatientId, chosen) : null,
             [.. known.Select(a => new PrescribedAcknowledgement(a.MedicineId, a.AllergyId, a.AcknowledgedByName, a.AcknowledgedAt))]));
     }
 

@@ -43,6 +43,7 @@ public static class SalesModule
             .AddSingleton<PatientHistory>()
             .AddSingleton<IPatientDocuments, PatientNamesOnSales>()
             .AddSingleton<IPatientExportSection, PatientExportSales>()
+            .AddSingleton<IPatientTimelineSource, PatientTimelineSales>()
             .AddSingleton<ReturnQuotes>()
             .AddSingleton<SalesReturns>()
             .AddSingleton<ReturnInspection>()

@@ -29,7 +29,7 @@ export async function otherPages(token: string): Promise<Record<string, string>>
   const { sessionId, saleId } = await sell(token, medicine.id, 100);
   const category = await api<{ id: string }>(token, 'POST', '/expense-categories', { nameAr: `إيجار ${medicine.id}`, nameEn: `Rent ${medicine.id}` });
   const expense = await api<{ id: string }>(token, 'POST', `/branches/${branch}/expenses`, { expenseCategoryId: category.id, amount: 1200, expenseDate: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), paymentMethod: 'BankTransfer', paymentSource: 'External', description: 'Rent of the month' }, key());
-  const patient = await api<{ id: string }>(token, 'POST', '/patients', { fullName: 'منى أحمد', mobilePhone: '01012345678' });
+  const patient = await api<{ id: string }>(token, 'POST', '/patients', { fullName: 'منى أحمد', mobilePhone: '01012345678', confirmNotDuplicate: true });
   await api(token, 'POST', `/patients/${patient.id}/consents`, { purpose: 'MedicalDataStorage', status: 'Granted', method: 'Verbal' });
   const prescription = await api<{ id: string }>(token, 'POST', `/branches/${branch}/prescriptions`, {
     patientId: patient.id, prescriber: { fullName: 'Dr. Ahmed Samir' }, prescriptionDate: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }),

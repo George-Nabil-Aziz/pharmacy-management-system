@@ -16,7 +16,7 @@ const notification = {
 };
 const PERMISSIONS = ['catalog.medicines.import', 
   'catalog.medicines.read', 'catalog.medicines.create', 'identity.users.read', 'identity.users.create', 'identity.roles.read', 'identity.roles.manage', 'org.branches.read', 'org.organization.read', 'settings.branch.manage',
-  'settings.organization.manage', 'notifications.read', 'audit.logs.read', 'audit.chain.verify', 'procurement.suppliers.read', 'procurement.suppliers.manage', 'patients.profiles.read', 'patients.profiles.manage',
+  'settings.organization.manage', 'notifications.read', 'audit.logs.read', 'audit.chain.verify', 'procurement.suppliers.read', 'procurement.suppliers.manage', 'patients.profiles.read', 'patients.profiles.manage', 'patients.profiles.merge',
   'prescriptions.prescriptions.read', 'prescriptions.prescriptions.create', 'sales.cash-sessions.open-close', 'sales.cash-sessions.manage',
   'inventory.stock.read', 'inventory.batches.read', 'inventory.batches.update-metadata', 'inventory.movements.read', 'inventory.reorder-settings.manage', 'inventory.reconciliation.read', 'inventory.batches.quarantine', 'inventory.stocktakes.manage', 'inventory.stocktakes.approve', 'reports.inventory.read', 'reports.export',
   'procurement.supplier-ledger.read', 'procurement.supplier-ledger.manage', 'procurement.supplier-payments.create', 'procurement.supplier-payments.reverse',
@@ -104,6 +104,12 @@ function stubData() {
   api.on(`GET ${stock}/stocktakes/t1/lines`, all([line, { ...line, id: 'l2', isFound: true, batchId: undefined, countedQuantity: null, excludeReason: 'Other', excludeNote: 'Shelf is closed' }]));
   api.on(`GET ${stock}/stocktakes/t2`, () => ({ body: { ...stocktake, id: 't2', status: 'Counting', round: 2, recountReason: 'Count the shelf again' }, etag: '"1"' }));
   api.on(`GET ${stock}/stocktakes/t2/lines`, all([{ ...line, isOpen: true, isReturned: true }]));
+  const person = { id: 'p1', patientCode: 'PAT-000001', fullName: 'هالة محمود', maskedPhone: '•••••••5678', ageYears: 46, status: 'Active' };
+  api.on('GET /patients/duplicate-candidates', all([{ first: person, second: { ...person, id: 'p2' }, matchReasons: ['SamePhone'] }]));
+  for (const id of ['p1', 'p2']) {
+    api.on(`GET /patients/${id}`, () => ({ body: { ...person, id, mobilePhone: `+2010${id}`, email: null, addressLine: null, dateOfBirth: null, birthYear: 1980, gender: null, deactivatedAt: null, deactivationReason: null }, etag: '1' }));
+    api.on(`GET /patients/${id}/consents`, () => ({ body: { effective: { MedicalDataStorage: null, Notifications: 'Granted' }, items: [] } }));
+  }
   api.on('GET /exports', () => ({ body: { items: [{ id: 'e1', kind: 'report', branchId: 'b1', status: 'Completed', fileName: 'profit.csv', rowCount: 9, sizeBytes: 9, failureCode: null, requestedAt: '2026-12-24T10:00:00Z', completedAt: '2026-12-24T10:00:00Z', expiresAt: '2026-12-25T10:00:00Z' }] } }));
   api.on('GET /inventory/reconciliation-runs', all([{ id: 'r1', businessDate: '2026-12-24', runAt: '2026-12-24T10:00:00Z', requestedBy: null, batchesChecked: 1, openFindings: 1, newFindings: 1 }]));
   api.on('GET /inventory/reconciliation-runs/r1/findings', all([{ id: 'f1', branchId: 'b1', batchId: 'x1', batchNumber: 'AB1', checkCode: 'ON_HAND_SUM', expectedValue: '40', actualValue: '41', firstDetectedAt: '2026-12-24T10:00:00Z', resolvedAt: null }]));
@@ -111,7 +117,7 @@ function stubData() {
 
 // Selling, receiving and dispensing are added here with their screens.
 const PAGES = [
-  '/', '/settings/account', '/notifications', '/audit', '/audit/activity', '/audit/chain', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/suppliers', '/suppliers/new', '/patients', '/patients/new',
+  '/', '/settings/account', '/notifications', '/audit', '/audit/activity', '/audit/chain', '/catalog/medicines', '/catalog/medicines/new', '/catalog/medicines/import', '/suppliers', '/suppliers/new', '/patients', '/patients/new', '/patients/duplicates', '/patients/p1/merge?with=p2',
   '/b/b1/sales/s1/labels', '/b/b1/prescriptions', '/b/b1/prescriptions/new', '/b/b1/cash-sessions', '/settings/users', '/settings/users/new', '/settings/roles', '/settings/roles/new', '/two-step',
   '/b/b1/stock', '/b/b1/stock/medicines/m1', '/b/b1/stock/batches', '/b/b1/stock/batches/x1', '/b/b1/stock/low-stock', '/b/b1/stock/reorder-settings', '/stock/reconciliation', '/stock/reconciliation/r1',
   '/b/b1/inventory/stocktakes', '/b/b1/inventory/stocktakes/new', '/b/b1/inventory/stocktakes/t1', '/b/b1/inventory/stocktakes/t2',

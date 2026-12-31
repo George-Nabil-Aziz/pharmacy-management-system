@@ -10,6 +10,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { TextAreaField, TextField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
+import { UnsavedForm } from '../../ui/UnsavedWarning';
 import { supplierBody, SUPPLIERS, supplierSchema, supplierValues, type Supplier } from './suppliers';
 
 export function NewSupplierPage() {
@@ -41,13 +42,14 @@ function SupplierForm({ record, onReload }: { record?: Versioned<Supplier>; onRe
   const queries = useQueryClient();
   // Without it the server never shows the limit, and keeps it when the supplier is saved.
   const seesCredit = useCan('procurement.supplier-ledger.read');
-  const { field, onSubmit, failure, busy } = useApiForm(supplierSchema, supplierValues(record?.data), async (values) => {
+  const { field, onSubmit, failure, busy, form } = useApiForm(supplierSchema, supplierValues(record?.data), async (values) => {
     const { id } = await apiFetch<Supplier>(record ? `/suppliers/${record.data.id}` : '/suppliers', { method: record ? 'PUT' : 'POST', body: supplierBody(values), ifMatch: record?.etag ?? undefined });
     await navigate(`/suppliers/${id}`, { state: { message: record ? 'saved' : 'created' } });
     void queries.invalidateQueries({ queryKey: SUPPLIERS });
   });
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-4xl space-y-4">
+      <UnsavedForm unsaved={form.formState.isDirty && !busy} />
       <ErrorAlert error={failure} onReload={onReload} />
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <TextField label={t('nameAr')} dir="rtl" maxLength={200} {...field('nameAr')} />

@@ -2,16 +2,18 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { apiFetch } from '../../api/client';
 import { useCan } from '../../auth/session';
 import { requiredText } from '../../lib/fields';
 import { useApiForm } from '../../lib/useApiForm';
 import { patientIsPrescribed, type Cart } from '../../stores/cart';
+import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
 import { Combobox } from '../../ui/Combobox';
 import { TextField } from '../../ui/Field';
 import { FormDialog } from '../../ui/FormDialog';
+import { DuplicateWarning } from '../patients/Duplicates';
 import { nameInChoice, patientChoices, type Patient } from '../patients/patients';
+import { useNewPatient } from '../patients/useNewPatient';
 
 interface Props {
   cart: Cart;
@@ -36,6 +38,7 @@ export function PatientPanel({ cart, disabled, onChange }: Props) {
           <p className="font-semibold">
             <bdi>{name || loaded.data}</bdi>
           </p>
+          {cart.patient.merged && <Alert tone="warning">{t('patient.merged')}</Alert>}
           {fixed ? (
             <p className="text-sm text-muted">{t('patient.ofPrescription')}</p>
           ) : (
@@ -72,11 +75,27 @@ export function PatientPanel({ cart, disabled, onChange }: Props) {
 const schema = z.object({ fullName: requiredText, mobilePhone: requiredText });
 
 /** Name and phone are enough at the counter (FR-07-022); the rest can be added later. */
-function NewPatientDialog({ onAdded, onClose }: { onAdded: (patient: Patient) => void; onClose: () => void }) {
+function NewPatientDialog({ onAdded, onClose }: { onAdded: (patient: Pick<Patient, 'id' | 'fullName'>) => void; onClose: () => void }) {
   const { t } = useTranslation(['patients', 'pos']);
-  const { field, onSubmit, failure, busy } = useApiForm(schema, { fullName: '', mobilePhone: '' }, async (values) => onAdded(await apiFetch<Patient>('/patients', { method: 'POST', body: values })));
+  const { create, confirm } = useNewPatient();
+  const { field, onSubmit, failure, busy } = useApiForm(schema, { fullName: '', mobilePhone: '' }, async (values) => onAdded(await create(values)));
   return (
     <FormDialog title={t('pos:patient.add')} onSubmit={onSubmit} failure={failure} busy={busy} onClose={onClose} submitLabel={t('create')}>
+      <DuplicateWarning
+        failure={failure}
+        busy={busy}
+        onConfirm={() => {
+          confirm();
+          void onSubmit();
+        }}
+        action={(candidate) =>
+          candidate.status === 'Active' && (
+            <Button variant="secondary" onClick={() => onAdded(candidate)}>
+              {t('duplicates.use')}
+            </Button>
+          )
+        }
+      />
       <TextField label={t('fullName')} dir="auto" autoComplete="off" maxLength={150} data-autofocus {...field('fullName')} />
       <TextField label={t('mobilePhone')} hint={t('phoneHint')} type="tel" dir="ltr" autoComplete="off" {...field('mobilePhone')} />
     </FormDialog>

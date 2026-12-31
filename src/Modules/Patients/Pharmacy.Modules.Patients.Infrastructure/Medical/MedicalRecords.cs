@@ -15,11 +15,16 @@ public sealed class MedicalRecords(Db db, MedicalAccessLog accessLog, ISettingsR
     private static readonly Error ConsentRequired = new("PATIENTS.CONSENT_REQUIRED", "The patient has not agreed to the storage of medical data.", ErrorKind.Unprocessable);
 
     /// <summary>Logs the access, then reads. The caller gets the data only after the log entry was committed.</summary>
-    internal Task<Result<T>> ReadAsync<T>(MedicalAccess access, Guid patientId, string[] categories, Func<DbSession, Task<T>> read, CancellationToken ct)
+    /// <param name="read">Gets the id of the patient to read, which after a merge is another one than <paramref name="patientId"/>.</param>
+    internal Task<Result<T>> ReadAsync<T>(MedicalAccess access, Guid patientId, string[] categories, Func<DbSession, Guid, Task<T>> read, CancellationToken ct)
         => db.TransactAsync(async s =>
         {
-            var error = await PatientRecord.ExistsAsync(s, access.Actor.OrganizationId, patientId) ? await accessLog.WriteAsync(s, access, patientId, categories) : PatientRecord.NotFound;
-            return error is null ? Result<T>.Success(await read(s)) : Result<T>.Failure(error);
+            if (await PatientRecord.ResolveAsync(s, access.Actor.OrganizationId, patientId, hold: true) is not { } person)
+            {
+                return Result<T>.Failure(PatientRecord.NotFound);
+            }
+
+            return await accessLog.WriteAsync(s, access, person, categories) is { } notLogged ? Result<T>.Failure(notLogged) : Result<T>.Success(await read(s, person));
         }, ct);
 
     /// <summary>Runs a change while the patient is locked. Its answer contains medical data too, so it is logged.</summary>

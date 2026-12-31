@@ -1,8 +1,8 @@
-import { useEffect, useRef, type FormEventHandler, type ReactNode } from 'react';
+import type { FormEventHandler, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, ErrorAlert } from './Alert';
 import { Button } from './Button';
-import { UnsavedWarning } from './UnsavedWarning';
+import { UnsavedForm } from './UnsavedWarning';
 
 interface Props {
   onSubmit: FormEventHandler;
@@ -21,13 +21,9 @@ interface Props {
 /** A page-sized form of one record. */
 export function RecordForm({ onSubmit, failure, busy, canEdit, onReload, saved, isDirty, children }: Props) {
   const { t } = useTranslation();
-  const unsaved = useRef(false);
-  useEffect(() => {
-    unsaved.current = isDirty;
-  }, [isDirty]);
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-4xl space-y-4">
-      <UnsavedWarning unsaved={unsaved} />
+      <UnsavedForm unsaved={isDirty} />
       <ErrorAlert error={failure} onReload={onReload} />
       {saved && !failure && !busy && <Alert>{t('saved')}</Alert>}
       <fieldset disabled={!canEdit} className="grid items-start gap-4 sm:grid-cols-2">

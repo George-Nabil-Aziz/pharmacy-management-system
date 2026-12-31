@@ -35,7 +35,10 @@
     "title": "You have unsaved work",
     "text": "If you leave this page, what you typed since the last save is lost.",
     "stay": "Stay on this page",
-    "leave": "Leave without saving"
+    "leave": "Leave without saving",
+    "closeText": "If you close this window, what you typed is lost.",
+    "keep": "Continue",
+    "discard": "Close without saving"
   },
   "approval": {
     "email": "Approver's e-mail",

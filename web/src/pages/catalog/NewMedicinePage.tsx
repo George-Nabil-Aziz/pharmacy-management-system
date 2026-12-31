@@ -12,6 +12,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { SelectField, TextField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { Section } from '../../ui/Section';
+import { UnsavedForm } from '../../ui/UnsavedWarning';
 import { BarcodeConflict } from './BarcodeConflict';
 import { CLASSES, MEDICINES, type Medicine } from './catalog';
 import { DuplicateWarning, type DuplicateMatch } from './DuplicateWarning';
@@ -67,7 +68,8 @@ function NewMedicineForm({ lists }: Pick<Parameters<typeof MedicineFields>[0], '
 
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-4xl">
-      <MedicineFields field={field} register={register} lists={lists} manufacturer={manufacturer} onManufacturer={(choice) => form.setValue('manufacturer', choice)} />
+      <UnsavedForm unsaved={form.formState.isDirty && !busy} />
+      <MedicineFields field={field} register={register} lists={lists} manufacturer={manufacturer} onManufacturer={(choice) => form.setValue('manufacturer', choice, { shouldDirty: true })} />
       <Section title={t('sections.composition')}>
         <IngredientRows control={form.control as unknown as Control<IngredientValues>} field={field} errorOf={errorOf} />
       </Section>

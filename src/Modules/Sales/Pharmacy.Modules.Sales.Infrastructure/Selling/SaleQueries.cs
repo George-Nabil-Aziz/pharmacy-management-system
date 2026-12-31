@@ -2,6 +2,7 @@ using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Domain;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
 using Pharmacy.BuildingBlocks.Web;
+using Pharmacy.Modules.Patients.Contracts;
 using Pharmacy.Modules.Sales.Domain;
 
 namespace Pharmacy.Modules.Sales.Infrastructure.Selling;
@@ -17,7 +18,7 @@ public sealed record SaleSummary(
     Guid Id, string InvoiceNumber, string Status, DateOnly BusinessDate, DateTimeOffset CompletedAt, Guid CashierUserId, string CashierName, decimal TotalAmount, IReadOnlyList<string> PaymentMethods);
 
 /// <summary>Completed sales of a branch (US-06-18, US-06-19).</summary>
-public sealed class SaleQueries(Db db, TimeProvider clock)
+public sealed class SaleQueries(Db db, TimeProvider clock, IPatientDirectory patients)
 {
     private const int MaxDays = 366;
     private static readonly Error CostsDenied = new("IDENTITY.PERMISSION_DENIED", "You do not have permission to see costs.", ErrorKind.Forbidden);
@@ -49,6 +50,8 @@ public sealed class SaleQueries(Db db, TimeProvider clock)
             return Result<Page<SaleSummary>>.Failure(Errors.Validation([.. errors]));
         }
 
+        // All records of the person, because a merge changes no sale (US-07-15).
+        var ofPatient = filter.PatientId is { } patientId ? (await patients.RecordsOfAsync(actor.OrganizationId, patientId, null, ct)).ToArray() : null;
         const string where = """
             WHERE s.organization_id = @o AND s.branch_id = @b AND (@number::text IS NULL OR right(s.invoice_number, length(@number)) = upper(@number))
               AND (@from::date IS NULL OR s.business_date >= @from) AND (@to::date IS NULL OR s.business_date <= @to)
@@ -56,12 +59,12 @@ public sealed class SaleQueries(Db db, TimeProvider clock)
               AND (@min::numeric IS NULL OR s.total_amount >= @min) AND (@max::numeric IS NULL OR s.total_amount <= @max)
               AND (@method::text IS NULL OR EXISTS (SELECT 1 FROM sales.payments p WHERE p.sale_id = s.id AND p.method = @method))
               AND (@medicine::uuid IS NULL OR EXISTS (SELECT 1 FROM sales.sale_lines l WHERE l.sale_id = s.id AND l.medicine_id = @medicine))
-              AND (@patient::uuid IS NULL OR s.patient_id = @patient)
+              AND (@patients::uuid[] IS NULL OR s.patient_id = ANY(@patients))
             """;
         (string, object?)[] parameters =
         [
             ("o", actor.OrganizationId), ("b", branchId), ("number", Text.Clean(filter.InvoiceNumber)), ("from", filter.From), ("to", filter.To), ("cashier", filter.CashierUserId), ("status", filter.Status),
-            ("min", filter.MinTotal), ("max", filter.MaxTotal), ("method", filter.PaymentMethod), ("medicine", filter.MedicineId), ("patient", filter.PatientId),
+            ("min", filter.MinTotal), ("max", filter.MaxTotal), ("method", filter.PaymentMethod), ("medicine", filter.MedicineId), ("patients", ofPatient),
         ];
         await using var s = await db.OpenAsync(ct);
         // On Windows the start of parallel workers takes longer than the search itself (PERFORMANCE-RESULTS §4). The pool resets it with the connection.

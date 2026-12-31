@@ -49,7 +49,7 @@ public sealed class ConditionService(MedicalRecords records, TimeProvider clock)
     public Task<Result<PatientConditions>> ListAsync(MedicalAccess access, Guid patientId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(access);
-        return records.ReadAsync(access, patientId, [MedicalAccessLog.Conditions], s => ReadAsync(s, access.Actor.OrganizationId, patientId), ct);
+        return records.ReadAsync(access, patientId, [MedicalAccessLog.Conditions], (s, person) => ReadAsync(s, access.Actor.OrganizationId, person), ct);
     }
 
     internal static async Task<PatientConditions> ReadAsync(DbSession s, Guid organizationId, Guid patientId)

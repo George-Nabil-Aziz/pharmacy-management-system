@@ -49,7 +49,7 @@ Split records hide allergies from the allergy check; detection reduces that risk
 ### US-07-14-AC1: Same phone warning
 - **Given** patient P with phone "+201012345678"
 - **When** a user creates another patient with phone "01012345678" without `confirmNotDuplicate`
-- **Then** the response is 409 `PATIENTS.POSSIBLE_DUPLICATE` with `candidates` containing P's id, code, name, masked phone, and age only, and no patient is created
+- **Then** the response is 409 `PATIENTS.POSSIBLE_DUPLICATE` with `candidates` containing P's id, code, name, masked phone, age, and status only, and no patient is created (amended 2026-12-29: with the status, because an inactive file must be reactivated before it can be used)
 
 ### US-07-14-AC2: Confirm not duplicate
 - **Given** the warning in AC1 (e.g., a family member sharing the phone)
@@ -92,6 +92,10 @@ Split records hide allergies from the allergy check; detection reduces that risk
 - Patients with `YearOnly` and `Exact` birth dates compare by year.
 - Patients without birth data are compared by phone only.
 - Candidate pair (P, Q) listed once, not as (Q, P).
+- The former phone or name of a merged record gives the patient who remains as the candidate (added 2026-12-29).
+- Two people who register the same patient at the same moment: the second one is warned.
+- A warning counts as a search (60 per minute and user), because it also tells who has a phone number. Above the limit it comes without candidates (`candidatesHidden`). It can still be confirmed, and a patient whom nobody resembles is always created (2026-12-29).
+- There is no way to mark a pair as "not the same": a family with one phone stays in the list.
 
 ## Testing Notes
 | Test ID | Type | Scenario | Covers |

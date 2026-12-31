@@ -21,7 +21,13 @@ test('E2E-40 a pharmacist records conditions and notes and reads the history; a 
   await dialog.locator('input[name=onsetYear]').fill('٢٠١٩');
   await journey.button('common:save', dialog).click();
   await expect(dialog.getByRole('alert')).toContainText(journey.t('errors:PATIENTS.CONSENT_REQUIRED'));
+  // Esc and Cancel ask first, because something was typed.
+  await dialog.locator('input[name=onsetYear]').press('Escape');
+  await journey.button('common:unsaved.keep').click();
+  await expect(journey.field('patients:conditions.name', dialog)).toHaveValue('Hypertension');
   await journey.button('common:cancel', dialog).click();
+  await journey.button('common:unsaved.discard').click();
+  await expect(dialog).toBeHidden();
   await page.getByRole('button', { name: `${journey.t('patients:consents.record.Granted')}: ${journey.t('patients:consents.purposes.MedicalDataStorage')}` }).click();
   await journey.button('common:save', dialog).click();
   await expect(dialog).toBeHidden();

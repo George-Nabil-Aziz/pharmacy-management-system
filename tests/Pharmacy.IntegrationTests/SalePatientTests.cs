@@ -124,7 +124,7 @@ public sealed class SalePatientTests(TestPharmacy pharmacy, ITestOutputHelper ou
         (await (await Pharmacy.DrawerAsync()).SoldAsync(10, Line(await Pharmacy.InStockAsync(10))))["patient"].ValueKind.Should().Be(JsonValueKind.Null);
     }
 
-    [Theory] // US-07-06-AC3, AC4, AC6, TS-07-042, TS-07-043: merging is V1, so there is no surviving patient to name yet
+    [Theory] // US-07-06-AC3, AC4, AC6, TS-07-042, TS-07-043: a merge names the patient who remains
     [InlineData("Inactive", 422, "PATIENTS.PATIENT_INACTIVE")]
     [InlineData("Merged", 422, "PATIENTS.PATIENT_MERGED")]
     [InlineData("Anonymized", 422, "PATIENTS.PATIENT_ANONYMIZED")]
@@ -132,12 +132,11 @@ public sealed class SalePatientTests(TestPharmacy pharmacy, ITestOutputHelper ou
     public async Task Only_an_active_patient_can_be_linked(string? state, int status, string code)
     {
         var (drawer, medicine, patient) = (await Pharmacy.DrawerAsync(), await Pharmacy.InStockAsync(100), state is null ? Guid.NewGuid() : await Pharmacy.PatientAsync());
-        if (state is not null)
-        {
-            await Pharmacy.ExecuteAsync("UPDATE patients.patients SET status = @s WHERE id = @p", ("s", state), ("p", patient));
-        }
+        var remains = state is null ? null : await Pharmacy.SetPatientStatusAsync(patient, state);
 
-        await NotSoldAsync(status, code, () => SellToAsync(drawer, patient, 10, [Line(medicine)]));
+        var refused = await NotSoldAsync(status, code, () => SellToAsync(drawer, patient, 10, [Line(medicine)]));
+
+        if (remains is { } survivor) refused["survivingPatientId"].GetGuid().Should().Be(survivor);
     }
 
     [Fact] // US-07-07-AC1, AC2, AC3, AC4, US-06-25-AC3, AC4, TS-07-046, TS-07-048, TS-07-049, TS-06-151, TS-06-152

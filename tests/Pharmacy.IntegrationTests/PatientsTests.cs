@@ -17,6 +17,7 @@ public sealed class PatientsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
         var body = JsonSerializer.SerializeToNode(more ?? new { })!.AsObject();
         body["fullName"] = name;
         body["mobilePhone"] = phone;
+        body["confirmNotDuplicate"] = true; // the warning has its own tests
         var response = await pharmacy.Owner.PostAsync(Url, body);
         response.Status.Should().Be(201, response.Text);
         return response;
@@ -122,7 +123,7 @@ public sealed class PatientsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
     public async Task A_merged_or_anonymized_patient_cannot_be_changed(string status, string code)
     {
         var patient = await CreateAsync("Final State", NewPhone());
-        await pharmacy.ExecuteAsync("UPDATE patients.patients SET status = @s WHERE id = @id", ("s", status), ("id", patient.Id));
+        await pharmacy.SetPatientStatusAsync(patient.Id, status);
         var url = $"{Url}/{patient.Id}";
 
         foreach (var response in new[]
@@ -224,14 +225,15 @@ public sealed class PatientsTests(TestPharmacy pharmacy) : IClassFixture<TestPha
     {
         var phone = NewPhone();
         var patients = new Dictionary<string, Guid>();
+        Guid? remains = null;
         foreach (var status in new[] { "Active", "Inactive", "Merged", "Anonymized" })
         {
             patients[status] = (await CreateAsync("Status Test", phone)).Id;
-            await pharmacy.ExecuteAsync("UPDATE patients.patients SET status = @s WHERE id = @id", ("s", status), ("id", patients[status]));
+            remains = await pharmacy.SetPatientStatusAsync(patients[status], status) ?? remains;
         }
 
-        Ids(await pharmacy.Owner.GetAsync($"{Url}?phone={phone}")).Should().Equal(patients["Active"]);
-        Ids(await pharmacy.Owner.GetAsync($"{Url}?phone={phone}&includeInactive=true")).Should().BeEquivalentTo([patients["Active"], patients["Inactive"]]);
+        Ids(await pharmacy.Owner.GetAsync($"{Url}?phone={phone}")).Should().BeEquivalentTo([patients["Active"], remains!.Value], "a merged record is not shown, but finds the patient who remains");
+        Ids(await pharmacy.Owner.GetAsync($"{Url}?phone={phone}&includeInactive=true")).Should().BeEquivalentTo([patients["Active"], patients["Inactive"], remains.Value]);
         (await pharmacy.Owner.GetAsync($"{Url}?phone={phone}&pageSize=500")).Code.Should().Be("COMMON.VALIDATION_FAILED");
     }
 

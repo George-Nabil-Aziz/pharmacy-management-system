@@ -21,7 +21,7 @@ All defects that this review had listed here were corrected on 2026-12-28, each 
 
 | Subject | Effect |
 |---|---|
-| Dialogs, and the forms of suppliers and medicines | They do not ask before typed values are lost. The pages of patients, users and settings do |
+| Dialog of the payment at the point of sale, and dialogs with a password | They do not ask before typed values are lost; the cart stays. All other dialogs and forms ask (corrected 2026-12-29) |
 | Record of a patient or their prescriptions, in the history of the browser | After another user signed in in the same tab, Back can open it, with the permissions of that user only. It shows which patient was looked at before |
 | Browser that stores nothing (private window, storage blocked) | A return or cash movement whose answer was lost can be repeated safely only while the page is open |
 | Sale paid with several cards | The refund is divided over the cards in the order of the payments. To let the staff choose the card, refunds need a new column |

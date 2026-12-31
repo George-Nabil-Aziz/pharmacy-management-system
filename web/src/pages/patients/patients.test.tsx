@@ -103,6 +103,154 @@ describe('patient form', () => {
   });
 });
 
+describe('possible duplicates', () => {
+  const candidate = { id: 'p9', patientCode: 'PAT-000009', fullName: 'Hala Mahmoud', maskedPhone: '•••••••5678', ageYears: 46, status: 'Active' };
+  const duplicate = () => ({ status: 409, body: { code: 'PATIENTS.POSSIBLE_DUPLICATE', candidates: [candidate] } });
+
+  // US-07-14-AC1, AC2
+  it('shows who is like the new patient, and adds somebody else only with the values that were compared', async () => {
+    serve();
+    api.on('POST /patients', duplicate);
+    openAs('/patients/new', { permissions: pharmacist });
+    await userEvent.type(await screen.findByLabelText('Full name'), 'Hala');
+    await userEvent.type(screen.getByLabelText('Mobile number'), '01012345678');
+    await userEvent.click(screen.getByRole('button', { name: 'Add the patient' }));
+    expect(await screen.findByText('Hala Mahmoud')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('registered already');
+    expect(screen.getByText('PAT-000009')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the file' })).toHaveAttribute('href', '/patients/p9');
+    expect(api.sent('POST /patients')[0].body).not.toHaveProperty('confirmNotDuplicate');
+
+    await userEvent.type(screen.getByLabelText('Full name'), ' Mahmoud');
+    await userEvent.click(screen.getByRole('button', { name: 'It is somebody else, add the patient' }));
+    await waitFor(() => expect(api.sent('POST /patients')).toHaveLength(2));
+    expect(api.sent('POST /patients')[1].body).not.toHaveProperty('confirmNotDuplicate');
+
+    api.on('POST /patients', () => ({ status: 201, body: patient }));
+    await userEvent.click(await screen.findByRole('button', { name: 'It is somebody else, add the patient' }));
+    await screen.findByText('The patient was added.');
+    expect(api.sent('POST /patients')[2].body).toMatchObject({ fullName: 'Hala Mahmoud', confirmNotDuplicate: true });
+  });
+
+  // US-07-14-AC2: only the button confirms
+  it('does not confirm with Enter in a field', async () => {
+    serve();
+    api.on('POST /patients', duplicate);
+    openAs('/patients/new', { permissions: pharmacist });
+    await userEvent.type(await screen.findByLabelText('Full name'), 'Hala');
+    await userEvent.type(screen.getByLabelText('Mobile number'), '01012345678{Enter}');
+    await screen.findByText('Hala Mahmoud');
+    await userEvent.type(screen.getByLabelText('Mobile number'), '{Enter}');
+    await waitFor(() => expect(api.sent('POST /patients')).toHaveLength(2));
+    expect(api.sent('POST /patients')[1].body).not.toHaveProperty('confirmNotDuplicate');
+  });
+
+  it('says that a file is inactive, and when the limit hides who it is', async () => {
+    serve();
+    api.on('POST /patients', () => ({ status: 409, body: { code: 'PATIENTS.POSSIBLE_DUPLICATE', candidates: [{ ...candidate, status: 'Inactive' }] } }));
+    openAs('/patients/new', { permissions: pharmacist });
+    await userEvent.type(await screen.findByLabelText('Full name'), 'Hala');
+    await userEvent.type(screen.getByLabelText('Mobile number'), '01012345678{Enter}');
+    expect(await screen.findByText(/This file is inactive/)).toBeInTheDocument();
+    api.on('POST /patients', () => ({ status: 409, body: { code: 'PATIENTS.POSSIBLE_DUPLICATE', candidates: [], candidatesHidden: true } }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add the patient' }));
+    expect(await screen.findByText(/Wait a minute/)).toBeInTheDocument();
+  });
+
+  // US-07-14-AC4, AC5
+  it('lists the pairs with their reasons for who may merge', async () => {
+    serve();
+    api.on('GET /patients/duplicate-candidates', () => ({ body: { items: [{ first: { ...candidate, status: 'Active' }, second: { ...candidate, id: 'p1', fullName: 'هالة محمود', status: 'Active' }, matchReasons: ['SamePhone', 'SameNameAndBirthYear'] }], page: 1, pageSize: 25, totalCount: 1 } }));
+    openAs('/patients', { permissions: [...pharmacist, 'patients.profiles.merge'] });
+    await userEvent.click(await screen.findByRole('link', { name: 'Possible duplicates' }));
+    expect(await screen.findByText('Same phone, Same name and year of birth')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^هالة محمود/ })).toHaveAttribute('href', '/patients/p1');
+    expect(screen.getByRole('link', { name: /^Compare and merge/ })).toHaveAttribute('href', '/patients/p1/merge?with=p9');
+  });
+
+  it('does not offer the list to others', async () => {
+    serve();
+    openAs('/patients', { permissions: pharmacist });
+    await screen.findByRole('link', { name: 'Add a patient' });
+    expect(screen.queryByRole('link', { name: 'Possible duplicates' })).not.toBeInTheDocument();
+  });
+});
+
+describe('merging two files', () => {
+  const owner = [...pharmacist, 'patients.profiles.merge'];
+  const other: Patient = { ...patient, id: 'p2', patientCode: 'PAT-000002', fullName: 'هالة محمد', mobilePhone: '+201112223334', email: 'hala@example.eg' };
+  const serveBoth = () => {
+    serve();
+    api.on('GET /patients/p2', () => ({ body: other, etag: '1' }));
+    api.on('GET /patients/p2/consents', () => ({ body: { effective: { MedicalDataStorage: null, Notifications: null }, items: [] } }));
+  };
+
+  // US-07-15-AC1, AC3: both files side by side, what follows, and a reason
+  it('compares, warns that it is final and sends the reason once', async () => {
+    serveBoth();
+    openAs('/patients/p1/merge?with=p2', { permissions: owner });
+    const table = within(await screen.findByRole('table'));
+    expect(table.getByRole('columnheader', { name: 'This file stays' })).toBeInTheDocument();
+    const phone = within(table.getByText('+201112223334').closest('tr')!);
+    expect(phone.getByText('+201012345678')).toBeInTheDocument();
+    expect(phone.getByText('Different')).toBeInTheDocument();
+    expect(within(table.getByText('PAT-000002').closest('tr')!).queryByText('Different')).not.toBeInTheDocument();
+    expect(screen.getByText(/A merge cannot be undone/)).toBeInTheDocument();
+    expect(screen.getByText(/do not agree about "Receiving messages"/)).toBeInTheDocument();
+    expect(screen.queryByText(/do not agree about "Keeping medical data"/)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Merge for good' }));
+    expect(await screen.findByText('Give a reason of 5 to 500 characters.')).toBeInTheDocument();
+    expect(api.sent('POST /patients/p1/merge')).toHaveLength(0);
+    api.on('POST /patients/p1/merge', () => ({ body: { id: 'p1' } }));
+    await userEvent.type(screen.getByLabelText('Reason'), 'Registered twice');
+    await userEvent.click(screen.getByRole('button', { name: 'Merge for good' }));
+    expect(await screen.findByText('The two files are one now.')).toBeInTheDocument();
+    const [sent] = api.sent('POST /patients/p1/merge');
+    expect(sent.body).toEqual({ sourcePatientId: 'p2', reason: 'Registered twice' });
+    expect(sent.headers.get('Idempotency-Key')).toBeTruthy();
+  });
+
+  it('can keep the other file instead', async () => {
+    serveBoth();
+    openAs('/patients/p1/merge?with=p2', { permissions: owner });
+    await userEvent.click(await screen.findByRole('link', { name: 'Keep the other file instead' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/patients/p2/merge'));
+    const cells = within((await screen.findByText('Full name')).closest('tr')!).getAllByRole('cell');
+    expect(cells.map((c) => c.textContent)).toEqual(['Full name', 'هالة محمد', expect.stringContaining('هالة محمود')]);
+  });
+
+  // US-07-15-AC4
+  it('offers no merge of a file that was merged already', async () => {
+    serveBoth();
+    api.on('GET /patients/p2', () => ({ body: { ...other, status: 'Merged', mergedInto: { id: 'p3', patientCode: 'PAT-000003' } }, etag: '1' }));
+    openAs('/patients/p1/merge?with=p2', { permissions: owner });
+    expect(await screen.findByText(/merged or anonymized already/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Merge for good' })).not.toBeInTheDocument();
+  });
+
+  // US-07-15-AC2: an old link leads to the whole person
+  it.each(['/patients/p2', '/patients/p2/edit'])('opens the file that remains for %s', async (path) => {
+    serveBoth();
+    api.on('GET /patients/p2', () => ({ body: { ...other, status: 'Merged', mergedInto: { id: 'p1', patientCode: 'PAT-000001' } }, etag: '1' }));
+    api.on('GET /patients/p1', () => ({ body: { ...patient, mergedRecords: [{ ...other, mergedAt: '2026-12-29T08:00:00Z', mergeReason: 'Registered twice' }] }, etag: '1' }));
+    openAs(path, { permissions: owner });
+    expect(await screen.findByText(/The file you opened was merged into this one/)).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/patients/p1');
+    const merged = within(screen.getByRole('region', { name: 'Merged files' }));
+    expect(merged.getByText('+201112223334')).toBeInTheDocument();
+    expect(merged.getByText('Registered twice')).toBeInTheDocument();
+  });
+
+  // US-07-15-AC6
+  it('is not offered to others', async () => {
+    serve();
+    openAs('/patients/p1', { permissions: pharmacist });
+    await screen.findByText('Not asked yet');
+    expect(screen.queryByRole('link', { name: 'Merge another file into this one' })).not.toBeInTheDocument();
+  });
+});
+
 describe('unsaved patient', () => {
   const leave = () => userEvent.click(screen.getByRole('link', { name: 'Cancel' }));
 
@@ -172,7 +320,7 @@ describe('patient page', () => {
     serve();
     openAs('/patients/p1', { permissions: cashier });
     await screen.findByText('Not asked yet');
-    expect(within(screen.getByRole('main')).queryAllByRole('button')).toHaveLength(0);
+    expect(within(screen.getByRole('main')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Show the timeline']);
     expect(screen.queryByText('Allergies')).not.toBeInTheDocument();
   });
 

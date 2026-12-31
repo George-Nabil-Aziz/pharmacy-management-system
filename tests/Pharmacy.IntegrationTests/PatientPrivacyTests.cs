@@ -19,7 +19,7 @@ public sealed class PatientPrivacyTests(TestPharmacy pharmacy) : IClassFixture<T
 
     private Task CollectAsync(bool value) => pharmacy.SetAsync(Settings, "CollectNationalId", value);
 
-    private static object Body(string? nationalId, string name = "Mona Private") => nationalId is null ? new { fullName = name, mobilePhone = "01098765432" } : new { fullName = name, mobilePhone = "01098765432", nationalId };
+    private static object Body(string? nationalId, string name = "Mona Private") => nationalId is null ? new { fullName = name, mobilePhone = "01098765432", confirmNotDuplicate = true } : new { fullName = name, mobilePhone = "01098765432", nationalId, confirmNotDuplicate = true };
 
     private async Task<ApiResponse> PatientAsync(string? nationalId = Number)
     {

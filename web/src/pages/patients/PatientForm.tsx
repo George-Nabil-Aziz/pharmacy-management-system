@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { apiFetch } from '../../api/client';
 import { dayIn } from '../../lib/format';
 import { useApiForm } from '../../lib/useApiForm';
@@ -13,7 +13,9 @@ import { CheckboxField, SelectField, TextField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { QueryView } from '../../ui/QueryView';
 import { UnsavedWarning } from '../../ui/UnsavedWarning';
+import { DuplicateWarning } from './Duplicates';
 import { BIRTH_KINDS, patientBody, PATIENTS, patientSchema, patientValues, type Patient } from './patients';
+import { useNewPatient } from './useNewPatient';
 
 export function NewPatientPage() {
   const { t } = useTranslation('patients');
@@ -32,7 +34,7 @@ export function EditPatientPage() {
   return (
     <>
       <PageHeader title={t('edit')} />
-      <QueryView query={query}>{(record) => <PatientForm key={version} record={record} onReload={reload} />}</QueryView>
+      <QueryView query={query}>{(record) => (record.data.mergedInto ? <Navigate to={`/patients/${record.data.mergedInto.id}`} replace state={{ message: 'openedMerged' }} /> : <PatientForm key={version} record={record} onReload={reload} />)}</QueryView>
     </>
   );
 }
@@ -45,8 +47,9 @@ function PatientForm({ record, onReload }: { record?: Versioned<Patient>; onRelo
   const recorded = record?.data.nationalIdMasked;
   const navigate = useNavigate();
   const unsaved = useRef(false);
+  const { create, confirm } = useNewPatient();
   const { field, onSubmit, failure, busy, form } = useApiForm(patientSchema, patientValues(record?.data), async (values) => {
-    const { id } = await apiFetch<Patient>(record ? `/patients/${record.data.id}` : '/patients', { method: record ? 'PUT' : 'POST', body: patientBody(values), ifMatch: record?.etag ?? undefined });
+    const { id } = record ? await apiFetch<Patient>(`/patients/${record.data.id}`, { method: 'PUT', body: patientBody(values), ifMatch: record.etag ?? undefined }) : await create(patientBody(values));
     unsaved.current = false;
     await navigate(`/patients/${id}`, { state: { message: record ? 'saved' : 'created' } });
   });
@@ -66,6 +69,19 @@ function PatientForm({ record, onReload }: { record?: Versioned<Patient>; onRelo
     <form onSubmit={onSubmit} noValidate className="max-w-4xl space-y-4">
       <UnsavedWarning unsaved={unsaved} />
       <ErrorAlert error={failure} onReload={onReload} />
+      <DuplicateWarning
+        failure={failure}
+        busy={busy}
+        onConfirm={() => {
+          confirm();
+          void onSubmit();
+        }}
+        action={(candidate) => (
+          <Link to={`/patients/${candidate.id}`} className="text-accent underline">
+            {t('duplicates.open')}
+          </Link>
+        )}
+      />
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <TextField label={t('fullName')} dir="auto" autoComplete="off" maxLength={150} {...field('fullName')} />
         <TextField label={t('mobilePhone')} hint={t('phoneHint')} type="tel" dir="ltr" autoComplete="off" {...field('mobilePhone')} />

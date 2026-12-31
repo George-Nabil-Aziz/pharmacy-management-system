@@ -46,6 +46,7 @@
 | E2E-27 | A new pharmacy imports its medicines at 375 px (errors with rows, preview, confirmation, the same file again), then their first stock, and a cashier finds one at the point of sale with another Arabic spelling | Owner, Cashier | US-03-14, US-03-15, US-04-10, US-03-11 | CS-11 |
 | E2E-40 | Chronic condition refused without consent, then recorded with an Arabic-Indic year and closed; a note with its correction; past medicines and prescriptions; the access log has every reading; a cashier sees only the sales | Pharmacist, Cashier | US-07-08, US-07-09, US-07-10, US-07-11 | — |
 | E2E-41 | National ID masked and revealed; the copy of the data made in the background and downloaded; wrong and right confirmation of the anonymization; name, number, phone search and copy are gone, the sale stays | Owner | US-07-13, US-07-16, US-07-17 | — |
+| E2E-70 | A second file of the same person: the warning with the masked patient, added all the same; found in the list of possible duplicates; compared side by side and merged with a reason; allergy, sale and timeline of both in one file; the old address leads there, and the point of sale warns with the allergy of the merged file | Owner, Pharmacist | US-07-12, US-07-14, US-07-15 | — |
 | E2E-42 | An alternative linked from the suggestions, and offered at the point of sale when the medicine is out of stock | Pharmacist | US-03-13, US-06-01-AC5 | — |
 
 ### 2.2 V1 journeys

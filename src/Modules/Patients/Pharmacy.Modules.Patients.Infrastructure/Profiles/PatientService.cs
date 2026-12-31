@@ -40,12 +40,31 @@ public sealed record PatientView(
     /// <summary>Only the last four digits. Left out when none is recorded, and while the organization does not collect it (BR-07-015).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? NationalIdMasked { get; init; }
+
+    /// <summary>Only of a merged record: the patient to open instead (US-07-15).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MergedInto? MergedInto { get; init; }
+
+    /// <summary>What the records had that were merged into this patient, so that nothing of it is lost. Left out when there are none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<MergedRecord>? MergedRecords { get; init; }
+}
+
+public sealed record MergedInto(Guid Id, string PatientCode);
+
+/// <summary>The details of a record as they were when it was merged. Null values: anonymized since.</summary>
+public sealed record MergedRecord(
+    Guid Id, string PatientCode, string FullName, string? MobilePhone, string? Email, string? AddressLine, DateOnly? DateOfBirth, int? BirthYear, string? Gender, DateTimeOffset MergedAt, string? MergeReason)
+{
+    /// <summary>As for a patient. The whole number is revealed with the id of this record.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NationalIdMasked { get; init; }
 }
 
 public sealed record NationalIdView(string NationalId);
 
 /// <summary>Patient profiles (US-07-01) with the optional national ID (US-07-13).</summary>
-public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader settings, NationalIdProtector protector, MedicalAccessLog accessLog)
+public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader settings, NationalIdProtector protector, MedicalAccessLog accessLog, PatientSearch search)
 {
     internal static readonly Error NationalIdUnavailable = new("PATIENTS.NATIONAL_ID_UNAVAILABLE", "The national ID cannot be stored or read, because the server does not have its key.", ErrorKind.Unavailable);
 
@@ -67,7 +86,7 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
         var collect = await CollectsNationalIdAsync(access.Actor, ct);
         return await db.TransactAsync(async s =>
         {
-            if (!await PatientRecord.ExistsAsync(s, organizationId, patientId))
+            if (await PatientRecord.ResolveAsync(s, organizationId, patientId) is null)
             {
                 return Result<NationalIdView>.Failure(PatientRecord.NotFound);
             }
@@ -103,7 +122,7 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
             return Result<PatientView>.Failure(valid.Error!);
         }
 
-        return await db.TransactAsync(async s =>
+        var result = await db.TransactAsync(async s =>
         {
             var id = Guid.CreateVersion7();
             var number = await s.ScalarAsync<int>("""
@@ -111,6 +130,15 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
                 ON CONFLICT (organization_id) DO UPDATE SET last_value = patient_counters.last_value + 1
                 RETURNING last_value
                 """, ("o", actor.OrganizationId));
+
+            // After the counter: its row makes creations wait for each other, so two people who register the same patient at the same moment are warned too.
+            var today = Today(actor, clock);
+            var duplicate = await PatientDuplicates.FindAsync(s, actor.OrganizationId, valid.Value!, today);
+            if (duplicate is not null && input.ConfirmNotDuplicate is not true)
+            {
+                return Result<PatientView>.Failure(duplicate);
+            }
+
             await SaveAsync(s, """
                 INSERT INTO patients.patients (id, organization_id, patient_code, full_name, name_normalized, mobile_phone_e164, email, address_line,
                     date_of_birth, birth_year, gender, created_at, created_by, updated_at, updated_by)
@@ -121,10 +149,11 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
                 return Result<PatientView>.Failure(notSaved);
             }
 
-            await AuditAsync(s, actor, id, valid.Value.Fields().Where(f => f.Value is not null).Select(f => f.Key).Concat(valid.Value.NationalId?.Value is null ? [] : ["nationalId"]), created: true);
+            await AuditAsync(s, actor, id, valid.Value.Fields().Where(f => f.Value is not null).Select(f => f.Key).Concat(valid.Value.NationalId?.Value is null ? [] : ["nationalId"]), created: true, duplicateWarningOverridden: duplicate is not null);
             var created = await ReadAsync(s, actor, id, collect);
             return Result<PatientView>.Success(created.Value! with { AllergyStatus = "Unknown" });
         }, ct);
+        return result.Error?.Code == PatientDuplicates.Hidden.Code && !search.TryCount(actor) ? Result<PatientView>.Failure(PatientDuplicates.Hidden) : result;
     }
 
     public async Task<Result<PatientView>> UpdateAsync(Actor actor, Guid patientId, PatientInput input, string ifMatch, CancellationToken ct)
@@ -220,8 +249,8 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
     }
 
     /// <summary>The audit names the changed fields but never holds their values (US-07-01-AC5).</summary>
-    private static Task AuditAsync(DbSession s, Actor actor, Guid patientId, IEnumerable<string> changedFields, bool created = false)
-        => s.AuditAsync(actor, "PATIENTS.PROFILE_CHANGED", "Patient", patientId, after: new { created, changedFields });
+    private static Task AuditAsync(DbSession s, Actor actor, Guid patientId, IEnumerable<string> changedFields, bool created = false, bool duplicateWarningOverridden = false)
+        => s.AuditAsync(actor, "PATIENTS.PROFILE_CHANGED", "Patient", patientId, after: duplicateWarningOverridden ? new { created, changedFields, duplicateWarningOverridden } : (object)new { created, changedFields });
 
     private Task<int> SaveAsync(DbSession s, string sql, Actor actor, Guid id, PatientProfile p, params (string, object?)[] more)
         => s.ExecuteAsync(sql, [("id", id), ("o", actor.OrganizationId), ("name", p.FullName), ("normalized", SearchText.Normalize(p.FullName)), ("phone", p.MobilePhone),
@@ -232,10 +261,22 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
     {
         var today = Today(actor, clock);
         var patient = await s.FirstAsync("""
-            SELECT id, patient_code, full_name, mobile_phone_e164, email, address_line, date_of_birth, birth_year, gender, status, deactivated_at, deactivation_reason, national_id_last4, anonymized_at, xmin::text AS etag
-            FROM patients.patients WHERE organization_id = @o AND id = @id
+            SELECT id, patient_code, full_name, mobile_phone_e164, email, address_line, date_of_birth, birth_year, gender, status, deactivated_at, deactivation_reason, national_id_last4, anonymized_at, xmin::text AS etag, merged_into_patient_id,
+                (SELECT t.patient_code FROM patients.patients t WHERE t.organization_id = p.organization_id AND t.id = p.merged_into_patient_id) AS merged_into_code
+            FROM patients.patients p WHERE organization_id = @o AND id = @id
             """, r => Map(r, today, collectNationalId), ("o", actor.OrganizationId), ("id", patientId));
-        return patient is null ? Result<PatientView>.Failure(PatientRecord.NotFound) : Result<PatientView>.Success(patient);
+        if (patient is null)
+        {
+            return Result<PatientView>.Failure(PatientRecord.NotFound);
+        }
+
+        var merged = patient.MergedInto is not null ? [] : await s.QueryAsync("""
+            SELECT id, patient_code, full_name, mobile_phone_e164, email, address_line, date_of_birth, birth_year, gender, merged_at, merge_reason, national_id_last4
+            FROM patients.patients WHERE organization_id = @o AND merged_into_patient_id = @id ORDER BY merged_at DESC, id
+            """, r => new MergedRecord(r.Get<Guid>("id"), r.Get<string>("patient_code")!, r.Get<string>("full_name")!, r.Get<string>("mobile_phone_e164"), r.Get<string>("email"), r.Get<string>("address_line"),
+                r.Get<DateOnly?>("date_of_birth"), r.Get<short?>("birth_year"), r.Get<string>("gender"), r.Get<DateTimeOffset>("merged_at"), r.Get<string>("merge_reason")) { NationalIdMasked = Masked(r, collectNationalId) },
+            ("o", actor.OrganizationId), ("id", patientId));
+        return Result<PatientView>.Success(merged.Count == 0 ? patient : patient with { MergedRecords = merged });
     }
 
     private static PatientView Map(NpgsqlDataReader r, DateOnly today, bool collectNationalId)
@@ -246,7 +287,10 @@ public sealed class PatientService(Db db, TimeProvider clock, ISettingsReader se
             r.Get<DateTimeOffset?>("deactivated_at"), r.Get<string>("deactivation_reason"), r.ETag())
         {
             AnonymizedAt = r.Get<DateTimeOffset?>("anonymized_at"),
-            NationalIdMasked = collectNationalId && r.Get<string>("national_id_last4") is { } last ? NationalId.Mask(last) : null,
+            NationalIdMasked = Masked(r, collectNationalId),
+            MergedInto = r.Get<Guid?>("merged_into_patient_id") is { } person ? new MergedInto(person, r.Get<string>("merged_into_code")!) : null,
         };
     }
+
+    private static string? Masked(NpgsqlDataReader r, bool collectNationalId) => collectNationalId && r.Get<string>("national_id_last4") is { } last ? NationalId.Mask(last) : null;
 }

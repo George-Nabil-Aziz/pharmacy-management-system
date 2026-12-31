@@ -38,6 +38,20 @@ export interface Patient {
   anonymizedAt?: string | null;
   /** Missing when none is recorded or the pharmacy does not collect it. */
   nationalIdMasked?: string;
+  /** Only of a file that was merged: the one to open instead (US-07-15). */
+  mergedInto?: { id: string; patientCode: string };
+  /** The files that were merged into this one, with their details of before. */
+  mergedRecords?: MergedRecord[];
+}
+
+/** The details that two files of one person can have differently. */
+export type PersonDetails = Pick<Patient, 'patientCode' | 'fullName' | 'mobilePhone' | 'email' | 'addressLine' | 'dateOfBirth' | 'birthYear' | 'gender' | 'nationalIdMasked'>;
+
+export interface MergedRecord extends PersonDetails {
+  id: string;
+  mergedAt: string;
+  /** Null once the patient was anonymized. */
+  mergeReason: string | null;
 }
 
 /** Reason of a deactivation or of a change of an allergy. */

@@ -92,7 +92,7 @@ export function Allergies({ patientId, active }: { patientId: string; active: bo
                         {t(`allergies.statuses.${a.status}`)}
                         {a.statusReason && (
                           <span className="block text-sm text-muted">
-                            <bdi>{a.statusReason}</bdi>
+                            <bdi>{a.statusReason === 'Duplicate after merge' ? t('allergies.duplicateAfterMerge') : a.statusReason}</bdi>
                           </span>
                         )}
                       </>

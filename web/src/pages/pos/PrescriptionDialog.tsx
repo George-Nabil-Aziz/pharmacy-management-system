@@ -14,6 +14,7 @@ import { Dialog, DialogActions } from '../../ui/Dialog';
 import { CheckboxField, TextField } from '../../ui/Field';
 import { MedicineName } from '../../ui/MedicineName';
 import { QueryView } from '../../ui/QueryView';
+import type { Patient } from '../patients/patients';
 import type { PrescriptionAlert, PrescriptionAlerts } from '../prescriptions/alerts';
 import { AlertText } from '../prescriptions/AlertText';
 import { prescriptionsKey, prescriptionsPath, type PrescriptionListItem } from '../prescriptions/prescriptions';
@@ -147,6 +148,10 @@ function Context({ branchId, id, cart, onAdd, onBack }: { branchId: string; id: 
   const format = useFormatSettings();
   const stockText = useStockText();
   const context = useQuery({ queryKey: [...prescriptionsKey(branchId), 'dispensing', id], queryFn: () => apiFetch<DispensingContext>(`${prescriptionsPath(branchId)}/${id}/dispensing-context`), staleTime: 0, gcTime: 0, retry: false });
+  // The file in the cart may have been merged after it was chosen (US-07-15); the prescription already names the one that remains.
+  const mayFind = useCan('patients.profiles.read');
+  const differs = Boolean(context.data?.patientId && cart.patient && cart.patient.id !== context.data.patientId);
+  const inCart = useQuery({ queryKey: [...prescriptionsKey(branchId), 'patient-in-cart', cart.patient?.id], queryFn: () => apiFetch<Patient>(`/patients/${cart.patient!.id}`), enabled: mayFind && differs, staleTime: 0, gcTime: 0, retry: false });
   return (
     <>
       <QueryView query={context}>
@@ -160,7 +165,7 @@ function Context({ branchId, id, cart, onAdd, onBack }: { branchId: string; id: 
             const { medicine, suggested, availableQuantityBaseUnits: remaining } = given(i);
             return medicine && suggested ? [{ medicine, unit: suggested.unit, quantity: suggested.quantity, prescription: { itemId: i.itemId, number: p.number, patientId: p.patientId, remaining, rounding: false } }] : [];
           });
-          const otherPatient = p.patientId !== null && cart.patient !== null && cart.patient.id !== p.patientId;
+          const otherPatient = differs && inCart.data?.mergedInto?.id !== p.patientId;
           return (
             <div className="space-y-4">
               <p>
@@ -169,7 +174,7 @@ function Context({ branchId, id, cart, onAdd, onBack }: { branchId: string; id: 
                 </bdi>{' '}
                 · <bdi>{p.patientName ?? t('prescription.noPatient')}</bdi> · <bdi>{p.prescriberName}</bdi> · {t('prescription.validUntil')} <bdi>{formatDate(p.expiresOn, format)}</bdi>
               </p>
-              {otherPatient && <Alert tone="danger">{t('prescription.otherPatient')}</Alert>}
+              {otherPatient && !inCart.isFetching && <Alert tone="danger">{t('prescription.otherPatient')}</Alert>}
               {p.allergyCheck === 'NoPatient' && <p className="text-sm text-muted">{t('prescriptions:alerts.noPatient')}</p>}
               {p.allergyCheck === 'Unavailable' && <Alert tone="warning">{t('prescriptions:alerts.unavailable')}</Alert>}
               {p.alerts.length > 0 && (

@@ -2,13 +2,14 @@ using System.Data.Common;
 using Pharmacy.BuildingBlocks.Application;
 using Pharmacy.BuildingBlocks.Infrastructure.Audit;
 using Pharmacy.BuildingBlocks.Infrastructure.Database;
+using Pharmacy.Modules.Patients.Contracts;
 using Pharmacy.Modules.Prescriptions.Contracts;
 using Pharmacy.Modules.Prescriptions.Domain;
 
 namespace Pharmacy.Modules.Prescriptions.Infrastructure.Dispensing;
 
 /// <summary>Dispensing as a part of a sale (US-08-12, US-08-14).</summary>
-public sealed class PrescriptionDispensing(ControlledRegister register) : IPrescriptionDispensing
+public sealed class PrescriptionDispensing(ControlledRegister register, IPatientDirectory patients) : IPrescriptionDispensing
 {
     private sealed record LockedPrescription(Guid Id, Guid BranchId, string Number, string Status, Guid? PatientId, DateOnly ExpiresOn, int FillNumber);
 
@@ -23,8 +24,12 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
         var (prescriptions, items) = await LockRowsAsync(s, context.OrganizationId, itemIds);
         var balances = await ItemBalances.ReadAsync(s, context.OrganizationId, itemIds);
 
+        // A prescription keeps the record it was registered for; after a merge it belongs to the patient who remains (US-07-15).
+        var people = await patients.FindAsync(context.OrganizationId, [.. prescriptions.Values.Select(p => p.PatientId).Append(patientId).OfType<Guid>().Distinct()], transaction, cancellationToken);
+        Guid? Person(Guid? id) => id is { } known && people.TryGetValue(known, out var info) ? info.Id : id;
+
         // The chosen patient, or else the first one that a prescription names. Every other prescription must agree.
-        var patient = patientId ?? lines.Select(l => items.GetValueOrDefault(l.PrescriptionItemId)).OfType<LockedItem>().Select(i => prescriptions[i.PrescriptionId].PatientId).FirstOrDefault(p => p is not null);
+        var patient = Person(patientId ?? lines.Select(l => items.GetValueOrDefault(l.PrescriptionItemId)).OfType<LockedItem>().Select(i => prescriptions[i.PrescriptionId].PatientId).FirstOrDefault(p => p is not null));
         var refused = lines.Select(l => (l.CartLine, Code: Refusal(l, items.GetValueOrDefault(l.PrescriptionItemId)))).Where(l => l.Code is not null).Select(l => new RefusedLine(l.CartLine, l.Code!)).ToList();
         var planned = new Dictionary<Guid, PlannedItem>();
         foreach (var group in lines.Where(l => refused.All(r => r.CartLine != l.CartLine)).GroupBy(l => l.PrescriptionItemId))
@@ -74,7 +79,7 @@ public sealed class PrescriptionDispensing(ControlledRegister register) : IPresc
                 : prescription.Status is not PrescriptionStatus.Verified && !PrescriptionStatus.IsDispensed(prescription.Status) ? "PRESCRIPTIONS.NOT_DISPENSABLE"
                 : Validity.IsExpired(prescription.ExpiresOn, context.BusinessDate) ? PrescriptionErrors.Expired.Code
                 : item.MedicineId != line.MedicineId && balances.GetValueOrDefault(item.Id)?.Active?.MedicineId != line.MedicineId ? "PRESCRIPTIONS.MEDICINE_MISMATCH"
-                : prescription.PatientId is { } own && own != patient ? "PRESCRIPTIONS.PATIENT_MISMATCH"
+                : Person(prescription.PatientId) is { } own && own != patient ? "PRESCRIPTIONS.PATIENT_MISMATCH"
 
                 // The medicine can have become controlled after a prescription without a patient was verified (BR-08-014).
                 : line.IsControlled && prescription.PatientId is null ? PrescriptionErrors.PatientRequired.Code

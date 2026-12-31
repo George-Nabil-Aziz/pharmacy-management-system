@@ -25,6 +25,13 @@ public sealed class PatientSearch(Db db, TimeProvider clock) : IDisposable
     private readonly PartitionedRateLimiter<Guid> _limiter = PartitionedRateLimiter.Create<Guid, Guid>(userId =>
         RateLimitPartition.GetFixedWindowLimiter(userId, _ => new FixedWindowRateLimiterOptions { PermitLimit = SearchesPerMinute, Window = TimeSpan.FromMinutes(1) }));
 
+    /// <summary>Counts a warning about a possible duplicate as a search, because it also tells who has a phone number. False: the limit is reached.</summary>
+    internal bool TryCount(Actor actor)
+    {
+        using var permit = _limiter.AttemptAcquire(actor.UserId);
+        return permit.IsAcquired;
+    }
+
     public async Task<Result<Page<PatientListItem>>> FindAsync(Actor actor, PatientSearchQuery query, Paging paging, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(actor);
@@ -50,13 +57,11 @@ public sealed class PatientSearch(Db db, TimeProvider clock) : IDisposable
             return Result<Page<PatientListItem>>.Failure(Errors.Validation([.. invalid]));
         }
 
-        const string where = """
-             FROM patients.patients
-            WHERE organization_id = @o AND (status = 'Active' OR (@inactive AND status = 'Inactive'))
-              AND (@words::text IS NULL OR array_to_tsvector(string_to_array(name_normalized, ' ')) @@ @words::text::tsquery)
+        const string found = """
+            ((@words::text IS NULL OR array_to_tsvector(string_to_array(name_normalized, ' ')) @@ @words::text::tsquery)
               AND (@phone::text IS NULL OR mobile_phone_e164 = @phone)
               AND (@phoneEnd::text IS NULL OR reverse(mobile_phone_e164) LIKE reverse(@phoneEnd::text) || '%')
-              AND (@code::text IS NULL OR patient_code = @code)
+              AND (@code::text IS NULL OR patient_code = @code))
             """;
         // Every word must be the beginning of some word of the name. The words hold only letters and digits, so quoting them is safe.
         (string, object?)[] parameters =
@@ -67,6 +72,12 @@ public sealed class PatientSearch(Db db, TimeProvider clock) : IDisposable
 
         var today = PatientService.Today(actor, clock);
         await using var s = await db.OpenAsync(ct);
+
+        // The name, phone and code of a merged record find the patient who remains (US-07-15): people have the old code on a card, and
+        // without this they would be registered once more. There are few merged records, so they are looked up first and the usual search stays as fast.
+        var merged = await s.QueryAsync($"SELECT DISTINCT merged_into_patient_id FROM patients.patients WHERE organization_id = @o AND merged_into_patient_id IS NOT NULL AND {found}", r => r.GetGuid(0), parameters);
+        var where = $" FROM patients.patients WHERE organization_id = @o AND (status = 'Active' OR (@inactive AND status = 'Inactive')) AND ({found}{(merged.Count > 0 ? " OR id = ANY(@merged)" : "")})";
+        parameters = [.. parameters, ("merged", merged.ToArray())];
         var total = await s.ScalarAsync<long>("SELECT count(*)" + where, parameters);
         var items = await s.QueryAsync($"SELECT id, patient_code, full_name, mobile_phone_e164, date_of_birth, birth_year, status {where} ORDER BY name_normalized, id LIMIT @limit OFFSET @offset",
             r => new PatientListItem(r.Get<Guid>("id"), r.Get<string>("patient_code")!, r.Get<string>("full_name")!, PatientPhone.Mask(r.Get<string>("mobile_phone_e164")!),

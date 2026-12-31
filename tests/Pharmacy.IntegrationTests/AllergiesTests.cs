@@ -20,7 +20,7 @@ public sealed class AllergiesTests(TestPharmacy pharmacy) : IClassFixture<TestPh
     /// <summary>The URL of a new patient, who agreed to the storage of medical data unless told otherwise.</summary>
     private async Task<string> PatientAsync(bool consent = true)
     {
-        var patient = await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = "Allergy Patient", mobilePhone = "01012345678" });
+        var patient = await pharmacy.Owner.PostAsync("/api/v1/patients", new { fullName = "Allergy Patient", mobilePhone = "01012345678", confirmNotDuplicate = true });
         var url = $"/api/v1/patients/{patient.Id}";
         if (consent)
         {
