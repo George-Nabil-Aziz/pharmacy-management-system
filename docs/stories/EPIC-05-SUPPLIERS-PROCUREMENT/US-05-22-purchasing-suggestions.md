@@ -59,7 +59,7 @@ Supports SPEC-05's Future procure-to-pay scope while preserving branch-level inv
 - **Then** the specified error is returned and no partial stock, ledger, prescription, or document change remains.
 
 ### US-05-22-AC3: Permission denied
-- **Given** procurement.purchase-orders.read lacks the required permission or is assigned only to another Branch
+- **Given** a user without `procurement.purchase-orders.read` (or, to create orders, `procurement.purchase-orders.create`) or is assigned only to another Branch
 - **When** the user calls the branch-scoped endpoint
 - **Then** the response is 403 `IDENTITY.PERMISSION_DENIED` or `IDENTITY.BRANCH_ACCESS_DENIED`; no protected data or change is returned. (amended 2026-12-24: common error codes)
 
@@ -72,7 +72,7 @@ Supports SPEC-05's Future procure-to-pay scope while preserving branch-level inv
 - Apply SPEC-05 validation rules for FR-05-052; quantities use integer packs or base units as stated per field.
 
 ## Authorization Rules
-- Require procurement.purchase-orders.read.
+- Require procurement.purchase-orders.read; creating draft orders requires procurement.purchase-orders.create (amended 2026-12-29).
 - Backend enforces token organization and branch assignment; RLS is not replaced by UI filtering.
 
 ## Error Scenarios
@@ -85,7 +85,7 @@ Supports SPEC-05's Future procure-to-pay scope while preserving branch-level inv
 
 ## Edge Cases
 - Monetary values use decimal arithmetic and BR-G-18 rounding; base-unit quantities remain integers.
-- Duplicate posting requests use the required Idempotency-Key behavior and never duplicate ledger, stock, or sequence effects.
+- Creating draft orders requires an `Idempotency-Key`. Duplicate posting requests use the required Idempotency-Key behavior and never duplicate ledger, stock, or sequence effects.
 
 ## Testing Notes
 | Test ID | Type | Scenario | Covers |

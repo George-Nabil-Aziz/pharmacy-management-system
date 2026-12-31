@@ -9,8 +9,8 @@ using Pharmacy.Modules.Procurement.Infrastructure.Receipts;
 
 namespace Pharmacy.Modules.Procurement.Infrastructure.Orders;
 
-/// <summary>Draft purchase orders (US-05-09).</summary>
-public sealed class PurchaseOrderDraftService(Db db, TimeProvider clock, ICatalogQueries catalog, IDocumentNumbers numbers, PurchaseOrderReader reader)
+/// <summary>Draft purchase orders (US-05-09), also from suggestions (US-05-22).</summary>
+public sealed class PurchaseOrderDraftService(Db db, TimeProvider clock, ICatalogQueries catalog, IDocumentNumbers numbers, PurchaseOrderReader reader, PurchaseSuggestions suggestions)
 {
     private sealed record PricedLine(OrderDraftLine Input, int PackSize, decimal UnitCost, decimal Amount);
 
@@ -40,14 +40,69 @@ public sealed class PurchaseOrderDraftService(Db db, TimeProvider clock, ICatalo
                 return Result<PurchaseOrderView>.Failure(priced.Error!);
             }
 
-            var id = Guid.CreateVersion7();
-            var number = await numbers.NextAsync(s.Transaction!, actor.OrganizationId, branchId, branch.Code, "PO", businessDate.Year, s.Ct);
-            await s.ExecuteAsync("""
-                INSERT INTO procurement.purchase_orders (id, organization_id, branch_id, supplier_id, status, number, expected_delivery_date, notes, total_amount, created_at, created_by, updated_at, updated_by)
-                VALUES (@id, @o, @b, @supplier, 'Draft', @number, @date, @notes, @total, @now, @u, @now, @u)
-                """, [("number", number), .. Header(actor, branchId, id, draft.Value, priced.Value!)]);
-            return await SaveLinesAsync(s, actor, branchId, id, priced.Value!);
+            return await InsertAsync(s, actor, branch, businessDate, draft.Value, priced.Value!);
         }, ct);
+    }
+
+    /// <summary>
+    /// One draft for each supplier of the chosen suggestions; all of them or none. What is not suggested any more is refused, because
+    /// somebody may have ordered it in the meantime. The packs may differ from the suggestion.
+    /// </summary>
+    public async Task<Result<SuggestedOrders>> CreateSuggestedAsync(Actor actor, Guid branchId, SuggestedOrdersInput input, IdempotentRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(input);
+        var branch = actor.Branches.First(b => b.Id == branchId);
+        var businessDate = new BusinessCalendar(clock).BusinessDateNow(branch.TimeZone);
+        var checkedLines = input.Validate(businessDate);
+        if (!checkedLines.IsSuccess)
+        {
+            return Result<SuggestedOrders>.Failure(checkedLines.Error!);
+        }
+
+        // Read before the transaction, on its own connections; judged inside it, so that a repeated request gets its first answer.
+        var lines = checkedLines.Value!;
+        var suggested = (await suggestions.ListAsync(actor, branchId, ct)).Value!.Items.Select(i => i.Medicine.Id).ToHashSet();
+        return await db.TransactOnceAsync(request, async s =>
+        {
+            foreach (var supplierId in lines.Select(l => l.SupplierId).Distinct().Order())
+            {
+                if (await ReceiptDraftService.CheckSupplierAsync(s, actor, supplierId) is { } refused)
+                {
+                    return Result<SuggestedOrders>.Failure(refused with
+                    {
+                        FieldErrors = lines.Index().Where(l => l.Item.SupplierId == supplierId).ToDictionary(l => $"lines[{l.Index}].supplierId", string[] (_) => [refused.Code]),
+                    });
+                }
+            }
+
+            var priced = await PriceAsync(s, actor, [.. lines.Select(l => l.Line)]);
+            var outdated = ReceiptErrors.Combine([.. lines.Index().Where(l => !suggested.Contains(l.Item.Line.MedicineId)).Select(l => ($"lines[{l.Index}].medicineId", PurchaseOrderErrors.NotSuggested))]);
+            if ((priced.Error ?? outdated) is { } invalid)
+            {
+                return Result<SuggestedOrders>.Failure(invalid);
+            }
+
+            var orders = new List<SuggestedOrder>();
+            foreach (var group in lines.Zip(priced.Value!, (l, p) => (l.SupplierId, Line: p)).GroupBy(l => l.SupplierId, l => l.Line))
+            {
+                var order = (await InsertAsync(s, actor, branch, businessDate, new OrderDraft(group.Key, null, null, []), [.. group])).Value!;
+                orders.Add(new SuggestedOrder(order.Id, order.Number, order.Supplier, order.Lines.Count, order.TotalAmount));
+            }
+
+            return Result<SuggestedOrders>.Success(new SuggestedOrders(orders));
+        }, ct);
+    }
+
+    private async Task<Result<PurchaseOrderView>> InsertAsync(DbSession s, Actor actor, ActorBranch branch, DateOnly businessDate, OrderDraft draft, IReadOnlyList<PricedLine> lines)
+    {
+        var id = Guid.CreateVersion7();
+        var number = await numbers.NextAsync(s.Transaction!, actor.OrganizationId, branch.Id, branch.Code, "PO", businessDate.Year, s.Ct);
+        await s.ExecuteAsync("""
+            INSERT INTO procurement.purchase_orders (id, organization_id, branch_id, supplier_id, status, number, expected_delivery_date, notes, total_amount, created_at, created_by, updated_at, updated_by)
+            VALUES (@id, @o, @b, @supplier, 'Draft', @number, @date, @notes, @total, @now, @u, @now, @u)
+            """, [("number", number), .. Header(actor, branch.Id, id, draft, lines)]);
+        return await SaveLinesAsync(s, actor, branch.Id, id, lines);
     }
 
     /// <summary>Replaces the header and all lines. The lines take the present pack size of their medicine.</summary>

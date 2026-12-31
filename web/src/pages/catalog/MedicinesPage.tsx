@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiFetch, withQuery } from '../../api/client';
 import { apiExport } from '../../api/files';
-import { useCan } from '../../auth/session';
+import { useActiveBranch, useCan } from '../../auth/session';
 import { formatMoney } from '../../lib/format';
 import { localized } from '../../lib/localName';
 import { saveFile } from '../../lib/saveFile';
@@ -28,6 +28,7 @@ export function MedicinesPage() {
   const canCreate = useCan('catalog.medicines.create');
   const canImport = useCan('catalog.medicines.import');
   const canExport = useCan('catalog.medicines.export');
+  const branch = useActiveBranch();
   const { get, set } = useUrlFilters();
   const search = get('search');
   const filters = Object.fromEntries([...FILTERS, 'page'].map((name) => [name, get(name)]));
@@ -59,6 +60,11 @@ export function MedicinesPage() {
   return (
     <>
       <PageHeader title={t('title')}>
+        {branch && (
+          <ButtonLink to={`/b/${branch.id}/catalog/shelf-labels`} variant="secondary">
+            {t('shelfLabels')}
+          </ButtonLink>
+        )}
         {canExport && !search && (
           <Button variant="secondary" busy={file.isPending} onClick={() => file.mutate()}>
             {t('export')}

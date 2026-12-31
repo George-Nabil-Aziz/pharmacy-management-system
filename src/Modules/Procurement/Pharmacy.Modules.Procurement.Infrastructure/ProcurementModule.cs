@@ -28,6 +28,8 @@ public static class ProcurementModule
             .AddSingleton<SupplierStatement>()
             .AddSingleton<IPurchaseReporting, PurchaseReporting>()
             .AddSingleton<ISupplierAging, SupplierAging>()
+            .AddSingleton<SupplierPriceComparison>()
+            .AddSingleton<SupplierPerformanceReport>()
             .AddSingleton<IBackgroundJob, PayablesCheckJob>()
             .AddSingleton<ReceiptReader>()
             .AddSingleton<ReceiptDraftService>()
@@ -36,6 +38,7 @@ public static class ProcurementModule
             .AddSingleton<IStockDocumentNumbers, ReceiptNumbers>()
             .AddSingleton<PurchaseHistory>()
             .AddSingleton<PurchaseOrderReader>()
+            .AddSingleton<PurchaseSuggestions>()
             .AddSingleton<PurchaseOrderDraftService>()
             .AddSingleton<PurchaseOrderWorkflow>()
             .AddSingleton<PurchaseOrderQueries>()
@@ -48,5 +51,5 @@ public static class ProcurementModule
             .AddSingleton<InvoiceQueries>();
 
     public static IEndpointRouteBuilder MapProcurementEndpoints(this IEndpointRouteBuilder app)
-        => app.MapSupplierEndpoints().MapReceiptEndpoints().MapPurchaseOrderEndpoints().MapSupplierReturnEndpoints().MapInvoiceEndpoints().MapPaymentEndpoints();
+        => app.MapSupplierEndpoints().MapReceiptEndpoints().MapPurchaseOrderEndpoints().MapSupplierReturnEndpoints().MapInvoiceEndpoints().MapPaymentEndpoints().MapSupplierAnalysisEndpoints();
 }

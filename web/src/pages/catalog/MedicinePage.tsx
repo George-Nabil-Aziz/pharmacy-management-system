@@ -47,15 +47,16 @@ function MedicineView({ medicine, version, onReload, onSaved }: MedicineEditing)
   const format = useFormatSettings();
   const navigate = useNavigate();
   const queries = useQueryClient();
+  const m = medicine.data;
   const { primary, secondary } = useMedicineNames()(medicine.data);
   const paths = categoryPaths(useCategories().data ?? [], format.language);
   const [canUpdate, canClassify, canDeactivate] = [useCan('catalog.medicines.update'), useCan('catalog.medicines.classify'), useCan('catalog.medicines.deactivate')];
   const branch = useActiveBranch();
   const canSeeMovements = useCan('inventory.movements.read');
+  const canCompare = useCan('procurement.purchase-orders.read') && m.lastPurchaseCost !== undefined;
   const [open, setOpen] = useState<Open | null>(null);
   const [message, setMessage] = useState(useHistoryMessage());
 
-  const m = medicine.data;
   const active = m.status === 'Active';
   const path = `/catalog/medicines/${m.id}`;
   const text = (value: string | null) => (value ? <bdi className="whitespace-pre-wrap">{value}</bdi> : t('common:none'));
@@ -103,6 +104,16 @@ function MedicineView({ medicine, version, onReload, onSaved }: MedicineEditing)
         {canSeeMovements && branch && (
           <ButtonLink to={`/b/${branch.id}/stock/medicines/${m.id}`} variant="secondary">
             {t('stockCard')}
+          </ButtonLink>
+        )}
+        {canCompare && branch && (
+          <ButtonLink to={`/b/${branch.id}/procurement/supplier-prices?medicineId=${m.id}`} variant="secondary">
+            {t('supplierPrices')}
+          </ButtonLink>
+        )}
+        {active && branch && (
+          <ButtonLink to={`/b/${branch.id}/catalog/shelf-labels?medicine=${m.id}`} variant="secondary">
+            {t('shelfLabel')}
           </ButtonLink>
         )}
         {canUpdate && (

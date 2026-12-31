@@ -215,6 +215,22 @@ describe('medicine page', () => {
     expect(button('إعادة التفعيل')).toBeInTheDocument();
   });
 
+  // US-03-17-AC1, AC3
+  it('generates a barcode after a question, and shows why there is none', async () => {
+    serve();
+    let full = true;
+    api.on('POST /catalog/medicines/m1/barcodes/generate', () => (full ? { status: 422, body: { code: 'CATALOG.BARCODE_LIMIT_EXCEEDED' } } : { status: 201, body: {} }));
+    openAs('/catalog/medicines/m1', { permissions: pharmacist });
+    await userEvent.click(await screen.findByRole('button', { name: 'Generate a barcode' }));
+    await userEvent.click(dialog().getByRole('button', { name: 'Generate a barcode' }));
+    expect(await dialog().findByRole('alert')).toHaveTextContent('A medicine can have at most 10 barcodes.');
+    full = false;
+    api.on('GET /catalog/medicines/m1', () => ({ body: { ...medicine, barcodes: [{ id: 'bc2', code: '2000000000015', format: 'Internal', isPrimary: true }] }, etag: '2' }));
+    await userEvent.click(dialog().getByRole('button', { name: 'Generate a barcode' }));
+    expect(await screen.findByText('2000000000015')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('names the medicine that has the barcode already', async () => {
     serve();
     api.on('POST /catalog/medicines/m1/barcodes', () => ({ status: 409, body: { code: 'CATALOG.BARCODE_DUPLICATE', conflictingMedicineId: 'm9', conflictingMedicineCode: 'MED-000009' } }));

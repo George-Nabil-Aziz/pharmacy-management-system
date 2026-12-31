@@ -33,6 +33,7 @@ const NewMedicinePage = lazyPage(() => import('./pages/catalog/NewMedicinePage')
 const MedicinePage = lazyPage(() => import('./pages/catalog/MedicinePage'), 'MedicinePage');
 const EditMedicinePage = lazyPage(() => import('./pages/catalog/EditMedicinePage'), 'EditMedicinePage');
 const MedicineImportPage = lazyPage(() => import('./pages/catalog/MedicineImportPage'), 'MedicineImportPage');
+const ShelfLabelsPage = lazyPage(() => import('./pages/catalog/ShelfLabelsPage'), 'ShelfLabelsPage');
 const ReferenceDataPage = lazyPage(() => import('./pages/catalog/ReferenceDataPage'), 'ReferenceDataPage');
 const SuppliersPage = lazyPage(() => import('./pages/suppliers/SuppliersPage'), 'SuppliersPage');
 const NewSupplierPage = lazyPage(() => import('./pages/suppliers/SupplierForm'), 'NewSupplierPage');
@@ -42,6 +43,9 @@ const ReceiptsPage = lazyPage(() => import('./pages/receipts/ReceiptsPage'), 'Re
 const ReceiptPage = lazyPage(() => import('./pages/receipts/ReceiptPage'), 'ReceiptPage');
 const OrdersPage = lazyPage(() => import('./pages/purchase-orders/OrdersPage'), 'OrdersPage');
 const OrderPage = lazyPage(() => import('./pages/purchase-orders/OrderPage'), 'OrderPage');
+const SuggestionsPage = lazyPage(() => import('./pages/purchasing/SuggestionsPage'), 'SuggestionsPage');
+const PerformancePage = lazyPage(() => import('./pages/purchasing/PerformancePage'), 'PerformancePage');
+const PricesPage = lazyPage(() => import('./pages/purchasing/PricesPage'), 'PricesPage');
 const SupplierReturnsPage = lazyPage(() => import('./pages/supplier-returns/SupplierReturnsPage'), 'SupplierReturnsPage');
 const SupplierReturnPage = lazyPage(() => import('./pages/supplier-returns/SupplierReturnPage'), 'SupplierReturnPage');
 const PurchaseHistoryPage = lazyPage(() => import('./pages/receipts/PurchaseHistoryPage'), 'PurchaseHistoryPage');
@@ -144,6 +148,7 @@ export const routes: RouteObject[] = [
               only('catalog.medicines.import', '/catalog/medicines/import', <MedicineImportPage />),
               only('catalog.medicines.read', '/catalog/medicines/:medicineId', <MedicinePage />),
               only('catalog.medicines.update', '/catalog/medicines/:medicineId/edit', <EditMedicinePage />),
+              only('catalog.medicines.read', '/b/:branchId/catalog/shelf-labels', <ShelfLabelsPage />),
               only('catalog.medicines.read', '/catalog/reference-data/:list', <ReferenceDataPage />),
               only('procurement.suppliers.read', '/suppliers', <SuppliersPage />),
               only('procurement.suppliers.manage', '/suppliers/new', <NewSupplierPage />),
@@ -153,6 +158,9 @@ export const routes: RouteObject[] = [
               only('procurement.receipts.read', '/b/:branchId/procurement/receipts/:receiptId', <ReceiptPage />),
               only('procurement.purchase-orders.read', '/b/:branchId/procurement/purchase-orders', <OrdersPage />),
               only('procurement.purchase-orders.read', '/b/:branchId/procurement/purchase-orders/:orderId', <OrderPage />),
+              only('procurement.purchase-orders.read', '/b/:branchId/procurement/suggestions', <SuggestionsPage />),
+              only('procurement.purchase-orders.read', '/b/:branchId/procurement/supplier-performance', <PerformancePage />),
+              only('procurement.purchase-orders.read', '/b/:branchId/procurement/supplier-prices', <PricesPage />),
               only('procurement.receipts.read', '/b/:branchId/procurement/purchase-history', <PurchaseHistoryPage />),
               only('procurement.supplier-returns.read', '/b/:branchId/procurement/supplier-returns', <SupplierReturnsPage />),
               only('procurement.supplier-returns.read', '/b/:branchId/procurement/supplier-returns/:returnId', <SupplierReturnPage />),

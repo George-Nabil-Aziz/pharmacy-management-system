@@ -51,7 +51,7 @@ Supports SPEC-05's Future procure-to-pay scope while preserving branch-level inv
 ### US-05-23-AC1: Successful result
 - **Given** Performance metric formulas
 - **When** Supplier S1 has two eligible POs: first receipt 2 days late, second on time; ordered 10 packs, received 8 and 10; receipt net values EGP 800.00 and EGP 1,000.00; returns EGP 90.00
-- **Then** on-time delivery 50.0%; fill rate 90.0%; return rate 5.0%; price variance uses weighted formula and displays 1 decimal; only POs with expected date and >=1 receipt count for on-time.
+- **Then** on-time delivery 50.0%; fill rate 90.0%; return rate 5.0%; price variance uses weighted formula and displays 1 decimal; only POs with expected date and >=1 receipt count for on-time. (amended 2026-12-29: the date of a receipt is the delivery date on it; an order that is not due and has no goods does not count for the fill rate)
 
 ### US-05-23-AC2: Validation and negative case
 - **Given** no eligible receipts returns null/zero according to report contract and does not divide by zero; reversed receipts excluded

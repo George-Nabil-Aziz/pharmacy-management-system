@@ -91,9 +91,11 @@
     "ExpenseBackdateDays": "Expenses may be dated back by (days)",
     "AllowPrescriptionRefills": "Allow refills of prescriptions",
     "AllowGenericSubstitution": "Allow substitutes for prescribed medicines",
-    "RequireConsentForSubstitution": "The patient must agree to a substitute"
+    "RequireConsentForSubstitution": "The patient must agree to a substitute",
+    "InternalBarcodePrefix": "First two digits of barcodes made here"
   },
   "help": {
+    "InternalBarcodePrefix": "From 20 to 29. A new value is used for new barcodes only.",
     "DefaultLanguage": "Shown to users who have not chosen a language.",
     "AllowDirectRestockOnReturn": "With \"No\", every returned item is inspected before it is sold again.",
     "DoNotSellWindowDays": "It cannot be longer than the near-expiry period.",

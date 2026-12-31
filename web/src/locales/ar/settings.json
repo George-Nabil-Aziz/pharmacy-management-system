@@ -91,9 +91,11 @@
     "ExpenseBackdateDays": "أقصى تأخير لتاريخ المصروف (أيام)",
     "AllowPrescriptionRefills": "السماح بتكرار صرف الروشتة",
     "AllowGenericSubstitution": "السماح بصرف بديل للدواء الموصوف",
-    "RequireConsentForSubstitution": "موافقة المريض على البديل مطلوبة"
+    "RequireConsentForSubstitution": "موافقة المريض على البديل مطلوبة",
+    "InternalBarcodePrefix": "أول رقمين من الباركود الذي تُنشئه الصيدلية"
   },
   "help": {
+    "InternalBarcodePrefix": "من 20 إلى 29. تسري القيمة الجديدة على الباركودات الجديدة فقط.",
     "DefaultLanguage": "تظهر لمن لم يختر لغة بنفسه.",
     "AllowDirectRestockOnReturn": "عند اختيار «لا» يُفحص كل مرتجع قبل إعادته للبيع.",
     "DoNotSellWindowDays": "لا يمكن أن تزيد على مدة «قريب الانتهاء».",

@@ -1,0 +1,28 @@
+{
+  "title": "Shelf labels",
+  "help": "The labels show the selling price of this branch and the primary barcode.",
+  "addMedicine": "Add a medicine",
+  "size": "Label size",
+  "sizes": {
+    "38x25": "38 × 25 mm",
+    "50x30": "50 × 30 mm"
+  },
+  "chosen": "Medicines on the labels",
+  "empty": "Add the medicines you want to print.",
+  "medicine": "Medicine",
+  "copies": "Copies",
+  "copiesOf": "Copies of {{name}}",
+  "remove": "Remove",
+  "removeOne": "Remove {{name}}",
+  "inactive": "Remove the inactive medicines: {{names}}",
+  "withoutBarcode": "These medicines have no barcode, so their labels have none: {{names}}",
+  "show": "Show the labels",
+  "print_zero": "Print",
+  "print_one": "Print 1 label",
+  "print_two": "Print {{count}} labels",
+  "print_few": "Print {{count}} labels",
+  "print_many": "Print {{count}} labels",
+  "print_other": "Print {{count}} labels",
+  "printHelp": "In the print window choose the label printer, no margins and a scale of 100%. If a price changes later, print its label again.",
+  "preview": "Preview"
+}

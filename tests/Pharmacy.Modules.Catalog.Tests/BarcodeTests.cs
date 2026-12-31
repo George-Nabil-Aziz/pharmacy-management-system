@@ -41,6 +41,17 @@ public class BarcodeTests
     [InlineData("12345", "12345")] // not a GTIN length
     public void Equal_barcodes_have_one_normalized_form(string code, string expected) => Barcode.Normalize(code).Should().Be(expected);
 
+    [Theory] // US-03-17-AC1, TS-03-090: check digits of GS1
+    [InlineData(20, 1, "2000000000015")]
+    [InlineData(29, 2, "2900000000025")]
+    [InlineData(20, 1234567890, "2012345678903")]
+    [InlineData(21, Barcode.MaxNumber, "2199999999995")]
+    public void Generated_barcodes_are_valid_EAN_13(int prefix, long number, string expected)
+    {
+        Barcode.Generated(prefix, number).Should().Be(expected);
+        Barcode.Validate(expected, Barcode.Gtin).Should().BeNull();
+    }
+
     [Fact] // US-03-06 edge case: whitespace and Arabic-Indic digits
     public void Typed_input_is_cleaned() => Barcode.Clean("  ٥٩٠١٢٣٤١٢٣٤٥٧\n").Should().Be("5901234123457");
 }

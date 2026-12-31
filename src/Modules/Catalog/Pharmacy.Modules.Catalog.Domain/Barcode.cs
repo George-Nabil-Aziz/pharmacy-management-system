@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Pharmacy.Modules.Catalog.Domain;
@@ -40,7 +41,24 @@ public static partial class Barcode
     /// </summary>
     public static string Normalize(string code) => GtinPattern().IsMatch(code) ? code.PadLeft(14, '0') : code.ToUpperInvariant();
 
+    public const int MinPrefix = 20;
+    public const int MaxPrefix = 29;
+
+    /// <summary>The last number of ten digits.</summary>
+    public const long MaxNumber = 9_999_999_999;
+
+    /// <summary>
+    /// An EAN-13 of the pharmacy itself (US-03-17): a prefix that GS1 keeps for use inside a company (BR-03-020), the number and
+    /// the check digit. It is an internal code, never a GTIN.
+    /// </summary>
+    public static string Generated(int prefix, long number)
+    {
+        var digits = string.Create(CultureInfo.InvariantCulture, $"{prefix:D2}{number:D10}");
+        return digits + (10 - WeightedSum(digits + "0") % 10) % 10;
+    }
+
+    private static bool HasValidCheckDigit(string digits) => WeightedSum(digits) % 10 == 0;
+
     // GS1 mod 10: from the right, weights 1 (check digit), 3, 1, 3 ... sum to a multiple of 10.
-    private static bool HasValidCheckDigit(string digits)
-        => digits.Reverse().Select((c, i) => (c - '0') * (i % 2 == 0 ? 1 : 3)).Sum() % 10 == 0;
+    private static int WeightedSum(string digits) => digits.Reverse().Select((c, i) => (c - '0') * (i % 2 == 0 ? 1 : 3)).Sum();
 }
