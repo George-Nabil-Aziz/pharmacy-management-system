@@ -132,7 +132,9 @@ describe('patient of the sale', () => {
     await open(cashier);
     await userEvent.click(button('New patient'));
     await userEvent.type(dialog().getByLabelText('Full name'), 'Mona');
-    await userEvent.type(dialog().getByLabelText('Mobile number'), '01012345678{Enter}');
+    await userEvent.type(dialog().getByLabelText('Mobile number'), '01012345678');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 60))); // slower than a scanner
+    await userEvent.keyboard('{Enter}');
     await dialog().findByText('Mona Adel');
     await userEvent.type(dialog().getByLabelText('Mobile number'), '{Enter}');
     await waitFor(() => expect(api.sent('POST /patients')).toHaveLength(2));
