@@ -39,6 +39,10 @@ public static class FinanceModule
             .AddSingleton<IReport, PurchaseReport>()
             .AddSingleton<IReport, BranchComparisonReport>()
             .AddSingleton<IReport, OperatingSummaryReport>()
+            .AddSingleton<IReport, AbcReport>()
+            .AddSingleton<IReport, SalesTrendReport>()
+            .AddSingleton<IReport, SlowMovingReport>()
+            .AddSingleton<IReport, ExpiryForecastReport>()
             .AddSingleton<IReport, SupplierAgingReport>();
 
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app) => app.MapReportEndpoints().MapExpenseEndpoints();

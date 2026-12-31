@@ -121,5 +121,6 @@ export async function pages(): Promise<Record<string, string>> {
     audit: '/audit',
     auditActivity: '/audit/activity',
     auditCheck: '/audit/chain',
+    suspiciousActivity: '/audit/suspicious',
   };
 }

@@ -4,6 +4,8 @@ import type { Page } from '../../ui/DataTable';
 
 export const PRESETS = ['Today', 'Yesterday', 'Last7Days', 'Last30Days', 'ThisWeek', 'LastWeek', 'ThisMonth', 'LastMonth', 'ThisQuarter', 'ThisYear', 'LastYear'] as const;
 export const ANALYSIS_GROUPS = ['medicine', 'category', 'cashier', 'hourOfDay', 'paymentMethod'] as const;
+/** One row of the sales trend. */
+export const GRANULARITIES = ['day', 'week', 'month'] as const;
 export const DISPOSITIONS = ['PendingInspection', 'Restocked', 'Discarded'] as const;
 export const LOSS_TYPES = ['WriteOffDamaged', 'WriteOffExpired', 'DiscardedReturn', 'StocktakeVariance'] as const;
 /** Of a new calculation of the daily figures. */

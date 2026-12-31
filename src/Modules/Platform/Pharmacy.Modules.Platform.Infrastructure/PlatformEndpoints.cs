@@ -41,6 +41,9 @@ internal static class PlatformEndpoints
             return result.IsSuccess ? result.Value!.ToResult() : http.Problem(result.Error!);
         }).RequirePermission("audit.logs.read");
 
+        api.MapGet("/audit/reports/suspicious-activity", async (DateOnly? date, DateOnly? from, DateOnly? to, HttpContext http, SuspiciousActivityReport report)
+            => http.Reply(await report.ReadAsync(http.Actor(), date, from, to, http.RequestAborted))).RequirePermission("audit.reports.read");
+
         api.MapGet("/audit/chain", async (HttpContext http, AuditVerification verification)
             => Results.Ok(await verification.StateAsync(http.Actor(), http.RequestAborted))).RequirePermission("audit.chain.verify");
         api.MapGet("/audit/chain/verifications", async (int? page, int? pageSize, HttpContext http, AuditVerification verification) =>
@@ -62,9 +65,18 @@ internal static class PlatformEndpoints
         api.MapPut("/me/preferences", async (PreferencesRequest request, HttpContext http, UserPreferences preferences)
             => http.Reply(await preferences.SetAsync(http.Actor(), request, http.RequestAborted))).RequireSignedIn();
 
-        api.MapGet("/notifications", async (string? status, string? type, Guid? branchId, string? since, string? cursor, int? limit, HttpContext http, NotificationCenter center) =>
+        api.MapGet("/me/notification-preferences", async (HttpContext http, NotificationPreferences preferences) =>
         {
-            var result = await center.ListAsync(http.Actor(), status, type, branchId, since, cursor, limit, http.RequestAborted);
+            var view = await preferences.GetAsync(http.Actor(), http.RequestAborted);
+            http.Response.Headers.ETag = view.Etag;
+            return Results.Ok(view);
+        }).RequireSignedIn();
+        api.MapPut("/me/notification-preferences", async (NotificationPreferencesInput input, HttpContext http, NotificationPreferences preferences)
+            => http.IfMatch() is { } etag ? http.Reply(await preferences.SetAsync(http.Actor(), input, etag, http.RequestAborted), v => v.Etag) : http.Problem(Errors.PreconditionRequired)).RequireSignedIn();
+
+        api.MapGet("/notifications", async (string? status, string? type, Guid? branchId, string? since, string? cursor, int? limit, Guid? digest, HttpContext http, NotificationCenter center) =>
+        {
+            var result = await center.ListAsync(http.Actor(), status, type, branchId, since, cursor, limit, digest, http.RequestAborted);
             return result.IsSuccess ? result.Value!.ToResult() : http.Problem(result.Error!);
         }).RequirePermission("notifications.read");
         api.MapGet("/notifications/unread-count", async (HttpContext http, NotificationCenter center)

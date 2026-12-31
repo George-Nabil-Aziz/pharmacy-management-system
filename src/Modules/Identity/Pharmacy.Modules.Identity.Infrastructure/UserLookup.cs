@@ -4,9 +4,16 @@ using Pharmacy.Modules.Identity.Contracts;
 
 namespace Pharmacy.Modules.Identity.Infrastructure;
 
-/// <summary>Users for other modules (audit names, notification recipients).</summary>
-public sealed class UserLookup(Db db) : IUserDirectory
+/// <summary>Users for other modules (audit names, notification recipients and their addresses).</summary>
+public sealed class UserLookup(Db db) : IUserDirectory, IUserContacts
 {
+    public async Task<IReadOnlyList<UserContact>> ListAsync(Guid organizationId, IReadOnlyCollection<Guid> userIds, DbTransaction? transaction, CancellationToken cancellationToken)
+    {
+        await using var s = transaction is null ? await db.OpenAsync(cancellationToken) : DbSession.Join(transaction, cancellationToken);
+        return await s.QueryAsync("SELECT id, full_name, email, email_confirmed_at IS NOT NULL, preferred_language FROM identity.users WHERE organization_id = @o AND id = ANY(@ids) AND status IN ('Active', 'Locked')",
+            r => new UserContact(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetBoolean(3), r.GetString(4)), ("o", organizationId), ("ids", userIds.ToArray()));
+    }
+
     public async Task<IReadOnlyList<UserInfo>> ListAsync(Guid organizationId, DbTransaction? transaction, CancellationToken cancellationToken)
     {
         await using var s = transaction is null ? await db.OpenAsync(cancellationToken) : DbSession.Join(transaction, cancellationToken);

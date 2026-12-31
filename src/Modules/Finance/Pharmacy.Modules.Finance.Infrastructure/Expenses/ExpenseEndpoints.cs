@@ -12,6 +12,7 @@ public sealed record ExpenseReasonRequest(string? Reason);
 public static class ExpenseEndpoints
 {
     private const string Manage = "finance.expenses.manage";
+    private const string Approve = "finance.expenses.approve";
 
     public static IEndpointRouteBuilder MapExpenseEndpoints(this IEndpointRouteBuilder app)
     {
@@ -32,13 +33,17 @@ public static class ExpenseEndpoints
         {
             var page = await service.ListAsync(http.Actor(), branchId, filter, ct);
             return page.IsSuccess ? page.Value!.ToResult() : http.Problem(page.Error!);
-        }).RequirePermission(Manage);
+        }).RequireEitherPermission(Manage, Approve);
         expenses.MapGet("{expenseId:guid}", async (Guid branchId, Guid expenseId, HttpContext http, ExpenseService service, CancellationToken ct)
-            => http.Reply(await service.GetAsync(http.Actor(), branchId, expenseId, ct))).RequirePermission(Manage);
+            => http.Reply(await service.GetAsync(http.Actor(), branchId, expenseId, ct))).RequireEitherPermission(Manage, Approve);
         expenses.MapPost("", async (Guid branchId, ExpenseInput body, HttpContext http, ExpenseService service, CancellationToken ct)
             => http.ReplyCreated(await service.RecordAsync(http.Actor(), branchId, body, http.IdempotentRequest(), ct), e => $"/api/v1/branches/{branchId}/expenses/{e.Id}")).RequirePermission(Manage).RequireIdempotencyKey();
         expenses.MapPost("{expenseId:guid}/reverse", async (Guid branchId, Guid expenseId, ExpenseReasonRequest body, HttpContext http, ExpenseService service, CancellationToken ct)
             => http.Reply(await service.ReverseAsync(http.Actor(), branchId, expenseId, body.Reason, http.IdempotentRequest(), ct))).RequirePermission(Manage).RequireIdempotencyKey();
+        expenses.MapPost("{expenseId:guid}/approve", async (Guid branchId, Guid expenseId, HttpContext http, ExpenseService service, CancellationToken ct)
+            => http.Reply(await service.ApproveAsync(http.Actor(), branchId, expenseId, http.IdempotentRequest(), ct))).RequirePermission(Approve).RequireIdempotencyKey();
+        expenses.MapPost("{expenseId:guid}/reject", async (Guid branchId, Guid expenseId, ExpenseReasonRequest body, HttpContext http, ExpenseService service, CancellationToken ct)
+            => http.Reply(await service.RejectAsync(http.Actor(), branchId, expenseId, body.Reason, http.IdempotentRequest(), ct))).RequirePermission(Approve).RequireIdempotencyKey();
 
         expenses.MapPost("{expenseId:guid}/attachments", async (Guid branchId, Guid expenseId, IFormFile? file, HttpContext http, ExpenseAttachments service, CancellationToken ct) =>
         {
@@ -60,7 +65,7 @@ public static class ExpenseEndpoints
 
             http.Response.Headers.ContentDisposition = "inline";
             return Results.Stream(file.Value.Content, file.Value.ContentType);
-        }).RequirePermission(Manage);
+        }).RequireEitherPermission(Manage, Approve);
         return app;
     }
 }

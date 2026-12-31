@@ -12,13 +12,21 @@ public sealed record ExpenseReversal(DateTimeOffset At, DateOnly BusinessDate, s
 
 public sealed record ExpenseAttachment(Guid Id, string ContentType, long SizeBytes, DateTimeOffset CreatedAt);
 
-/// <param name="Status"><c>Approved</c> or <c>Reversed</c>.</param>
+/// <param name="Reason">Only of a rejection.</param>
+public sealed record ExpenseDecision(DateTimeOffset At, string ByName, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Reason = null);
+
+/// <param name="Status"><c>PendingApproval</c>, <c>Approved</c>, <c>Rejected</c> or <c>Reversed</c>.</param>
+/// <param name="Decision">The approval or the rejection of an expense that had to wait.</param>
 public sealed record ExpenseView(
     Guid Id, ExpenseCategoryRef Category, decimal Amount, DateOnly ExpenseDate, string PaymentMethod, string PaymentSource, Guid? CashSessionId, string Description, string? ReferenceNumber, string Status,
-    DateTimeOffset RecordedAt, string RecordedByName, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExpenseReversal? Reversal, IReadOnlyList<ExpenseAttachment> Attachments)
+    DateTimeOffset RecordedAt, Guid RecordedByUserId, string RecordedByName, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExpenseDecision? Decision, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExpenseReversal? Reversal, IReadOnlyList<ExpenseAttachment> Attachments)
 {
+    public const string Pending = "PendingApproval";
     public const string Approved = "Approved";
+    public const string Rejected = "Rejected";
     public const string Reversed = "Reversed";
+
+    internal static readonly string[] Statuses = [Pending, Approved, Rejected, Reversed];
 
     internal const string From = " FROM finance.expenses e JOIN finance.expense_categories c ON c.organization_id = e.organization_id AND c.id = e.expense_category_id WHERE e.organization_id = @o AND e.branch_id = @b";
     internal const string Columns = "SELECT e.*, c.name_en, c.name_ar";
@@ -37,7 +45,9 @@ public sealed record ExpenseView(
     /// <summary>Without the attachments.</summary>
     internal static ExpenseView Map(NpgsqlDataReader r) => new(r.Get<Guid>("id"), new ExpenseCategoryRef(r.Get<Guid>("expense_category_id"), r.Get<string>("name_en")!, r.Get<string>("name_ar")!), r.Get<decimal>("amount"),
         r.Get<DateOnly>("expense_date"), r.Get<string>("payment_method")!, r.Get<string>("payment_source")!, r.Get<Guid?>("cash_session_id"), r.Get<string>("description")!, r.Get<string>("reference_number"),
-        r.Get<string>("status")!, r.Get<DateTimeOffset>("recorded_at"), r.Get<string>("recorded_by_name")!,
+        r.Get<string>("status")!, r.Get<DateTimeOffset>("recorded_at"), r.Get<Guid>("recorded_by"), r.Get<string>("recorded_by_name")!,
+        r.Get<DateTimeOffset?>("approved_at") is { } approved ? new ExpenseDecision(approved, r.Get<string>("approved_by_name")!)
+            : r.Get<DateTimeOffset?>("rejected_at") is { } rejected ? new ExpenseDecision(rejected, r.Get<string>("rejected_by_name")!, r.Get<string>("rejection_reason")) : null,
         r.Get<DateTimeOffset?>("reversed_at") is { } at ? new ExpenseReversal(at, r.Get<DateOnly>("reversal_business_date"), r.Get<string>("reversed_by_name")!, r.Get<string>("reversal_reason")!, r.Get<Guid?>("reversal_cash_session_id")) : null,
         []);
 }

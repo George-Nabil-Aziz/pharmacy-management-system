@@ -34,9 +34,14 @@ public enum SettingType
 
     /// <summary>A percentage, written like an amount: a decimal string with at most two decimals.</summary>
     Percent,
+
+    /// <summary>A time of the day in the time zone of the branch, written <c>HH:mm</c>.</summary>
+    Time,
 }
 
 /// <summary>One entry of the code-defined settings registry (FR-10-037).</summary>
+/// <param name="MinuteStep">The minutes of a time are a multiple of this.</param>
+/// <param name="Optional">The value may be <c>null</c>: what the setting limits is then not limited.</param>
 public sealed partial record SettingDefinition(
     string Key,
     SettingScope Scope,
@@ -45,7 +50,9 @@ public sealed partial record SettingDefinition(
     decimal? Min = null,
     decimal? Max = null,
     int? MaxLength = null,
-    IReadOnlyList<string>? Values = null)
+    IReadOnlyList<string>? Values = null,
+    bool Optional = false,
+    int? MinuteStep = null)
 {
     [GeneratedRegex(@"^[0-9]{1,17}(\.[0-9]{1,2})?\z")]
     private static partial Regex MoneyPattern();
@@ -59,7 +66,7 @@ public sealed partial record SettingDefinition(
     {
         try
         {
-            return Matches(value);
+            return (Optional && value.ValueKind == JsonValueKind.Null) || Matches(value);
         }
         catch (InvalidOperationException)
         {
@@ -72,6 +79,7 @@ public sealed partial record SettingDefinition(
         SettingType.Boolean => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
         SettingType.WholeNumber => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var whole) && InRange(whole),
         SettingType.Money or SettingType.Percent => value.ValueKind == JsonValueKind.String && MoneyPattern().IsMatch(value.GetString()!) && InRange(decimal.Parse(value.GetString()!, CultureInfo.InvariantCulture)),
+        SettingType.Time => value.ValueKind == JsonValueKind.String && TimeOnly.TryParseExact(value.GetString(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) && time.Minute % (MinuteStep ?? 1) == 0,
         SettingType.Text => value.ValueKind == JsonValueKind.String && value.GetString()!.Length <= MaxLength && !value.GetString()!.Contains('\0', StringComparison.Ordinal),
         SettingType.Enum => value.ValueKind == JsonValueKind.String && Values!.Contains(value.GetString()!, StringComparer.Ordinal),
         SettingType.PercentPerRole => value.ValueKind == JsonValueKind.Object

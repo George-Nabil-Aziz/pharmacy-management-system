@@ -59,8 +59,21 @@ public static class NotificationType
     /// <summary>Parameters: supplierCount, businessDate.</summary>
     public const string PayablesDriftDetected = "PAYABLES_DRIFT_DETECTED";
 
+    /// <summary>A large expense waits. Parameters: userName, amount.</summary>
+    public const string ExpensePendingApproval = "EXPENSE_PENDING_APPROVAL";
+
+    /// <summary>To whoever recorded it only. Parameters: amount.</summary>
+    public const string ExpenseApproved = "EXPENSE_APPROVED";
+
+    /// <summary>To whoever recorded it only. Parameters: amount, reason.</summary>
+    public const string ExpenseRejected = "EXPENSE_REJECTED";
+
     /// <summary>Parameters: dayCount, businessDate.</summary>
     public const string FiguresDriftDetected = "FIGURES_DRIFT_DETECTED";
+
+    /// <summary>Unusual activity on a date. Parameters: findingCount, businessDate.</summary>
+    public const string SuspiciousActivityDetected = "SUSPICIOUS_ACTIVITY_DETECTED";
+
     /// <summary>The audit log was changed outside the application, or is no longer sealed. Parameters: sequence ("-" without one).</summary>
     public const string AuditChainIntegrityFailure = "AUDIT_CHAIN_INTEGRITY_FAILURE";
 
@@ -72,6 +85,9 @@ public static class NotificationType
 
     /// <summary>To the requester only. Parameters: exportKind.</summary>
     public const string ExportFailed = "EXPORT_FAILED";
+
+    /// <summary>The notifications of a day in one, made by Platform itself. Parameters: itemCount, types (each with type and count).</summary>
+    public const string Digest = "DIGEST";
 }
 
 /// <summary>

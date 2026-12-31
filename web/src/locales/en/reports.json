@@ -171,6 +171,50 @@
     "quantity": "Units sold",
     "packs": "Packs sold"
   },
+  "abc": {
+    "title": "ABC analysis",
+    "help": "Medicines in the order of their net sales, without tax. Class A brings the first 80% of the sales, B the next 15%, C the rest. Keep class A always in stock.",
+    "rank": "Rank",
+    "class": "Class",
+    "cumulative": "Together with those above",
+    "bar": "Part of the sales",
+    "medicines": "Medicines: {{number}}",
+    "classes": {
+      "A": "Class A: up to 80%",
+      "B": "Class B: up to 95%",
+      "C": "Class C: the rest"
+    }
+  },
+  "trend": {
+    "title": "Sales over time",
+    "help": "Net sales without tax. The first bar is this period, the second one the same dates a year before. Today is not over yet, so it compares part of a day.",
+    "previous": "A year before",
+    "change": "Change",
+    "bars": "Comparison",
+    "granularities": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    }
+  },
+  "slow": {
+    "title": "Slow-moving stock",
+    "help": "Medicines with stock that nobody bought in the chosen time, the most expensive first. New goods that were not sold yet are here too.",
+    "days": "Not sold in",
+    "lastDays": "the last {{days}} days",
+    "packs": "Packs",
+    "lastSale": "Last sale",
+    "never": "Never",
+    "daysSince": "Days since then"
+  },
+  "forecast": {
+    "title": "Expected expiry loss",
+    "help": "Batches that will probably expire before they are sold, and what they cost. The batch that expires first is counted as sold first.",
+    "estimate": "This is an estimate. It assumes that every medicine sells as in the last 90 days. A new medicine, or a season, makes it wrong.",
+    "perDay": "Sold a day",
+    "unsold": "Estimated units left",
+    "loss": "Estimated loss"
+  },
   "returnsReport": {
     "title": "Returns report",
     "help": "Completed returns on the day they were completed. Return amounts are without tax; refunds contain it.",

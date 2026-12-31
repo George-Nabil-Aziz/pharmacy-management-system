@@ -13,7 +13,7 @@ import { MAX_ATTACHMENTS, MAX_SIZE_MB, type Expense } from './expenses';
 const TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
 
 /** Photos and PDFs of the receipts of an expense. They can be added and shown, never removed. */
-export function ExpenseFiles({ path, expense, onChanged }: { path: string; expense: Expense; onChanged: (expense: Expense) => void }) {
+export function ExpenseFiles({ path, expense, readOnly = false, onChanged }: { path: string; expense: Expense; readOnly?: boolean; onChanged: (expense: Expense) => void }) {
   const { t } = useTranslation('expenses');
   const format = useFormatSettings();
   const [sending, setSending] = useState(false);
@@ -52,7 +52,7 @@ export function ExpenseFiles({ path, expense, onChanged }: { path: string; expen
           </li>
         ))}
       </ul>
-      {expense.attachments.length < MAX_ATTACHMENTS && (
+      {!readOnly && expense.attachments.length < MAX_ATTACHMENTS && (
         <div className="flex flex-wrap items-center gap-3">
           <FileButton accept="image/*" capture="environment" disabled={sending} onFile={(file) => void upload(file)}>
             {t('files.takePhoto')}

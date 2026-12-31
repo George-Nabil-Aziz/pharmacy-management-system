@@ -19,6 +19,11 @@ public static class Figures
     /// <summary>What a quantity brings at the price of a pack, as sales calculate it: from the pack price and not from a rounded unit price.</summary>
     public static decimal RetailValue(int baseUnits, decimal packPrice, int packSize) => Round(packPrice * baseUnits / packSize);
 
+    /// <summary>What a number of units cost.</summary>
+    public static decimal Cost(int baseUnits, decimal unitCost) => Round(baseUnits * unitCost);
+
+    public static decimal PerDay(long baseUnits, int days) => Round((decimal)baseUnits / days);
+
     // Adding 0.00 gives the result 2 decimals also when it is a whole number.
     private static decimal Round(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero) + 0.00m;
 }

@@ -46,6 +46,28 @@ internal static class IdentityEmails
                 """);
     }
 
+    public static Task QueueConfirmationAsync(DbSession s, Account to, string publicUrl, string token, DateTime now)
+    {
+        var link = $"{publicUrl.TrimEnd('/')}/confirm-email?token={token}";
+        return to.Language == "en"
+            ? QueueAsync(s, to, now, "Confirm your e-mail address", $"""
+                Hello {to.FullName},
+
+                Use this link to confirm that this address is yours, so that the pharmacy program may send you notifications. It works once and only for 24 hours:
+                {link}
+
+                If you did not ask for it, ignore this e-mail.
+                """)
+            : QueueAsync(s, to, now, "تأكيد البريد الإلكتروني", $"""
+                مرحبًا {to.FullName}،
+
+                استخدم هذا الرابط لتأكيد أن هذا البريد لك، حتى يستطيع نظام الصيدلية إرسال الإشعارات إليك. الرابط يعمل مرة واحدة ولمدة 24 ساعة فقط:
+                {link}
+
+                إذا لم تطلب ذلك فتجاهل هذه الرسالة.
+                """);
+    }
+
     /// <summary>Security notice after any change of the password. It never contains the password.</summary>
     public static Task QueuePasswordChangedAsync(DbSession s, Account to, DateTime now)
         => to.Language == "en"

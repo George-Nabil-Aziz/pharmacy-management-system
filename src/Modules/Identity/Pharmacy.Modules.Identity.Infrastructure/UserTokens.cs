@@ -11,6 +11,7 @@ internal static class UserTokens
 {
     public const string PasswordReset = "PasswordReset";
     public const string Invitation = "Invitation";
+    public const string EmailConfirmation = "EmailConfirmation";
 
     public static readonly Error Invalid = new("IDENTITY.TOKEN_INVALID_OR_EXPIRED", "The link is not valid any more. Ask for a new one.", ErrorKind.Validation);
 
@@ -38,10 +39,14 @@ internal static class UserTokens
             WHERE t.token_hash = @h AND t.kind = @kind AND t.consumed_at IS NULL AND t.invalidated_at IS NULL AND t.expires_at > @now
             """, ("h", TokenService.Hash(token)), ("kind", kind), ("now", now));
 
-    /// <summary>Uses the token up; false when it was used, replaced or expired in the meantime.</summary>
+    /// <summary>
+    /// Uses the token up; false when it was used, replaced or expired in the meantime. Whoever has it can read the e-mails of the user, so the
+    /// address is confirmed too.
+    /// </summary>
     public static async Task<bool> ConsumeAsync(DbSession s, string kind, string token, DateTime now)
         => await s.ExecuteAsync("""
-            UPDATE identity.user_tokens SET consumed_at = @now
-            WHERE token_hash = @h AND kind = @kind AND consumed_at IS NULL AND invalidated_at IS NULL AND expires_at > @now
+            WITH used AS (UPDATE identity.user_tokens SET consumed_at = @now
+                WHERE token_hash = @h AND kind = @kind AND consumed_at IS NULL AND invalidated_at IS NULL AND expires_at > @now RETURNING user_id)
+            UPDATE identity.users u SET email_confirmed_at = COALESCE(u.email_confirmed_at, @now) FROM used WHERE u.id = used.user_id
             """, ("now", now), ("h", TokenService.Hash(token)), ("kind", kind)) == 1;
 }

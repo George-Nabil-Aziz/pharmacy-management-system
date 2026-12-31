@@ -16,6 +16,9 @@ public sealed record NotificationRoute(string Type, string Key, string Severity,
     /// <summary>False for what belongs to the whole organization: a branch cannot have a rule of its own for it.</summary>
     public bool HasBranch { get; init; } = true;
 
+    /// <summary>False for the digest: it follows the rules of the types inside it.</summary>
+    public bool IsConfigurable { get; init; } = true;
+
     public bool Accepts(string permission) => permission == Permission || OtherPermissions.Contains(permission);
 }
 
@@ -25,6 +28,9 @@ public sealed record NotificationRoute(string Type, string Key, string Severity,
 /// </summary>
 public static class NotificationRoutes
 {
+    /// <summary>The notifications of a day in one (US-10-15).</summary>
+    public static NotificationRoute Digest => All["DIGEST"];
+
     public static IReadOnlyDictionary<string, NotificationRoute> All { get; } = new NotificationRoute[]
     {
         new("LOW_STOCK", "lowStock", "Warning", "inventory.stock.read", ["MANAGER", "INVENTORY"], ["medicineName", "sellableQty", "reorderMin"]),
@@ -44,11 +50,16 @@ public static class NotificationRoutes
         new("PO_CLOSED", "orderClosed", "Information", "procurement.purchase-orders.read", [], ["orderNumber", "amount"]),
         new("PO_RECEIVED", "orderReceived", "Information", "procurement.purchase-orders.read", ["MANAGER", "ACCOUNTANT"], ["orderNumber", "receiptNumber", "supplierName"]),
         new("ADJUSTMENT_PENDING_APPROVAL", "adjustmentPendingApproval", "Warning", "inventory.adjustments.approve", ["MANAGER", "OWNER"], ["userName", "documentKind", "documentNumber"]) { OtherPermissions = ["inventory.write-offs.approve", "inventory.stocktakes.approve"] },
+        new("EXPENSE_PENDING_APPROVAL", "expensePendingApproval", "Warning", "finance.expenses.approve", ["MANAGER", "OWNER", "ACCOUNTANT"], ["userName", "amount"]),
+        new("EXPENSE_APPROVED", "expenseApproved", "Information", "finance.expenses.manage", [], ["amount"]),
+        new("EXPENSE_REJECTED", "expenseRejected", "Warning", "finance.expenses.manage", [], ["amount", "reason"]),
         new("PAYABLES_DRIFT_DETECTED", "payablesDriftDetected", "Critical", "procurement.supplier-ledger.read", ["OWNER", "MANAGER", "ACCOUNTANT"], ["supplierCount", "businessDate"]),
         new("FIGURES_DRIFT_DETECTED", "figuresDriftDetected", "Critical", "reports.projections.manage", ["OWNER"], ["dayCount", "businessDate"]),
+        new("SUSPICIOUS_ACTIVITY_DETECTED", "suspiciousActivityDetected", "Warning", "audit.reports.read", ["OWNER"], ["findingCount", "businessDate"]) { HasBranch = false },
         new("AUDIT_CHAIN_INTEGRITY_FAILURE", "auditChainFailure", "Critical", "audit.chain.verify", ["OWNER"], ["sequence"]) { IsMandatory = true, HasBranch = false },
         new("BACKGROUND_JOB_FAILING", "backgroundJobFailing", "Critical", "settings.operations.read", ["OWNER"], ["jobName", "failureCount"]) { IsMandatory = true, HasBranch = false },
         new("EXPORT_READY", "exportReady", "Information", "notifications.read", [], ["exportKind", "fileName"]) { HasBranch = false },
         new("EXPORT_FAILED", "exportFailed", "Warning", "notifications.read", [], ["exportKind"]) { HasBranch = false },
+        new("DIGEST", "digest", "Information", "notifications.read", [], ["itemCount", "types"]) { HasBranch = false, IsConfigurable = false },
     }.ToDictionary(r => r.Type, StringComparer.Ordinal);
 }

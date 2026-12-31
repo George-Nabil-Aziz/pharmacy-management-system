@@ -179,7 +179,10 @@
     "title": "Save as a file",
     "help": "The file has every event of the present search, not only those shown. It is made in the background.",
     "format": "Kind of file",
-    "formats": { "csv": "Table for Excel (CSV)", "jsonl": "For an auditor, with everything that proves the seals (JSON Lines)" },
+    "formats": {
+      "csv": "Table for Excel (CSV)",
+      "jsonl": "For an auditor, with everything that proves the seals (JSON Lines)"
+    },
     "start": "Make the file"
   },
   "seal": "Protection",
@@ -206,7 +209,11 @@
     "full": "All",
     "sinceLast": "New since the last good check",
     "checked": "Checked",
-    "results": { "Running": "Running", "Passed": "Unchanged", "Failed": "Problem found" },
+    "results": {
+      "Running": "Running",
+      "Passed": "Unchanged",
+      "Failed": "Problem found"
+    },
     "reasons": {
       "HashMismatch": "Entry {{sequence}} was changed after it was written.",
       "BrokenLink": "The entries before {{sequence}} are not the ones it was sealed with.",
@@ -220,11 +227,38 @@
     "help": "Every request that wanted to change something, also the refused ones. Kept for 180 days.",
     "empty": "No matching actions.",
     "request": "Request",
-    "results": { "2": "Accepted", "4": "Refused", "5": "Failed" }
+    "results": {
+      "2": "Accepted",
+      "4": "Refused",
+      "5": "Failed"
+    }
   },
   "system": "The system",
   "users": "Users",
   "actorType": "Done by",
   "ipAddress": "Network address",
-  "userAgent": "Browser"
+  "userAgent": "Browser",
+  "suspicious": {
+    "title": "Suspicious activity",
+    "help": "Every night the program looks at the day before: many voided sales or approved discounts of one person, sign-ins at night, and repeated wrong passwords. A line here is a reason to ask, not a proof.",
+    "until": "Checked up to {{date}}.",
+    "never": "No day has been checked yet. The first check is tonight.",
+    "empty": "Nothing unusual was found in this period.",
+    "date": "Day",
+    "what": "What was found",
+    "count": "Number",
+    "aboveLimit": "{{count}} (more than {{limit}})",
+    "fromLimit": "{{count}} (limit: {{limit}})",
+    "events": "Events",
+    "show": "Show",
+    "showOf": "Show the events: {{what}}, {{name}}",
+    "signInHelp": "The address and the browser are in the sign-in history of the user.",
+    "rules": {
+      "ExcessiveVoids": "Many voided sales of one cashier",
+      "ExcessiveDiscountRequests": "Many discounts above the limit asked by one cashier",
+      "ExcessiveDiscountApprovals": "Many discounts above the limit approved by one person",
+      "AfterHoursLogin": "Sign-in outside working hours",
+      "FailedLoginBurst": "Repeated wrong passwords in 15 minutes"
+    }
+  }
 }

@@ -31,6 +31,9 @@ public sealed class AttemptLimiter(TimeProvider clock)
     public TimeSpan? ForgotPassword(string ip, string normalizedEmail)
         => TryAcquire(new($"forgot-ip:{ip}", 10, Hour), new($"forgot:{normalizedEmail}", 3, Hour));
 
+    /// <summary>The link that confirms the own address: 3 per hour.</summary>
+    public TimeSpan? ConfirmationLink(Guid userId) => TryAcquire(new AttemptLimit($"confirm-email:{userId}", 3, Hour));
+
     /// <summary>Using a token from an e-mail: 10 per hour per IP.</summary>
     public TimeSpan? RedeemToken(string ip) => TryAcquire(new AttemptLimit($"redeem:{ip}", 10, Hour));
 

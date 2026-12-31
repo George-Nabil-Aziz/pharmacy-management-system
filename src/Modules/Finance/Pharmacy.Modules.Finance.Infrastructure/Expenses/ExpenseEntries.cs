@@ -9,18 +9,20 @@ public sealed record ExpenseEntry(
 /// <summary>What the expenses of a branch are in every report: all of them read these entries, so they agree.</summary>
 public sealed class ExpenseEntries(Db db)
 {
-    // (branch_id, expense_id, kind, business_date, amount); an expense that was reversed counts on its day, and against it on the other.
+    // (branch_id, expense_id, kind, business_date, amount); an expense that was reversed counts on its day, and against it on the other. One that waits
+    // for approval or was rejected is in no report (BR-09-012).
     internal const string Entries = """
-        SELECT organization_id, branch_id, id, 'Expense' AS kind, expense_date AS business_date, amount FROM finance.expenses
+        SELECT organization_id, branch_id, id, 'Expense' AS kind, expense_date AS business_date, amount FROM finance.expenses WHERE status IN ('Approved', 'Reversed')
         UNION ALL SELECT organization_id, branch_id, id, 'Reversal', reversal_business_date, -amount FROM finance.expenses WHERE reversal_business_date IS NOT NULL
         """;
 
-    /// <summary>The business dates whose expenses changed since this moment. An expense can be dated back.</summary>
+    /// <summary>The business dates whose expenses changed since this moment. An expense can be dated back, and counts from its approval.</summary>
     public async Task<IReadOnlyList<DateOnly>> GetChangedDatesAsync(Guid organizationId, Guid branchId, DateTimeOffset since, CancellationToken ct)
     {
         await using var s = await db.OpenAsync(ct);
         return await s.QueryAsync("""
             SELECT expense_date FROM finance.expenses WHERE organization_id = @o AND branch_id = @b AND recorded_at >= @since
+            UNION SELECT expense_date FROM finance.expenses WHERE organization_id = @o AND branch_id = @b AND approved_at >= @since
             UNION SELECT reversal_business_date FROM finance.expenses WHERE organization_id = @o AND branch_id = @b AND reversed_at >= @since
             """, r => r.GetFieldValue<DateOnly>(0), ("o", organizationId), ("b", branchId), ("since", since.UtcDateTime));
     }

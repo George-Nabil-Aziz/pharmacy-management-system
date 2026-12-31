@@ -83,8 +83,8 @@ public sealed class SettingsService(Db db) : ISettingsReader
                 await AuditAsync(s, actor, branchId, key, before.Items.Single(i => i.Key == key).Value, value);
             }
 
-            return await HasWindowConflictAsync(s, actor.OrganizationId)
-                ? Result<SettingsView>.Failure(WindowConflict)
+            return await ConflictAsync(s, actor.OrganizationId) is { } conflict
+                ? Result<SettingsView>.Failure(conflict)
                 : Result<SettingsView>.Success(await ViewAsync(s, actor.OrganizationId, branchId));
         }, cancellationToken);
     }
@@ -108,11 +108,9 @@ public sealed class SettingsService(Db db) : ISettingsReader
             }
 
             await AuditAsync(s, actor, branchId, key, before.Value, before.InheritedValue);
-            return await HasWindowConflictAsync(s, actor.OrganizationId) ? Result.Failure(WindowConflict) : Result.Success();
+            return await ConflictAsync(s, actor.OrganizationId) is { } conflict ? Result.Failure(conflict) : Result.Success();
         }, cancellationToken);
     }
-
-    private static Error WindowConflict => Errors.Validation((SettingsRegistry.DoNotSell, "ORG.SETTING_CONFLICT"));
 
     private static string? Check(string key, JsonElement value, Guid? branchId)
     {
@@ -133,19 +131,23 @@ public sealed class SettingsService(Db db) : ISettingsReader
     private static Task<int> LockAsync(DbSession s, Guid organizationId)
         => s.ExecuteAsync("SELECT 1 FROM org.organizations WHERE id = @o FOR NO KEY UPDATE", ("o", organizationId));
 
-    /// <summary>BR-02-022: in every branch the do-not-sell window is at most the near-expiry threshold, whichever level the two values come from.</summary>
-    private static async Task<bool> HasWindowConflictAsync(DbSession s, Guid organizationId)
+    /// <summary>
+    /// The rules between two settings, for the organization and every branch, whichever level the two values come from: the do-not-sell window is at
+    /// most the near-expiry threshold (BR-02-022), and the hours without sign-ins start and end at different times.
+    /// </summary>
+    private static async Task<Error?> ConflictAsync(DbSession s, Guid organizationId)
     {
         var rows = (await s.QueryAsync("""
-            SELECT NULL::uuid, key, value::text FROM org.organization_settings WHERE organization_id = @o AND key IN ('NearExpiryThresholdDays', 'DoNotSellWindowDays')
+            SELECT NULL::uuid, key, value::text FROM org.organization_settings WHERE organization_id = @o AND key = ANY(@keys)
             UNION ALL
-            SELECT branch_id, key, value::text FROM org.branch_settings WHERE organization_id = @o AND key IN ('NearExpiryThresholdDays', 'DoNotSellWindowDays')
-            """, r => (Branch: r.IsDBNull(0) ? Guid.Empty : r.GetGuid(0), Key: r.GetString(1), Days: int.Parse(r.GetString(2), System.Globalization.CultureInfo.InvariantCulture)),
-            ("o", organizationId))).ToDictionary(r => (r.Branch, r.Key), r => r.Days);
-        int Days(Guid branch, string key) => rows.TryGetValue((branch, key), out var own) ? own
-            : rows.TryGetValue((Guid.Empty, key), out var inherited) ? inherited
-            : SettingsRegistry.All[key].Default.GetInt32();
-        return rows.Keys.Select(k => k.Branch).Append(Guid.Empty).Any(b => Days(b, SettingsRegistry.DoNotSell) > Days(b, SettingsRegistry.NearExpiry));
+            SELECT branch_id, key, value::text FROM org.branch_settings WHERE organization_id = @o AND key = ANY(@keys)
+            """, r => (Branch: r.IsDBNull(0) ? Guid.Empty : r.GetGuid(0), Key: r.GetString(1), Value: JsonSerializer.Deserialize<JsonElement>(r.GetString(2))),
+            ("o", organizationId), ("keys", new[] { SettingsRegistry.NearExpiry, SettingsRegistry.DoNotSell, SettingsRegistry.AfterHoursStart, SettingsRegistry.AfterHoursEnd }))).ToDictionary(r => (r.Branch, r.Key), r => r.Value);
+        JsonElement Value(Guid branch, string key) => rows.TryGetValue((branch, key), out var own) ? own : rows.TryGetValue((Guid.Empty, key), out var inherited) ? inherited : SettingsRegistry.All[key].Default;
+        var levels = rows.Keys.Select(k => k.Branch).Append(Guid.Empty).ToHashSet();
+        return levels.Any(b => Value(b, SettingsRegistry.DoNotSell).GetInt32() > Value(b, SettingsRegistry.NearExpiry).GetInt32()) ? Errors.Validation((SettingsRegistry.DoNotSell, "ORG.SETTING_CONFLICT"))
+            : levels.Any(b => Value(b, SettingsRegistry.AfterHoursStart).GetString() == Value(b, SettingsRegistry.AfterHoursEnd).GetString()) ? Errors.Validation((SettingsRegistry.AfterHoursEnd, "SETTINGS.TIMES_EQUAL"))
+            : null;
     }
 
     private static Task AuditAsync(DbSession s, Actor actor, Guid? branchId, string key, JsonElement before, JsonElement after)

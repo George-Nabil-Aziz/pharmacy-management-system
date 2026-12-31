@@ -48,12 +48,17 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   PO_CLOSED: 'orderClosed',
   PO_RECEIVED: 'orderReceived',
   ADJUSTMENT_PENDING_APPROVAL: 'adjustmentPendingApproval',
+  EXPENSE_PENDING_APPROVAL: 'expensePendingApproval',
+  EXPENSE_APPROVED: 'expenseApproved',
+  EXPENSE_REJECTED: 'expenseRejected',
   PAYABLES_DRIFT_DETECTED: 'payablesDriftDetected',
   FIGURES_DRIFT_DETECTED: 'figuresDriftDetected',
+  SUSPICIOUS_ACTIVITY_DETECTED: 'suspiciousActivityDetected',
   AUDIT_CHAIN_INTEGRITY_FAILURE: 'auditChainFailure',
   BACKGROUND_JOB_FAILING: 'backgroundJobFailing',
   EXPORT_READY: 'exportReady',
   EXPORT_FAILED: 'exportFailed',
+  DIGEST: 'digest',
 };
 
 /** The server tells it; without a line to the server the page asks every minute, and always when the window gets the focus again (US-10-12). */
@@ -91,6 +96,7 @@ export function useNotificationText() {
     if (MONEY.includes(name)) return formatMoney(Number(value), format);
     if (name === 'exportKind') return t(`exports:kinds.${String(value)}`);
     if (name === 'jobName') return t(`operations:names.${String(value)}`);
+    if (name === 'types') return (value as { type: string; count: number }[]).map((x) => t('digest.item', { title: t(`${NOTIFICATION_TYPES[x.type]}.title`), number: formatNumber(x.count, format) })).join(t('rules.separator'));
     if (name === 'documentKind') return t(`documentKinds.${String(value)}`);
     if (typeof value === 'number') return formatNumber(value, format);
     const text = name === 'medicineName' ? nameOfMedicine(value as { en: string; ar: string | null }) : String(value);

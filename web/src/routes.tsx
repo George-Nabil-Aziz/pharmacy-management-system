@@ -10,6 +10,7 @@ import { HomePage } from './pages/home/HomePage';
 // Every page is its own file in the build, loaded when it is first opened.
 const LoginPage = lazyPage(() => import('./pages/auth/LoginPage'), 'LoginPage');
 const ForgotPasswordPage = lazyPage(() => import('./pages/auth/ForgotPasswordPage'), 'ForgotPasswordPage');
+const ConfirmEmailPage = lazyPage(() => import('./pages/auth/ConfirmEmailPage'), 'ConfirmEmailPage');
 const SetPasswordPage = lazyPage(() => import('./pages/auth/SetPasswordPage'), 'SetPasswordPage');
 const ChangePasswordPage = lazyPage(() => import('./pages/auth/ChangePasswordPage'), 'ChangePasswordPage');
 const TwoStepPage = lazyPage(() => import('./pages/auth/TwoStepPage'), 'TwoStepPage');
@@ -70,6 +71,7 @@ const VerifyPrescriptionPage = lazyPage(() => import('./pages/prescriptions/Veri
 const RegisterPage = lazyPage(() => import('./pages/prescriptions/RegisterPage'), 'RegisterPage');
 const PrescribersPage = lazyPage(() => import('./pages/prescriptions/PrescribersPage'), 'PrescribersPage');
 const ActivityPage = lazyPage(() => import('./pages/audit/ActivityPage'), 'ActivityPage');
+const SuspiciousActivityPage = lazyPage(() => import('./pages/audit/SuspiciousActivityPage'), 'SuspiciousActivityPage');
 const ChainPage = lazyPage(() => import('./pages/audit/ChainPage'), 'ChainPage');
 const PosPage = lazyPage(() => import('./pages/pos/PosPage'), 'PosPage');
 const SalesPage = lazyPage(() => import('./pages/sales/SalesPage'), 'SalesPage');
@@ -108,6 +110,10 @@ const ExpensesReportPage = lazyPage(() => import('./pages/reports/ExpensesReport
 const FiguresPage = lazyPage(() => import('./pages/reports/FiguresPage'), 'FiguresPage');
 const SalesAnalysisPage = lazyPage(() => import('./pages/reports/SalesAnalysisPage'), 'SalesAnalysisPage');
 const ReturnsReportPage = lazyPage(() => import('./pages/reports/ReturnsReportPage'), 'ReturnsReportPage');
+const AbcPage = lazyPage(() => import('./pages/reports/AbcPage'), 'AbcPage');
+const SalesTrendPage = lazyPage(() => import('./pages/reports/SalesTrendPage'), 'SalesTrendPage');
+const SlowMovingPage = lazyPage(() => import('./pages/reports/SlowMovingPage'), 'SlowMovingPage');
+const ExpiryForecastPage = lazyPage(() => import('./pages/reports/ExpiryForecastPage'), 'ExpiryForecastPage');
 const OperatingSummaryPage = lazyPage(() => import('./pages/reports/OperatingSummaryPage'), 'OperatingSummaryPage');
 const TaxSummaryPage = lazyPage(() => import('./pages/reports/TaxSummaryPage'), 'TaxSummaryPage');
 const PurchasesReportPage = lazyPage(() => import('./pages/reports/PurchasesReportPage'), 'PurchasesReportPage');
@@ -132,6 +138,7 @@ export const routes: RouteObject[] = [
           { path: '/accept-invitation', element: <SetPasswordPage kind="invitation" /> },
         ],
       },
+      { path: '/confirm-email', element: <ConfirmEmailPage /> },
       {
         element: <SignedIn />,
         children: [
@@ -216,6 +223,10 @@ export const routes: RouteObject[] = [
               only('reports.finance.read', '/b/:branchId/reports/cash-sessions/:sessionId', <ClosedSessionPage />),
               only('reports.sales.read', '/b/:branchId/reports/analysis', <SalesAnalysisPage />),
               only('reports.sales.read', '/b/:branchId/reports/returns', <ReturnsReportPage />),
+              only('reports.finance.read', '/b/:branchId/reports/abc', <AbcPage />),
+              only('reports.finance.read', '/b/:branchId/reports/sales-trend', <SalesTrendPage />),
+              only('reports.inventory.read', '/b/:branchId/reports/slow-moving', <SlowMovingPage />),
+              only('reports.inventory.read', '/b/:branchId/reports/expiry-forecast', <ExpiryForecastPage />),
               only('reports.finance.read', '/b/:branchId/reports/operating-summary', <OperatingSummaryPage />),
               only('reports.finance.read', '/b/:branchId/reports/tax', <TaxSummaryPage />),
               only('reports.finance.read', '/b/:branchId/reports/purchases', <PurchasesReportPage />),
@@ -224,9 +235,9 @@ export const routes: RouteObject[] = [
               only('reports.organization.read', '/reports/branches', <BranchComparisonPage />),
               only('reports.projections.manage', '/b/:branchId/reports/figures', <FiguresPage />),
               only('reports.finance.read', '/b/:branchId/reports/expenses', <ExpensesReportPage />),
-              only('finance.expenses.manage', '/b/:branchId/expenses', <ExpensesPage />),
+              only(['finance.expenses.manage', 'finance.expenses.approve'], '/b/:branchId/expenses', <ExpensesPage />),
               only('finance.expenses.manage', '/b/:branchId/expenses/new', <NewExpensePage />),
-              only('finance.expenses.manage', '/b/:branchId/expenses/:expenseId', <ExpensePage />),
+              only(['finance.expenses.manage', 'finance.expenses.approve'], '/b/:branchId/expenses/:expenseId', <ExpensePage />),
               only('finance.expenses.manage', '/expense-categories', <ExpenseCategoriesPage />),
               only('reports.inventory.read', '/b/:branchId/reports/stock', <StockValuePage />),
               only('reports.inventory.read', '/b/:branchId/reports/expiry', <ExpiringStockPage />),
@@ -246,6 +257,7 @@ export const routes: RouteObject[] = [
               only('notifications.rules.manage', '/settings/notification-rules', <RulesPage />),
               only('audit.logs.read', '/audit', <AuditPage />),
               only('audit.logs.read', '/audit/activity', <ActivityPage />),
+              only('audit.reports.read', '/audit/suspicious', <SuspiciousActivityPage />),
               only('audit.chain.verify', '/audit/chain', <ChainPage />),
             ],
           },

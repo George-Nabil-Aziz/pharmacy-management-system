@@ -4,11 +4,15 @@ import { formatMoney, formatNumber, toWesternDigits, type FormatSettings } from 
 /** One entry of the settings registry of the server (GET /settings/definitions). */
 export interface Definition {
   key: string;
-  type: 'Boolean' | 'WholeNumber' | 'Money' | 'Text' | 'Enum' | 'PercentPerRole' | 'Percent';
+  type: 'Boolean' | 'WholeNumber' | 'Money' | 'Text' | 'Enum' | 'PercentPerRole' | 'Percent' | 'Time';
   min: number | null;
   max: number | null;
   maxLength: number | null;
   values: string[] | null;
+  /** It may be left empty: then it limits nothing. */
+  optional?: boolean;
+  /** The minutes of a time are a multiple of this. */
+  minuteStep?: number | null;
 }
 
 /** What the inputs hold until it is saved: text, or one text for each role. */
@@ -21,14 +25,14 @@ export const AREAS: Record<string, string[]> = {
     'PricesIncludeTax', 'RoleDiscountLimits', 'ManagerOverrideTtlSeconds', 'ReturnWindowDays', 'ReturnApprovalThresholdAmount', 'AllowDirectRestockOnReturn',
     'CashVarianceTolerance', 'AllowBranchPriceOverride', 'PriceChangeConfirmThresholdPercent', 'InternalBarcodePrefix',
   ],
-  expenses: ['ExpenseBackdateDays'],
-  security: ['RequireMfaForOwnerAndManager'],
+  expenses: ['ExpenseBackdateDays', 'ExpenseApprovalThreshold'],
+  security: ['RequireMfaForOwnerAndManager', 'AuditAfterHoursStart', 'AuditAfterHoursEnd', 'SuspiciousVoidsPerCashierPerDay', 'SuspiciousDiscountOverridesPerDay'],
   receipts: ['AutoPrintReceipt', 'DefaultReceiptFormat', 'ReceiptLanguage', 'ReceiptFooterAr', 'ReceiptFooterEn'],
   stock: ['NearExpiryThresholdDays', 'DoNotSellWindowDays', 'MinRemainingShelfLifeDaysOnReceipt', 'AdjustmentApprovalThresholdAmount', 'TransfersOutEnabled', 'TransfersInEnabled'],
   purchasing: ['PurchaseOrderApprovalThreshold', 'AllowReceiptWithoutPurchaseOrder', 'OverReceiptTolerancePercent', 'SupplierCreditLimitMode', 'InvoicePriceTolerancePercent', 'InvoiceTotalToleranceAmount'],
   prescriptions: ['EnforcePrescriptionForRxOnly', 'PrescriptionValidityDays', 'RequireAttachmentForVerification', 'PrescriptionAttachmentMaxSizeMb', 'PrescriptionAttachmentMaxCount', 'AllowGenericSubstitution', 'RequireConsentForSubstitution', 'AllowPrescriptionRefills'],
   patients: ['RequireConsentForMedicalData', 'AllergyAlertMode', 'CollectNationalId'],
-  notifications: ['LowStockNotificationsEnabled', 'ExpiryNotificationsEnabled', 'CashVarianceNotificationThreshold'],
+  notifications: ['EmailNotificationsEnabled', 'DigestLocalTime', 'LowStockNotificationsEnabled', 'ExpiryNotificationsEnabled', 'CashVarianceNotificationThreshold'],
 };
 
 export function byArea(items: Setting[]): { area: string; items: Setting[] }[] {
@@ -54,6 +58,7 @@ export function parseDraft(d: Definition, draft: Draft): unknown {
     const percents = Object.entries(draft).map(([role, text]) => [role, inRange(number(text, /^\d+(\.\d+)?$/))] as const);
     return percents.some(([, p]) => p === undefined) ? undefined : Object.fromEntries(percents.map(([role, p]) => [role, Number(p)]));
   }
+  if (d.optional && draft.trim() === '') return null;
   switch (d.type) {
     case 'Boolean':
       return draft === 'true';
@@ -61,6 +66,8 @@ export function parseDraft(d: Definition, draft: Draft): unknown {
       const text = inRange(number(draft, /^\d{1,9}$/));
       return text === undefined ? undefined : Number(text);
     }
+    case 'Time':
+      return /^\d\d:\d\d$/.test(draft) ? draft : undefined;
     case 'Money':
     case 'Percent':
       return inRange(number(draft, /^\d{1,17}(\.\d{1,2})?$/));

@@ -28,6 +28,9 @@ interface Rule {
   recipientUserIds: string[];
   possibleRoles: string[];
   possibleUserIds: string[];
+  deliveryMode: 'Immediate' | 'DailyDigest';
+  /** `InApp` always, and `Email` when it is also sent by e-mail. */
+  channels: string[];
   /** Null when this level has no rule of its own. */
   etag: string | null;
 }
@@ -85,6 +88,8 @@ export function RulesPage() {
                         <p className="flex flex-wrap items-center gap-2">
                           <span className="font-semibold">{title}</span>
                           {!rule.enabled && <Badge tone="warning">{t('rules.off')}</Badge>}
+                          {rule.enabled && rule.deliveryMode === 'DailyDigest' && <Badge tone="neutral">{t('rules.modes.DailyDigest')}</Badge>}
+                          {rule.enabled && rule.channels.includes('Email') && <Badge tone="neutral">{t('rules.email')}</Badge>}
                           {rule.etag !== null && <Badge tone="neutral">{t('rules.changed')}</Badge>}
                         </p>
                         {rule.enabled && <p className="text-sm text-muted">{rule.personal ? t('rules.personal') : recipients.length ? recipients.map((r) => `\u2068${r}\u2069`).join(t('rules.separator')) : t('rules.nobody')}</p>}
@@ -129,7 +134,7 @@ export function RulesPage() {
   );
 }
 
-const schema = z.object({ enabled: z.boolean(), recipientRoles: z.array(z.string()), recipientUserIds: z.array(z.string()) });
+const schema = z.object({ enabled: z.boolean(), recipientRoles: z.array(z.string()), recipientUserIds: z.array(z.string()), deliveryMode: z.enum(['Immediate', 'DailyDigest']), email: z.boolean() });
 
 interface DialogProps {
   rule: Rule;
@@ -143,9 +148,10 @@ interface DialogProps {
 /** Only roles and users with the permission of the type are offered. Owners always keep the mandatory ones. */
 function RuleDialog({ rule, path, roles, users, onClose, onReload }: DialogProps) {
   const { t } = useTranslation('notifications');
-  const { register, onSubmit, errorOf, failure, busy } = useApiForm(schema, { enabled: rule.enabled, recipientRoles: rule.recipientRoles, recipientUserIds: rule.recipientUserIds }, async (values) => {
+  const saved = { enabled: rule.enabled, recipientRoles: rule.recipientRoles, recipientUserIds: rule.recipientUserIds, deliveryMode: rule.deliveryMode, email: rule.channels.includes('Email') };
+  const { register, onSubmit, errorOf, failure, busy } = useApiForm(schema, saved, async ({ email, ...values }) => {
     const recipientRoles = rule.mandatory ? [...new Set([OWNER, ...values.recipientRoles])] : values.recipientRoles;
-    await apiFetch(path, { method: 'PUT', body: { ...values, enabled: rule.mandatory || values.enabled, recipientRoles }, ifMatch: rule.etag ?? undefined });
+    await apiFetch(path, { method: 'PUT', body: { ...values, enabled: rule.mandatory || values.enabled, recipientRoles, channels: email ? ['InApp', 'Email'] : ['InApp'] }, ifMatch: rule.etag ?? undefined });
     await onReload();
     onClose();
   });
@@ -161,6 +167,14 @@ function RuleDialog({ rule, path, roles, users, onClose, onReload }: DialogProps
           <p className="text-sm text-muted">{t('rules.possible')}</p>
         </>
       )}
+      {!rule.mandatory && (
+        <SelectField label={t('rules.when')} error={errorOf('deliveryMode')} {...register('deliveryMode')}>
+          <option value="Immediate">{t('rules.modes.Immediate')}</option>
+          <option value="DailyDigest">{t('rules.modes.DailyDigest')}</option>
+        </SelectField>
+      )}
+      <CheckboxField label={t('rules.alsoEmail')} {...register('email')} />
+      <p className="text-sm text-muted">{t('rules.emailHelp')}</p>
     </FormDialog>
   );
 }

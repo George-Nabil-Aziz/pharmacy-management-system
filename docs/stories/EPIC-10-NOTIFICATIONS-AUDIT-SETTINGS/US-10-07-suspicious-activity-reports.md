@@ -60,7 +60,7 @@ Reduces cash and stock leakage by surfacing high-risk behavior per cashier and b
 ### US-10-07-AC3: After-hours login and failed-login burst
 - **Given** a successful login at 23:40 Cairo time in a branch using the default window, and 5 failed logins for user E within 12 minutes
 - **When** the evaluation runs
-- **Then** findings `AfterHoursLogin` and `FailedLoginBurst` are created with the source entries linked
+- **Then** findings `AfterHoursLogin` and `FailedLoginBurst` are created with the source entries linked (amended 2026-12-29: sign-ins are not in the audit log, BR-10-003; the finding holds the ids and times of the sign-in records, and the page leads to the sign-in history of the user)
 
 ### US-10-07-AC4: Daily notification to Owners
 - **Given** ≥ 1 finding for the organization on 2026-11-08

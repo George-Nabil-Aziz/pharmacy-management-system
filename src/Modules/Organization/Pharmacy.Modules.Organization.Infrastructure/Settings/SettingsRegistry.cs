@@ -26,6 +26,7 @@ public static class SettingsRegistry
         // SPEC-09: reports
         new SettingDefinition("ReportWeekStartDay", SettingScope.Organization, SettingType.Enum, J("Saturday"), Values: ["Saturday", "Sunday"]),
         new SettingDefinition("ExpenseBackdateDays", SettingScope.Organization, SettingType.WholeNumber, J(31), Min: 0, Max: 366),
+        new SettingDefinition("ExpenseApprovalThreshold", SettingScope.Organization, SettingType.Money, J<string?>(null), Min: 0, Optional: true),
 
         // SPEC-06: sales, returns and tax (regulatory defaults REG-01, REG-06, REG-11)
         new SettingDefinition("PricesIncludeTax", SettingScope.Organization, SettingType.Boolean, J(true)),
@@ -71,6 +72,15 @@ public static class SettingsRegistry
         new SettingDefinition("LowStockNotificationsEnabled", SettingScope.Branch, SettingType.Boolean, J(true)),
         new SettingDefinition("ExpiryNotificationsEnabled", SettingScope.Branch, SettingType.Boolean, J(true)),
 
+        new SettingDefinition("EmailNotificationsEnabled", SettingScope.Organization, SettingType.Boolean, J(false)),
+        new SettingDefinition("DigestLocalTime", SettingScope.OrgWithBranchOverride, SettingType.Time, J("08:00"), MinuteStep: 15),
+
+        // SPEC-10: suspicious activity
+        new SettingDefinition("SuspiciousVoidsPerCashierPerDay", SettingScope.Organization, SettingType.WholeNumber, J(3), Min: 1, Max: 100),
+        new SettingDefinition("SuspiciousDiscountOverridesPerDay", SettingScope.Organization, SettingType.WholeNumber, J(5), Min: 1, Max: 100),
+        new SettingDefinition(AfterHoursStart, SettingScope.OrgWithBranchOverride, SettingType.Time, J("23:00")),
+        new SettingDefinition(AfterHoursEnd, SettingScope.OrgWithBranchOverride, SettingType.Time, J("07:00")),
+
         // SPEC-03: catalog prices
         new SettingDefinition("AllowBranchPriceOverride", SettingScope.Organization, SettingType.Boolean, J(true)),
         new SettingDefinition("PriceChangeConfirmThresholdPercent", SettingScope.Organization, SettingType.WholeNumber, J(20), Min: 1, Max: 1000),
@@ -87,6 +97,8 @@ public static class SettingsRegistry
     // Keys with a rule that involves something outside their own value.
     internal const string NearExpiry = "NearExpiryThresholdDays";
     internal const string DoNotSell = "DoNotSellWindowDays";
+    internal const string AfterHoursStart = "AuditAfterHoursStart";
+    internal const string AfterHoursEnd = "AuditAfterHoursEnd";
 
     private static JsonElement J<T>(T value) => JsonSerializer.SerializeToElement(value);
 }

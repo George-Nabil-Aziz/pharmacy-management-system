@@ -6,6 +6,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { PageHeader } from '../../ui/PageHeader';
 import { Sessions } from '../users/Sessions';
+import { EmailNotifications } from './EmailNotifications';
 import { TwoStep } from './TwoStep';
 
 /** The signed-in user's own page: password, two-step sign-in and sessions (US-01-16, US-01-19). */
@@ -28,6 +29,7 @@ export function AccountPage() {
         </ButtonLink>
       </PageHeader>
       <TwoStep />
+      <EmailNotifications />
       <Sessions
         title={t('account.sessions')}
         path="/auth/sessions"

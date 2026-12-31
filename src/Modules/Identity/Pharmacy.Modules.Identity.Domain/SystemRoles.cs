@@ -45,7 +45,7 @@ public static class SystemRoles
             .. AllOfModule("sales"),
             "patients.profiles.read", "patients.profiles.manage", "patients.medical.read",
             "prescriptions.prescriptions.read",
-            "finance.expenses.manage", "finance.cash.manage",
+            "finance.expenses.manage", "finance.expenses.approve", "finance.cash.manage",
             "reports.sales.read", "reports.inventory.read", "reports.finance.read", "reports.export",
             "notifications.read", "notifications.rules.manage",
             "audit.logs.read",
@@ -92,7 +92,7 @@ public static class SystemRoles
             "catalog.medicines.read", "catalog.costs.read", "inventory.stock.read", "inventory.batches.read", "inventory.movements.read",
             "procurement.suppliers.read", "procurement.supplier-ledger.read", "procurement.supplier-ledger.manage", "procurement.receipts.read",
             "procurement.purchase-orders.read", "procurement.supplier-returns.read", "procurement.supplier-invoices.read", "procurement.supplier-invoices.manage", "procurement.supplier-payments.create",
-            "sales.sales.read", "sales.sales.read-cost", "finance.expenses.manage", "finance.cash.manage", "reports.sales.read", "reports.inventory.read",
+            "sales.sales.read", "sales.sales.read-cost", "finance.expenses.manage", "finance.expenses.approve", "finance.cash.manage", "reports.sales.read", "reports.inventory.read",
             "reports.finance.read", "reports.export", "notifications.read", "audit.logs.read",
         ]),
     };

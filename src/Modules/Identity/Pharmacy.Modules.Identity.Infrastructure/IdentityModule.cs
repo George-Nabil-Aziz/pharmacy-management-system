@@ -41,6 +41,9 @@ public static class IdentityModule
         services.AddSingleton(sp => new Db(ConnectionString(sp)));
         services.AddSingleton<IActorLoader, ActorLoader>();
         services.AddSingleton<IUserDirectory, UserLookup>();
+        services.AddSingleton<ISignInHistory, SignInLookup>();
+        services.AddSingleton<IUserContacts, UserLookup>();
+        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<EmailConfirmations>(sp, publicUrl));
         services.AddSingleton<AttemptLimiter>();
         services.AddSingleton(new RequestOrigins(publicUrl));
         services.AddSingleton(new RequestLimitOptions(configuration.GetValue("RateLimits:RequestsPerUserPerMinute", 300)));

@@ -73,7 +73,7 @@ Delivers the capability defined by FR-09-049, FR-09-050 with scoped results and 
 - Validate before persistence; failed validation produces no partial write.
 
 ## Authorization Rules
-- Require reports.finance.read, reports.inventory.read.
+- Require `reports.finance.read` for the ABC analysis and the sales trend, `reports.inventory.read` for slow-moving stock and the forecast (clarified 2026-12-29).
 - Enforce token organization and branch assignment in backend queries and PostgreSQL Row-Level Security; cross-branch access returns 403 and cross-organization access returns 404.
 
 ## Error Scenarios

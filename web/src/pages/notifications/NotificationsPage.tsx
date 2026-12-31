@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useCursorList } from '../../lib/useCursorList';
 import { useUrlFilters } from '../../lib/useUrlFilters';
 import { ErrorAlert } from '../../ui/Alert';
-import { Button } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { SelectField } from '../../ui/Field';
 import { PageHeader } from '../../ui/PageHeader';
 import { LoadMore, QueryView } from '../../ui/QueryView';
@@ -13,16 +13,23 @@ import { NOTIFICATIONS, NOTIFICATION_TYPES, useNotificationActions, useUnreadCou
 export function NotificationsPage() {
   const { t } = useTranslation('notifications');
   const { get, set } = useUrlFilters();
-  const filters = { status: get('status'), type: get('type') };
+  const digest = get('digest');
+  const filters = { status: get('status'), type: get('type'), digest };
   const list = useCursorList<Notification>([...NOTIFICATIONS, 'list'], '/notifications', filters);
   const unread = useUnreadCount().data?.total ?? 0;
   const action = useNotificationActions();
   return (
     <>
-      <PageHeader title={t('title')}>
-        <Button variant="secondary" disabled={unread === 0} busy={action.isPending} onClick={() => action.mutate('read-all')}>
-          {t('markAllRead')}
-        </Button>
+      <PageHeader title={t(digest ? 'digest.contents' : 'title')}>
+        {digest ? (
+          <ButtonLink to="/notifications" variant="secondary">
+            {t('digest.back')}
+          </ButtonLink>
+        ) : (
+          <Button variant="secondary" disabled={unread === 0} busy={action.isPending} onClick={() => action.mutate('read-all')}>
+            {t('markAllRead')}
+          </Button>
+        )}
       </PageHeader>
       <ErrorAlert error={action.error} />
       <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

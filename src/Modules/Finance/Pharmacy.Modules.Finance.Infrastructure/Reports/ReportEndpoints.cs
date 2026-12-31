@@ -18,7 +18,8 @@ public static class ReportEndpoints
     private const string Projections = "reports.projections.manage";
 
     private static readonly ReportInfo[] All = [DailySalesReport.About, ProfitReport.About, CashReconciliationReport.About, ValuationReport.About, NearExpiryReport.About, SupplierAgingReport.About, ExpensesReport.About,
-        SalesAnalysisReport.About, ReturnsReport.About, TaxSummaryReport.About, RollForwardReport.About, LossReport.About, PurchaseReport.About, BranchComparisonReport.About, OperatingSummaryReport.About];
+        SalesAnalysisReport.About, ReturnsReport.About, TaxSummaryReport.About, RollForwardReport.About, LossReport.About, PurchaseReport.About, BranchComparisonReport.About, OperatingSummaryReport.About,
+        AbcReport.About, SalesTrendReport.About, SlowMovingReport.About, ExpiryForecastReport.About];
 
     public static IEndpointRouteBuilder MapReportEndpoints(this IEndpointRouteBuilder app)
     {

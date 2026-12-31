@@ -53,9 +53,9 @@ public sealed partial class NotificationWriter(IUserDirectory users, Notificatio
 
         var id = Guid.CreateVersion7();
         if (await s.ExecuteAsync("""
-            INSERT INTO platform.notifications (id, organization_id, branch_id, type, parameters, entity_type, entity_id, event_key, created_at)
-            VALUES (@id, @o, @b, @t, @p::jsonb, @et, @ei, @key, @now) ON CONFLICT (organization_id, type, event_key) DO NOTHING
-            """, ("id", id), ("o", e.OrganizationId), ("b", e.BranchId), ("t", e.Type), ("p", JsonSerializer.Serialize(e.Parameters, Json)), ("et", e.EntityType), ("ei", e.EntityId), ("key", e.EventKey), ("now", now)) == 0)
+            INSERT INTO platform.notifications (id, organization_id, branch_id, type, parameters, entity_type, entity_id, event_key, permission, created_at)
+            VALUES (@id, @o, @b, @t, @p::jsonb, @et, @ei, @key, @permission, @now) ON CONFLICT (organization_id, type, event_key) DO NOTHING
+            """, ("id", id), ("o", e.OrganizationId), ("b", e.BranchId), ("t", e.Type), ("p", JsonSerializer.Serialize(e.Parameters, Json)), ("et", e.EntityType), ("ei", e.EntityId), ("key", e.EventKey), ("permission", e.Permission), ("now", now)) == 0)
         {
             return; // this event was told before (FR-10-027)
         }
@@ -78,9 +78,14 @@ public sealed partial class NotificationWriter(IUserDirectory users, Notificatio
             return;
         }
 
-        await s.ExecuteAsync("INSERT INTO platform.notification_recipients (organization_id, notification_id, user_id, created_at) SELECT @o, @id, u, @now FROM unnest(@users) u",
-            ("o", e.OrganizationId), ("id", id), ("now", now), ("users", recipients));
-        s.AfterCommit(() => push.Created(e.OrganizationId, id));
+        // The rule also says how it is delivered; the job does the rest (US-10-15).
+        var (digest, email) = (rule is { DeliveryMode: DeliveryModes.Digest } && !route.IsMandatory, rule is { ByEmail: true });
+        await s.ExecuteAsync("INSERT INTO platform.notification_recipients (organization_id, notification_id, user_id, created_at, waits_for_digest, wants_email) SELECT @o, @id, u, @now, @digest, @email FROM unnest(@users) u",
+            ("o", e.OrganizationId), ("id", id), ("now", now), ("users", recipients), ("digest", digest), ("email", email));
+        if (!digest)
+        {
+            s.AfterCommit(() => push.Created(e.OrganizationId, id));
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Notification {NotificationId} of type {NotificationType} has no recipients")]

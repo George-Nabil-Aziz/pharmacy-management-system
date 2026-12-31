@@ -14,7 +14,9 @@ public sealed record ForgotPasswordRequest(string? Email);
 
 public sealed record ResetPasswordRequest(string? Token, string? NewPassword);
 
-/// <summary>/api/v1/auth/password (US-01-05, US-01-06).</summary>
+public sealed record ConfirmEmailRequest(string? Token);
+
+/// <summary>/api/v1/auth/password (US-01-05, US-01-06), and the confirmation of the own e-mail address.</summary>
 public static class PasswordEndpoints
 {
     public static IEndpointRouteBuilder MapPasswordEndpoints(this IEndpointRouteBuilder app)
@@ -48,6 +50,22 @@ public static class PasswordEndpoints
             limiter.RedeemToken(http.ClientIp()) is { } wait
                 ? http.RateLimited(wait)
                 : http.Reply(await resets.ResetAsync(request.Token ?? "", request.NewPassword ?? "", http.TraceIdentifier, ct))).AllowAnonymous();
+
+        // The address of the user, for notifications by e-mail (US-10-15).
+        app.MapPost("/api/v1/me/email-confirmation", async (HttpContext http, EmailConfirmations confirmations, AttemptLimiter limiter, CancellationToken ct) =>
+        {
+            if (limiter.ConfirmationLink(http.Actor().UserId) is { } wait)
+            {
+                return http.RateLimited(wait);
+            }
+
+            var result = await confirmations.SendAsync(http.Actor(), ct);
+            return result.IsSuccess ? Results.Accepted(value: new { status = "accepted" }) : http.Problem(result.Error!);
+        }).RequireSignedIn();
+        app.MapPost("/api/v1/auth/email/confirm", async (ConfirmEmailRequest request, HttpContext http, EmailConfirmations confirmations, AttemptLimiter limiter, CancellationToken ct) =>
+            limiter.RedeemToken(http.ClientIp()) is { } wait
+                ? http.RateLimited(wait)
+                : http.Reply(await confirmations.ConfirmAsync(request.Token ?? "", ct))).AllowAnonymous();
 
         return app;
     }

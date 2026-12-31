@@ -102,7 +102,9 @@
       "idempotency-cleanup": "Delete records of repeated requests",
       "job-alerts": "Report failing jobs",
       "notification-purge": "Delete old notifications",
-      "send-emails": "Send e-mails"
+      "send-emails": "Send e-mails",
+      "suspicious-activity": "Look for suspicious activity",
+      "notification-delivery": "Send notifications by e-mail and make the daily summaries"
     },
     "prescriptions": {
       "attachment-scan": "Scan pictures of prescriptions for malware",

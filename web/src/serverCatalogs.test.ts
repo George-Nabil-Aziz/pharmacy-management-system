@@ -3,6 +3,7 @@ import i18n from './i18n';
 import { GOVERNORATES } from './pages/organization/profile';
 import { METHODS as EXPENSE_METHODS, SOURCES as EXPENSE_SOURCES, STATUSES as EXPENSE_STATUSES } from './pages/expenses/expenses';
 import { EXPORT_KINDS, EXPORT_STATUSES } from './pages/exports/exports';
+import { SUSPICIOUS_RULES } from './pages/audit/audit';
 import { NOTIFICATION_TYPES } from './pages/notifications/notifications';
 import { DENOMINATIONS, REASON_CATEGORIES } from './pages/cash/cash';
 import { CLASSES, STORAGE, STRENGTH_UNITS } from './pages/catalog/catalog';
@@ -10,7 +11,7 @@ import { FILE_REASONS, MEDICINE_COLUMNS, OUTCOMES } from './pages/catalog/medici
 import { SEVERITIES, SOURCES } from './pages/patients/allergy';
 import { CONDITION_STATUSES } from './pages/patients/condition';
 import { ROUTES, SCAN_STATUSES, STATUSES, UNITS } from './pages/prescriptions/prescriptions';
-import { ANALYSIS_GROUPS, DISPOSITIONS, LOSS_TYPES, PRESETS, REBUILD_STATUSES, STOCK_CLASSES } from './pages/reports/reports';
+import { ANALYSIS_GROUPS, DISPOSITIONS, GRANULARITIES, LOSS_TYPES, PRESETS, REBUILD_STATUSES, STOCK_CLASSES } from './pages/reports/reports';
 import { STATUSES as ORDER_STATUSES } from './pages/purchase-orders/orders';
 import { REASONS as RETURN_REASONS, STATUSES as RETURN_STATUSES } from './pages/supplier-returns/supplierReturns';
 import { INVOICING_STATUSES, STATUSES as RECEIPT_STATUSES } from './pages/receipts/receipts';
@@ -64,6 +65,11 @@ describe('server lists have names here', () => {
     }
   });
 
+  it('rules of suspicious activity', () => {
+    expect(all(source('SuspiciousActivity.cs').split('class SuspiciousRule')[1].split('}')[0], /"(\w+)"/g)).toEqual([...SUSPICIOUS_RULES]);
+    expect(SUSPICIOUS_RULES.filter((r) => !i18n.exists(`audit:suspicious.rules.${r}`))).toEqual([]);
+  });
+
   it('documents that wait for approval', () => {
     const kinds = [...all(source('DocumentViews.cs').split('class DocumentStatus')[0], /const string \w+ = "(\w+)"/g).filter((k) => k !== 'OpeningBalance'), ...all(source('StocktakeService.cs'), /DocumentType = "(\w+)"/g)];
     expect(kinds).toHaveLength(3);
@@ -87,7 +93,7 @@ describe('server lists have names here', () => {
     const input = source('ExpenseInput.cs');
     expect(all(input.split('Methods = [')[1].split(']')[0], /"(\w+)"/g)).toEqual([...EXPENSE_METHODS]);
     expect([input.match(/Drawer = "(\w+)"/)![1], ...all(input.split('Sources = [')[1].split(']')[0], /"(\w+)"/g)]).toEqual([...EXPENSE_SOURCES]);
-    expect(all(source('ExpenseView.cs'), /const string (?:Approved|Reversed) = "(\w+)"/g)).toEqual([...EXPENSE_STATUSES]);
+    expect(all(source('ExpenseView.cs'), /const string (?:Pending|Approved|Rejected|Reversed) = "(\w+)"/g)).toEqual([...EXPENSE_STATUSES]);
     const keys = [...EXPENSE_METHODS.map((m) => `methods.${m}`), ...EXPENSE_SOURCES.map((s) => `sources.${s}`), ...EXPENSE_STATUSES.map((s) => `statuses.${s}`)];
     expect(keys.filter((key) => !i18n.exists(`expenses:${key}`))).toEqual([]);
   });
@@ -210,6 +216,8 @@ describe('server lists have names here', () => {
     const analysis = source('SalesAnalysisReport.cs');
     const names = Object.fromEntries([...analysis.matchAll(/const string (\w+) = "(\w+)"/g)].map(([, name, value]) => [name, value]));
     expect(['medicine', 'category', names.Cashier, names.Hour, names.PaymentMethod]).toEqual([...ANALYSIS_GROUPS]);
+    expect(all(source('SalesTrendReport.cs').split('Granularities = [')[1].split(']')[0], /"(\w+)"/g)).toEqual([...GRANULARITIES]);
+    expect(GRANULARITIES.filter((g) => !i18n.exists(`reports:trend.granularities.${g}`))).toEqual([]);
     expect(all(source('ReturnsReport.cs').split('Dispositions = [')[1].split(']')[0], /"(\w+)"/g)).toEqual([...DISPOSITIONS]);
     expect(all(source('DailyFiguresReader.cs'), /const string \w+ = "(\w+)"/g).sort()).toEqual([...LOSS_TYPES].sort());
     const lines = all(source('OperatingSummaryReport.cs').split('Lines =')[1].split('];')[0], /\("(\w+)", "/g);

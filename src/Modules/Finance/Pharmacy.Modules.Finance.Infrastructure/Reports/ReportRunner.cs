@@ -20,6 +20,9 @@ public sealed class ReportRunner(ISettingsReader settings, TimeProvider clock)
     /// <summary>VR-09-011.</summary>
     public const int MaxBackgroundRows = 1_000_000;
 
+    /// <summary>Older dates are typing errors, and there are no dates before the year 1 to compare with.</summary>
+    private static readonly DateOnly Earliest = new(2000, 1, 1);
+
     public async Task<Result<LoadedReport>> LoadAsync<TRow>(ReportCall call, ReportDefinition<TRow> report, Func<ReportScope, CancellationToken, Task<ReportResult<TRow>>> load, CancellationToken ct)
         where TRow : class
     {
@@ -93,7 +96,7 @@ public sealed class ReportRunner(ISettingsReader settings, TimeProvider clock)
             return period;
         }
 
-        if (call.Date("from") is not { } from || call.Date("to") is not { } to || from > to)
+        if (call.Date("from") is not { } from || call.Date("to") is not { } to || from > to || from < Earliest)
         {
             call.Errors.Add(("from", ReportErrors.InvalidDateRange));
             return null;

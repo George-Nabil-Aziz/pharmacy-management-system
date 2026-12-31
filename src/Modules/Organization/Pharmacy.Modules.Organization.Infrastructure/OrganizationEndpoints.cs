@@ -44,7 +44,7 @@ internal static class OrganizationEndpoints
             => http.Reply(await sequences.ListAsync(http.Actor(), branchId, year, http.RequestAborted))).RequirePermission("settings.branch.manage");
 
         api.MapGet("/settings/definitions", () => Results.Ok(SettingsRegistry.All.Values.Select(d
-            => new { d.Key, Scope = d.Scope.ToString(), Type = d.Type.ToString(), d.Default, d.Min, d.Max, d.MaxLength, d.Values }))).RequireSignedIn();
+            => new { d.Key, Scope = d.Scope.ToString(), Type = d.Type.ToString(), d.Default, d.Min, d.Max, d.MaxLength, d.Values, d.Optional, d.MinuteStep }))).RequireSignedIn();
         api.MapGet("/settings/organization", (HttpContext http, SettingsService service) => ViewAsync(http, service, null)).RequireSignedIn();
         api.MapPatch("/settings/organization", (SettingsRequest request, HttpContext http, SettingsService service)
             => UpdateAsync(http, service, null, request)).RequirePermission("settings.organization.manage");

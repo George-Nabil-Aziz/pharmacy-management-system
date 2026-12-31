@@ -1,5 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
+/** What the nightly evaluation looks for, as the server has it (SuspiciousRule). */
+export const SUSPICIOUS_RULES = ['ExcessiveVoids', 'ExcessiveDiscountRequests', 'ExcessiveDiscountApprovals', 'AfterHoursLogin', 'FailedLoginBurst'] as const;
+
 export interface AuditEntry {
   id: string;
   eventCode: string;

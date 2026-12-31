@@ -102,7 +102,9 @@
       "idempotency-cleanup": "حذف سجلات الطلبات المكررة",
       "job-alerts": "التنبيه إلى المهام المتعطلة",
       "notification-purge": "حذف الإشعارات القديمة",
-      "send-emails": "إرسال البريد الإلكتروني"
+      "send-emails": "إرسال البريد الإلكتروني",
+      "suspicious-activity": "البحث عن نشاط يستحق المراجعة",
+      "notification-delivery": "إرسال الإشعارات بالبريد وعمل الملخص اليومي"
     },
     "prescriptions": {
       "attachment-scan": "فحص صور الروشتات من الفيروسات",
